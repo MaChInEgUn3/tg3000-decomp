@@ -1182,6 +1182,7 @@ void follow_car_step(uint16_t dp);
 // block's offset (two players' blocks: never run); and race_message_update on the
 // messages at $7E:4E3D/$0233/$7E:4E45/$7E:4E4D (written back after).
 void race_hud_digits(void);
+void mode1_hud_numbers(void);  // $82:B234: mode 1's HUD numbers (both markers, race_hud_digits, player 2's numbers and messages)
 
 // $83:FB4A: the random pickup (object kind 24; never run in a movie, reached through
 // car_track_step). On func_83FC05's hit: the entry at $7E:8CB3 + $011A cleared, effect

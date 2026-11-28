@@ -11337,6 +11337,53 @@ static void fuzz_race_hud_digits(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, 0x025B, (uint16_t)rnd());
   wr16ram(ram, DP + 0x4C, (uint16_t)(rnd() % 10));
 }
+// ---- mode1_hud_numbers ($82:B234) ----  as race_hud_digits (whose JSR it makes): no
+// register outputs; the bench judges the flags from the watched returns
+// (map-fw-28) at the RTS: A = D+$1C (N Z of its LDA); C V as race_message_update leaves them for
+// player 2's messages (its CMP of the two messages' priorities, text_centred_line's, or the SBC of
+// the step), the flags at entry otherwise
+static void call_mode1_hud_numbers(const Regs* in, Regs* out) {
+  const uint16_t shown = rd16(0x4E3F), next = rd16(0x02E6), timer = rd16(0x4E47), step = rd16(0x1E9E);
+  bool c = in->c, v = in->v, text = false;
+  Regs t = *in;
+  if(shown == next) c = true;
+  else if(rom16(0x83A0A4 + (uint32_t)(uint16_t)(next << 1)) >= rom16(0x83A0A4 + (uint32_t)(uint16_t)(shown << 1))) {
+    text = true;
+    textCentredLineCV(&t, (uint16_t)(next << 1), 0x4E95);
+  } else c = false;
+  if(!text && timer != 0) {
+    Regs w;
+    setSbc16(&w, timer, step);
+    c = w.c;
+    v = w.v;
+  }
+  mode1_hud_numbers();
+  out->a = rd16(DP + 0x1C);
+  setNZ16(out, out->a);
+  out->c = text ? t.c : c;
+  out->v = text ? t.v : v;
+}
+// race_hud_digits' inputs, then off every trap (markers and badges 0, $02F7 bit 2 clear,
+// $02C6 and $02C3 not negative) and player 2's inputs on all sides of their tests
+static void fuzz_mode1_hud_numbers(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  fuzz_race_hud_digits(r, ram, rnd);
+  for(uint32_t i = 0; i < 4; i++) ram[0x0398 + i] = ram[0x03C7 + i] = 0;
+  ram[0x03A7] = ram[0x03D6] = 0;
+  wr16ram(ram, 0x02F7, (uint16_t)(rnd() & 0xFFFB));
+  wr16ram(ram, 0x02C6, (uint16_t)(rnd() & 0x7FFF));
+  wr16ram(ram, 0x02C3, (uint16_t)(rnd() % 0x2000));
+  wr16ram(ram, DP + 0x44, (uint16_t)(rnd() % 30));
+  wr16ram(ram, 0x030B, (uint16_t)(rnd() % 0x48));
+  wr16ram(ram, 0x034A, (uint16_t)rnd());
+  wr16ram(ram, 0x030E, (uint16_t)rnd());
+  wr16ram(ram, DP + 0x4E, (uint16_t)(rnd() % 10));
+  wr16ram(ram, 0x4E3F, (uint16_t)(rnd() % 0x4F));
+  wr16ram(ram, 0x02E6, (uint16_t)(rnd() % 0x4F));
+  // (the timer never 0: with it 0 and no new line, V passes through race_message_update from
+  // player 2's numbers and race_hud_digits, which the adapter does not model; the live sample has it)
+  wr16ram(ram, 0x4E47, (uint16_t)(1 + rnd() % 0x3F));
+  wr16ram(ram, 0x4E4F, (uint16_t)rnd());
+}
 
 // ---- car_track_step ($83:F7F9) ----  its caller PLDs and returns into a routine that loads
 // A and X first: no register outputs but DB ($83, its PLB); the bench judges the flags
@@ -15437,6 +15484,11 @@ const Routine routines[] = {
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_hud_markers_write, ALL_OUTPUTS,
    .fuzz = fuzz_hud_markers_write, .endAt = 0x8289B2,  // its tail jump to race_hud_digits
    .vramReadAt = 0x828976},  // a set marker's step over: LDA $2139, the value dead (harness-9)
+  {.name = "mode1_hud_numbers", .entry = 0x82B234, .end = 0x82B4ED, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_hud_numbers, .fuzz = fuzz_mode1_hud_numbers,
+   .holes = {{0x82B249, 0x82B24E}, {0x82B25F, 0x82B285}, {0x82B29A, 0x82B29F}, {0x82B2B0, 0x82B2D6},
+             {0x82B2E1, 0x82B2E4}, {0x82B304, 0x82B308}, {0x82B32E, 0x82B332},
+             {0x82B344, 0x82B347}}},  // (map-fw-28: never run: incbins; traps in the C)
   {.name = "race_hud_digits", .entry = 0x82B4ED, .end = 0x82B769, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_race_hud_digits, .fuzz = fuzz_race_hud_digits},
   {.name = "car_track_step", .entry = 0x83F7F9, .end = 0x83F9D1, .source = "src/misc.c", .needM16 = true,

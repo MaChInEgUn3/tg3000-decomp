@@ -6409,6 +6409,32 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's HUD numbers (map-fw-28, 2026-11-28)
+
+**`mode1_hud_numbers` (`$82:B234`, `src/misc.c`)** is mode 1's HUD numbers. It does, in order:
+- **Both players' markers:** VRAM `$7C57` and `$7E17`, tile `$0157`.
+- **Player 1's numbers:** `race_hud_digits`.
+- **Player 2's numbers:** `race_hud_digits`' first half with the record at +`$B3` (`$02F7`, `$02C6`,
+  `$02C3`, `$030B`, `$034A`, `$030E`), D+`$44`/`$4E` and its own HUD words. It has no `$1E94`
+  override, no thousands digit and no map block. The partly filled bar cell is `$295D`
+  (`hud_bar_cell_at`, a new helper beside `hud_bar_cell`).
+- **Player 2's messages:** through `race_message_update`, then written back.
+
+The never-run incbins are traps (8 holes): marker bytes or `$03A7`/`$03D6` set, `$02F7` bit 2, a
+negative product, a negative `$02C3`.
+
+**The adapter models the exit:** A = D+`$1C` with its N/Z, and C/V as `race_message_update` leaves
+them for player 2. They come from its compare of the two messages' priorities, from
+`text_centred_line`, or from its subtraction of the step. When the timer is 0 and there is no new
+line, V passes through from player 2's numbers and `race_hud_digits`. The adapter does not model
+that path, so the fuzz keeps the timer non-zero, and the live sample covers it.
+
+The C was drafted by a delegated agent from the listing, `hud_markers_write` and
+`race_hud_digits`; the differential test checks it.
+
+**Check:** `demo_mode1` (firmware): live 1 of 1, fuzz 500 of 500, paths 246 of 246, no flag
+mismatch. `race_hud_digits` still passes. Then `verify_new.sh`.
+
 ## Mode 1's second road shift (map-fw-27, 2026-11-28)
 
 **`mode1_road_shift_frame2` (`$82:F3D4`, `src/misc.c`)** is `road_shift_frame` for mode 1's second

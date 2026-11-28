@@ -4143,6 +4143,103 @@ void race_hud_digits(void) {
   wr16(0x4E4D, rd16(DP + 0x1C));
 }
 
+// map-fw-28: mode 1's HUD numbers ($82:B234), drafted by a delegated agent from the listing,
+// hud_markers_write and race_hud_digits; checked by the differential test
+static void hud_bar_cell_at(uint32_t rows, uint16_t n, uint16_t first) {
+  wr16(DP + 0x14, n);
+  uint16_t a = first;
+  for(int y = 0x0E; y >= 0; y -= 2) {
+    wr16(DP + 0x14, (uint16_t)(rd16(DP + 0x14) - 1));
+    if(rd16(DP + 0x14) == 0) a = 0x0022;
+    wr16(rows + (uint32_t)y, a);
+  }
+}
+
+// TG3000_ROUTINE($82:B234) mode1_hud_numbers
+void mode1_hud_numbers(void) {
+  // the markers: hud_markers_put's for both players (a set marker or a badge: never run)
+  for(uint16_t i = 0; i < 4; i++) {
+    if(rd8(0x0398 + i) != 0) tg3000_unported("$82:B249: mode 1's HUD numbers: player 1's set marker");
+    video_write_vram_word((uint16_t)(0x7C57 + i), 0x0157);
+  }
+  if(rd8(0x03A7) != 0) tg3000_unported("$82:B25F: mode 1's HUD numbers: player 1's badge ($03A7)");
+  for(uint16_t i = 0; i < 4; i++) {
+    if(rd8(0x03C7 + i) != 0) tg3000_unported("$82:B29A: mode 1's HUD numbers: player 2's set marker");
+    video_write_vram_word((uint16_t)(0x7E17 + i), 0x0157);
+  }
+  if(rd8(0x03D6) != 0) tg3000_unported("$82:B2B0: mode 1's HUD numbers: player 2's badge ($03D6)");
+  race_hud_digits();
+  // player 2's numbers: race_hud_digits' first half on the record at $02B3
+  if(rd16(0x02F7) & 0x0004) tg3000_unported("$82:B2E1: mode 1's HUD numbers: bit 2 of $02F7");
+  uint16_t a = (uint16_t)((uint32_t)dsp4_multiply((int16_t)rd16(0x02C6), 0x0160) >> 16);
+  if(a & 0x8000) tg3000_unported("$82:B304: mode 1's HUD numbers: a negative $02C6 product");
+  if(a >= 0x000C) a = 0x000C;
+  wr16(0x0040, a);
+  for(uint32_t at = 0x004E; at <= 0x0054; at += 2) wr16(at, 0x0157);
+  const uint16_t s = rd16(0x02C3);
+  if(s & 0x8000) tg3000_unported("$82:B32E: mode 1's HUD numbers: a negative $02C3");
+  // (dead behind $82:B2B0's trap)
+  if(rd8(0x03D6) != 0) tg3000_unported("$82:B344: mode 1's HUD numbers: player 2's badge's speed scale");
+  a = (uint16_t)((uint32_t)dsp4_multiply((int16_t)(uint16_t)(s << 3), 0x3000) >> 16);
+  if(a >= 10) {
+    if(a >= 100) {  // the CPU divider (the quotient unclamped: no thousands here)
+      hud_digit((uint16_t)(a / 100), 0x004E, 0x0050);
+      a = (uint16_t)(a % 100);
+    }
+    hud_digit((uint16_t)(a / 10), 0x0052, 0x0054);
+    a = (uint16_t)(a % 10);
+  }
+  hud_digit(a, 0x0056, 0x0058);
+  wr16(0x0068, 0x0157);
+  a = rd16(DP + 0x44);
+  if(a >= 10) {
+    if(a >= 20) {
+      wr16(0x0068, bus_rd16(0x83A488));
+      a = (uint16_t)(a - 20);
+    } else {
+      wr16(0x0068, bus_rd16(0x83A486));
+      a = (uint16_t)(a - 10);
+    }
+  }
+  wr16(0x006A, bus_rd16(0x83A484 + (uint32_t)(uint16_t)(a << 1)));
+  a = rd16(0x030B);
+  if(a < 9 && (rd16(0x034A) & 0x8000)) a = 0;
+  wr16(0x007E, 0x295B);
+  if(a < 8) {
+    wr16(0x007E, 0x295D);
+    hud_bar_cell_at(0x0090, (uint16_t)(a + 1), 0x1C3E);
+    wr16(0x009E, 0x003E);
+    for(int x = 6; x >= 0; x -= 2) wr16(0x0076 + (uint32_t)x, 0x2959);
+  } else {
+    for(int x = 6; x >= 0; x -= 2) {
+      a = (uint16_t)(a - 8);
+      if(a >= 8) {
+        wr16(0x0076 + (uint32_t)x, 0x295A);
+        continue;
+      }
+      wr16(0x0076 + (uint32_t)x, 0x295D);
+      hud_bar_cell_at(0x0090, (uint16_t)(a + 1), 0x1C22);
+      for(x -= 2; x >= 0; x -= 2) wr16(0x0076 + (uint32_t)x, 0x2959);
+      break;
+    }
+  }
+  wr16(0x00A2, bus_rd16(0x838C35 + (uint32_t)((rd16(0x030E) >> 3) & 0x001E)));
+  const uint32_t row = (uint16_t)(rd16(DP + 0x4E) << 3);
+  for(uint32_t i = 0; i < 8; i += 2) wr16(0x00AC + i, bus_rd16(0x83A4D4 + row + i));
+  // player 2's message line
+  wr16(DP + 0x14, rd16(0x4E3F));
+  wr16(DP + 0x16, rd16(0x02E6));
+  wr16(DP + 0x18, 0x4E95);
+  wr16(DP + 0x1A, rd16(0x4E47));
+  wr16(DP + 0x1C, rd16(0x4E4F));
+  wr16(DP + 0x3A, 0x0C00);
+  race_message_update();
+  wr16(0x4E3F, rd16(DP + 0x14));
+  wr16(0x02E6, rd16(DP + 0x16));
+  wr16(0x4E47, rd16(DP + 0x1A));
+  wr16(0x4E4F, rd16(DP + 0x1C));
+}
+
 // TG3000_ROUTINE($83:FB4A) track_object_random
 void track_object_random(uint16_t dp) {
   if(!func_83FC05(dp)) return;
