@@ -6409,6 +6409,71 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's setup and loop in C; the race wrapper's mode 1 runs it (map-fw-29, 2026-11-28)
+
+**Mode 1's driving routine (`$82:89B5`-`$82:8D77`, `src/misc.c`)** is the race's setup and loop, with
+mode 1's pieces. Its C follows the race's split at each frame wait:
+
+| Piece | Range |
+|---|---|
+| `mode1_load_head` | `$89B5` |
+| `mode1_load` | `$89C5` |
+| `mode1_track_build` | `$8AFB` |
+| `mode1_track_start_head` | `$8B6C`, up to its first road frame |
+| `mode1_track_start_tail` | `$8B9C` |
+| `mode1_first_frame` | `$8BD5` |
+| `mode1_frame_head` | `$8C00` |
+| `mode1_frame_wait` | `$8C3A`, bit 0 |
+| `mode1_frame_view1` | `$8C3F` |
+| `mode1_frame_wait2` | `$8C4B`, bit 1 |
+| `mode1_frame_rest` | `$8C50` |
+| `mode1_end` | `$8D64` |
+
+`race_mode_1` runs them, and the race wrapper's `case 1` now calls it in place of its trap.
+
+**The pieces it calls, new in this unit:**
+- `mode1_road_rows_build_call` (`$82:DFA2`): `road_rows_build`, then `mode1_road_rows_view2`.
+- `mode1_road_shift_frame_call` (`$82:EC2B`): the two road shifts.
+- `mode1_track_map_load2` (`$85:9DAD`): the map unpacked again for the second view, at `$7E:7C73`.
+- `mode1_road_frame` (`$85:BED1`): both views' roads, the lists, `vs_bands_merge`.
+- `mode1_hud_digits` (`$82:B2D6`, the loop's entry into `mode1_hud_numbers` past its markers).
+  `mode1_hud_numbers` is now `mode1_hud_markers` + `mode1_hud_digits`.
+
+**Never run, so traps:**
+- car 0's graphics (`$01E4` = 0);
+- the sound load outside the demo;
+- the second map on a track with bit 15 at `$85:A439`;
+- the Start test outside the demo;
+- `$03E2` bit 2;
+- the race over;
+- the way out outside the demo.
+
+A button pressed during the title demo ends it (`$82:8C69`), so that is code, not a trap.
+`mode1_frame_rest`'s fuzz presses the pads, because no check movie does.
+
+**Verified (`demo_mode1`, firmware):**
+- `mode1_load_head` (live 1 of 1);
+- `mode1_track_build` (1 of 1 replayed);
+- `mode1_track_map_load2` (1 of 1 replayed, fuzz 200);
+- `mode1_frame_head` (17 of 17 replayed);
+- `mode1_frame_wait`/`wait2` (199 of 199 each);
+- `mode1_frame_view1` (9 of 9 replayed);
+- `mode1_frame_rest` (190 of 190, fuzz 200, paths 35 of 35);
+- the two calls (268 and 159 live, fuzz 200);
+- `mode1_hud_digits` (92 of 92, fuzz 200);
+- `mode1_hud_numbers` (1 of 1, fuzz 200).
+
+**Pending (C in place, rows to come in the next unit):**
+- `mode1_load`: its replay reads `$4210` (the NMI flag) as hardware.
+- `mode1_track_start_head`: its one sample ran on an unknown rounding and was set apart.
+- `mode1_road_frame`: once, interrupted, no replay taken.
+- `mode1_track_start_tail` and `mode1_first_frame`: WRAM matches, but the flags are not modelled
+  yet.
+- `mode1_end`: never reached, because the movie ends first.
+
+The C was drafted by a delegated agent from the listing and the race's pieces; the differential test
+checks it.
+
 ## Mode 1's HUD numbers (map-fw-28, 2026-11-28)
 
 **`mode1_hud_numbers` (`$82:B234`, `src/misc.c`)** is mode 1's HUD numbers. It does, in order:

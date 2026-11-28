@@ -4155,8 +4155,34 @@ static void hud_bar_cell_at(uint32_t rows, uint16_t n, uint16_t first) {
   }
 }
 
+// map-fw-29: mode 1, the two-view race: its setup and frame loop, drafted by a delegated agent from
+// the listing and the race's pieces; checked by the differential test
+// TG3000_ROUTINE($82:DFA2) mode1_road_rows_build_call
+// JSR road_rows_build; JSR mode1_road_rows_view2; RTS (mode 1's call: both players' road rows).
+void mode1_road_rows_build_call(void) {
+  road_rows_build();
+  mode1_road_rows_view2();
+}
+
+// TG3000_ROUTINE($82:EC2B) mode1_road_shift_frame_call
+// JSR road_shift_frame; JSR mode1_road_shift_frame2; RTS (mode 1's call: both players' shifts).
+void mode1_road_shift_frame_call(void) {
+  road_shift_frame();
+  mode1_road_shift_frame2();
+}
+
+// mode1_hud_numbers ($82:B234) cut at $82:B2D6, its JSR to race_hud_digits, where mode 1's loop
+// enters it ($82:8C25), as the race's loop calls race_hud_digits without hud_markers_write's
+// markers. On integration mode1_hud_numbers (src/misc.c) becomes the markers below and a call to
+// mode1_hud_digits; the body after the markers moves here unchanged.
 // TG3000_ROUTINE($82:B234) mode1_hud_numbers
 void mode1_hud_numbers(void) {
+  mode1_hud_markers();
+  mode1_hud_digits();
+}
+
+// (mode1_hud_numbers up to $82:B2D6: its row's C if that row is cut there, .endAt = 0x82B2D6)
+void mode1_hud_markers(void) {
   // the markers: hud_markers_put's for both players (a set marker or a badge: never run)
   for(uint16_t i = 0; i < 4; i++) {
     if(rd8(0x0398 + i) != 0) tg3000_unported("$82:B249: mode 1's HUD numbers: player 1's set marker");
@@ -4168,6 +4194,11 @@ void mode1_hud_numbers(void) {
     video_write_vram_word((uint16_t)(0x7E17 + i), 0x0157);
   }
   if(rd8(0x03D6) != 0) tg3000_unported("$82:B2B0: mode 1's HUD numbers: player 2's badge ($03D6)");
+}
+
+// TG3000_ROUTINE($82:B2D6) mode1_hud_digits
+// mode1_hud_numbers after its markers: race_hud_digits, then player 2's numbers and messages.
+void mode1_hud_digits(void) {
   race_hud_digits();
   // player 2's numbers: race_hud_digits' first half on the record at $02B3
   if(rd16(0x02F7) & 0x0004) tg3000_unported("$82:B2E1: mode 1's HUD numbers: bit 2 of $02F7");
@@ -4238,6 +4269,280 @@ void mode1_hud_numbers(void) {
   wr16(0x02E6, rd16(DP + 0x16));
   wr16(0x4E47, rd16(DP + 0x1A));
   wr16(0x4E4F, rd16(DP + 0x1C));
+}
+
+// TG3000_ROUTINE($85:9DAD) mode1_track_map_load2
+// track_map_load's second half for mode 1 (RTL), right after it: the track's map unpacked again,
+// from $8C:95E3 to $7E:7C73 (the second view's copy, $1040 bytes after the first). A track whose
+// $85:A439 word is negative takes the bytes at $85:9DB6 (never run: a trap; track_map_load's
+// fill of $3FFF when $039C is set is the likely counterpart).
+uint16_t mode1_track_map_load2(uint16_t dp, uint16_t* end) {
+  if(bus_rd16(0x85A439 + (uint32_t)rd16(0x047B)) & 0x8000)
+    tg3000_unported("$85:9DB6: mode 1: the second view's map on a track with bit 15 at $85:A439");
+  return decompress(dp, 0x8C, 0x95E3, 0x7E, 0x7C73, end);
+}
+
+// TG3000_ROUTINE($85:BED1) mode1_road_frame
+// Mode 1's road for both views at once (RTL; its setup's first road frame, race_road_frame_alt's
+// counterpart): the two views' projections, $1E46/$1E4A = $00D0 and $1E48/$1E4C = $00D2, the HDMA
+// lists, $016C-$0172 = $015C-$0162, $01DC/$01DE = $00E0; then both band merges (vs_bands_merge,
+// its result returned).
+uint16_t mode1_road_frame(void) {
+  mode1_road_project_view1();
+  mode1_road_project2_view1();
+  mode1_road_project_view2();
+  mode1_road_project2_view2();
+  wr16(0x1E46, rd16(0x00D0));
+  wr16(0x1E4A, rd16(0x00D0));
+  wr16(0x1E48, rd16(0x00D2));
+  wr16(0x1E4C, rd16(0x00D2));
+  mode1_road_lists();
+  wr16(0x016C, rd16(0x015C));
+  wr16(0x016E, rd16(0x015E));
+  wr16(0x0170, rd16(0x0160));
+  wr16(0x0172, rd16(0x0162));
+  wr16(0x01DC, rd16(0x00E0));
+  wr16(0x01DE, rd16(0x00E0));
+  return vs_bands_merge();
+}
+
+// TG3000_ROUTINE($82:89B5) mode1_load_head
+// Mode 1's setup's head, entered from the race wrapper's mode table ($82:8418, mode 1), up to
+// $82:89C5: the screen image (race_load's), then a frame's wait (the race has none here).
+void mode1_load_head(void) {
+  video_load_screen_long(0x8396DD);
+  wait_frames(1);
+}
+
+// TG3000_ROUTINE($82:89C5) mode1_load
+// Mode 1's setup after its first wait, up to the track's piece ($82:8AFB): race_load's with
+// mode 1's interrupt vectors (the NMI's entry $85:8AF2, nmi_mode1_prologue; its dispatch $0008 =
+// $8B05, nmi_mode1_tail; the IRQ $85:95BD, irq_ack_only); the fixed colour; the track's settings; race_state_reset; the track's segments; the graphics (the car's
+// by $01E4) unpacked to VRAM and to $7F:0000 (from $8F:852E); the track's sky row; the blocks
+// twice (VRAM $7C00 and $7DC0, $380 bytes each: one a view), the backdrop, the HUD rows; 32
+// colours from $8D:8B70; the HUD's tiles; then the track's tiles (race_load loads them first).
+// The sound loader runs outside the demo only (never run: a trap).
+void mode1_load(void) {
+  // (LDA $4210: the NMI flag read; the platform acknowledges for itself)
+  wr16(0x0008, 0x8B05);
+  wr16(0x0005, 0x95BD);
+  wr8(0x0007, 0x85);
+  wr16(0x0001, 0x8AF2);
+  wr8(0x0003, 0x85);
+  video_set_fixed_color(0x25);
+  video_set_fixed_color(0x4B);
+  video_set_fixed_color(0x8A);
+  track_settings_load();
+  race_state_reset();
+  track_segments_load(DP);
+  decompress_to_vram(DP, 0x8F, 0x85F5, 0x5AC0);
+  const uint16_t car = rd16(0x01E4);
+  if(car & 0x8000) decompress_to_vram(DP, 0x9D, 0x9F2A, 0x0000);
+  else if(car != 0) decompress_to_vram(DP, 0x9C, 0xA04F, 0x0000);
+  else tg3000_unported("$82:8A19: mode 1: the first car's graphics ($01E4 = 0)");
+  uint16_t end;
+  decompress(DP, 0x8F, 0x852E, 0x7F, 0x0000, &end);
+  wr16(0x10078, bus_rd16(0x83A484 + (uint32_t)(uint16_t)(rd16(0x1F06) << 1)));
+  tile_block_5x5(0x30F4);
+  wr16(DP + 0x14, 0x007F);  // (the uploads' bank, kept in D+$14 as the original does)
+  upload_vram_now(0x7C00, 0x7F, 0x0000, 0x0380);
+  tile_block_5x5(0x30F4);
+  wr16(DP + 0x14, 0x007F);
+  upload_vram_now(0x7DC0, 0x7F, 0x0000, 0x0380);
+  track_backdrop_load(DP);
+  track_block_triple(DP);
+  wr16(DP + 0x14, 0x007E);
+  upload_vram_now(0x57A0, 0x7E, 0x217C, 0x0190);
+  wr16(DP + 0x14, 0x007E);
+  upload_vram_now(0x5868, 0x7E, 0x217C, 0x0190);
+  upload_cgram_now(0x00, 0x8D, 0x8B70, 0x0040);
+  decompress_to_vram(DP, 0x99, 0xB3D5, 0x0EE0);
+  track_tiles_load(rd16(0x047B));
+  if(!(rd16(0x047C) & 0x8000)) tg3000_unported("$82:8ADE: mode 1 outside the demo: the sound loaded");
+}
+
+// TG3000_ROUTINE($82:8AFB) mode1_track_build
+// Mode 1's track piece, up to its first wait ($82:8B6C): race_track_build's clears (of the direct
+// page words, D+$50-$58 alone); the map (track_map_load, then mode 1's second copy), the track,
+// both players' objects, the HUD's numbers (mode1_hud_numbers: hud_markers_write's place); then
+// the sizes of DMA slots 1-3 cleared (the race clears them after its wait).
+void mode1_track_build(void) {
+  wr16(0x002E, 0x0010);
+  wr16(0x0030, 0x0000);
+  wr16(0x0212, 0);
+  wr16(0x02C5, 0);
+  wr16(0x003E, 0);
+  wr16(0x0040, 0);
+  wr16(DP + 0x3E, 0);
+  wr16(DP + 0x40, 0);
+  wr16(0x005A, 0);
+  wr16(0x005C, 0);
+  wr16(0x005D, 0);
+  wr16(0x005F, 0);
+  wr16(0x0235, 0xFFFF);
+  wr16(0x02E8, 0xFFFF);
+  wr16(0x0060, 3);
+  wr16(0x0062, 3);
+  wr16(0x0142, 0x000C);
+  wr16(0x0144, 0x000B);
+  static const uint8_t dp_words[] = {0x50, 0x52, 0x54, 0x56, 0x58};
+  for(unsigned i = 0; i < sizeof dp_words; i++) wr16((uint16_t)(DP + dp_words[i]), 0);
+  uint16_t end;
+  track_map_load(DP, &end);
+  mode1_track_map_load2(DP, &end);
+  track_setup_load();
+  track_rows_build();
+  track_objects_stream();
+  mode1_track_objects_stream2();
+  mode1_hud_numbers();
+  dma_stream_size(1, 0);
+  dma_stream_size(2, 0);
+  dma_stream_size(3, 0);
+}
+
+// TG3000_ROUTINE($82:8B6C) mode1_track_start_head
+// After the track's piece, up to the JSL to mode1_road_frame ($82:8B98; race_track_start's cut,
+// dsp4-01t): a frame's wait; mode 1's race vectors (the NMI's dispatch $0008 = $8B49,
+// nmi_mode1_full; its entry $85:8AF2 and the IRQ $85:95BD again); both players' road rows.
+void mode1_track_start_head(void) {
+  wait_frames(1);
+  // (LDA $4210: the NMI flag read; the platform acknowledges for itself)
+  wr16(0x0008, 0x8B49);
+  wr16(0x0005, 0x95BD);
+  wr8(0x0007, 0x85);
+  wr16(0x0001, 0x8AF2);
+  wr8(0x0003, 0x85);
+  mode1_road_rows_build_call();
+}
+
+// TG3000_ROUTINE($82:8B9C) mode1_track_start_tail
+// After the road's first frame, up to the first frame drawn ($82:8BD5): the fade in and the
+// countdown's start ($1ECE = $8002); a frame's wait; the race's frame counts; the announcement
+// ($11, $1000); a frame's wait; the announcement ($11, $4000).
+void mode1_track_start_tail(void) {
+  wr16(0x0148, 0x0F00);
+  wr16(0x0146, 0x0080);
+  wr16(0x1ECE, 0x8002);
+  wait_frames(1);
+  wr16(0x00BA, 0);
+  wr16(0x1E9E, 1);
+  func_82AD12(0x0011, 0x1000);
+  wait_frames(1);
+  func_82AD12(0x0011, 0x4000);
+}
+
+// TG3000_ROUTINE($82:8BD5) mode1_first_frame
+// The setup's last piece, up to the loop ($82:8C00): the bottom view drawn and flagged for the
+// NMI ($00B8 bit 1), its wait; the top view drawn and flagged (bit 0), its wait; the interrupts
+// on (CLI); in the demo, both players' message $43.
+void mode1_first_frame(void) {
+  mode1_frame_draw_view2();
+  wr16(0x00B8, (uint16_t)(rd16(0x00B8) | 0x0002));
+  while(rd16(0x00B8) & 0x0002) platform_wait_vblank();
+  mode1_frame_draw_view1();
+  wr16(0x00B8, (uint16_t)(rd16(0x00B8) | 0x0001));
+  while(rd16(0x00B8) & 0x0001) platform_wait_vblank();
+  // (CLI)
+  if(rd16(0x047C) & 0x8000) {
+    wr16(0x0233, 0x0043);
+    wr16(0x02E6, 0x0043);
+  }
+}
+
+// Mode 1's setup from its track's first wait up to the loop ($82:8B6C-$82:8C00).
+void mode1_track_start(void) {
+  mode1_track_start_head();
+  mode1_road_frame();
+  mode1_track_start_tail();
+  mode1_first_frame();
+}
+
+// TG3000_ROUTINE($82:8C00) mode1_frame_head
+// Mode 1's loop, from its head up to its first wait ($82:8C3A): the countdown, both cars' frames,
+// the other cars', both players' bands, segments, road rows and shifts, the places; the HUD's
+// numbers once per drawn frame (mode1_hud_digits); the bottom view drawn and flagged ($00B8 bit 1).
+void mode1_frame_head(void) {
+  race_countdown();
+  mode1_cars_frame();
+  race_cars_frame();
+  mode1_car_bands();
+  player_segment_step();
+  player2_segment_step();
+  mode1_road_rows_build_call();
+  mode1_road_shift_frame_call();
+  race_positions_update();
+  if(!(rd16(0x00B8) & 0x0004)) {
+    mode1_hud_digits();
+    wr16(0x00B8, (uint16_t)(rd16(0x00B8) | 0x0004));
+  }
+  mode1_frame_draw_view2();
+  wr16(0x00B8, (uint16_t)(rd16(0x00B8) | 0x0002));
+}
+
+// TG3000_ROUTINE($82:8C3A) mode1_frame_wait
+// The loop's first wait: until the NMI has taken the last top view ($00B8 bit 0 cleared; A = 1).
+void mode1_frame_wait(void) {
+  while(rd16(0x00B8) & 0x0001) platform_wait_vblank();
+}
+
+// TG3000_ROUTINE($82:8C3F) mode1_frame_view1
+// The top view drawn and flagged for the NMI ($00B8 bit 0), up to the second wait ($82:8C4B).
+void mode1_frame_view1(void) {
+  mode1_frame_draw_view1();
+  wr16(0x00B8, (uint16_t)(rd16(0x00B8) | 0x0001));
+}
+
+// TG3000_ROUTINE($82:8C4B) mode1_frame_wait2
+// The loop's second wait: until the NMI has taken the bottom view ($00B8 bit 1 cleared; A = 2).
+void mode1_frame_wait2(void) {
+  while(rd16(0x00B8) & 0x0002) platform_wait_vblank();
+}
+
+// TG3000_ROUTINE($82:8C50) mode1_frame_rest
+// The loop's rest, up to the jump back ($82:8D61): the frames the NMI took kept ($1E9E); the
+// demo's end on any button; outside the demo (the Start test, $82:8C7A), the $03E2 bit 2 test
+// ($82:8C9A) and the race's end (both players' bit 2 of $0244/$02F7, or $1F08 at 10: $82:8CC7)
+// never run (traps). True when the loop ends (the fade done: $82:8D64).
+bool mode1_frame_rest(void) {
+  const uint16_t frames = rd16(0x00BA);
+  if(!(rd16(0x047C) & 0x8000)) tg3000_unported("$82:8C7A: mode 1 outside the demo: the Start test");
+  if((rd16(0x000C) | rd16(0x0010) | rd16(0x0014) | rd16(0x0018)) & 0xFFF0) {  // the demo's end
+    wr16(0x047D, (uint16_t)(rd16(0x047D) & ~0x007F));
+    wr16(0x0148, 0);
+    wr16(0x0146, 0xFF80);
+  }
+  if(rd16(0x03E2) & 0x0004) tg3000_unported("$82:8C9A: mode 1: bit 2 of $03E2 (the race's Select test)");
+  wr16(0x00BA, 0);
+  wr16(0x1E9E, frames);
+  const uint16_t done = (uint16_t)((rd16(0x0244) ^ rd16(0x02F7) ^ 0x0004) & rd16(0x0244));
+  if((done & 0x0004) || rd16(0x1F08) >= 0x000A) tg3000_unported("$82:8CC7: mode 1: the race over");
+  return rd16(0x0146) == 0 && !(rd16(0x014A) & 0x0F00);
+}
+
+// TG3000_ROUTINE($82:8D64) mode1_end
+// The loop's way out: outside the demo the bytes at $82:8D69 (never run: a trap; race_end's
+// race_order_sort is the likely counterpart); HDMA off and the interrupts off (SEI), a frame's
+// wait; the setup returns (race_wrapper).
+void mode1_end(void) {
+  if(!(rd16(0x047C) & 0x8000)) tg3000_unported("$82:8D69: mode 1 outside the demo: its way out");
+  video_hdma_enable(0x00);  // (its 16-bit STZ $420B: no DMA kicked, and HDMA off)
+  wait_frames(1);  // (after SEI)
+}
+
+// $82:89B5 whole, the race wrapper's mode 1: the setup's pieces, then the loop ($82:8C00) until
+// mode1_frame_rest says it is over, then its way out. (race_wrapper's case 1 calls it.)
+void race_mode_1(void) {
+  mode1_load_head();
+  mode1_load();
+  mode1_track_build();
+  mode1_track_start();
+  do {
+    mode1_frame_head();
+    mode1_frame_wait();
+    mode1_frame_view1();
+    mode1_frame_wait2();
+  } while(!mode1_frame_rest());
+  mode1_end();
 }
 
 // TG3000_ROUTINE($83:FB4A) track_object_random
@@ -5300,7 +5605,7 @@ void race_wrapper(void) {
   switch(rd16(0x03DC) & 3) {
   case 0: race_mode_one(); break;
   case 2: race_mode_vs(); break;
-  case 1: tg3000_unported("$82:89B5: the race wrapper's mode 1"); break;
+  case 1: race_mode_1(); break;  // (map-fw-29)
   default: tg3000_unported("$82:8418: the race wrapper's mode 3 (past its table)"); break;
   }
   race_wrapper_tail();

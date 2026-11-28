@@ -1183,6 +1183,27 @@ void follow_car_step(uint16_t dp);
 // messages at $7E:4E3D/$0233/$7E:4E45/$7E:4E4D (written back after).
 void race_hud_digits(void);
 void mode1_hud_numbers(void);  // $82:B234: mode 1's HUD numbers (both markers, race_hud_digits, player 2's numbers and messages)
+// map-fw-29: mode 1's setup and loop and their pieces
+void mode1_road_rows_build_call(void);   // $82:DFA2
+void mode1_road_shift_frame_call(void);  // $82:EC2B
+void mode1_hud_digits(void);             // $82:B2D6
+void mode1_hud_markers(void);            // $82:B234 up to $82:B2D6
+uint16_t mode1_track_map_load2(uint16_t dp, uint16_t* end);  // $85:9DAD
+uint16_t mode1_road_frame(void);         // $85:BED1
+void mode1_load_head(void);
+void mode1_load(void);
+void mode1_track_build(void);
+void mode1_track_start_head(void);
+void mode1_track_start_tail(void);
+void mode1_first_frame(void);
+void mode1_track_start(void);
+void mode1_frame_head(void);
+void mode1_frame_wait(void);
+void mode1_frame_view1(void);
+void mode1_frame_wait2(void);
+bool mode1_frame_rest(void);
+void mode1_end(void);
+void race_mode_1(void);
 
 // $83:FB4A: the random pickup (object kind 24; never run in a movie, reached through
 // car_track_step). On func_83FC05's hit: the entry at $7E:8CB3 + $011A cleared, effect

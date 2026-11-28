@@ -886,3 +886,21 @@ func    83E64D   vs_player2_frame_setup ; VS race: player_frame_setup for player
 func    83E706   vs_player3_frame_setup ; VS race: player_frame_setup for player 3 (record $0262) -> src/vs.c
 func    83E7BF   vs_player4_frame_setup ; VS race: player_frame_setup for player 4 (record $0315) -> src/vs.c
 func    83E28C   vs_cars_frame       ; VS race: player1_frame for the four cars (RTL) -> src/vs.c
+
+func    82DFA2   mode1_road_rows_build_call ; JSR road_rows_build; JSR mode1_road_rows_view2 (mode 1) -> src/misc.c
+func    82EC2B   mode1_road_shift_frame_call ; JSR road_shift_frame; JSR mode1_road_shift_frame2 (mode 1) -> src/misc.c
+func    82B2D6   mode1_hud_digits    ; mode1_hud_numbers after its markers: race_hud_digits, player 2's numbers and messages -> src/misc.c
+func    859DAD   mode1_track_map_load2 ; mode 1: the track's map unpacked again for the second view ($7E:7C73; RTL) -> src/misc.c
+func    85BED1   mode1_road_frame    ; mode 1's road for the frame, both views: its four roads, the lists, vs_bands_merge (RTL) -> src/misc.c
+func    8289B5   mode1_load_head     ; mode 1's setup: the screen and a frame's wait -> src/misc.c
+func    8289C5   mode1_load          ; mode 1's setup: the track, graphics, palettes -> src/misc.c
+func    828AFB   mode1_track_build   ; mode 1's setup: maps, rows, objects, both players' HUD -> src/misc.c
+func    828B6C   mode1_track_start_head ; mode 1's setup: up to its first road frame (a wait) -> src/misc.c
+func    828B9C   mode1_track_start_tail ; mode 1's setup after its first road frame (waits) -> src/misc.c
+func    828BD5   mode1_first_frame   ; mode 1's first drawn frame (both views; waits) -> src/misc.c
+func    828C00   mode1_frame_head    ; mode 1's loop: countdown, cars, bands, segments, rows, shifts, places, HUD, the bottom view -> src/misc.c
+func    828C3A   mode1_frame_wait    ; mode 1's loop: the wait for the NMI ($00B8 bit 0) -> src/misc.c
+func    828C3F   mode1_frame_view1   ; mode 1's loop: the top view drawn -> src/misc.c
+func    828C4B   mode1_frame_wait2   ; mode 1's loop: the wait for the NMI ($00B8 bit 1) -> src/misc.c
+func    828C50   mode1_frame_rest    ; mode 1's loop: flags, frames counted, the race's end -> src/misc.c
+func    828D64   mode1_end           ; mode 1's way out -> src/misc.c

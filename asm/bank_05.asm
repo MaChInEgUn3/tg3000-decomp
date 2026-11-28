@@ -2998,6 +2998,7 @@ CODE_859D9F:
     jsl.l decompress            ; $859DA8
 CODE_859DAC:
     rtl                         ; $859DAC
+mode1_track_map_load2:
     ldx.w $047B                 ; $859DAD
     lda.l $85A439,x             ; $859DB0
     bpl CODE_859DD1             ; $859DB4
@@ -6131,6 +6132,7 @@ CODE_85BEB6:
     sbc.w #$0070                ; $85BECA
     sta.w $1558,y               ; $85BECD
     rtl                         ; $85BED0
+mode1_road_frame:
     jsl.l mode1_road_project_view1; $85BED1
     jsl.l mode1_road_project2_view1; $85BED5
     jsl.l mode1_road_project_view2; $85BED9

@@ -570,11 +570,13 @@ CODE_82897E:
     sta.l $002118               ; $8289AE
 CODE_8289B2:
     jmp.w race_hud_digits       ; $8289B2
+mode1_load_head:
     ldx.w #$96DD                ; $8289B5
     lda.w #$0083                ; $8289B8
     jsl.l video_load_screen_long; $8289BB
     lda.w #$0001                ; $8289BF
     jsr.w wait_frames_82        ; $8289C2
+mode1_load:
     lda.w $4210                 ; $8289C5
     lda.w #$8B05                ; $8289C8
     sta.w $0008                 ; $8289CB
@@ -669,9 +671,9 @@ CODE_828A44:
     lda.w $047B                 ; $828AD2
     jsl.l track_tiles_load      ; $828AD5
     lda.w $047C                 ; $828AD9
-    bmi CODE_828AFB             ; $828ADC
+    bmi mode1_track_build       ; $828ADC
     incbin !baserom:$10ADE..$10AFB
-CODE_828AFB:
+mode1_track_build:
     lda.w #$0010                ; $828AFB
     sta.w $002E                 ; $828AFE
     lda.w #$0000                ; $828B01
@@ -702,15 +704,16 @@ CODE_828AFB:
     stz.b $56                   ; $828B47
     stz.b $58                   ; $828B49
     jsl.l track_map_load        ; $828B4B
-    jsl.l $859DAD               ; $828B4F
+    jsl.l mode1_track_map_load2 ; $828B4F
     jsr.w track_setup_load      ; $828B53
     jsl.l track_rows_build      ; $828B56
     jsr.w track_objects_stream  ; $828B5A
     jsr.w mode1_track_objects_stream2; $828B5D
-    jsr.w $B234                 ; $828B60
+    jsr.w mode1_hud_numbers     ; $828B60
     stz.w $4315                 ; $828B63
     stz.w $4325                 ; $828B66
     stz.w $4335                 ; $828B69
+mode1_track_start_head:
     lda.w #$0001                ; $828B6C
     jsr.w wait_frames_82        ; $828B6F
     lda.w $4210                 ; $828B72
@@ -726,8 +729,9 @@ CODE_828AFB:
     lda.b #$85                  ; $828B8E
     sta.w $0003                 ; $828B90
     rep.b #$20                  ; $828B93
-    jsr.w $DFA2                 ; $828B95
-    jsl.l $85BED1               ; $828B98
+    jsr.w mode1_road_rows_build_call; $828B95
+    jsl.l mode1_road_frame      ; $828B98
+mode1_track_start_tail:
     lda.w #$0F00                ; $828B9C
     sta.w $0148                 ; $828B9F
     lda.w #$0080                ; $828BA2
@@ -747,6 +751,7 @@ CODE_828AFB:
     lda.w #$0011                ; $828BCC
     ldx.w #$4000                ; $828BCF
     jsr.w func_82AD12           ; $828BD2
+mode1_first_frame:
     jsr.w mode1_frame_draw_view2; $828BD5
     lda.w #$0002                ; $828BD8
     tsb.w $00B8                 ; $828BDB
@@ -761,24 +766,24 @@ CODE_828BEC:
     bne CODE_828BEC             ; $828BEF
     cli                         ; $828BF1
     bit.w $047C                 ; $828BF2
-    bpl CODE_828C00             ; $828BF5
+    bpl mode1_frame_head        ; $828BF5
     lda.w #$0043                ; $828BF7
     sta.w $0233                 ; $828BFA
     sta.w $02E6                 ; $828BFD
-CODE_828C00:
+mode1_frame_head:
     jsr.w race_countdown        ; $828C00
     jsl.l mode1_cars_frame      ; $828C03
     jsl.l race_cars_frame       ; $828C07
     jsr.w mode1_car_bands       ; $828C0B
     jsr.w player_segment_step   ; $828C0E
     jsr.w player2_segment_step  ; $828C11
-    jsr.w $DFA2                 ; $828C14
-    jsr.w $EC2B                 ; $828C17
+    jsr.w mode1_road_rows_build_call; $828C14
+    jsr.w mode1_road_shift_frame_call; $828C17
     jsr.w race_positions_update ; $828C1A
     lda.w $00B8                 ; $828C1D
     bit.w #$0004                ; $828C20
     bne CODE_828C2E             ; $828C23
-    jsr.w $B2D6                 ; $828C25
+    jsr.w mode1_hud_digits      ; $828C25
     lda.w #$0004                ; $828C28
     tsb.w $00B8                 ; $828C2B
 CODE_828C2E:
@@ -786,16 +791,18 @@ CODE_828C2E:
     lda.w #$0002                ; $828C31
     tsb.w $00B8                 ; $828C34
     lda.w #$0001                ; $828C37
-CODE_828C3A:
+mode1_frame_wait:
     bit.w $00B8                 ; $828C3A
-    bne CODE_828C3A             ; $828C3D
+    bne mode1_frame_wait        ; $828C3D
+mode1_frame_view1:
     jsr.w mode1_frame_draw_view1; $828C3F
     lda.w #$0001                ; $828C42
     tsb.w $00B8                 ; $828C45
     lda.w #$0002                ; $828C48
-CODE_828C4B:
+mode1_frame_wait2:
     bit.w $00B8                 ; $828C4B
-    bne CODE_828C4B             ; $828C4E
+    bne mode1_frame_wait2       ; $828C4E
+mode1_frame_rest:
     ldx.w $00BA                 ; $828C50
     bit.w $047C                 ; $828C53
     db $10,$22 ; bpl            ; $828C56
@@ -835,10 +842,10 @@ CODE_828CA5:
     bne CODE_828D61             ; $828D57
     lda.w $014A                 ; $828D59
     and.w #$0F00                ; $828D5C
-    beq CODE_828D64             ; $828D5F
+    beq mode1_end               ; $828D5F
 CODE_828D61:
-    jmp.w $8C00                 ; $828D61
-CODE_828D64:
+    jmp.w mode1_frame_head      ; $828D61
+mode1_end:
     bit.w $047C                 ; $828D64
     bmi CODE_828D6D             ; $828D67
     incbin !baserom:$10D69..$10D6D
@@ -4385,6 +4392,7 @@ CODE_82B22F:
     bra CODE_82B1CA             ; $82B231
 CODE_82B233:
     rts                         ; $82B233
+mode1_hud_numbers:
     lda.w #$7C57                ; $82B234
     sta.w $2116                 ; $82B237
     ldx.w #$0000                ; $82B23A
@@ -4420,9 +4428,9 @@ CODE_82B29F:
     bne CODE_82B291             ; $82B2A6
     lda.w $03D6                 ; $82B2A8
     and.w #$00FF                ; $82B2AB
-    beq CODE_82B2D6             ; $82B2AE
+    beq mode1_hud_digits        ; $82B2AE
     incbin !baserom:$132B0..$132D6
-CODE_82B2D6:
+mode1_hud_digits:
     jsr.w race_hud_digits       ; $82B2D6
     lda.w $02F7                 ; $82B2D9
     bit.w #$0004                ; $82B2DC
@@ -9197,6 +9205,7 @@ vs_road_rows:
     jsl.l vs_road_rows_view2    ; $82DF99
     jsl.l vs_road_rows_view3    ; $82DF9D
     rts                         ; $82DFA1
+mode1_road_rows_build_call:
     jsr.w road_rows_build       ; $82DFA2
     jsr.w mode1_road_rows_view2 ; $82DFA5
     rts                         ; $82DFA8
@@ -10599,6 +10608,7 @@ CODE_82EC25:
     sbc.b $1E                   ; $82EC26
     asl.b $1E                   ; $82EC28
     rts                         ; $82EC2A
+mode1_road_shift_frame_call:
     jsr.w road_shift_frame      ; $82EC2B
     jsr.w mode1_road_shift_frame2; $82EC2E
     rts                         ; $82EC31

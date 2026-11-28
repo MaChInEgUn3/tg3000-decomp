@@ -7105,6 +7105,61 @@ static void call_race_end(const Regs* in, Regs* out) {
   out->n = false;
   out->v = (~(1u ^ now) & (1u ^ sum) & 0x8000) != 0;
 }
+// ---- map-fw-29: mode 1's setup and loop, as the race's pieces' adapters ----
+static void fuzz_mode1_road_rows_view2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
+static void fuzz_road_shift_frame(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
+static void fuzz_mode1_road_shift_frame2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
+static void call_mode1_load_head(const Regs* in, Regs* out) {  // the frame wait's exit, as race_end's
+  (void)in;
+  const uint16_t now = rd16(FRAME_COUNTER);
+  mode1_load_head();
+  const uint32_t sum = 1u + now;
+  out->a = (uint16_t)sum;
+  out->z = out->c = true;
+  out->n = false;
+  out->v = (~(1u ^ now) & (1u ^ sum) & 0x8000) != 0;
+}
+static void call_mode1_track_build(const Regs* in, Regs* out) { (void)in; (void)out; mode1_track_build(); }
+static void call_mode1_track_map_load2(const Regs* in, Regs* out) {  // as track_map_load's unpacked branch
+  uint16_t end = 0, len = mode1_track_map_load2(in->d, &end);
+  out->a = len;
+  out->x = end;
+  out->y = (uint16_t)(0x7C73 + len);
+  setNZ16(out, len);
+  uint16_t a = (uint16_t)~0x7C73;
+  uint32_t sum = (uint32_t)a + out->y + 1;
+  out->c = sum > 0xFFFF;
+  out->v = (~(a ^ out->y) & (a ^ sum) & 0x8000) != 0;
+}
+static void fuzz_mode1_track_map_load2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  uint16_t t;
+  do t = (uint16_t)(rnd() % 0x40); while(rom16(0x85A439 + t) & 0x8000);
+  wr16ram(ram, 0x047B, t);
+}
+static void call_mode1_frame_head(const Regs* in, Regs* out) { (void)in; (void)out; mode1_frame_head(); }
+static void call_mode1_frame_wait(const Regs* in, Regs* out) { (void)in; (void)out; mode1_frame_wait(); }
+static void call_mode1_frame_view1(const Regs* in, Regs* out) { (void)in; (void)out; mode1_frame_view1(); }
+static void call_mode1_frame_wait2(const Regs* in, Regs* out) { (void)in; (void)out; mode1_frame_wait2(); }
+static void call_mode1_frame_rest(const Regs* in, Regs* out) { (void)in; out->atEnd2 = mode1_frame_rest(); }
+// the pads now and then pressed (in the title demo, $047C bit 15, a button ends it: no check movie
+// presses one, map-fw-29)
+static void fuzz_mode1_frame_rest(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  static const uint16_t pads[] = {0x000C, 0x0010, 0x0014, 0x0018};
+  for(int k = 0; k < 4; k++) wr16ram(ram, pads[k], (rnd() & 1) ? 0 : (uint16_t)(1u << (rnd() % 16)));
+}
+static void call_mode1_road_rows_build_call(const Regs* in, Regs* out) { (void)in; mode1_road_rows_build_call(); out->db = 0x83; }
+// (player 2's cases only: the race's set a segment table (D+$9C) both players read, and player 2's
+// copy has no segment rows)
+static void fuzz_mode1_road_rows_build_call(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  fuzz_mode1_road_rows_view2(r, ram, rnd);
+}
+static void call_mode1_road_shift_frame_call(const Regs* in, Regs* out) { (void)in; mode1_road_shift_frame_call(); out->db = 0x83; }
+static void fuzz_mode1_road_shift_frame_call(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  fuzz_road_shift_frame(r, ram, rnd);
+  fuzz_mode1_road_shift_frame2(r, ram, rnd);
+}
 // vs_race_load ($82:92BA, vs-race-24): the setup's first piece, ending at the $047C test ($82:932D);
 // the setup goes on with the registers it loads there; the flags are the last decompression's
 // (as call_decompress_to_vram: C set, N Z V clear)
@@ -11363,6 +11418,27 @@ static void call_mode1_hud_numbers(const Regs* in, Regs* out) {
   out->c = text ? t.c : c;
   out->v = text ? t.v : v;
 }
+static void call_mode1_hud_digits(const Regs* in, Regs* out) {
+  const uint16_t shown = rd16(0x4E3F), next = rd16(0x02E6), timer = rd16(0x4E47), step = rd16(0x1E9E);
+  bool c = in->c, v = in->v, text = false;
+  Regs t = *in;
+  if(shown == next) c = true;
+  else if(rom16(0x83A0A4 + (uint32_t)(uint16_t)(next << 1)) >= rom16(0x83A0A4 + (uint32_t)(uint16_t)(shown << 1))) {
+    text = true;
+    textCentredLineCV(&t, (uint16_t)(next << 1), 0x4E95);
+  } else c = false;
+  if(!text && timer != 0) {
+    Regs w;
+    setSbc16(&w, timer, step);
+    c = w.c;
+    v = w.v;
+  }
+  mode1_hud_digits();
+  out->a = rd16(DP + 0x1C);
+  setNZ16(out, out->a);
+  out->c = text ? t.c : c;
+  out->v = text ? t.v : v;
+}
 // race_hud_digits' inputs, then off every trap (markers and badges 0, $02F7 bit 2 clear,
 // $02C6 and $02C3 not negative) and player 2's inputs on all sides of their tests
 static void fuzz_mode1_hud_numbers(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
@@ -15484,6 +15560,40 @@ const Routine routines[] = {
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_hud_markers_write, ALL_OUTPUTS,
    .fuzz = fuzz_hud_markers_write, .endAt = 0x8289B2,  // its tail jump to race_hud_digits
    .vramReadAt = 0x828976},  // a set marker's step over: LDA $2139, the value dead (harness-9)
+  {.name = "mode1_load_head", .entry = 0x8289B5, .end = 0x8289C5, .endAt = 0x8289C5, .source = "src/misc.c",
+   .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
+   .maxInsns = 40000000, .call = call_mode1_load_head, .manyEffects = true},  // (map-fw-29: no fuzz: it waits)
+  {.name = "mode1_track_build", .entry = 0x828AFB, .end = 0x828B6C, .endAt = 0x828B6C, .source = "src/misc.c",
+   .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .call = call_mode1_track_build,
+   .manyEffects = true, .replays = 8},
+  {.name = "mode1_track_map_load2", .entry = 0x859DAD, .end = 0x859DDF, .rtl = true, .source = "src/misc.c",
+   .needM16 = true, .needX16 = true, .db = 0x83, .call = call_mode1_track_map_load2, ALL_OUTPUTS,
+   .fuzz = fuzz_mode1_track_map_load2, .holes = {{0x859DB6, 0x859DD1}}},
+  {.name = "mode1_frame_head", .entry = 0x828C00, .end = 0x828C3A, .endAt = 0x828C3A, .source = "src/misc.c",
+   .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .call = call_mode1_frame_head,
+   .manyEffects = true, .spriteList = true, .replays = 32},
+  {.name = "mode1_frame_wait", .entry = 0x828C3A, .end = 0x828C3F, .endAt = 0x828C3F, .source = "src/misc.c",
+   .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
+   .maxInsns = 40000000, .call = call_mode1_frame_wait},
+  {.name = "mode1_frame_view1", .entry = 0x828C3F, .end = 0x828C4B, .endAt = 0x828C4B, .source = "src/misc.c",
+   .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .call = call_mode1_frame_view1,
+   .spriteList = true, .replays = 16},
+  {.name = "mode1_frame_wait2", .entry = 0x828C4B, .end = 0x828C50, .endAt = 0x828C50, .source = "src/misc.c",
+   .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
+   .maxInsns = 40000000, .call = call_mode1_frame_wait2},
+  {.name = "mode1_frame_rest", .entry = 0x828C50, .end = 0x828D61, .endAt = 0x828D61, .endAt2 = 0x828D64,
+   .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true,
+   .call = call_mode1_frame_rest, .manyEffects = true, .fuzz = fuzz_mode1_frame_rest,
+   .holes = {{0x828C7A, 0x828C92}, {0x828C9A, 0x828CA5}, {0x828CC7, 0x828D54}}},
+  {.name = "mode1_road_rows_build_call", .entry = 0x82DFA2, .end = 0x82DFA9, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_rows_build_call,
+   .fuzz = fuzz_mode1_road_rows_build_call, .fuzzStack = 0x1FF1, .replays = 8},
+  {.name = "mode1_road_shift_frame_call", .entry = 0x82EC2B, .end = 0x82EC32, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_shift_frame_call,
+   .fuzz = fuzz_mode1_road_shift_frame_call, .fuzzStack = 0x1FF1},
+  {.name = "mode1_hud_digits", .entry = 0x82B2D6, .end = 0x82B4ED, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_hud_digits, .fuzz = fuzz_mode1_hud_numbers,
+   .holes = {{0x82B2E1, 0x82B2E4}, {0x82B304, 0x82B308}, {0x82B32E, 0x82B332}, {0x82B344, 0x82B347}}},
   {.name = "mode1_hud_numbers", .entry = 0x82B234, .end = 0x82B4ED, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_hud_numbers, .fuzz = fuzz_mode1_hud_numbers,
    .holes = {{0x82B249, 0x82B24E}, {0x82B25F, 0x82B285}, {0x82B29A, 0x82B29F}, {0x82B2B0, 0x82B2D6},
