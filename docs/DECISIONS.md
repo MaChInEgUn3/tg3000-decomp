@@ -6409,6 +6409,32 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's setup rows (map-fw-30, 2026-11-28)
+
+Four of the five setup rows left pending in map-fw-29 now pass on `demo_mode1` (firmware):
+- **`mode1_load`:** 1 of 1 replayed, paths 85 of 85.
+  - It starts with `LDA $4210`. During its replay, mode 1's acknowledge-only IRQ (`$85:95BD`, which
+    it installs) reads `$4211`.
+  - Both values go unused, so a new row option, `nmiAckRead` (`difftest.h`), makes those two reads
+    free outside a handler.
+  - `$01E4` 0 or positive (the other cars' graphics) is a hole, as in `race_load`'s row. Those
+    cars never appear in the movies.
+- **`mode1_track_start`** (the head, up to its first road frame): live 1 of 1, with `nmiAckRead`
+  for its `LDA $4210`.
+- **`mode1_track_start_tail`:** live 1 of 1. The adapter gives the N, V and Z of its last call,
+  `func_82AD12` with A = `$11`.
+- **`mode1_first_frame`:** live 1 of 1. The adapter gives the carry of the top view's
+  `oam_high_load` (from D+`$86`/`$8E` as the draw left them) and the `$047C` test's A, N, Z and V.
+
+**Still pending:**
+- `mode1_road_frame` (`$85:BED1`). Its one entry is interrupted. The replay is kept and run, but no
+  result is counted ("replayed 0/0"); that is a harness question for a later unit. Every routine it
+  calls is verified.
+- `mode1_end`, which the movie never reaches.
+
+**Check:** `demo_mode1` (firmware), the five rows above. Then the full gate, because the harness
+changed.
+
 ## Mode 1's setup and loop in C; the race wrapper's mode 1 runs it (map-fw-29, 2026-11-28)
 
 **Mode 1's driving routine (`$82:89B5`-`$82:8D77`, `src/misc.c`)** is the race's setup and loop, with

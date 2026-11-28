@@ -4323,7 +4323,7 @@ void mode1_load_head(void) {
 // colours from $8D:8B70; the HUD's tiles; then the track's tiles (race_load loads them first).
 // The sound loader runs outside the demo only (never run: a trap).
 void mode1_load(void) {
-  // (LDA $4210: the NMI flag read; the platform acknowledges for itself)
+  // (LDA $4210: the NMI flag read, its value unused; the platform acknowledges for itself)
   wr16(0x0008, 0x8B05);
   wr16(0x0005, 0x95BD);
   wr8(0x0007, 0x85);

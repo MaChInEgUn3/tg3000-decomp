@@ -28,6 +28,9 @@ typedef struct {
   bool rti;                // an interrupt handler entered at its vector target: returns with
                            // RTI to the pushed PC (its reads of $4210-$4212, the interrupt
                            // acknowledges, are free)
+  bool nmiAckRead;         // map-fw-30: its reads of $4210/$4211 (the NMI and IRQ flags, their
+                           // values unused: its own acknowledge and an ack-only IRQ handler's)
+                           // are free too, outside a handler
   uint8_t rtiFrame;        // for a handler's tail: bytes its prologue pushed above the
                            // interrupt frame (D, Y, X, A, DB = 9 for the common NMI prologue)
   uint32_t alsoIn[2][2];   // [start, end) ranges the routine may continue into at its own

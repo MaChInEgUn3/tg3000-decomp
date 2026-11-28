@@ -7119,6 +7119,12 @@ static void call_mode1_load_head(const Regs* in, Regs* out) {  // the frame wait
   out->n = false;
   out->v = (~(1u ^ now) & (1u ^ sum) & 0x8000) != 0;
 }
+static void call_mode1_load(const Regs* in, Regs* out) {  // (map-fw-30: N set, Z clear: the BMI on $047C taken)
+  (void)in;
+  mode1_load();
+  out->n = true;
+  out->z = false;
+}
 static void call_mode1_track_build(const Regs* in, Regs* out) { (void)in; (void)out; mode1_track_build(); }
 static void call_mode1_track_map_load2(const Regs* in, Regs* out) {  // as track_map_load's unpacked branch
   uint16_t end = 0, len = mode1_track_map_load2(in->d, &end);
@@ -7136,6 +7142,34 @@ static void fuzz_mode1_track_map_load2(Regs* r, uint8_t* ram, uint32_t (*rnd)(vo
   uint16_t t;
   do t = (uint16_t)(rnd() % 0x40); while(rom16(0x85A439 + t) & 0x8000);
   wr16ram(ram, 0x047B, t);
+}
+static void call_mode1_track_start_head(const Regs* in, Regs* out) { (void)in; (void)out; mode1_track_start_head(); }
+// (map-fw-30) its last JSR, func_82AD12 with A = $11: its N V Z (of $047C)
+static void call_mode1_track_start_tail(const Regs* in, Regs* out) {
+  (void)in;
+  mode1_track_start_tail();
+  const uint16_t m = rd16(0x047C);
+  out->n = m >> 15;
+  out->v = (m >> 14) & 1;
+  out->z = (0x0011 & m) == 0;
+}
+static void oamHighOut(const Regs* in, Regs* out, uint16_t d86, uint16_t d8e);
+// (map-fw-30) A and N Z as the demo's $0043 (else BIT $047C's), V of that BIT, C of the top view's
+// oam_high_load (D+$86/$8E as its draw left them)
+static void call_mode1_first_frame(const Regs* in, Regs* out) {
+  mode1_first_frame();
+  Regs t = *in;
+  oamHighOut(in, &t, rd16(DP + 0x86), rd16(DP + 0x8E));
+  out->c = t.c;
+  const uint16_t m = rd16(0x047C);
+  out->v = (m & 0x4000) != 0;
+  if(m & 0x8000) {
+    out->a = 0x0043;
+    out->n = out->z = false;
+  } else {
+    out->n = (m & 0x8000) != 0;
+    out->z = (rd16(0x00B8) & 0x0001 & m) == 0;
+  }
 }
 static void call_mode1_frame_head(const Regs* in, Regs* out) { (void)in; (void)out; mode1_frame_head(); }
 static void call_mode1_frame_wait(const Regs* in, Regs* out) { (void)in; (void)out; mode1_frame_wait(); }
@@ -15563,12 +15597,26 @@ const Routine routines[] = {
   {.name = "mode1_load_head", .entry = 0x8289B5, .end = 0x8289C5, .endAt = 0x8289C5, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
    .maxInsns = 40000000, .call = call_mode1_load_head, .manyEffects = true},  // (map-fw-29: no fuzz: it waits)
+  {.name = "mode1_load", .entry = 0x8289C5, .end = 0x828AFB, .endAt = 0x828AFB, .source = "src/misc.c",
+   .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .call = call_mode1_load, .manyEffects = true,
+   .replays = 8, .nmiAckRead = true,  // (map-fw-30: its first LDA $4210, the value unused)
+   // ($01E4 0 or positive, the other cars' graphics: never in the movies, as race_load's hole)
+   .holes = {{0x828A17, 0x828A37}, {0x828ADE, 0x828AFB}}},
   {.name = "mode1_track_build", .entry = 0x828AFB, .end = 0x828B6C, .endAt = 0x828B6C, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .call = call_mode1_track_build,
    .manyEffects = true, .replays = 8},
   {.name = "mode1_track_map_load2", .entry = 0x859DAD, .end = 0x859DDF, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .db = 0x83, .call = call_mode1_track_map_load2, ALL_OUTPUTS,
    .fuzz = fuzz_mode1_track_map_load2, .holes = {{0x859DB6, 0x859DD1}}},
+  {.name = "mode1_track_start", .entry = 0x828B6C, .end = 0x828B98, .endAt = 0x828B98, .source = "src/misc.c",
+   .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
+   .maxInsns = 40000000, .call = call_mode1_track_start_head, .manyEffects = true, .nmiAckRead = true},
+  {.name = "mode1_track_start_tail", .entry = 0x828B9C, .end = 0x828BD5, .endAt = 0x828BD5, .source = "src/misc.c",
+   .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
+   .maxInsns = 40000000, .call = call_mode1_track_start_tail, .manyEffects = true},
+  {.name = "mode1_first_frame", .entry = 0x828BD5, .end = 0x828C00, .endAt = 0x828C00, .source = "src/misc.c",
+   .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
+   .maxInsns = 40000000, .call = call_mode1_first_frame, .manyEffects = true, .spriteList = true},
   {.name = "mode1_frame_head", .entry = 0x828C00, .end = 0x828C3A, .endAt = 0x828C3A, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .call = call_mode1_frame_head,
    .manyEffects = true, .spriteList = true, .replays = 32},

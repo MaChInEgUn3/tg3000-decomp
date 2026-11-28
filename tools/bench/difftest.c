@@ -1732,6 +1732,7 @@ void difftest_on_access(uint32_t adr, uint8_t val, bool write) {
     if(smp->hwAccess) continue;
     uint16_t lo16 = adr & 0xFFFF;
     if(!write && table[smp->idx].rti && ((adr >> 16) & 0x7F) < 0x40 && lo16 >= 0x4210 && lo16 <= 0x4212) continue;
+    if(!write && table[smp->idx].nmiAckRead && ((adr >> 16) & 0x7F) < 0x40 && (lo16 == 0x4210 || lo16 == 0x4211)) continue;  // (map-fw-30)
     // harness-14: a read of the WRAM port ($2180) is a WRAM read at its address ($2181-$2183,
     // compared as byte registers), which the C reads directly
     if(!write && ((adr >> 16) & 0x7F) < 0x40 && lo16 == 0x2180) continue;
