@@ -6409,6 +6409,38 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's full NMI frame (map-fw-26, 2026-11-28)
+
+**`nmi_mode1_full` (`$85:8B49`-`$9144`, `src/race_frame.c`)** is mode 1's full NMI frame. It is
+`nmi_race_full` with `nmi_vs_full`'s split-screen parts, then `nmi_mode1_tail`. The differences:
+- **Two requests, one per view.** Bit 0 handles the top view and flips `$00B4`. Bit 1 handles
+  the bottom view and flips `$00B6`, with its own transfers (`$1E06`-`$1E0C`, `$230C` to `$5930`,
+  `$1E58`-`$1E5C` to `$2000`) and copies. The `$01CC = $01CE` copy is in the bottom view's request.
+- **Palettes.** An extra CGRAM block goes from colour `$81` (`$DE` bytes from `$7E:6A55`), and colour
+  `$71`'s block is `$1E` bytes, not `$FE`.
+- **HUD and scrolls.** `mode1_hud_draw`, and `mode1_view_scrolls` (through `$83:96D9`: `jsr; rtl`).
+- **Two clocks**, gated by `$0244` and `$02F7` bit 3.
+- **Bands.** Mode 1's band IRQs go in the trampoline (`$93A7`), its split (`$9405`) at line `$6C`, and
+  the second band table as in VS. When the bottom view has no bands, `$0036` = `$9405`.
+- **At the end**, the sound request before `race_cycle_blocks`.
+
+**Never run, so traps** (11 holes, every one an incbin behind a branch):
+- the 50 Hz console (`$213F` bit 4);
+- the `$86:C8AC` transfers (`$1F24`/`$1F26` not negative);
+- a bank `$93` palette;
+- the clocks' two-step hour;
+- each view's first band line out of range or starting now;
+- the sound request (`$047C` bit 15 clear).
+
+No new platform helper was needed. The C was drafted by a delegated agent from the listing,
+`nmi_race_full` and `nmi_vs_full`; the differential test checks it.
+
+**Fuzz:** `nmi_race_full`'s parts and `fuzz_mode1_hud_draw` and `fuzz_mode1_view_scrolls`, kept off
+the traps.
+
+**Check:** `demo_mode1` (firmware): live 776 of 776, fuzz 500 of 500, paths 479 of 479. Then
+`verify_new.sh`.
+
 ## Mode 1's NMI prologue and tail (map-fw-25, 2026-11-28)
 
 Mode 1's NMI ($85:8AF2) has three parts, like the race NMI:

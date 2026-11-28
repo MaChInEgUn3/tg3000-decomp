@@ -848,3 +848,4 @@
 859405 irq_mode1_split src/race_frame.c 6d7953c0ef4a2900 774 0 138/138 verified live-flags:NVZC replayed:0
 858B05 nmi_mode1_tail src/frame.c 7dddddea6037e150 816 500 31/31 verified live-flags:NVZC replayed:0
 858AF2 nmi_mode1_prologue src/frame.c 7dddddea6037e150 816 500 11/11 verified live-flags:- replayed:0
+858B49 nmi_mode1_full src/race_frame.c c802b49d61f27547 776 500 479/479 verified live-flags:NVZC replayed:0

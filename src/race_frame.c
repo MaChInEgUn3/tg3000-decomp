@@ -972,6 +972,227 @@ void nmi_vs_full(void) {
   nmi_vs_tail();
 }
 
+// map-fw-26: mode 1's full NMI frame ($85:8B49), drafted by a delegated agent from the listing,
+// nmi_race_full and nmi_vs_full; checked by the differential test
+// ---- draft for src/race_frame.c (append after nmi_race_full; uses its static helpers bcd_add) ----
+// (declare in src/race_frame.h:  void nmi_mode1_full(void);  // $85:8B49, mode 1's full NMI frame (then its tail))
+
+// One of mode 1's two clocks (BCD, $5A-$5C / $5D-$5F): vs_clock_step's, but the overflow of a
+// two-step frame never ran (a trap: `overflow2` names it).
+static void mode1_clock_step(uint16_t tick, uint16_t clock, const char* overflow2) {
+  const uint16_t t = (uint16_t)(rd16(tick) - 1);
+  wr16(tick, t);
+  uint16_t step = 2;
+  if(t == 0) {
+    wr16(tick, 3);
+    step = 1;
+  }
+  const uint16_t c = bcd_add(rd16(clock), step);
+  wr16(clock, c);
+  if(c >= 0x6000) {
+    if(step == 2) tg3000_unported(overflow2);
+    wr16(clock, (uint16_t)(c - 0x6000));
+    wr16((uint16_t)(clock + 2), (uint16_t)(rd16((uint16_t)(clock + 2)) + 1));
+  }
+}
+
+// Mode 1's top view band IRQ ($0486/$0596 from $00BE): vs_bands_start's with mode 1's handlers
+// (irq_mode1_band $85:93A7 at dot $65, the split $85:9405). The first band within 4 lines, and
+// a line under 4 or past $83, never ran (traps).
+static void mode1_bands_start(void) {
+  const uint16_t band = rd16(0x00BE);
+  wr16(0x00BC, band);
+  const uint16_t first = rd8((uint32_t)(0x0486 + band));
+  if(first) {
+    const uint16_t top = (uint16_t)(first - 4);
+    if(top & 0x0080) tg3000_unported("$85:8FDD: mode 1's NMI: the top view's first band line under 4 or past $83");
+    wr16(0x002E, top);
+    video_set_bg_mode(0x09);
+    if(top == 0 || (top & 0x8000))
+      tg3000_unported("$85:8FF1: mode 1's NMI: the top view's first band starts now (its chunk sent from the NMI)");
+    if(top < 0x0068) {  // a raster band
+      wr16(0x0005, 0x93A7);  // the IRQ trampoline: irq_mode1_band
+      platform_set_irq_v((uint16_t)(top + 4));
+      platform_set_irq_h(0x0065);
+      video_set_bg_mode(0x09);
+      return;
+    }
+  }
+  wr16(0x0005, 0x9405);  // no raster: the split (irq_mode1_split) at line $6C
+  platform_set_irq_v(0x006C);
+  platform_set_irq_h(0x0078);
+  video_set_bg_mode(0x29);
+}
+
+// The bottom view's band words $0030-$0036 for the split (the band table $050E from $00C4):
+// vs_band_words' with mode 1's handlers (irq_mode1_band2 $85:956B; none: the split's $85:9405
+// again, line $20). The first band at the split, and a line under $74 or past $F3, never ran.
+static void mode1_band_words(void) {
+  const uint16_t at = rd16(0x00C4);
+  wr16(0x00C2, at);
+  const uint16_t v = rd8((uint32_t)(0x050E + at));
+  if(v) {
+    const uint16_t d = (uint16_t)(v - 0x0074);
+    if(d & 0x0080) tg3000_unported("$85:909D: mode 1's NMI: the bottom view's first band line under $74 or past $F3");
+    wr16(0x0030, d);
+    if(d == 0 || (d & 0x8000))
+      tg3000_unported("$85:90A8: mode 1's NMI: the bottom view's first band starts at the split");
+    if(d < 0x0068) {
+      wr16(0x0034, (uint16_t)(d + 0x0074));
+      wr8(0x0032, 0);
+      wr16(0x0036, 0x956B);  // irq_mode1_band2
+      return;
+    }
+  }
+  wr16(0x0032, 0);
+  wr16(0x0034, 0x0020);
+  wr16(0x0036, 0x9405);
+}
+
+// TG3000_ROUTINE($85:8B49) nmi_mode1_full
+//
+// (drafted by a delegated agent.) Mode 1's (the two-view race's) full NMI frame (mode 1's NMI
+// $85:8AF2 dispatches here through $0008), then its tail. nmi_race_full's, for two views:
+// - The DMA budget ($00FC) is $0E00 (a 50 Hz console takes a path that never ran: a trap).
+// - The top view's request ($00B8 bit 0; $00B4 flips): the race's transfers and copies, without
+//   the second window word ($7E:4CD3); $1F24 non-negative never ran (a trap, where the race sends
+//   a transfer from the table at $86:C8AC).
+// - The bottom view's request ($00B8 bit 1; $00B6 flips): the same from the second set
+//   ($1E50 -> $7E:4CD6, $016E/$0172 -> $CA/$CE, $00C6 -> $00C4, scroll tables $1E4A/$1E4C, the
+//   transfers $1E06-$1E0C, $7E:230C to $5930, $1E58-$1E5C to $2000; $1F26 non-negative never
+//   ran: a trap),
+//   and the copies of its per-frame values (with $01CC and $01D0, the views' steps, and
+//   $01BC-$01C0, the split's windows and colour math, $00E2 from $01DE).
+// - The sprite table, three palette blocks (colours $F1, $81 and $71; a source with bit 15 set
+//   never ran: a trap) and colour 0, the queue, colours 7, $21, $31, the HUD (mode1_hud_draw).
+// - HDMA and the streams as the race's; the two views' scrolls (mode1_view_scrolls, by its long
+//   entry $83:96D9); windows and colour math; two clocks in BCD (players 1 and 2: $0244 / $02F7
+//   bit 3); the top view's band IRQ and the bottom view's band words (as the VS race's);
+//   every fourth frame race_cycle_blocks. The sound request ($047C bit 15 clear) never ran.
+void nmi_mode1_full(void) {
+  if(video_is_pal()) tg3000_unported("$85:8B54: mode 1's NMI on a 50 Hz console ($213F bit 4 set)");
+  wr16(RACE_DMA_BUDGET, 0x0E00);
+  uint16_t req = rd16(0x00B8);
+  wr16(0x00B8, (uint16_t)(req & ~0x0001));
+  if(req & 0x0001) {  // the top view's
+    wr16(0x00B4, (uint16_t)(rd16(0x00B4) ^ 0x0001));
+    wr16(0x4CD0, rd16(0x1E4E));
+    wr16(0x00C8, rd16(0x016C));
+    wr16(0x00CC, rd16(0x0170));
+    wr16(0x00BE, rd16(0x00C0));
+    dma_hdma_set_table(5, rd16(0x1E46));
+    dma_hdma_set_table(6, rd16(0x1E48));
+    uint16_t size = rd16(0x1E02);
+    if(size) {
+      wr16(RACE_DMA_BUDGET, (uint16_t)(rd16(RACE_DMA_BUDGET) - size));
+      video_upload_vram(rd16(0x1E00), (uint32_t)rd8(0x1E04) << 16 | rd16(0x1DFE), size);
+    }
+    video_upload_vram(0x57A0, 0x7E230C, 0x0190);
+    wr16(RACE_DMA_BUDGET, (uint16_t)(rd16(RACE_DMA_BUDGET) - 0x0190));
+    size = rd16(0x1E54);
+    if(size) {
+      wr16(RACE_DMA_BUDGET, (uint16_t)(rd16(RACE_DMA_BUDGET) - size));
+      video_upload_vram(0x1000, (uint32_t)rd8(0x1E56) << 16 | rd16(0x1E52), size);
+    }
+    if(!(rd16(0x1F24) & 0x8000)) tg3000_unported("$85:8C1E: mode 1's NMI: the top view's request with $1F24 non-negative");
+    wr16(0x00EC, rd16(0x0174));
+    wr16(0x00EE, rd16(0x0176));
+    wr16(0x00F4, rd16(0x017C));
+    wr16(0x00F6, rd16(0x017E));
+    wr16(0x01B0, rd16(0x01B6));
+    wr16(0x01B2, rd16(0x01B8));
+    wr16(0x01B4, rd16(0x01BA));
+    wr16(0x00E2, rd16(0x01DC));
+  }
+  req = rd16(0x00B8);
+  wr16(0x00B8, (uint16_t)(req & ~0x0002));
+  if(req & 0x0002) {  // the bottom view's
+    wr16(0x00B6, (uint16_t)(rd16(0x00B6) ^ 0x0001));
+    wr16(0x4CD6, rd16(0x1E50));
+    wr16(0x00CA, rd16(0x016E));
+    wr16(0x00CE, rd16(0x0172));
+    wr16(0x00C4, rd16(0x00C6));
+    dma_hdma_set_table(5, rd16(0x1E4A));
+    dma_hdma_set_table(6, rd16(0x1E4C));
+    uint16_t size = rd16(0x1E0A);
+    if(size) {
+      wr16(RACE_DMA_BUDGET, (uint16_t)(rd16(RACE_DMA_BUDGET) - size));
+      video_upload_vram(rd16(0x1E08), (uint32_t)rd8(0x1E0C) << 16 | rd16(0x1E06), size);
+    }
+    video_upload_vram(0x5930, 0x7E230C, 0x0190);
+    wr16(RACE_DMA_BUDGET, (uint16_t)(rd16(RACE_DMA_BUDGET) - 0x0190));
+    size = rd16(0x1E5A);
+    if(size) {
+      wr16(RACE_DMA_BUDGET, (uint16_t)(rd16(RACE_DMA_BUDGET) - size));
+      video_upload_vram(0x2000, (uint32_t)rd8(0x1E5C) << 16 | rd16(0x1E58), size);
+    }
+    if(!(rd16(0x1F26) & 0x8000)) tg3000_unported("$85:8D3B: mode 1's NMI: the bottom view's request with $1F26 non-negative");
+    wr16(0x00F0, rd16(0x0178));
+    wr16(0x00F2, rd16(0x017A));
+    wr16(0x00F8, rd16(0x0180));
+    wr16(0x00FA, rd16(0x0182));
+    wr16(0x01CC, rd16(0x01CE));
+    wr16(0x01D0, rd16(0x01D2));
+    wr16(0x01BC, rd16(0x01C2));
+    wr16(0x01BE, rd16(0x01C4));
+    wr16(0x01C0, rd16(0x01C6));
+    wr16(0x00E2, rd16(0x01DE));
+  }
+  const uint16_t sprites = rd16(0x00B4) ? 0x1576 : 0x1796;
+  video_set_oam_address(0x0000);
+  video_upload_oam(0x0000, 0x810000 | sprites, 0x0220);
+  video_set_obj_select(0x00);
+  video_set_oam_address(0x0000);
+  const uint16_t pal = rd16(0x024A);
+  if(pal & 0x8000) tg3000_unported("$85:8DEC: mode 1's NMI: a palette source ($024A) with bit 15 set");
+  video_upload_cgram(0xF1, 0x7E0000 | pal, 0x001E);
+  video_upload_cgram(0x81, 0x7E6A55, 0x00DE);
+  video_upload_cgram(0x71, 0x7E6A35, 0x001E);
+  video_set_color(0, rd16(0x6A33));
+  wr16(0x024A, 0x2140);
+  race_upload_queue_drain_long();
+  video_set_color(7, rd16(0x00A0));
+  const uint16_t c = rd16(0x003A);
+  video_set_color(0x21, c);
+  video_set_color(0x31, c);
+  if(!((uint16_t)(rd16(RACE_DMA_BUDGET) - 0x0E00) & 0x8000)) {
+    const uint16_t b8 = rd16(0x00B8);
+    wr16(0x00B8, (uint16_t)(b8 & ~0x0004));
+    if(b8 & 0x0004) mode1_hud_draw();
+  }
+  dma_hdma_set_mode(5, 0x43, 0x0D);
+  dma_hdma_set_mode(6, 0x43, 0x0F);
+  dma_hdma_setup(4, 0x44, 0x26, 0x7E4CCC);
+  dma_stream_setup(1, 0x00, 0x22, 0x7E0000 | rd16(0x00C8));
+  dma_stream_setup(2, 0x08, 0x21, 0x838D35);
+  dma_stream_setup(3, 0x00, 0x22, 0x7E0000 | rd16(0x00CC));
+  dma_stream_setup(7, 0x00, 0x05, rd16(0x00B4) ? 0x7E047E : 0x7E0480);
+  dma_hdma_set_bank(5, 0x83);
+  dma_hdma_set_bank(6, 0x83);
+  dma_hdma_set_indirect_bank(5, 0x83);
+  dma_hdma_set_indirect_bank(6, 0x83);
+  dma_hdma_set_indirect_bank(4, 0x7E);
+  video_hdma_enable(0x70);
+  mode1_view_scrolls();  // (by its long entry $83:96D9: JSR $8909; RTL)
+  video_set_window_bg12(rd8(0x01B0));
+  video_set_window_obj(rd8(0x01B1));
+  video_set_fixed_color(rd8(0x01B4));
+  video_set_fixed_color(rd8(0x01B5));
+  video_set_color_math(rd8(0x01B2));  // a 16-bit write: $2131 and $2132
+  video_set_fixed_color(rd8(0x01B3));
+  if(!(rd16(0x0026) & 0x0010)) {  // the two clocks
+    if(rd16(0x0244) & 0x0008)
+      mode1_clock_step(0x0060, 0x005A, "$85:8F8A: mode 1's NMI: player 1's clock passes the hour on a two-step frame");
+    if(rd16(0x02F7) & 0x0008)
+      mode1_clock_step(0x0062, 0x005D, "$85:8FC1: mode 1's NMI: player 2's clock passes the hour on a two-step frame");
+  }
+  mode1_bands_start();
+  mode1_band_words();
+  if(!(rd16(0x047C) & 0x8000)) tg3000_unported("$85:9103: mode 1's NMI: the sound request ($047C bit 15 clear)");
+  if(!(rd16(0x0024) & 0x0003)) race_cycle_blocks();
+  nmi_mode1_tail();
+}
+
 // TG3000_ROUTINE($85:83CE) nmi_race_full
 //
 // The race NMI's full frame (the race NMI $85:8377 dispatches here through $0008), then

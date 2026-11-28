@@ -8003,6 +8003,55 @@ static void fuzz_nmi_race_full(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 static void call_nmi_vs_prologue(const Regs* in, Regs* out) { (void)in; nmi_vs_prologue(); out->d = 0; out->db = 0x83; }
 static void vsStripSeed(void);
 static void call_nmi_vs_full(const Regs* in, Regs* out) { vsStripSeed(); nmi_vs_full(); restoreNmiFrame(in, out); }
+// ---- nmi_mode1_full ($85:8B49, map-fw-26) ----  then its tail ($85:8B05), which restores the NMI frame
+static void call_nmi_mode1_full(const Regs* in, Regs* out) { nmi_mode1_full(); restoreNmiFrame(in, out); }
+ // What mode 1's frame reads, kept off the traps: both views' requests, the transfers
+ // ($1E02/$1E54, $1E0A/$1E5A), $1F24/$1F26 negative, $024A bit 15 clear, the queue, the HUD
+ // (fuzz_mode1_hud_draw), the views' scrolls (fuzz_mode1_view_scrolls), the two clocks (valid
+ // BCD; near $5999 only with the tick at 1, the one-step frame), both band tables (top: 0 or
+ // 5..$83, around $6B/$6C; bottom: 0 or $75..$F3, around $DB/$DC), $047C bit 15 set.
+ static void fuzz_nmi_mode1_full(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+   fuzz_nmi_race_tail(r, ram, rnd);
+   fuzz_race_upload_queue(r, ram, rnd);
+   fuzz_mode1_hud_draw(r, ram, rnd);
+   fuzz_mode1_view_scrolls(r, ram, rnd);
+   wr16ram(ram, 0x00B8, (uint16_t)rnd());
+   wr16ram(ram, 0x00B4, (uint16_t)(rnd() & 1));
+   wr16ram(ram, 0x00B6, (uint16_t)(rnd() & 1));
+   static const uint16_t sizes[] = {0x1E02, 0x1E54, 0x1E0A, 0x1E5A};
+   for(int k = 0; k < 4; k++) wr16ram(ram, sizes[k], (uint16_t)((rnd() & 3) == 0 ? 0 : (rnd() % 0x200) * 2));
+   wr16ram(ram, 0x1F24, 0x8000);
+   wr16ram(ram, 0x1F26, 0x8000);
+   wr16ram(ram, 0x024A, (uint16_t)(rnd() & 0x7FFF));
+   wr16ram(ram, 0x0244, (uint16_t)rnd());
+   wr16ram(ram, 0x02F7, (uint16_t)rnd());
+   for(int c = 0; c < 2; c++) {
+     uint16_t v = 0, tick = (uint16_t)(1 + rnd() % 3);
+     for(int d = 0; d < 4; d++) v |= (uint16_t)((rnd() % 10) << (4 * d));
+     if(v >= 0x5998) v = (uint16_t)(v & 0x4FFF);
+     if((rnd() & 3) == 0) { v = 0x5999; tick = 1; }  // the hour on a one-step frame
+     wr16ram(ram, c ? 0x005D : 0x005A, v);
+     wr16ram(ram, c ? 0x0062 : 0x0060, tick);
+   }
+   static const uint8_t firsts[8] = {0, 5, 0x30, 0x6B, 0x6C, 0x6D, 0x83, 0};
+   static const uint8_t seconds[8] = {0, 0x75, 0xB0, 0xDB, 0xDC, 0xDD, 0xF3, 0};
+   static const uint8_t slots[4] = {0x02, 0x04, 0x08, 0x80};
+   for(int i = 0; i < 2; i++) {
+     const uint16_t band = (uint16_t)(2 * (rnd() % 8) + 16 * i), at = (uint16_t)(2 * (rnd() % 8) + 16 * i);
+     wr16ram(ram, i ? 0x00C0 : 0x00BE, band);
+     wr16ram(ram, i ? 0x00C6 : 0x00C4, at);
+     ram[0x0486 + band] = firsts[rnd() % 8];
+     ram[0x0486 + band + 1] = (uint8_t)rnd();
+     uint8_t mask = 0;
+     for(int s = 0; s < 4; s++) if(rnd() & 1) mask |= slots[s];
+     ram[0x0596 + band] = mask;
+     ram[0x050E + at] = seconds[rnd() % 8];
+     ram[0x050E + at + 1] = (uint8_t)rnd();
+   }
+   wr16ram(ram, 0x0024, (uint16_t)rnd());
+   wr16ram(ram, 0x047C, (uint16_t)(rnd() | 0x8000));
+ }
+
 static void fuzz_vs_view_scrolls(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
 static void fuzz_vs_hud_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
 // What the VS frame reads: the request, the transfer, the queue, the HUD, the views' scrolls,
@@ -13816,6 +13865,14 @@ const Routine routines[] = {
    .fuzz = fuzz_nmi_vs_full, .holes = {{0x839AF0, 0x839AF8}},  // its jump table (by the frame count)
    .vramDeadAt = {0x839BD3, 0x839CBB, 0x839DA3, 0x839E8B},   // vs_hud_draw's (harness-30)
    .vramLiveAt = {0x839BD6, 0x839CBE, 0x839DA6, 0x839E8E}},
+  {.name = "nmi_mode1_full", .entry = 0x858B49, .end = 0x859147, .rti = true, .rtiFrame = 9, .source = "src/race_frame.c",
+  .needM16 = true, .needX16 = true, .call = call_nmi_mode1_full, ALL_OUTPUTS, .alsoIn = {{0x858B05, 0x858B49}},
+  .fuzz = fuzz_nmi_mode1_full,
+  // never run (traps in the C): 50 Hz, the $86:C8AC transfers, a bank $93 palette, the clocks'
+  // two-step hour, the views' first-line sign and "first band now", the sound request
+  .holes = {{0x858B54, 0x858B57}, {0x858C1E, 0x858C4A}, {0x858D3B, 0x858D67}, {0x858DEC, 0x858DF3},
+            {0x858F8A, 0x858F8E}, {0x858FC1, 0x858FC5}, {0x858FDD, 0x858FE0}, {0x858FF1, 0x859046},
+            {0x85909D, 0x8590A0}, {0x8590A8, 0x8590D4}, {0x859103, 0x85913A}}},
   {.name = "nmi_mode1_tail", .entry = 0x858B05, .end = 0x858B49, .rti = true, .rtiFrame = 9, .source = "src/frame.c",
    .needM16 = true, .needX16 = true, .call = call_nmi_mode1_tail, ALL_OUTPUTS, .fuzz = fuzz_nmi_race_tail},
   {.name = "nmi_race_tail", .entry = 0x85838A, .end = 0x8583CE, .rti = true, .rtiFrame = 9, .source = "src/frame.c",
