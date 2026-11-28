@@ -1147,6 +1147,7 @@ CODE_858A84:
     plb                         ; $858AAC
     rtl                         ; $858AAD
     incbin !baserom:$28AAE..$28AF2
+nmi_mode1_prologue:
     rep.b #$30                  ; $858AF2
     phb                         ; $858AF4
     pha                         ; $858AF5
@@ -1159,6 +1160,7 @@ CODE_858A84:
     lda.w #$0000                ; $858AFE
     tcd                         ; $858B01
     jmp.w ($0008)               ; $858B02
+nmi_mode1_tail:
     lda.w $4210                 ; $858B05
     cli                         ; $858B08
     lda.w $0146                 ; $858B09
@@ -1193,6 +1195,7 @@ CODE_858B32:
     pla                         ; $858B46
     plb                         ; $858B47
     rti                         ; $858B48
+nmi_mode1_full:
     ldx.w #$0E00                ; $858B49
     lda.w $213F                 ; $858B4C
     bit.w #$0010                ; $858B4F
@@ -1713,7 +1716,7 @@ CODE_85913A:
     bne CODE_859144             ; $85913F
     jsr.w race_cycle_blocks     ; $859141
 CODE_859144:
-    jmp.w $8B05                 ; $859144
+    jmp.w nmi_mode1_tail        ; $859144
 race_cycle_blocks:
     phb                         ; $859147
     pea.w $7E7E                 ; $859148
@@ -1967,6 +1970,7 @@ CODE_8593EF:
     pla                         ; $859402
     plb                         ; $859403
     rti                         ; $859404
+irq_mode1_split:
     rep.b #$30                  ; $859405
     phb                         ; $859407
     pha                         ; $859408

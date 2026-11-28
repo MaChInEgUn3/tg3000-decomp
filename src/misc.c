@@ -4586,6 +4586,51 @@ void road_shift_frame(void) {
   wr16(0x01CE, (uint16_t)dsp4_multiply((v & 0x8000) ? 1 : -1, (int16_t)q));
 }
 
+// map-fw-27: road_shift_frame for mode 1's second player: its record ($02D7, $02D9, $0313/$0314,
+// $02B3-$02BF, $02DC), its rows ($436C/$436E), $1EFE/$1F00, $1EC6/$1EC8, $01D2, its own handler
+// tables ($82:F4C1, $82:F4B5). Only two handlers run (demo_mode1): the clear ($F488) and the commit
+// ($F48F); the others (its copies of road_edges_side, road_edge_shift, road_shift_by_place,
+// road_shift_settle/apply) are traps.
+// TG3000_ROUTINE($82:F3D4) mode1_road_shift_frame2
+void mode1_road_shift_frame2(void) {
+  wr16(DP + 0x3C, 0);
+  const uint32_t x = (uint16_t)(rd16(0x02D9) << 1) & 0x003E;
+  wr16(DP + 0x16, (uint16_t)x);
+  const uint16_t t = (uint16_t)((rd16(0x02D7) >> 1) & 0xFF80);
+  const uint32_t p = (uint32_t)dsp4_multiply((int16_t)(uint16_t)((uint16_t)(rd16(0x436E + x) - rd16(0x436C + x)) << 1), (int16_t)t);
+  wr16(DP + 0x14, t);
+  wr16(0x1EFE, (uint16_t)p);
+  uint16_t at = (uint16_t)((uint16_t)(p >> 16) + rd16(0x436C + x));
+  if(at != 0 && !(at & 0x8000)) at--;
+  wr16(0x1F00, at);
+  if(bus_rd16(0x82F4C1 + (uint32_t)rd8(0x0314)) != 0xF488)
+    tg3000_unported("$82:F41D: mode 1's second road shift, its road_edges_side ($F4C5, never run)");
+  wr16(0x02F5, 0);
+  wr16(0x02BB, 0);
+  const uint16_t lo = rd16(0x1EFE), hi = rd16(0x1F00);
+  if(bus_rd16(0x82F4B5 + (uint32_t)rd8(0x0313)) != 0xF48F)
+    tg3000_unported("$82:F42F: mode 1's second road shift, a handler other than the commit (never run)");
+  {  // $F48F: race_scroll_commit's, with player 2's record
+    wr16(0x1EEA, 0);
+    wr16(0x1EEC, 0);
+    const uint32_t total = ((uint32_t)rd16(0x1F00) << 16 | rd16(0x1EFE)) + ((uint32_t)rd16(0x02B9) << 16 | rd16(0x02B7));
+    wr16(0x02B3, rd16(0x02B7));
+    wr16(0x02B5, rd16(0x02B9));
+    wr16(0x1EFE, (uint16_t)total);
+    wr16(0x1F00, (uint16_t)(total >> 16));
+    wr16(0x02BD, 0);
+    wr16(0x02BF, 0);
+  }
+  wr16(0x1EC8, hi);
+  wr16(0x1EC6, lo);
+  const uint16_t v = rd16(0x01D2);
+  wr16(0x02DC, v);
+  const uint16_t n = (v & 0x8000) ? (uint16_t)-v : v;
+  const uint8_t d = rd8(0x1E9E);
+  const uint16_t q = d ? (uint16_t)(n / d) : 0xFFFF;  // the CPU divider
+  wr16(0x01D2, (uint16_t)dsp4_multiply((v & 0x8000) ? 1 : -1, (int16_t)q));
+}
+
 // TG3000_ROUTINE($82:EC32) road_shift_frame_call
 void road_shift_frame_call(void) { road_shift_frame(); }
 

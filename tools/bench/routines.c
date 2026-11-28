@@ -11572,6 +11572,11 @@ static void fuzz_road_shift_by_place(Regs* r, uint8_t* ram, uint32_t (*rnd)(void
 
 // ---- road_shift_frame ($82:EC36) ----  its caller returns into a routine that loads its own
 // registers: no register outputs but DB ($83, its PLB); the bench judges the flags
+static void call_mode1_road_shift_frame2(const Regs* in, Regs* out) {  // (map-fw-27: as road_shift_frame's)
+  (void)in;
+  mode1_road_shift_frame2();
+  out->db = 0x83;
+}
 static void call_road_shift_frame(const Regs* in, Regs* out) {
   (void)in;
   road_shift_frame();
@@ -11614,6 +11619,43 @@ static void fuzz_road_shift_frame(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
     ram[0x0261] = 2;
     if(rnd() & 1) ram[0x0260] = 2;
   }
+}
+// map-fw-27: road_shift_frame's fuzz for mode 1's second player (its addresses), its handlers
+// kept to the two that run
+static void fuzz_mode1_road_shift_frame2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  fuzz_road_shift_by_place(r, ram, rnd);
+  ram[0x0314] = (uint8_t)(2 * (rnd() % 2));
+  ram[0x0313] = (uint8_t)(2 * (rnd() % 6));
+  wr16ram(ram, 0x02D7, (uint16_t)rnd());
+  static const uint16_t rows[] = {0x41EC, 0x44EC, 0x43EC, 0x436C};
+  for(unsigned k = 0; k < 4; k++)
+    for(int i = 0; i < 0x22; i++) wr16ram(ram, (uint16_t)(rows[k] + 2 * i), (uint16_t)(rnd() % 0x400 - 0x200));
+  static const uint16_t words[] = {0x01D2, 0x1F02, 0x1F04, 0x02B5, 0x02B7, 0x02B9, 0x1EFE, 0x1F00};
+  for(unsigned i = 0; i < sizeof words / sizeof words[0]; i++) wr16ram(ram, words[i], (uint16_t)rnd());
+  if(rnd() & 1) wr16ram(ram, 0x02B5, (uint16_t)(rnd() % 0x200 - 0x100));
+  wr16ram(ram, 0x1E9E, (uint16_t)(rnd() % 16 == 0 ? (rnd() & 0xFF00) : rnd()));
+  wr16ram(ram, 0x1F04, (uint16_t)rnd());
+  // the road's place at t, as the routine computes it (the row $3DEC and its slope)
+  const uint32_t x = (uint16_t)((ram[0x02D9] | ram[0x02DA] << 8) << 1) & 0x003E;
+  const uint16_t t = (uint16_t)(((ram[0x02D7] | ram[0x02D8] << 8) >> 1) & 0xFF80);
+  const uint16_t row = (uint16_t)(ram[0x436C + x] | ram[0x436D + x] << 8);
+  const uint16_t next = (uint16_t)(ram[0x436E + x] | ram[0x436F + x] << 8);
+  const int32_t p = (int32_t)(int16_t)(uint16_t)((uint16_t)(next - row) << 1) * (int16_t)t;
+  uint16_t at = (uint16_t)((uint16_t)((uint32_t)p >> 16) + row);
+  if(at != 0 && !(at & 0x8000)) at--;
+  // half the time the car between the road's two edges (the rows $3C6C below and $3F6C above
+  // its place), so the edges are set and the edge shift scales, both handlers paired
+  if(rnd() & 1) {
+    for(int i = 0; i < 0x22; i++) {
+      wr16ram(ram, (uint16_t)(0x41EC + 2 * i), (uint16_t)(-0x100 + rnd() % 0x20));
+      wr16ram(ram, (uint16_t)(0x44EC + 2 * i), (uint16_t)(0x100 + rnd() % 0x20));
+    }
+    wr16ram(ram, 0x02B5, (uint16_t)-(uint16_t)(at + rnd() % 0x80 - 0x40));
+    ram[0x0314] = 2;
+    if(rnd() & 1) ram[0x0313] = 2;
+  }
+  ram[0x0314] = 0;  // (map-fw-27: only the handlers that run: the clear and the commit)
+  ram[0x0313] = (uint8_t)((rnd() & 1) ? 0 : 8);
 }
 
 // ---- road_shift_frame_call ($82:EC32) ----  JSR road_shift_frame; RTS (as it)
@@ -15409,6 +15451,9 @@ const Routine routines[] = {
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_player2_segment_step, .fuzz = fuzz_player2_segment_step},
   {.name = "road_shift_by_place", .entry = 0x82EEB7, .end = 0x82EEF0, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x30, .call = call_road_shift_by_place, .fuzz = fuzz_road_shift_by_place},
+  {.name = "mode1_road_shift_frame2", .entry = 0x82F3D4, .end = 0x82F4B5, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_shift_frame2, .fuzz = fuzz_mode1_road_shift_frame2,
+   .fuzzStack = 0x1FF1},
   {.name = "road_shift_frame", .entry = 0x82EC36, .end = 0x82ECEA, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_road_shift_frame, .fuzz = fuzz_road_shift_frame,
    .fuzzStack = 0x1FF1},

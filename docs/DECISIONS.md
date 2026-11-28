@@ -6409,6 +6409,28 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's second road shift (map-fw-27, 2026-11-28)
+
+**`mode1_road_shift_frame2` (`$82:F3D4`, `src/misc.c`)** is `road_shift_frame` for mode 1's second
+player:
+- its record: `$02D7`, `$02D9`, the handler indexes `$0313`/`$0314`, `$02B3`-`$02BF`, `$02DC`;
+- its rows: `$436C`/`$436E`;
+- its words: `$1EFE`/`$1F00`, `$1EC6`/`$1EC8`, `$01D2`;
+- its own handler tables: `$82:F4C1` and `$82:F4B5`.
+
+The tables point at its own copies of the race's handlers, read locally from the ROM. Only two
+of them run on any check movie:
+- the clear (`$F488`: `$02F5`, `$02BB`);
+- the commit (`$F48F`: `race_scroll_commit`'s with `$1EEA`/`$1EEC` and the record).
+
+Its copies of `road_edges_side`, `road_edge_shift`, `road_shift_by_place` and
+`road_shift_settle`/`apply` (`$82:F4C5`, `$F5C8`, `$F655`, `$F764`, `$F95D`) are traps for now.
+
+**Fuzz:** `fuzz_road_shift_frame` with player 2's addresses, the handlers kept to those two.
+
+**Check:** `demo_mode1` (firmware): live 177 of 177, fuzz 500 of 500, paths 93 of 93.
+`road_shift_frame` still passes. Then the full gate (the 5-commit limit).
+
 ## Mode 1's full NMI frame (map-fw-26, 2026-11-28)
 
 **`nmi_mode1_full` (`$85:8B49`-`$9144`, `src/race_frame.c`)** is mode 1's full NMI frame. It is

@@ -10600,7 +10600,7 @@ CODE_82EC25:
     asl.b $1E                   ; $82EC28
     rts                         ; $82EC2A
     jsr.w road_shift_frame      ; $82EC2B
-    jsr.w $F3D4                 ; $82EC2E
+    jsr.w mode1_road_shift_frame2; $82EC2E
     rts                         ; $82EC31
 road_shift_frame_call:
     jsr.w road_shift_frame      ; $82EC32
@@ -11336,6 +11336,7 @@ CODE_82F3B7:
     rts                         ; $82F3CF
     stz.w $1E66                 ; $82F3D0 static
     rts                         ; $82F3D3 static
+mode1_road_shift_frame2:
     pea.w $8330                 ; $82F3D4
     plb                         ; $82F3D7
     stz.b $3C                   ; $82F3D8
