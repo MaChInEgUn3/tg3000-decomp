@@ -7176,6 +7176,16 @@ static void call_mode1_frame_wait(const Regs* in, Regs* out) { (void)in; (void)o
 static void call_mode1_frame_view1(const Regs* in, Regs* out) { (void)in; (void)out; mode1_frame_view1(); }
 static void call_mode1_frame_wait2(const Regs* in, Regs* out) { (void)in; (void)out; mode1_frame_wait2(); }
 static void call_mode1_frame_rest(const Regs* in, Regs* out) { (void)in; out->atEnd2 = mode1_frame_rest(); }
+static void call_mode1_end(const Regs* in, Regs* out) {  // (map-fw-31: as race_end's, its frame wait's exit)
+  (void)in;
+  const uint16_t now = rd16(FRAME_COUNTER);
+  mode1_end();
+  const uint32_t sum = 1u + now;
+  out->a = (uint16_t)sum;
+  out->z = out->c = true;
+  out->n = false;
+  out->v = (~(1u ^ now) & (1u ^ sum) & 0x8000) != 0;
+}
 // the pads now and then pressed (in the title demo, $047C bit 15, a button ends it: no check movie
 // presses one, map-fw-29)
 static void fuzz_mode1_frame_rest(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
@@ -15633,6 +15643,9 @@ const Routine routines[] = {
    .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true,
    .call = call_mode1_frame_rest, .manyEffects = true, .fuzz = fuzz_mode1_frame_rest,
    .holes = {{0x828C7A, 0x828C92}, {0x828C9A, 0x828CA5}, {0x828CC7, 0x828D54}}},
+  {.name = "mode1_end", .entry = 0x828D64, .end = 0x828D78, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true, .call = call_mode1_end,
+   .holes = {{0x828D69, 0x828D6D}}},  // (map-fw-31: reached by demo_mode1's Start; outside the demo: never run)
   {.name = "mode1_road_rows_build_call", .entry = 0x82DFA2, .end = 0x82DFA9, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_rows_build_call,
    .fuzz = fuzz_mode1_road_rows_build_call, .fuzzStack = 0x1FF1, .replays = 8},

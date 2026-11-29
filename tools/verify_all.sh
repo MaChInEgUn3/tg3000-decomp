@@ -32,6 +32,7 @@ pwframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/ex
 infoframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/code_infodata.txt)
 demoframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/demo_race.txt)
 mode1frames=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/demo_mode1.txt)
+mode1base=$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' tools/bench/movies/demo_mode1.txt)  # (map-fw-31)
 menuframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_menu.txt)
 optframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_options.txt)
 vsframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/vs_race.txt)
@@ -90,7 +91,7 @@ job demo "$rom" "$demoframes" --movie tools/bench/movies/demo_race.txt --dsp4-fi
 # map-fw-3: mode 1, the title demo left alone (demo_mode1.txt), on the firmware DSP-4 (the bench's
 # own chip never gets there), with the demo's skips
 job mode1 "$rom" "$mode1frames" --movie tools/bench/movies/demo_mode1.txt --dsp4-firmware "$firmware" \
-  --fuzz-skip "$vsfuzzskip,vs_sprites_view1" --difftest "$tmp/mode1.txt" --fuzz 500
+  --fuzz-skip "$vsfuzzskip,vs_sprites_view1" --difftest "$tmp/mode1.txt" --fuzz 500 --fuzz-base-at "$mode1base"
 # the VS race's movie (verify-vs): the firmware DSP-4; its last state is a race, which is no
 # base for the VS screen's frame's fuzz (harness-28: skipped there)
 job vs "$rom" "$vsframes" --movie tools/bench/movies/vs_race.txt --dsp4-firmware "$firmware" \

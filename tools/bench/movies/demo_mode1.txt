@@ -1,4 +1,9 @@
 # Mode 1, the title demo left alone (map-fw-2): no buttons. On the firmware chip the title runs its
 # demos, and the second, from about frame 17,115, is the race wrapper's mode 1 ($82:89B5, a
-# two-view race with $0F/$10). Run it for 19500 steps with --dsp4-firmware (the bench's own chip
+# two-view race with $0F/$10). Run it for 19540 steps with --dsp4-firmware (the bench's own chip
 # never gets there: its path parts at a sprite answer, dsp4-01x).
+# map-fw-31: Start at frame 19,480 ends the demo (mode 1's $82:8C69), then mode 1's way out
+# ($82:8D64, about 35 frames later; the run stops before the next demo).
+# Its fuzz base at step 19470 (--fuzz-base-at), mode 1 still running.
+19480 S
+19486 .

@@ -170,6 +170,7 @@ void difftest_shard(int k, int n);
 void difftest_on_insn(Cpu* cpu);              // from the CPU trace hook
 void difftest_on_access(uint32_t adr, uint8_t val, bool write);  // from the CPU access hook
 void difftest_fuzz(int iterations);          // at the end of a run
+void difftest_fuzz_base_snapshot(void);      // map-fw-31: the fuzz cases' base, taken now (--fuzz-base-at)
 bool difftest_report(const char* resultsPath);  // prints a summary; false if any routine failed
 
 // dsp4-09q: the sample under test saw a sprite list the shadow does not follow (VS's)

@@ -2602,6 +2602,19 @@ static uint32_t fuzzRandom(void) {
   return (fuzzSeed >> 16) | ((fuzzSeed * 1103515245u + 12345u) & 0xFFFF0000u);
 }
 
+// map-fw-31: the fuzz cases' base taken at a chosen step of the run (--fuzz-base-at), not at its end:
+// a movie that goes on past what its rows need (demo_mode1's quit) keeps their base where they run
+static bool fuzzBaseSet;
+static uint8_t fuzzBaseRam[TG3000_WRAM_SIZE];
+static Ppu fuzzBasePpu;
+static Dma fuzzBaseDma;
+void difftest_fuzz_base_snapshot(void) {
+  memcpy(fuzzBaseRam, snes->ram, sizeof fuzzBaseRam);
+  memcpy(&fuzzBasePpu, snes->ppu, sizeof fuzzBasePpu);
+  memcpy(&fuzzBaseDma, snes->dma, sizeof fuzzBaseDma);
+  fuzzBaseSet = true;
+}
+
 void difftest_fuzz(int iterations) {
   fuzzing = true;
   depth = 0;
@@ -2618,6 +2631,11 @@ void difftest_fuzz(int iterations) {
   static Dma dmaBase;
   memcpy(&ppuBase, snes->ppu, sizeof ppuBase);
   memcpy(&dmaBase, snes->dma, sizeof dmaBase);
+  if(fuzzBaseSet) {  // (map-fw-31)
+    memcpy(base, fuzzBaseRam, sizeof base);
+    memcpy(&ppuBase, &fuzzBasePpu, sizeof ppuBase);
+    memcpy(&dmaBase, &fuzzBaseDma, sizeof dmaBase);
+  }
   for(int i = 0; i < tableCount; i++) {
     const Routine* r = &table[i];
     fuzzRow = i;

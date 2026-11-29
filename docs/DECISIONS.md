@@ -6409,6 +6409,28 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's way out; the fuzz base at a chosen step (map-fw-31, 2026-11-28)
+
+**`mode1_end` (`$82:8D64`) is verified.** The title demo never ends mode 1 by itself, even at
+26,000 frames. Only a button pressed during the demo ends it (`$82:8C69`) and leads to the way out.
+- **The movie.** `demo_mode1.txt` now presses Start at frame 19,480, near its end, and runs 19,540
+  steps (was 19,500). Mode 1 runs as before up to 19,480. The demo's quit takes about 35 frames to
+  reach the way out (frame 19,515), and the run stops before the title's next demo. That next
+  demo would reach a trap of the VS road rows.
+- **The fuzz base.** The fuzz cases start from the WRAM the run ends with. Here that would be the
+  title, after mode 1, and player 2's road rows lost 340 of 500 cases.
+  - A new bench option, `--fuzz-base-at STEP`, takes that base (WRAM, PPU, DMA) at a chosen step.
+  - The movie names it ("fuzz base at step 19470", mode 1 still running), and `verify_all.sh` and
+    `verify_new.sh` pass it to the mode 1 job.
+
+**Check:** the whole mode 1 job: every mode 1 row passes. That includes `mode1_end` (live 1 of 1,
+paths 7 of 7), `mode1_road_rows_view2` (fuzz 500 of 500) and `mode1_road_rows_build_call` (fuzz 500
+of 500). Then the full gate.
+
+`mode1_road_frame` (`$85:BED1`) stays pending. Its one replay is set apart: its road runs on a
+rounding the harness does not know, as `race_road_frame_alt`'s first frame does. That row is
+verified by a scripted fuzz instead.
+
 ## Mode 1's setup rows (map-fw-30, 2026-11-28)
 
 Four of the five setup rows left pending in map-fw-29 now pass on `demo_mode1` (firmware):

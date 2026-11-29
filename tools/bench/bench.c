@@ -460,6 +460,7 @@ int main(int argc, char** argv) {
   const char* apuPath = NULL;
   bool difftestNegative = false;
   int fuzzIterations = 0;
+  int fuzzBaseAt = -1;  // map-fw-31: --fuzz-base-at STEP
   const char* saveStatePath = NULL;
   int frames = 600, every = 60;
   for(int i = 2; i < argc; i++) {
@@ -513,6 +514,8 @@ int main(int argc, char** argv) {
       difftest_fuzz_skip(argv[++i]);  // harness-28
     } else if(strcmp(argv[i], "--difftest-composed") == 0) {
       difftest_composed();  // glue-1: the composed rows, apart from the main table
+    } else if(strcmp(argv[i], "--fuzz-base-at") == 0 && i + 1 < argc) {
+      fuzzBaseAt = atoi(argv[++i]);
     } else if(strcmp(argv[i], "--fuzz") == 0 && i + 1 < argc) {
       fuzzIterations = atoi(argv[++i]);
     } else if(strcmp(argv[i], "--explore") == 0 && i + 1 < argc) {
@@ -606,6 +609,7 @@ int main(int argc, char** argv) {
     if(autopilotFrom >= 0 && i >= autopilotFrom) autopilot();
     recordStep(record, i, &lastRecorded);
     benchRunFrame();
+    if(i == fuzzBaseAt && difftestOn) difftest_fuzz_base_snapshot();  // (map-fw-31)
     if(dsp4TapePath != NULL) {
       long at;
       uint32_t tpc, pc;
