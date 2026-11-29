@@ -6409,6 +6409,20 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The race's BG mode kept for the port (port request M, 2026-11-29)
+
+Port request M: the race NMIs' band start writes BG mode `$09` or `$29` straight to `$2105`, chosen
+from the first band line. Nothing in WRAM records the choice, and the port's drawing wants it.
+- A WRAM copy would write memory the original does not, and the harness compares WRAM. So, as
+  for request H (`vs_strip`), the C keeps its own copy instead.
+- That copy is **`race_bg_mode`** (`src/race_frame.h`). `race_bg_mode_set` updates it with each BG
+  mode write of `race_bands_start`, `vs_bands_start` and `mode1_bands_start`: `$09` with a band
+  above line `$DC`, `$29` (BG2's 16x16 tiles) without one.
+- The splits' own BG mode writes for the bottom halves are not in it.
+
+**Check:** `race1`: `nmi_race_full` (live 467 of 467, fuzz 200). Then the full gate, which covers the
+VS and mode 1 NMIs.
+
 ## The HUD's runs named for the port (port requests K and T, 2026-11-29)
 
 The port's requests K and T (`docs/decomp-requests.md` in the port's repository) ask for the

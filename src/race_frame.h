@@ -36,6 +36,9 @@ uint16_t vs_strip_word(uint16_t vram_word);
 void vs_strip_set(uint16_t vram_word, uint16_t value);
 void nmi_vs_full(void);                   // $83:9777, the VS split screen's NMI frame (then its tail)
 void race_cycle_blocks(void);             // $85:9147
+// Port request M: the BG mode ($09 or $29) the race NMIs' band start last chose (race_bands_start,
+// vs_bands_start, mode1_bands_start), the value they write to $2105; a port's drawing may read it.
+extern uint8_t race_bg_mode;
 void race_hud_draw(void);                 // $85:8814 (long)
 void mode1_hud_draw(void);                // $85:95C7: race_hud_draw for mode 1's two players (RTS)
 void irq_race_band(void);                 // $85:87BA, the race's raster IRQ

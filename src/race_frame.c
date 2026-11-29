@@ -758,6 +758,14 @@ static uint16_t bcd_add(uint16_t a, uint16_t b) {
 
 // The race's band table: per band, the line it starts on ($0486, from $00BE; 0 ends it)
 // and the stream slots its IRQ sends ($0596).
+// Port request M: the BG mode the race NMIs choose from the first band line ($09, or $29 with BG2's
+// 16x16 tiles when no band starts above line $DC), kept for a port's drawing; WRAM keeps no copy.
+uint8_t race_bg_mode = 0x09;
+static void race_bg_mode_set(uint8_t mode) {
+  race_bg_mode = mode;
+  video_set_bg_mode(mode);
+}
+
 static void race_bands_start(void) {
   uint16_t band = rd16(0x00BE);
   wr16(0x00BC, band);
@@ -767,7 +775,7 @@ static void race_bands_start(void) {
   if(first) {
     uint16_t top = (uint16_t)(first - 4);
     wr16(0x002E, top);
-    video_set_bg_mode(0x09);
+    race_bg_mode_set(0x09);
     if(top == 0 || (top & 0x8000)) {
       // the first band starts within 4 lines: send its chunk now
       dma_stream_size(2, 1);
@@ -796,11 +804,11 @@ static void race_bands_start(void) {
     wr16(0x0005, 0x87BA);
     platform_set_irq_v(line);
     platform_set_irq_h(0x0065);
-    video_set_bg_mode(0x09);
+    race_bg_mode_set(0x09);
   } else {
     platform_set_irq_v(0x00FF);
     platform_set_irq_h(0x0078);
-    video_set_bg_mode(0x29);
+    race_bg_mode_set(0x29);
   }
 }
 
@@ -813,7 +821,7 @@ static void vs_bands_start(void) {
     uint16_t top = (uint16_t)(first - 4);
     if(top & 0x0080) top = (uint16_t)(top | 0xFF00);  // (never run: a line under 4, or past $83)
     wr16(0x002E, top);
-    video_set_bg_mode(0x09);
+    race_bg_mode_set(0x09);
     if(top == 0 || (top & 0x8000)) {  // the first band starts now: send its chunk
       dma_stream_size(2, 1);
       dma_stream_size(7, 1);
@@ -839,14 +847,14 @@ static void vs_bands_start(void) {
       wr16(0x0005, 0x8A26);
       platform_set_irq_v((uint16_t)(top + 4));
       platform_set_irq_h(0x006B);
-      video_set_bg_mode(0x09);
+      race_bg_mode_set(0x09);
       return;
     }
   }
   wr16(0x0005, 0x8A84);  // no raster
   platform_set_irq_v(0x006C);
   platform_set_irq_h(0x0078);
-  video_set_bg_mode(0x29);
+  race_bg_mode_set(0x29);
 }
 
 // The second view's band words $0030-$0036 for its IRQ (the band table $050E from $00C4).
@@ -1013,21 +1021,21 @@ static void mode1_bands_start(void) {
     const uint16_t top = (uint16_t)(first - 4);
     if(top & 0x0080) tg3000_unported("$85:8FDD: mode 1's NMI: the top view's first band line under 4 or past $83");
     wr16(0x002E, top);
-    video_set_bg_mode(0x09);
+    race_bg_mode_set(0x09);
     if(top == 0 || (top & 0x8000))
       tg3000_unported("$85:8FF1: mode 1's NMI: the top view's first band starts now (its chunk sent from the NMI)");
     if(top < 0x0068) {  // a raster band
       wr16(0x0005, 0x93A7);  // the IRQ trampoline: irq_mode1_band
       platform_set_irq_v((uint16_t)(top + 4));
       platform_set_irq_h(0x0065);
-      video_set_bg_mode(0x09);
+      race_bg_mode_set(0x09);
       return;
     }
   }
   wr16(0x0005, 0x9405);  // no raster: the split (irq_mode1_split) at line $6C
   platform_set_irq_v(0x006C);
   platform_set_irq_h(0x0078);
-  video_set_bg_mode(0x29);
+  race_bg_mode_set(0x29);
 }
 
 // The bottom view's band words $0030-$0036 for the split (the band table $050E from $00C4):
