@@ -6409,6 +6409,39 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The holes' census against the trusted coverage (two-race-11, 2026-11-29)
+
+**Why.** A row's holes take paths out of its count. No gate movie has to reach them, though samples
+that run them are still compared.
+
+**The tool.** `tools/holes_census.py [EXTRA.cov ...]` lists every hole span in which
+`traces/coverage.bin` runs an instruction start. That file holds everything the map took: the gate
+movies, the 60k movie on the firmware, and the TAS. So each span it lists is code real play runs.
+For each span the tool says:
+- whether a gate movie runs it (`build/cache/*.cov`, plus `two_race`'s coverage given as EXTRA);
+- whether a `tg3000_unported` in `src/` names an address inside it.
+
+That last column misses traps whose message sits in a table, such as mode 1's projections'
+`trap_cmd` strings. So "ported" there is a hint, not a proof.
+
+**Result (110 spans):**
+- **Traps that real play reaches and no gate movie runs** (each a stop a port can hit):
+  - `road_rows_project` `$85:B75D`-`$B7D6`: **the one-player race's road edge** (DSP-4 `$8001`),
+    44 instruction starts;
+  - `mode1_road_rows_view2` `$82:E729`-`$E819` and `$82:E9C0`-`$E9D4`;
+  - `mode1_load` `$82:8A17`-`$8A37` (the other cars' graphics);
+  - mode 1's colour roads (`$83:D31D`, `$83:CECC`, `$83:DB39`, `$83:D741` and their exchange
+    blocks), listed as "ported" only because their traps are strings in a table.
+- Ported code real play runs that no gate movie checks:
+  - the race's `race_frame_rest` (`$82:8689`, `$82:86F4`);
+  - `object_sprites_stream`'s and mode 1's sprite streams' rarer kinds;
+  - `ticker_screen_show` and `intro_screen_show`'s tails;
+  - `top_after_ticker`;
+  - `minimap_car` `$82:D8D1`.
+- The rest are spans gate movies run too, holed for sampling reasons.
+
+**Next:** the one-player road edge, the first entry in the list.
+
 ## The road's windows draw no line above the view's top either (two-race-10, 2026-11-29)
 
 **The cause.** two-race-8's run of every row over `two_race` found one `mode1_window_view1` replay

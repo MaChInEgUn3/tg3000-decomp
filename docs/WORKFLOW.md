@@ -43,6 +43,7 @@ python3 -I tools/dsp4_0f.py /tmp/fw60k.tape   # mode 1's $0F/$10 off a firmware 
 build/bench/bench TG3000.sfc 19500 --movie tools/bench/movies/demo_mode1.txt --dsp4-firmware ext/firmware/dsp4.rom --first-pc 82:89B5   # mode 1 (the title demo left alone), where an instruction first runs
 build/bench/bench TG3000.sfc 6500 --movie tools/bench/movies/two_players.txt --pc-count 80:C2BB /tmp/p.txt   # each time an instruction runs: step, frame, D
 python3 -I tools/menu_passes_check.py   # the championship menu's pace in the C against the original's (port request Y)
+python3 -I tools/holes_census.py   # the rows' holes that real play runs (traces/coverage.bin) and no gate movie does
 DIFFTEST_ALL_PATHS=1 build/bench/bench ... --difftest /tmp/r.txt --difftest-only NAME   # every path a row's compared samples did not reach
 build/bench/bench TG3000.sfc 19540 --movie tools/bench/movies/demo_mode1.txt --dsp4-firmware ext/firmware/dsp4.rom --difftest /tmp/r.txt --fuzz 500 --fuzz-base-at 19470   # the fuzz cases' base taken at a step, not at the run's end
 tools/bench/selftest.sh         # determinism + fresh-process save/load + race reached + all rows (sharded); SELFTEST_DIFFTEST=0 skips the rows
