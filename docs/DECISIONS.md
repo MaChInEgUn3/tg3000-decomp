@@ -6409,6 +6409,47 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The two-player race to its end: the pause, the race over, mode 1's way out (two-race-7, 2026-11-29)
+
+**The movie.** `two_race.txt` now runs 21,000 steps. Its first 16,000 are unchanged (the per-frame
+WRAM hashes are equal). After that:
+- pad 1 is the bench's autopilot again, recorded;
+- pad 2 pauses and resumes (Start at 16500 and 16700) and drives on;
+- the race ends at step 19074 (player 1 done, 6 laps), and mode 1 leaves at 19342.
+
+Its coverage went into the map, and the listing was regenerated. Two of `player_names_put`'s static
+ranges were narrowed, because variant 1's two names now run. `asm/` rebuilds the ROM.
+
+**The C** (every trap these paths hit is gone):
+- `mode1_pause` (`$82:8E33`, a new routine):
+  - `race_pause`'s code for two views: "PAUSE" and a blank by turns on both lines (`$7E:4E61`,
+    `$7E:4E95`, their words saved and cleared);
+  - Start on either pad resumes, putting back `$0233`'s and `$02E6`'s lines;
+  - L and R held quits; that, and `$03E2` bit 2's way, never ran: traps.
+- `mode1_frame_rest`: Start on either pad calls the pause when `$014A` is `$0F00`. The race over
+  (both players done, or `$1F08` at 10) is `race_frame_rest`'s: the places copied for the results
+  (`$6991`..., `$6A31`), `$1ED0`'s countdown, the fade. One addition: player 2's `$02E6` = `$3C` when
+  not done.
+- `mode1_end`: outside the demo, `race_order_sort`, as `race_end`.
+- `mode1_hud_draw`: the counts' cap at `$1F06` (`$85:96C8`). It runs at the race's end; player 2's
+  copy has the same bytes.
+
+**The rows.**
+- `mode1_frame_rest` is now two rows, split where the pause returns (`$82:8C92`):
+  - `mode1_frame_rest` is the start: the frames read, and the pad tests;
+  - `mode1_frame_rest2` is the rest, on those frames (X), with replays.
+  - Why: a sample that pauses waits in the pause, and its replay was lost (a hard failure).
+- `mode1_pause` is a new row, waiting for interrupts.
+- `mode1_end`, `mode1_hud_draw` and `mode1_frame_rest2` lost their holes over these paths.
+- The job `trace` runs 21,000 steps with the new rows.
+
+**Check:**
+- The job `trace`'s exact line: every row passes with no hard failure. Among them `mode1_pause` 1 of
+  1 (paths 88 of 88), `mode1_end` 1 of 1, `mode1_frame_rest2` 1,583 of 1,583 (8 replays, none lost),
+  `mode1_hud_draw` 568 of 568 (fuzz 500).
+- The rows that fail there do so only on paths that the demo movie runs.
+- Then the full gate.
+
 ## The second player's shake and shadow car in the two-player race (two-race-6, 2026-11-29)
 
 **Found by the port.** It ran `two_race` on `1b9e6aa` and stopped at port frame 12001, at

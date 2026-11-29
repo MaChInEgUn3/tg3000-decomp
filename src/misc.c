@@ -4544,36 +4544,107 @@ void mode1_frame_wait2(void) {
   while(rd16(0x00B8) & 0x0002) platform_wait_vblank();
 }
 
+// TG3000_ROUTINE($82:8E33) mode1_pause
+// (two-race-7) Mode 1's pause, race_pause's for two views: "PAUSE" ($88) and a blank ($8C) by turns
+// on both views' lines ($7E:4E61 and $7E:4E95, their words $4E4D/$4E4F saved and cleared), $40
+// frames each; Start on either pad resumes (the two players' lines put back from $0233 and $02E6).
+// L and R held on either pad quits ($82:8EFC, never run: a trap), as does $03E2 bit 2's way.
+void mode1_pause(void) {
+  wr16(0x0026, (uint16_t)(rd16(0x0026) | 0x0010));
+  wr16(0x03E0, 0xFFFC);
+  if(rd16(0x03E2) & 0x0004) tg3000_unported("$82:8E48: mode 1's pause with $03E2 bit 2 (never run)");
+  const uint16_t saved1 = rd16(0x4E4D), saved2 = rd16(0x4E4F);  // $7E:4E4D, $7E:4E4F
+  wr16(0x4E4D, 0);
+  wr16(0x4E4F, 0);
+  for(;;) {
+    for(int shown = 1; shown >= 0; shown--) {
+      text_centred_line_at(0x4E61, shown ? 0x0088 : 0x008C);
+      text_centred_line_at(0x4E95, shown ? 0x0088 : 0x008C);
+      wr16(0x00B8, (uint16_t)(rd16(0x00B8) | 0x0004));
+      for(uint16_t x = 0x0040; x != 0; x--) {
+        if(pressed_take_at(0x0012, 0x1000) || pressed_take_at(0x000E, 0x1000)) {
+          text_centred_line_at(0x4E61, (uint16_t)(rd16(0x0233) << 1));
+          text_centred_line_at(0x4E95, (uint16_t)(rd16(0x02E6) << 1));
+          wr16(0x4E4F, saved2);
+          wr16(0x4E4D, saved1);
+          wr16(0x03E0, 0x0004);
+          wr16(0x0026, (uint16_t)(rd16(0x0026) & ~0x0010));
+          return;
+        }
+        if((rd16(0x000C) & 0x0030) == 0x0030 || (rd16(0x0010) & 0x0030) == 0x0030)
+          tg3000_unported("$82:8EFC: mode 1's pause left with L and R (never run)");
+        wait_frames(1);
+      }
+    }
+  }
+}
+
 // TG3000_ROUTINE($82:8C50) mode1_frame_rest
 // The loop's rest, up to the jump back ($82:8D61): the frames the NMI took kept ($1E9E); the
-// demo's end on any button; outside the demo, the Start test on either pad ($82:8C7A, two-race-1;
-// the pause itself never ran: a trap). The $03E2 bit 2 test ($82:8C9A) and the race's end (both
-// players' bit 2 of $0244/$02F7, or $1F08 at 10: $82:8CC7) never run (traps). True when the loop
-// ends (the fade done: $82:8D64).
-bool mode1_frame_rest(void) {
+// demo's end on any button; outside the demo, Start on either pad pauses (mode1_pause); the race's
+// end (both players' bit 2 of $0244/$02F7, or $1F08 at 10: $82:8CC7) as race_frame_rest's, with
+// player 2's $02E6 (two-race-7). The $03E2 bit 2 test ($82:8C9A) never runs (a trap). True when
+// the loop ends (the fade done: $82:8D64).
+// two-race-7: in two rows, split where the pause returns ($82:8C92): mode1_frame_start, the frames
+// read and the pad tests (with the pause), and mode1_frame_rest_at, the rest, on those frames (X)
+uint16_t mode1_frame_start(void) {
   const uint16_t frames = rd16(0x00BA);
-  if(!(rd16(0x047C) & 0x8000)) {  // outside the demo: Start on either pad pauses (two-race-1)
-    if(pressed_take_at(0x000E, 0x1000) || pressed_take_at(0x0012, 0x1000))
-      tg3000_unported("$82:8C87: mode 1's pause (Start; never run)");
+  if(!(rd16(0x047C) & 0x8000)) {  // outside the demo: Start on either pad pauses (two-race-1, -7)
+    if((pressed_take_at(0x000E, 0x1000) || pressed_take_at(0x0012, 0x1000)) && rd16(0x014A) == 0x0F00)
+      mode1_pause();
   } else if((rd16(0x000C) | rd16(0x0010) | rd16(0x0014) | rd16(0x0018)) & 0xFFF0) {  // the demo's end
     wr16(0x047D, (uint16_t)(rd16(0x047D) & ~0x007F));
     wr16(0x0148, 0);
     wr16(0x0146, 0xFF80);
   }
+  return frames;
+}
+
+// TG3000_ROUTINE($82:8C92) mode1_frame_rest2
+bool mode1_frame_rest_at(uint16_t frames) {
   if(rd16(0x03E2) & 0x0004) tg3000_unported("$82:8C9A: mode 1: bit 2 of $03E2 (the race's Select test)");
   wr16(0x00BA, 0);
   wr16(0x1E9E, frames);
   const uint16_t done = (uint16_t)((rd16(0x0244) ^ rd16(0x02F7) ^ 0x0004) & rd16(0x0244));
-  if((done & 0x0004) || rd16(0x1F08) >= 0x000A) tg3000_unported("$82:8CC7: mode 1: the race over");
+  if((done & 0x0004) || rd16(0x1F08) >= 0x000A) {  // the race over (two-race-7): race_frame_rest's
+    uint16_t t = rd16(0x1ED0);
+    if(t == 0) {
+      if(!(rd16(0x0244) & 0x0004)) tg3000_unported("$82:8CD4: mode 1's race over with player 1 not done (never run)");
+      if(!(rd16(0x02F7) & 0x0004)) wr16(0x02E6, 0x003C);  // player 2's line: "3C" as the race's $0233
+      for(uint32_t y = 0, x = 0; y < 0x28; y += 2, x += 0x35) {
+        wr16(0x6991 + y, rd16(0xFAB5 + x));
+        wr16(0x69B9 + y, rd16(0xFAB7 + x));
+        wr16(0x69E1 + y, rd16(0xFAD3 + x));
+        wr16(0x6A09 + y, rd16(0xFADE + x));
+      }
+      wr16(0x6A31, rd16(0x1F08));
+      t = 0x7F10;
+      wr16(0x1ED0, t);
+    }
+    if(!(t & 0x8000)) {
+      t = (uint16_t)(rd16(0x1ED0) + rd16(0x1E9E));
+      wr16(0x1ED0, t);
+      if(t & 0x8000) {
+        wr16(0x0148, 0);
+        wr16(0x0146, 0xFF80);
+        if(!(rd16(0x047C) & 0x8000)) wr16(0x03E0, 0xFFFF);
+      }
+    }
+  }
   return rd16(0x0146) == 0 && !(rd16(0x014A) & 0x0F00);
 }
 
+bool mode1_frame_rest(void) { return mode1_frame_rest_at(mode1_frame_start()); }
+
 // TG3000_ROUTINE($82:8D64) mode1_end
-// The loop's way out: outside the demo the bytes at $82:8D69 (never run: a trap; race_end's
-// race_order_sort is the likely counterpart); HDMA off and the interrupts off (SEI), a frame's
-// wait; the setup returns (race_wrapper).
+// The loop's way out, race_end's: outside the demo the cars ordered for the results
+// (race_order_sort, $82:8D69: two-race-7); HDMA off and the interrupts off (SEI), a frame's wait;
+// the setup returns (race_wrapper).
 void mode1_end(void) {
-  if(!(rd16(0x047C) & 0x8000)) tg3000_unported("$82:8D69: mode 1 outside the demo: its way out");
+  if(!(rd16(0x047C) & 0x8000)) {
+    uint16_t x, y;
+    race_order_sort(&x, &y);
+  }
   video_hdma_enable(0x00);  // (its 16-bit STZ $420B: no DMA kicked, and HDMA off)
   wait_frames(1);  // (after SEI)
 }

@@ -905,4 +905,6 @@ func    828C3A   mode1_frame_wait    ; mode 1's loop: the wait for the NMI ($00B
 func    828C3F   mode1_frame_view1   ; mode 1's loop: the top view drawn -> src/misc.c
 func    828C4B   mode1_frame_wait2   ; mode 1's loop: the wait for the NMI ($00B8 bit 1) -> src/misc.c
 func    828C50   mode1_frame_rest    ; mode 1's loop: flags, frames counted, the race's end -> src/misc.c
+func    828C92   mode1_frame_rest2   ; mode 1's loop rest after the pause: the race's end, the fade (two-race-7) -> src/misc.c
 func    828D64   mode1_end           ; mode 1's way out -> src/misc.c
+func    828E33   mode1_pause         ; mode 1's pause: "PAUSE" on both views until Start on either pad (two-race-7) -> src/misc.c

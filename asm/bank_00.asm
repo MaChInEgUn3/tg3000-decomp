@@ -1203,10 +1203,12 @@ top_after_ticker:
     lda.w $03DC                 ; $808AF9
     and.w #$00F0                ; $808AFC
     cmp.w #$0030                ; $808AFF
-    db $F0,$05 ; beq            ; $808B02
+    beq CODE_808B09             ; $808B02
     lda.w $03A8                 ; $808B04
     bra CODE_808B0F             ; $808B07
-    incbin !baserom:$B09..$B0F
+CODE_808B09:
+    lda.w $03A8                 ; $808B09
+    and.w $03D7                 ; $808B0C
 CODE_808B0F:
     bpl CODE_808B12             ; $808B0F
 CODE_808B11:

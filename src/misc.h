@@ -1208,6 +1208,9 @@ void mode1_frame_wait(void);
 void mode1_frame_view1(void);
 void mode1_frame_wait2(void);
 bool mode1_frame_rest(void);
+uint16_t mode1_frame_start(void);  // (two-race-7: the rest in two parts)
+bool mode1_frame_rest_at(uint16_t frames);
+void mode1_pause(void);
 void mode1_end(void);
 void race_mode_1(void);
 

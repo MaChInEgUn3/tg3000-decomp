@@ -7199,7 +7199,16 @@ static void call_mode1_frame_head(const Regs* in, Regs* out) { (void)in; (void)o
 static void call_mode1_frame_wait(const Regs* in, Regs* out) { (void)in; (void)out; mode1_frame_wait(); }
 static void call_mode1_frame_view1(const Regs* in, Regs* out) { (void)in; (void)out; mode1_frame_view1(); }
 static void call_mode1_frame_wait2(const Regs* in, Regs* out) { (void)in; (void)out; mode1_frame_wait2(); }
-static void call_mode1_frame_rest(const Regs* in, Regs* out) { (void)in; out->atEnd2 = mode1_frame_rest(); }
+static void call_mode1_frame_rest(const Regs* in, Regs* out) { (void)in; out->x = mode1_frame_start(); }
+static void call_mode1_frame_rest2(const Regs* in, Regs* out) { out->atEnd2 = mode1_frame_rest_at(in->x); }
+// two-race-7: mode 1's pause, race_pause's adapter on its last line (player 2's, $7E:4E95); its
+// TRB $0026 leaves A = $0010, its PLX N Z of X
+static void call_mode1_pause(const Regs* in, Regs* out) {
+  mode1_pause();
+  textCentredLineCV(out, (uint16_t)(rd16(0x02E6) << 1), 0x4E95);
+  out->a = 0x0010;
+  setNZ16(out, in->x);
+}
 static void call_mode1_end(const Regs* in, Regs* out) {  // (map-fw-31: as race_end's, its frame wait's exit)
   (void)in;
   const uint16_t now = rd16(FRAME_COUNTER);
@@ -14024,7 +14033,7 @@ const Routine routines[] = {
   {.name = "mode1_hud_draw", .entry = 0x8595C7, .end = 0x859ADB, .source = "src/race_frame.c",
    .needM16 = true, .needX16 = true, .call = call_mode1_hud_draw, .fuzz = fuzz_mode1_hud_draw,
    // never run (traps in the C): the counts' cap, lights 2-5, the gauges' negative form, a half segment
-   .holes = {{0x8596C8, 0x8596CB}, {0x859771, 0x859774}, {0x85977B, 0x85977E}, {0x859785, 0x859788},
+   .holes = {{0x859771, 0x859774}, {0x85977B, 0x85977E}, {0x859785, 0x859788},
              {0x85978F, 0x859792}, {0x85979A, 0x8597CB}, {0x8597F7, 0x8597FE}, {0x859942, 0x859945},
              {0x8599EB, 0x8599EE}, {0x8599F5, 0x8599F8}, {0x8599FF, 0x859A02}, {0x859A09, 0x859A0C},
              {0x859A14, 0x859A45}}},  // (two-race-1: player 2's half segment runs on two_race)
@@ -15710,13 +15719,23 @@ const Routine routines[] = {
   {.name = "mode1_frame_wait2", .entry = 0x828C4B, .end = 0x828C50, .endAt = 0x828C50, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
    .maxInsns = 40000000, .call = call_mode1_frame_wait2},
-  {.name = "mode1_frame_rest", .entry = 0x828C50, .end = 0x828D61, .endAt = 0x828D61, .endAt2 = 0x828D64,
+  // two-race-7: in two rows, split where the pause returns: the start (its pause's samples wait in
+  // mode1_pause, so its own are not replayed) and the rest (replayed: the race over's first frame)
+  {.name = "mode1_frame_rest", .entry = 0x828C50, .end = 0x828C92, .endAt = 0x828C92,
    .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true,
    .call = call_mode1_frame_rest, .manyEffects = true, .fuzz = fuzz_mode1_frame_rest,
-   .holes = {{0x828C87, 0x828C92}, {0x828C9A, 0x828CA5}, {0x828CC7, 0x828D54}}},  // (two-race-1: the pause)
+   .holes = {{0x828C87, 0x828C92}}},  // (the pause: mode1_pause's row)
+  {.name = "mode1_frame_rest2", .entry = 0x828C92, .end = 0x828D61, .endAt = 0x828D61, .endAt2 = 0x828D64,
+   .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true,
+   .call = call_mode1_frame_rest2, .manyEffects = true, .replays = 32,
+   .holes = {{0x828C9A, 0x828CA5}, {0x828CD4, 0x828CDA}}},  // ($03E2 bit 2; player 1 not done at the end: incbin)
   {.name = "mode1_end", .entry = 0x828D64, .end = 0x828D78, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true, .call = call_mode1_end,
-   .holes = {{0x828D69, 0x828D6D}}},  // (map-fw-31: reached by demo_mode1's Start; outside the demo: never run)
+   .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true, .call = call_mode1_end},
+   // (map-fw-31: reached by demo_mode1's Start; two-race-7: outside the demo on two_race)
+  {.name = "mode1_pause", .entry = 0x828E33, .end = 0x828F47, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .fixedD = true, .waitsForInterrupts = true, .maxInsns = 40000000,
+   .call = call_mode1_pause, .compareA = true,
+   .holes = {{0x828E48, 0x828E56}, {0x828EFC, 0x828F17}}},  // (two-race-7: $03E2 bit 2's way and the quit)
   {.name = "mode1_road_rows_build_call", .entry = 0x82DFA2, .end = 0x82DFA9, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_rows_build_call,
    .fuzz = fuzz_mode1_road_rows_build_call, .fuzzStack = 0x1FF1, .replays = 8},

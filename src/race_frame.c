@@ -318,7 +318,7 @@ static void mode1_hud_player_draw(const struct mode1_hud_player* p) {
   uint16_t count = rd16(p->record);
   if(count & 0x8000) count = 0;
   count = (uint16_t)(count + 1);
-  if(!((uint16_t)(count - rd16(0x1F06)) & 0x8000)) tg3000_unported(p->capTrap);
+  if(!((uint16_t)(count - rd16(0x1F06)) & 0x8000)) count = rd16(0x1F06);  // the cap: the laps (two-race-7)
   hud_put(rom16(0x83A484 + (uint16_t)(count << 1)));
   video_set_vram_increment(0x81);  // a column
   hud_step = 32;
@@ -375,7 +375,8 @@ static void mode1_hud_player_draw(const struct mode1_hud_player* p) {
 // variables ($40, $4E-$58, the clock $5D-$5F, $68, the record at $02E8, $76-$7E, $90-$9E,
 // $AC-$B2, $014E, the strip at $7E:4E95 with its accumulator $7E:4E4F/$4E50). Tables in bank $83
 // ($A422.., the digits at $A484 and $A498) and bank $85 ($8ABB-$8ABF). Paths that never ran
-// (the counts' cap, lights 2-5, the gauge's first form) are traps. The gauge's half segment is
+// (lights 2-5, the gauge's first form) are traps; the counts' cap ($1F06) runs at a race's end
+// (two-race-7: player 1's on two_race; player 2's has the same bytes). The gauge's half segment is
 // race_hud_draw's (two-race-1: player 2's ran on two_race; player 1's has the same bytes).
 void mode1_hud_draw(void) {
   static const struct mode1_hud_player p[2] = {

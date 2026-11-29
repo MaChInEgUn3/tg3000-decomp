@@ -2804,8 +2804,8 @@ player_names_put:
     and.w #$000F                ; $8A9AF5
     cmp.w #$0000                ; $8A9AF8
     beq CODE_8A9B2D             ; $8A9AFB
-    cmp.w #$0001                ; $8A9AFD static
-    beq CODE_8A9B4A             ; $8A9B00 static
+    cmp.w #$0001                ; $8A9AFD
+    beq CODE_8A9B4A             ; $8A9B00
     cmp.w #$0002                ; $8A9B02 static
     beq CODE_8A9B08             ; $8A9B05 static
     rts                         ; $8A9B07 static
@@ -2828,7 +2828,6 @@ CODE_8A9B2D:
     ldy.w #$0081                ; $8A9B30
     jsr.w text_line_put         ; $8A9B33
     rts                         ; $8A9B36
-CODE_8A9B37:
     ldx.w #$037E                ; $8A9B37 static
     ldy.w #$0081                ; $8A9B3A static
     jsr.w text_line_put         ; $8A9B3D static
@@ -2837,34 +2836,34 @@ CODE_8A9B37:
     jsr.w text_line_put         ; $8A9B46 static
     rts                         ; $8A9B49 static
 CODE_8A9B4A:
-    lda.l $8103DC               ; $8A9B4A static
-    and.w #$0030                ; $8A9B4E static
-    cmp.w #$0010                ; $8A9B51 static
-    bne CODE_8A9B58             ; $8A9B54 static
-    bra CODE_8A9B37             ; $8A9B56 static
+    lda.l $8103DC               ; $8A9B4A
+    and.w #$0030                ; $8A9B4E
+    cmp.w #$0010                ; $8A9B51
+    bne CODE_8A9B58             ; $8A9B54
+    incbin !baserom:$51B56..$51B58
 CODE_8A9B58:
-    lda.l $8103DC               ; $8A9B58 static
-    lsr a                       ; $8A9B5C static
-    lsr a                       ; $8A9B5D static
-    lsr a                       ; $8A9B5E static
-    lsr a                       ; $8A9B5F static
-    lsr a                       ; $8A9B60 static
-    bcs CODE_8A9B67             ; $8A9B61 static
+    lda.l $8103DC               ; $8A9B58
+    lsr a                       ; $8A9B5C
+    lsr a                       ; $8A9B5D
+    lsr a                       ; $8A9B5E
+    lsr a                       ; $8A9B5F
+    lsr a                       ; $8A9B60
+    bcs CODE_8A9B67             ; $8A9B61
 CODE_8A9B63:
-    lsr a                       ; $8A9B63 static
-    bcs CODE_8A9B72             ; $8A9B64 static
+    lsr a                       ; $8A9B63
+    bcs CODE_8A9B72             ; $8A9B64
 CODE_8A9B66:
-    rts                         ; $8A9B66 static
+    rts                         ; $8A9B66
 CODE_8A9B67:
-    ldx.w #$037E                ; $8A9B67 static
-    ldy.w #$0081                ; $8A9B6A static
-    jsr.w text_line_put         ; $8A9B6D static
-    bra CODE_8A9B63             ; $8A9B70 static
+    ldx.w #$037E                ; $8A9B67
+    ldy.w #$0081                ; $8A9B6A
+    jsr.w text_line_put         ; $8A9B6D
+    bra CODE_8A9B63             ; $8A9B70
 CODE_8A9B72:
-    ldx.w #$03AD                ; $8A9B72 static
-    ldy.w #$0081                ; $8A9B75 static
-    jsr.w text_line_put         ; $8A9B78 static
-    bra CODE_8A9B66             ; $8A9B7B static
+    ldx.w #$03AD                ; $8A9B72
+    ldy.w #$0081                ; $8A9B75
+    jsr.w text_line_put         ; $8A9B78
+    bra CODE_8A9B66             ; $8A9B7B
     incbin !baserom:$51B7D..$51B85
 text_line_put:
     pha                         ; $8A9B85
