@@ -2788,44 +2788,54 @@ void player_names_put(void) {
   if(who & 0x0020) text_line_put(0x03AD, 0x81);
 }
 
-// map-fw-16: shake_step's copy for mode 1's second player ($02E4, $1F1A): its shake is never on
-// (the listing's $82:9069-$9083 is an incbin)
-// TG3000_ROUTINE($82:9064) shake_step2
-void shake_step2(void) {
-  if(rd16(0x02E4) != 0) tg3000_unported("$82:9069: mode 1's second shake (never run)");
-  wr16(0x1F1A, 0x8000);
-}
 
-// TG3000_ROUTINE($82:8F8F) shake_step
-void shake_step(void) {
-  if(rd16(0x0231) == 0) {
-    wr16(0x1F18, 0x8000);
+// A player's shake: shake_step's code for player 1 ($0231, $1F18, the item $0397, $1F1C/$1F20) and
+// shake_step2's for mode 1's second player ($02E4, $1F1A, $03C6, $1F1E/$1F22; two-race-6: it runs
+// in a two-player race; the bytes the listing left as incbin are the first copy's, with its
+// addresses).
+typedef struct { uint16_t on, state, item, dx, dy; } Shake;
+static void shake_step_for(const Shake* sh) {
+  if(rd16(sh->on) == 0) {
+    wr16(sh->state, 0x8000);
     return;
   }
-  const uint16_t s = rd16(0x1F18);
+  const uint16_t s = rd16(sh->state);
   if(s & 0x8000) {
-    wr16(0x1F18, rd8(0x0397) >= 4 ? 0x0030 : 0x0000);
+    wr16(sh->state, rd8(sh->item) >= 4 ? 0x0030 : 0x0000);
     return;
   }
   if(s < 0x0098) {
-    wr16(0x1F1C, 0xFFFD);
-    wr16(0x1F20, 0x0002);
+    wr16(sh->dx, 0xFFFD);
+    wr16(sh->dy, 0x0002);
     const uint16_t before = (uint16_t)(s & 0xFFF8);
     const uint16_t now = (uint16_t)((rd16(0x1E9E) << 1) + s);
-    wr16(0x1F18, now);
+    wr16(sh->state, now);
     const uint16_t step = (uint16_t)(now & 0xFFF8);
-    if(step >= 0x0098) wr16(0x1F18, 0x00B0);
-    else if(step >= 0x0030 && before < 0x0030) wr16(0x1F18, 0x0098);
+    if(step >= 0x0098) wr16(sh->state, 0x00B0);
+    else if(step >= 0x0030 && before < 0x0030) wr16(sh->state, 0x0098);
     return;
   }
   bool c;
   uint16_t k;
   do {
-    wr16(0x1F1C, (uint16_t)((uint32_t)dsp4_multiply((int16_t)(rng_next_long(&c) >> 1), -10) >> 16));
-    wr16(0x1F20, (uint16_t)((uint32_t)dsp4_multiply((int16_t)(rng_next_long(&c) >> 1), 10) >> 16));
+    wr16(sh->dx, (uint16_t)((uint32_t)dsp4_multiply((int16_t)(rng_next_long(&c) >> 1), -10) >> 16));
+    wr16(sh->dy, (uint16_t)((uint32_t)dsp4_multiply((int16_t)(rng_next_long(&c) >> 1), 10) >> 16));
     k = (uint16_t)(rng_next_long(&c) & 0x0006);
   } while(k == 0x0006);
-  wr16(0x1F18, rom16((rd16(0x1F18) >= 0x00B0 ? 0x82913F : 0x829139) + k));
+  wr16(sh->state, rom16((rd16(sh->state) >= 0x00B0 ? 0x82913F : 0x829139) + k));
+}
+
+// TG3000_ROUTINE($82:8F8F) shake_step
+void shake_step(void) {
+  static const Shake k = {0x0231, 0x1F18, 0x0397, 0x1F1C, 0x1F20};
+  shake_step_for(&k);
+}
+
+// map-fw-16, two-race-6: shake_step's copy for mode 1's second player
+// TG3000_ROUTINE($82:9064) shake_step2
+void shake_step2(void) {
+  static const Shake k = {0x02E4, 0x1F1A, 0x03C6, 0x1F1E, 0x1F22};
+  shake_step_for(&k);
 }
 
 // TG3000_ROUTINE($82:AF33) track_objects_stream
@@ -9518,14 +9528,21 @@ void mode1_view1_sprites(void) { object_sprites_stream_at(0x0039, 0x006C); }
 
 // D508-D64B: the second player's car (car $35) on row `xrow`, player_car_sprites' code on record
 // $02B3: $02CD/$1F1A/$1F26 for $021A/$1F18/$1F24, $02D0 for $021D, $02ED for $023A, $014E for
-// $014C, car_sprite_head2 on car $35, $0334 for $0281. Its shadow car and its item are not in the
-// listing (incbin: never run). The parts' results are not looked at; never fills.
+// $014C, car_sprite_head2 on car $35, $0334 for $0281. Its shadow car runs in the two-player race
+// (two-race-6); its item is not in the listing (incbin: never run). The parts' results are not looked at; never fills.
 static bool player_car_sprites_view2(uint16_t xrow) {
   const uint16_t k8 = (uint16_t)(((rd16(0x02ED) >> 8) & 0x00FF));
   const uint32_t me = 0x0035;
   if(rd16(0x02CD) == 0) {
     wr16(0x1F26, rd16(0x1F1A));
-    if(!(rd16(0x1F1A) & 0x8000)) tg3000_unported("$82:D52B: mode 1 view 2's shadow car ($02CD 0, $1F1A not negative)");
+    if(!(rd16(0x1F1A) & 0x8000)) {  // its shadow car while it shakes (two-race-6: player 1's, $82:D52B)
+      wr16(DP + 0x32, rd16(0x1F1E));
+      wr16(DP + 0x34, rd16(0x1F22));
+      (void)car_sprite_head2(xrow, (uint16_t)me);
+      dsp4_objects_car_tail(rd16(0xFABF + me), (uint16_t)(rd16(DP + 0x3C) + rd16(0x1F34) + 0x0138));
+      wr16(0x1F26, (uint16_t)(rd16(0x1F1A) & 0xFFF8));
+      (void)sprite_parts_stream_rom(bus_rd16(0x86C8B2 + (uint32_t)rd16(0x1F26)));
+    }
   }
   if(rd16(0x02D0) & 0x8000) {  // D567: its marker
     wr16(DP + 0x32, 0);

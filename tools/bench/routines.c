@@ -2243,10 +2243,10 @@ static void fuzz_player_names_put(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
 // $0397 with X = the new $1F18; running, the last compare (A = $B0 or $98 when stored, X =
 // the old $1F18 & $FFF8, V of the ADC); ending, A = the table word, X = the pick, C of the
 // CMP #$B0
-static void call_shake_step(const Regs* in, Regs* out) {
-  (void)in;
-  uint16_t on = rd16(0x0231), s = rd16(0x1F18), b = rd8(0x0397), step2 = (uint16_t)(rd16(0x1E9E) << 1);
-  shake_step();
+// two-race-6: player 1's ($0231, $1F18, $0397) and mode 1's second player's ($02E4, $1F1A, $03C6)
+static void shakeOut(uint16_t onAt, uint16_t at, uint16_t itemAt, void (*run)(void), Regs* out) {
+  uint16_t on = rd16(onAt), s = rd16(at), b = rd8(itemAt), step2 = (uint16_t)(rd16(0x1E9E) << 1);
+  run();
   if(on == 0) {
     out->a = 0x8000;
     out->n = true;
@@ -2255,7 +2255,7 @@ static void call_shake_step(const Regs* in, Regs* out) {
   }
   if(s & 0x8000) {
     out->a = b;
-    out->x = rd16(0x1F18);
+    out->x = rd16(at);
     out->c = b >= 4;
     setNZ16(out, (uint16_t)(b - 4));
     return;
@@ -2283,13 +2283,14 @@ static void call_shake_step(const Regs* in, Regs* out) {
     }
     return;
   }
-  out->a = rd16(0x1F18);
+  out->a = rd16(at);
   setNZ16(out, out->a);
   out->c = s >= 0x00B0;
   // X = the pick: the table word's offset (both tables are 3 words; find it)
   uint32_t t = s >= 0x00B0 ? 0x82913F : 0x829139;
   for(uint16_t k = 0; k < 6; k += 2) if(rom16(t + k) == out->a) { out->x = k; break; }
 }
+static void call_shake_step(const Regs* in, Regs* out) { (void)in; shakeOut(0x0231, 0x1F18, 0x0397, shake_step, out); }
 // every path: off, start (either side of 4), running near $30 and $98, ending
 static void fuzz_shake_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
@@ -11055,12 +11056,19 @@ static void fuzz_func_82AA7B(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, 0x033E, (uint16_t)rnd());
   wr16ram(ram, 0x0340, (uint16_t)rnd());
 }
-static void call_shake_step2(const Regs* in, Regs* out) {  // (map-fw-16: off: A = $8000)
-  (void)in;
-  shake_step2();
-  out->a = 0x8000;
-  out->n = true;
-  out->z = false;
+static void call_shake_step2(const Regs* in, Regs* out) { (void)in; shakeOut(0x02E4, 0x1F1A, 0x03C6, shake_step2, out); }
+// two-race-6: shake_step's fuzz on the second player's words
+static void fuzz_shake_step2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  wr16ram(ram, 0x02E4, (rnd() % 6 == 0) ? 0 : (uint16_t)(1 + rnd() % 100));
+  static const uint16_t starts[8] = {0x8000, 0xFFFF, 0x0000, 0x0028, 0x002E, 0x0090, 0x0098, 0x00B0};
+  uint16_t s = starts[rnd() % 8];
+  if(s < 0x0098) s = (uint16_t)(s + rnd() % 8);
+  else if(!(s & 0x8000)) s = (uint16_t)(s + rnd() % 0x20);
+  wr16ram(ram, 0x1F1A, s);
+  ram[0x03C6] = (uint8_t)(rnd() % 8);
+  wr16ram(ram, 0x1E9E, (uint16_t)(rnd() % 8));
+  fuzz_rng_state(ram, rnd);
 }
 
 // the first $7E:4E2D value: bits 8-23 of the product - $B00, at most $3000 (by sign)
@@ -15817,7 +15825,8 @@ const Routine routines[] = {
    // (map-fw-9: its never-run stretches, traps in the C; and what demo_mode1 does not run: the dots
    // with $1E66/$1E68 negative, D+$36's 0, the armed jump and the segment's end, the rival's branch
    // road (as the main road's in the C), the cars' loop back)
-   .holes = {{0x82D3B8, 0x82D3BE}, {0x82D4C7, 0x82D4CA}, {0x82D52B, 0x82D562}, {0x82D5F5, 0x82D644},
+   // (two-race-6: the shadow car, $82:D52B-$D562, runs on two_race)
+   .holes = {{0x82D3B8, 0x82D3BE}, {0x82D4C7, 0x82D4CA}, {0x82D5F5, 0x82D644},
              {0x82D35C, 0x82D35E}, {0x82D37F, 0x82D381}, {0x82D405, 0x82D408}, {0x82D44F, 0x82D474},
              {0x82D696, 0x82D6F9}, {0x82D7B6, 0x82D7B9}}},
   {.name = "car_sprite_head", .entry = 0x82D267, .end = 0x82D2CC, .source = "src/misc.c", .needM16 = true,
@@ -16028,9 +16037,8 @@ const Routine routines[] = {
    .needX16 = true, .fixedD = true, .call = call_func_82A9B7, ALL_OUTPUTS, .fuzz = fuzz_func_82A9B7},
   {.name = "func_82AA7B", .entry = 0x82AA7B, .end = 0x82AB3F, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .call = call_func_82AA7B, ALL_OUTPUTS, .fuzz = fuzz_func_82AA7B},
-  {.name = "shake_step2", .entry = 0x829064, .end = 0x82908A, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .call = call_shake_step2, ALL_OUTPUTS,
-   .holes = {{0x829069, 0x829083}}},  // (its shake: never on, an incbin)
+  {.name = "shake_step2", .entry = 0x829064, .end = 0x829139, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .call = call_shake_step2, ALL_OUTPUTS, .fuzz = fuzz_shake_step2},  // (two-race-6)
   {.name = "func_82AC52", .entry = 0x82AC52, .end = 0x82AD0E, .source = "src/misc.c", .needM16 = true,
    .lowWramDb = true, .fixedD = true, .call = call_func_82AC52, ALL_OUTPUTS, .fuzz = fuzz_func_82AC52},
   {.name = "decompress_to_vram", .entry = 0x808381, .end = 0x8083AD, .source = "src/video_dma.c", .needM16 = true,

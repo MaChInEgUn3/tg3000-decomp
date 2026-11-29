@@ -34,9 +34,9 @@ a matemática do DSP-4, o vídeo e o driver de som viram código nativo.
 | Bytes de código | 113,552 (`0x1BB90`) |
 | Bytes de dados | 792,418 (`0xC1762`) |
 | Pontos de entrada de rotinas em C, aprovados no teste diferencial | **861** |
-| Última reverificação completa de todas as rotinas | 2026-11-29T09:36:56Z |
+| Última reverificação completa de todas as rotinas | 2026-11-29T10:12:19Z |
 | Destes, aprovados num commit anterior, com o código só acrescido desde então | 0 (todos contra este código) |
-| Bytes de código dentro de rotinas em C aprovadas | **107,014 / 113,552 (94.24%)** |
+| Bytes de código dentro de rotinas em C aprovadas | **107,252 / 113,552 (94.45%)** |
 
 _Gerado por `tools/progress.py` a partir de `map/` e `src/`._
 

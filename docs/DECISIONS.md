@@ -6409,6 +6409,44 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The second player's shake and shadow car in the two-player race (two-race-6, 2026-11-29)
+
+**Found by the port.** It ran `two_race` on `1b9e6aa` and stopped at port frame 12001, at
+`shake_step2`'s trap (`$82:9069`, the second shake). The port's presses come about 20 frames off
+the bench's, so its race differs from ours. But the bench's own run of `two_race` also runs that
+code. The listing decodes it since two-race-1's coverage.
+
+Why no row caught it: in a run over every row, the race's main-thread rows take no sample (the
+hidden samples, two-race-1).
+
+**The C.**
+- `shake_step2` (`$82:9064`) is `shake_step`'s code on the second player's words: `$02E4`, `$1F1A`,
+  the item `$03C6`, `$1F1E`/`$1F22`. The bytes the listing left as incbin are the first copy's with
+  those addresses, the same tables included. Both are `shake_step_for`.
+- `mode1_view2_sprites`' shadow car while the car shakes (`$82:D52B`-`$D562`) is
+  `player_car_sprites`' on `car_sprite_head2` and car `$35`: `$1F1E`/`$1F22`, the tail `$FABF + $35`,
+  `$1F26` from `$1F1A`.
+
+**The rows.**
+- `shake_step2` now ends at `$82:9139`, before the tables, with no hole. It has player 1's adapter
+  (`shakeOut`) and fuzz on its words.
+- `mode1_view2_sprites` loses its hole over the shadow car.
+- Both are in the job `trace`.
+
+**Other traps the race reaches.** The bench's coverage of `two_race`, crossed with every
+`tg3000_unported` address in `src/`, finds these the race runs:
+- `$82:F41D` and `$82:F42F` (the second road shift's handlers);
+- `$82:B03F` and `$82:B04C` (the second object stream's entries);
+- `$82:E85D` (the trap there is conditional, on a kind past `$68`).
+
+They are the next units.
+
+**Check:**
+- On `two_race`: `shake_step` 338 of 338 and `shake_step2` 337 of 337, both with fuzz 500 of 500,
+  paths 79 of 79.
+- `mode1_view2_sprites` replays 13 of 13 interrupted entries with no loss, paths 507 of 508.
+- Then the full gate.
+
 ## The road draws no line above the view's top, header word 3 (two-race-5, 2026-11-29)
 
 **The cause.** two-race-4 left 3 differing roads in `two_race`, all the top view's, in the race's
