@@ -6574,10 +6574,9 @@ void mode1_road_rows_view2(void) {
         wr16(0x45AC + y, edge);
         goto flat;
       }
-      // (map-fw-15: a row in a segment never runs in mode 1: every segment table in the ROM has a
-      // negative curve within 8 segments, and this copy has no code for one ($82:E7D4). The
-      // drafted code below is unreachable, kept as the listing's reading.)
-      tg3000_unported("$82:E729: mode 1's road rows (view 2): a row in a segment (never run)");
+      // a row in a segment (two-race-14: real play runs it, the 60k movie on the firmware; the listing
+      // decodes it since map-fw-1, and this follows it; its shapes other than $E7CF and a negative
+      // curve, $E7D4, are not in the listing: traps below)
       uint16_t diff = (uint16_t)(rd16(DP + 0x16) - bus_rd16(0x840000 + seg));
       while(diff >= 0x0040) {  // past the segment's end: the next ones
         const uint16_t f = (uint16_t)(0x0008 | rd16(0x42EC + y));
@@ -6690,8 +6689,7 @@ void mode1_road_rows_view2(void) {
       const uint16_t ahead = (uint16_t)(rd16(0x02D9) + 2);
       const uint16_t start = bus_rd16(0x840000 + s);
       if(ahead < start) break;
-      // (map-fw-15: the player in a segment: never run in mode 1, as the rows in one, $82:E729)
-      tg3000_unported("$82:E9C0: mode 1's road rows (view 2): the player in a segment (never run)");
+      // the player in a segment (two-race-14: as the rows in one, $82:E9C0)
       const uint16_t into = (uint16_t)(ahead - start);
       if(into >= 0x0041) continue;
       wr16(0x0313, bus_rd16(0x840002 + s));

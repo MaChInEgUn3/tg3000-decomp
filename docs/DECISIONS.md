@@ -6409,6 +6409,30 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's view 2 road rows in a segment (two-race-14, 2026-11-29)
+
+**Why.** two-race-11's census lists `mode1_road_rows_view2`'s traps at `$82:E729` (a row in a
+segment) and `$82:E9C0` (the player in one): real play runs them, on the 60k movie on the firmware.
+The listing has decoded them since map-fw-1. The C already held a draft of both from map-fw-15,
+which follows the listing. Only the traps kept it from running. Its own note said they never run,
+because every ROM segment chain has a negative curve within 8 segments.
+
+**The change.**
+- The two traps are gone, and the draft runs.
+- What is not in the listing stays a trap:
+  - a segment shape other than `$E7CF`;
+  - a negative curve (`$82:E7D4`, incbin).
+- The row's fuzz used to demand curves up in all 8 following segments, so it never built a row in a
+  segment. It now asks for that in the segment and the next one only, which is all a row 32 ahead of
+  the place can reach.
+- The row keeps holes over the shapes' jump table (`$E7B7`, data) and the negative curve.
+
+**Check:**
+- `mode1_road_rows_view2` on `demo_mode1` (its fuzz base): live 357 of 357, fuzz 500 of 500 with
+  none lost.
+- Paths 530 of 546 before the new holes. The 16 left are the jump table and the negative curve.
+- Then the full gate.
+
 ## Mode 1's colour roads, reached by 1 PLAYER SPLIT after Infra-Red (two-race-13, 2026-11-29)
 
 **The movie.** `tools/bench/movies/split_infra.txt` is the port's `shop_infrared.txt` (the password

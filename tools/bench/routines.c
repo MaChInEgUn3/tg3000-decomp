@@ -12689,7 +12689,9 @@ static void fuzz_mode1_road_rows_view2(Regs* r, uint8_t* ram, uint32_t (*rnd)(vo
     seg = (uint16_t)(0x14 * (rnd() % 4));
     s = 0x840000 + (uint32_t)(uint16_t)(base + seg);
     bool ok = rom16(s) + 0x60 < laps;
-    for(uint32_t k = 0; ok && k < 8 * 0x14; k += 0x14)
+    // (two-race-14: the segment and the next one, all a row 32 ahead can reach: the ROM's chains
+    // all have a negative curve within 8 segments, which this copy has no code for)
+    for(uint32_t k = 0; ok && k < 2 * 0x14; k += 0x14)
       if(rom16(s + k + 4) < 0x8000 || rom16(s + k + 6) < 0x8000 || rom16(s + k + 0x0A) > 2) ok = false;
       else if(!mode1SegCurvesUp(s + k)) ok = false;
     if(ok) break;
@@ -12697,7 +12699,7 @@ static void fuzz_mode1_road_rows_view2(Regs* r, uint8_t* ram, uint32_t (*rnd)(vo
   // one of the ROM's segment tables (only where its segment's curve lists stay in ROM), the
   // rows near one of its segments
   bool valid = true, exact = false;  // this segment and the next ones it may move on to
-  for(uint32_t k = 0; k < 8 * 0x14; k += 0x14)
+  for(uint32_t k = 0; k < 2 * 0x14; k += 0x14)
     if(rom16(s + k + 4) < 0x8000 || rom16(s + k + 6) < 0x8000 || rom16(s + k + 0x0A) > 2) valid = false;
     else if(!mode1SegCurvesUp(s + k)) valid = false;
   // (its rows below this track's length, as a row always is: the rows' table entries past
@@ -15994,11 +15996,12 @@ const Routine routines[] = {
   {.name = "mode1_road_rows_view2", .entry = 0x82E503, .end = 0x82EA49, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_rows_view2, .fuzz = fuzz_mode1_road_rows_view2,
    .fuzzStack = 0x1FF1, .replays = 8,
-   // never run (traps in the C): a row list's second pair (incbin), a row in a segment and the
-   // player in one (every ROM segment chain has a negative curve, which this copy has no code for),
-   // a kindless stream entry (incbin), the lane's other case (incbin)
-   .holes = {{0x82E6DB, 0x82E6F0}, {0x82E729, 0x82E819}, {0x82E8FA, 0x82E8FD}, {0x82E963, 0x82E96F},
-             {0x82E9C0, 0x82E9D4}}},
+   // never run (traps in the C): a row list's second pair (incbin), a kindless stream entry
+   // (incbin), the lane's other case (incbin); a row in a segment and the player in one
+   // (two-race-14: ported, real play runs them; the fuzz reaches them now) but for the shapes'
+   // jump table ($E7B7, data) and a negative curve ($E7D4, incbin: a trap)
+   .holes = {{0x82E6DB, 0x82E6F0}, {0x82E7B7, 0x82E7CF}, {0x82E7D4, 0x82E7E7}, {0x82E8FA, 0x82E8FD},
+             {0x82E963, 0x82E96F}}},
   {.name = "road_rows_build", .entry = 0x82DFAD, .end = 0x82E503, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_road_rows_build, .fuzz = fuzz_road_rows_build,
    .fuzzStack = 0x1FF1,  // the game's stack (entry SP $1FEF, as road_shift_frame): it writes $1EE6-$1EFA
