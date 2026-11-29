@@ -1,5 +1,5 @@
 # entry name source fnv1a64(source+routines.c+difftest.c+platform_bench.c) live fuzz paths status live-flags  -- written by the bench (--difftest)
-# full run: 2026-11-29T08:42:57Z (tools/verify_all.sh)
+# full run: 2026-11-29T09:36:56Z (tools/verify_all.sh)
 8087E9 rng_next src/rng.c 595b54b899e1aaf4 4000 500 16/16 verified live-flags:- replayed:0
 8A988C rng_next_8a src/rng.c 595b54b899e1aaf4 2091 500 16/16 verified live-flags:- replayed:0
 8083FC vram_queue_push src/vram_queue.c 69bae6e9a07cdfed 40 500 15/15 verified live-flags:NVZC replayed:0
@@ -721,7 +721,7 @@
 80DCBB scenery_build src/misc.c 22226468d3ee10cf 0 500 458/458 verified live-flags:NVZC replayed:2
 81E812 race_cars_frame src/misc.c 22226468d3ee10cf 2782 500 924/924 verified live-flags:- replayed:1
 83E25F mode1_cars_frame src/misc.c 22226468d3ee10cf 132 0 21/21 verified live-flags:- replayed:5
-83E431 mode1_player2_frame_setup src/misc.c 22226468d3ee10cf 284 500 140/140 verified live-flags:- replayed:0
+83E431 mode1_player2_frame_setup src/misc.c 22226468d3ee10cf 283 500 140/140 verified live-flags:- replayed:0
 83E241 player1_frame src/misc.c 22226468d3ee10cf 4000 500 14/14 verified live-flags:- replayed:0
 83EAC6 player_car_frame src/misc.c 22226468d3ee10cf 4000 500 1259/1259 verified live-flags:- replayed:0
 81F21E car_contacts_chain src/misc.c 22226468d3ee10cf 4000 500 27/27 verified live-flags:- replayed:0
@@ -809,11 +809,11 @@
 85B828 road_rows_project2 src/misc.c 22226468d3ee10cf 3296 500 396/396 verified live-flags:- replayed:0
 85A471 vs_road_project src/misc.c 22226468d3ee10cf 0 500 1470/1470 verified live-flags:- replayed:31
 85B3D7 road_rows_project src/misc.c 22226468d3ee10cf 4000 0 392/392 verified live-flags:- replayed:0
-83D1C1 mode1_road_project_view1 src/misc.c 22226468d3ee10cf 76 0 337/337 verified live-flags:- replayed:7
-83CD70 mode1_road_project_view2 src/misc.c 22226468d3ee10cf 51 0 337/337 verified live-flags:- replayed:6
-83DE02 mode1_road_lists src/misc.c 22226468d3ee10cf 1328 0 431/431 verified live-flags:V replayed:7
-83DA0A mode1_road_project2_view1 src/misc.c 22226468d3ee10cf 20 0 296/296 verified live-flags:- replayed:6
-83D612 mode1_road_project2_view2 src/misc.c 22226468d3ee10cf 25 0 296/296 verified live-flags:- replayed:5
+83D1C1 mode1_road_project_view1 src/misc.c 22226468d3ee10cf 104 0 337/337 verified live-flags:- replayed:7
+83CD70 mode1_road_project_view2 src/misc.c 22226468d3ee10cf 96 0 337/337 verified live-flags:- replayed:5
+83DE02 mode1_road_lists src/misc.c 22226468d3ee10cf 1329 0 431/431 verified live-flags:V replayed:7
+83DA0A mode1_road_project2_view1 src/misc.c 22226468d3ee10cf 34 0 296/296 verified live-flags:- replayed:6
+83D612 mode1_road_project2_view2 src/misc.c 22226468d3ee10cf 45 0 296/296 verified live-flags:- replayed:5
 81DBAC mode1_window_view1 src/misc.c 22226468d3ee10cf 9 0 342/342 verified live-flags:- replayed:6
 81E0F8 mode1_window_view2 src/misc.c 22226468d3ee10cf 8 0 335/335 verified live-flags:- replayed:6
 818564 road_rows_stream src/misc.c 22226468d3ee10cf 1321 500 438/438 verified live-flags:- replayed:1

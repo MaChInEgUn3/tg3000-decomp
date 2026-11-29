@@ -6409,6 +6409,36 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The road draws no line above the view's top, header word 3 (two-race-5, 2026-11-29)
+
+**The cause.** two-race-4 left 3 differing roads in `two_race`, all the top view's, in the race's
+first frames. They are not a rounding.
+- In each, the last row's answers are the firmware's, but the C draws 1 or 2 lines where the chip
+  draws none.
+- The row before ends exactly on line -53 (`$FFCB`), and that is mode 1's header word 3.
+- The chip draws no line above header word 3: the view's top, `$FF5B` in the race, `$FFCB` in
+  mode 1's shorter views.
+- The race's road never gets near its top, so this never showed before.
+
+**The C.** `src/dsp4.c`'s `dsp4_road_lines`, shared by `$01` and `$07`, counts lines only down to
+word 3: `cnt = m - max(y, top)`.
+
+**Check:**
+- `two_race`'s tape: 163 of 163 runs agree (3 differed).
+- `race1`'s tape and random runs: unchanged, none differs.
+- `demo_mode1`'s: unchanged (its 1 differing run after a `$0A` was already there).
+- 600 random roads with word 3 between -60 and -5, so that rows cross it, firmware against C: 599
+  agree, including rows that cross it partway. The one that differs has its top at -14, and its
+  first row's line words are off by 1 in a row above the top. It is open, and not this rule.
+- On `two_race`:
+  - no row reaches a trap any more, and `mode1_first_frame` / `mode1_road_frame_view1` no longer
+    reach `$83:DF62`;
+  - the four projection rows pass every compared sample (104, 96, 34, 45) and so do the two road
+    frames;
+  - the job `trace` now also runs those six. Not `mode1_first_frame`: its one entry there is set
+    apart (no comparison), which the pooling counts as a failure. It stays verified on the demo.
+- Then the full gate.
+
 ## The championship menu's pace: the original's passes a frame (port request Y, 2026-11-29)
 
 **The port's report.** On the two-player menus, the cursor's colour pulses about 3 times slower in

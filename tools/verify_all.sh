@@ -125,7 +125,7 @@ job tshop "$rom" "$twoshopframes" --movie tools/bench/movies/two_race.txt --dsp4
 # mode 1's race rows (in a run of every row, some row keeps a sample open from before the race and the
 # race's rows take none: to be found; the shop part runs every row above, job tshop)
 job trace "$rom" "$tworaceframes" --movie tools/bench/movies/two_race.txt --dsp4-firmware "$firmware" \
-  --difftest-only player_frame_setup,mode1_player2_frame_setup,nmi_mode1_full,mode1_frame_rest,mode1_load,mode1_sound,mode1_cars_frame,mode1_hud_draw,irq_mode1_band,irq_mode1_band2,mode1_road_lists \
+  --difftest-only player_frame_setup,mode1_player2_frame_setup,nmi_mode1_full,mode1_frame_rest,mode1_load,mode1_sound,mode1_cars_frame,mode1_hud_draw,irq_mode1_band,irq_mode1_band2,mode1_road_lists,mode1_road_project_view1,mode1_road_project_view2,mode1_road_project2_view1,mode1_road_project2_view2,mode1_road_frame_view1,mode1_road_frame_view2 \
   --difftest "$tmp/trace.txt" --fuzz 500
 while [ $k -ge 0 ]; do main $k; k=$((k - 1)); done
 # every deliberately wrong C must fail over the same movie: the selftest's short movie does not

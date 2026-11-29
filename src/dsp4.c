@@ -96,7 +96,10 @@ static unsigned dsp4_road_lines(Dsp4Road* r, uint16_t h, int32_t p, int32_t y, u
   const int32_t c = s16x(r->head[4]) - s16x(r->head[5]);
   const int32_t endA = c + floor_shift((int64_t)s16x(r->head[10]) * h, 15) - s16x(r->head[10]) + (s16x(r->head[2]) - y);
   const int32_t endB = s16x(r->head[8]) + p;
-  const int32_t cnt = r->m - y > 0 ? r->m - y : 0;
+  // two-race-5: no line above header word 3, the view's top ($FF5B in the race, $FFCB in mode 1's
+  // shorter views): a row past it draws only down to it
+  const int32_t top = s16x(r->head[3]), yc = y < top ? top : y;
+  const int32_t cnt = r->m - yc > 0 ? r->m - yc : 0;
   if(cnt > 0) {
     const int32_t n = r->yPrev - y;
     const int32_t rec = 16384 / n;
