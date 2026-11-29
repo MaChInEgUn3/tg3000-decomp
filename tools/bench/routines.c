@@ -12880,15 +12880,24 @@ static void call_road_rows_stream(const Regs* in, Regs* out) {
 // the heights $7E:386C above the widths $7E:37EC up to $0194, for the split fill. The chip is
 // scripted in the order the routine reads: two products, the fill word, each row's runs
 // (mostly empty; pairs from $6000 up, away from the tables), the last answer, two products
+bool dsp4_bridge_firmware_on(void);  // (tools/bench/dsp4_bridge.cpp, harness-29)
 static void fuzz_road_rows_stream(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   const int rows = 1 + (int)(rnd() % 16);
   wr16ram(ram, 0x0190, (uint16_t)(2 + 2 * rows));
   wr16ram(ram, 0x00B4, (rnd() & 1) ? 0 : 1);
-  if(rnd() % 3 == 0) wr16ram(ram, 0x0242, (uint16_t)(0 - (1 + rnd() % 0xF0)));
-  else if(rnd() & 1) wr16ram(ram, 0x0242, (uint16_t)(rnd() % 0x40));
-  if(rnd() % 3 == 0) wr16ram(ram, 0x1EF2, (uint16_t)(0 - (1 + rnd() % 0xF0)));
-  else if(rnd() & 1) wr16ram(ram, 0x1EF2, (uint16_t)(rnd() % 0x40));
+  // port-req-U-3: a negative $0242 or $1EF2 only on the bench's own chip. The firmware differs there
+  // (the C's $08 is unmeasured for them), and the game never has one: road_rows_project and
+  // road_rows_project2 trap on it first. (The same draws either way, so the cases match.)
+  const bool fw = dsp4_bridge_firmware_on();
+  if(rnd() % 3 == 0) {
+    const uint16_t v = (uint16_t)(0 - (1 + rnd() % 0xF0));
+    if(!fw) wr16ram(ram, 0x0242, v);
+  } else if(rnd() & 1) wr16ram(ram, 0x0242, (uint16_t)(rnd() % 0x40));
+  if(rnd() % 3 == 0) {
+    const uint16_t v = (uint16_t)(0 - (1 + rnd() % 0xF0));
+    if(!fw) wr16ram(ram, 0x1EF2, v);
+  } else if(rnd() & 1) wr16ram(ram, 0x1EF2, (uint16_t)(rnd() % 0x40));
   const uint32_t first = (uint32_t)((ram[0x0226] << 1) & 0x3E);
   for(int i = 0; i < rows + 1; i++) {
     const uint32_t a = 0x3D6E + first + 2 * (uint32_t)i;

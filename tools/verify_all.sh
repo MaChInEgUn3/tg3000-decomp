@@ -106,9 +106,8 @@ job mode1 "$rom" "$mode1frames" --movie tools/bench/movies/demo_mode1.txt --dsp4
 job vs "$rom" "$vsframes" --movie tools/bench/movies/vs_race.txt --dsp4-firmware "$firmware" \
   --fuzz-skip "$vsfuzzskip" --difftest "$tmp/vs.txt" --fuzz 500
 # port-req-U: the race after buying Infra-Red (the colour roads $0F/$10), on the firmware DSP-4
-# (road_rows_stream's fuzz cases are the bench chip's: on the firmware some differ, also on race1)
 job irace "$rom" "$irraceframes" --movie tools/bench/movies/infra_race.txt --dsp4-firmware "$firmware" \
-  --fuzz-skip "$vsfuzzskip,vs_sprites_view1,road_rows_stream" --difftest "$tmp/irace.txt" --fuzz 500
+  --fuzz-skip "$vsfuzzskip,vs_sprites_view1" --difftest "$tmp/irace.txt" --fuzz 500
 while [ $k -ge 0 ]; do main $k; k=$((k - 1)); done
 # every deliberately wrong C must fail over the same movie: the selftest's short movie does not
 # reach them all

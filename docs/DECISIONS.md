@@ -6409,6 +6409,29 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## road_rows_stream's fuzz on the firmware: only the negative road positions differ (port-req-U-3, 2026-11-29)
+
+port-req-U left this open. On the firmware, `road_rows_stream` (`$81:8564`, the windows `$08`) failed
+some fuzz cases: 40 of 500 on `race1` and 32 of 500 on `infra_race`. Its live samples all passed.
+
+**The cause.** In one fuzz case of three, the fuzz writes a negative `$0242` or `$1EF2` (the two
+roads' positions).
+- With those draws turned off, the firmware passes 200 of 200 on `race1`, so every difference is a
+  negative position.
+- The C's `$08` is the bench chip's model there, never measured on the firmware.
+- The game never has a negative position: `road_rows_project` (`$85:B54B`) and `road_rows_project2`
+  (`$85:B96F`) trap on it first, and no movie nor the TAS reaches those traps.
+
+**The change.** The fuzz still makes the same draws, but writes a negative position only on the
+bench's own chip (`dsp4_bridge_firmware_on`). So the firmware judges every other case, and the
+bench chip still covers the negative paths on the 60k movie. The `irace` job no longer skips this
+row's fuzz.
+
+**Check:**
+- on the firmware, fuzz 500 of 500 on `race1` and 500 of 500 on `infra_race` (paths 395 of 438
+  there: the negative paths stay on the 60k movie);
+- then the full gate.
+
 ## object_sprite_hover's row (port-req-U-2, 2026-11-29)
 
 `object_sprite_hover` (`$82:DAAF`) is a track object's sprite, its height from the table less `$40`.
@@ -6468,8 +6491,9 @@ autopilot, 11,000 steps on the firmware: job `irace`, and `infra_race` in `verif
 - `road_rows_stream` passes every live sample but fails 32 of 500 fuzz cases. On `race1` with the
   firmware it fails 40 of 500 too, so the cause is not the colour. Its fuzz cases are the bench
   chip's (`$08`, dsp4-08g), and the firmware differs on some of them. Before, it had never been
-  fuzzed on the firmware. The `irace` job skips its fuzz, which still runs on the 60k movie. Next:
-  find which inputs differ, and whether the game can reach them.
+  fuzzed on the firmware. The `irace` job skips its fuzz, which still runs on the 60k movie.
+  (port-req-U-3: these are the negative road positions, which the game never has; the skip is
+  gone.)
 - Outside the rows, the only code this race runs that no verified row covers (besides menu bits
   that the shop movie runs too) is `object_sprite_hover` (`$82:DAAF`). It is in C but has no row
   yet; it ran only in the TAS before.
