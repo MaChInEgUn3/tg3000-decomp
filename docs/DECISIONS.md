@@ -6409,6 +6409,25 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## object_sprite_hover's row (port-req-U-2, 2026-11-29)
+
+`object_sprite_hover` (`$82:DAAF`) is a track object's sprite, its height from the table less `$40`.
+It had run only in the TAS. The race after buying Infra-Red (`infra_race`) runs it, so it now has a
+row, modelled on `object_sprite_raised`'s (the same tail, `sprite_put_rows_a` and
+`sprite_parts_stream`, folded in).
+
+**Flags.** The row has fewer than 100 returns, so every flag counts. The adapter models all of them:
+- C as before;
+- Z set and N clear, from both of `sprite_parts_stream`'s exits (the LDA of the 0 that ends the
+  lists, or of the chip's 0 when the buffer fills).
+
+**Holes**, both never run on the movie:
+- a place byte with bit 7 set (its sign extension);
+- the bit-4 JMP, which has the same target as the other.
+
+**Check:** `infra_race` on the firmware, live 69 of 69, flags 0 mismatches, paths 30 of 30 outside
+the holes; then `verify_new.sh`.
+
 ## The colour roads $0F and $10 after buying Infra-Red (port-req-U, 2026-11-29)
 
 **Found by the port's list 9 movie.** Driving on from `shop_infrared.txt` (`--autopilot 9600`, on the

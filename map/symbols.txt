@@ -771,7 +771,7 @@ func    82CCC7   mode1_view1_sprites ; object_sprites_stream for mode 1's top vi
 func    82D2CC   mode1_view2_sprites ; mode 1's bottom view's sprites (player 2's record and objects, rows from $40) -> src/misc.c
 func    82CAE5   sprite_put_rows_c   ; an object's sprite streamed, rows $37EC/$38EC/$35EC/$37EC, part set at $84:8080 (kind 0) -> src/misc.c
 func    82DCEC   object_sprite_kind0 ; object kind 0's sprite, then its shadow (in no movie or the TAS) -> src/misc.c
-func    82DAAF   object_sprite_hover ; a track object's sprite, its height less $40 (ran in the TAS only) -> src/misc.c
+func    82DAAF   object_sprite_hover ; a track object's sprite, its height less $40 (runs on infra_race) -> src/misc.c
 
 func    8AA4FB   menu_action_submenu ; the submenu an options action opens (CHAMPIONSHIP, VS MODE, OPTIONS) -> src/misc.c
 func    8AB0D3   menu_action_options ; OPTIONS: its submenu, the options applied, the save sealed -> src/misc.c

@@ -12294,6 +12294,13 @@ __attribute__((unused)) static void fuzz_car_sprite_head(Regs* r, uint8_t* ram, 
 // ---- object_sprite_raised / _flat ($82:DAFD, $82:DB4D) ----  DSP-4 tape rows: as the
 // sprite_put_rows they jump to (C = the buffer filled; the other flags by liveness)
 static void call_object_sprite_raised(const Regs* in, Regs* out) { out->c = object_sprite_raised(in->x); }
+// (port-req-U-2) both of sprite_parts_stream's exits leave Z set and N clear (the LDA of the 0
+// word that ends the lists, or of the chip's 0 when the buffer fills), then CLC or SEC
+static void call_object_sprite_hover(const Regs* in, Regs* out) {
+  out->c = object_sprite_hover(in->x);
+  out->z = true;
+  out->n = false;
+}
 static void call_object_sprite_flat(const Regs* in, Regs* out) { out->c = object_sprite_flat(in->x); }
 // a graphics entry X whose word leads into ROM (from $8000), put in D+$24 for the parts
 // lists sprite_put_rows' fuzz writes; the object entry (its bytes random, $0024 random)
@@ -15792,6 +15799,14 @@ const Routine routines[] = {
   {.name = "object_sprite_raised", .entry = 0x82DAFD, .end = 0x82DB4D, .alsoIn = {{0x82D934, 0x82D9DD}, {0x82DDBF, 0x82DEA8}},
    .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x30,
    .call = call_object_sprite_raised, .spriteList = true},
+  // port-req-U-2: runs on infra_race (it ran in the TAS only before); both of its JMPs go to
+  // sprite_put_rows_a (the bit-4 test of its last LDA a no-op)
+  {.name = "object_sprite_hover", .entry = 0x82DAAF, .end = 0x82DAFD, .alsoIn = {{0x82D934, 0x82D9DD}, {0x82DDBF, 0x82DEA8}},
+   .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x30,
+   .call = call_object_sprite_hover, .spriteList = true,
+   // never run on infra_race: a place byte with bit 7 set (its sign extension, ORA #$F000) and the
+   // bit-4 JMP (the same target as the other)
+   .holes = {{0x82DAC7, 0x82DACA}, {0x82DAF7, 0x82DAFA}}},
   {.name = "sprite_put_rows_c", .entry = 0x82CAE5, .end = 0x82CB39, .alsoIn = {{0x82DDBF, 0x82DEA8}},
    .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x30,
    .call = call_sprite_put_rows_c, .spriteList = true},  // (dsp4-0e-2: no tape)
