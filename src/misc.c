@@ -7651,7 +7651,22 @@ void road_rows_project(void) {
       wr16(DP + 0x22, (uint16_t)(rd16(DP + 0x22) - 1));
     }
     k = rd16(DP + 0x16);
-    if(rd16(0x3D6A + k) & 0x8000) tg3000_unported("$85:B75D: a road edge (DSP-4 $8001), never run");
+    const uint16_t edge = rd16(0x3D6A + k);
+    if(edge & 0x8000) {  // two-race-12: a road edge ($85:B75D, DSP-4 $8001 and 3 words; the TAS's)
+      uint16_t e[3];
+      e[0] = rd16(0x38EA + (uint32_t)rd16(DP + 0x24));  // the row's height, just stored
+      if(edge & 0x0002) {
+        wr16(DP + 0x20, (uint16_t)(int16_t)(int8_t)rd8(0x3AED + k));
+        const uint16_t d = (uint16_t)(rd16(0x3DEE + k) - rd16(0x3DF0 + k));
+        e[1] = (uint16_t)-(uint16_t)(d + rd16(0x3DEE + k));
+        e[2] = (uint16_t)(d - rd16(DP + 0x20));
+      } else {
+        wr16(DP + 0x20, (uint16_t)(int16_t)(int8_t)rd8(0x3AEB + k));  // (its negative byte never ran)
+        e[1] = rd16(0x3DEC + k);
+        e[2] = (uint16_t)(rd16(0x3DEC + k) - rd16(0x3DEA + k) - rd16(DP + 0x20));
+      }
+      dsp4_road_edge(&road, e);
+    }
     wr16(DP + 0x14, (uint16_t)(rd16(DP + 0x14) + 0x0080));
   } while(rd16(DP + 0x14) < 0x0E00);
   wr16(DP + 0x90, rd16(DP + 0x24));

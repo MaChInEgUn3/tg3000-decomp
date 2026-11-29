@@ -72,6 +72,7 @@ typedef struct {
 void dsp4_road_begin(Dsp4Road* r, const uint16_t head[15], int16_t edge2, int16_t edge3);
 // One row: its ROM height `h`; `first` (the first row only: three words, else NULL); its three
 // track words. `out` gets the four answers; up to `max` lines go to `lines`; returns the count.
+void dsp4_road_edge(Dsp4Road* r, const uint16_t e[3]);  // (two-race-12)
 unsigned dsp4_road_row(Dsp4Road* r, uint16_t h, const uint16_t first[3], const uint16_t track[3], uint16_t out[4],
                        uint16_t (*lines)[3], unsigned max);
 

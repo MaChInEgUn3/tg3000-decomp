@@ -78,6 +78,7 @@ int main(void) {
       uint16_t first[3] = {(uint16_t)w[15], (uint16_t)w[16], (uint16_t)w[17]};
       uint16_t tr[3] = {(uint16_t)w[18 + 4 * k + 1], (uint16_t)w[18 + 4 * k + 2], (uint16_t)w[18 + 4 * k + 3]};
       uint16_t out[4]; static uint16_t lines[512][3];
+      if(w[18 + 4 * k] == 0x8001) { dsp4_road_edge(&r, tr); continue; }  // (two-race-12: an edge)
       unsigned c = dsp4_road_row(&r, (uint16_t)w[18 + 4 * k], k == 0 ? first : NULL, tr, out, lines, 512);
       printf("%s%04X %04X %04X %04X %u:", k ? " | " : "", out[0], out[1], out[2], out[3], c);
       for(unsigned i = 0; i < c && i < 512; i++) printf(" %04X,%04X,%04X", lines[i][0], lines[i][1], lines[i][2]);

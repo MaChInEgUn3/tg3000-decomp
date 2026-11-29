@@ -1080,7 +1080,13 @@ static bool dsp4Step(Sample* smp, uint32_t adr, uint8_t val, bool write) {
       smp->dsp4Count = 0;
       break;
     }
-    if(smp->dsp4RoadCount == 1 && (uint16_t)(smp->dsp4Flag | val << 8) == 0x8001) return false;  // an edge: not native
+    if(smp->dsp4RoadCount == 1 && (uint16_t)(smp->dsp4Flag | val << 8) == 0x8001) {
+      if(smp->dsp4Cmd != 0x01) return false;  // (mode 1's colour roads' edges: not native yet)
+      smp->dsp4Phase = 12;  // two-race-12: an edge, its 3 words written, no answer (src/dsp4.c's)
+      smp->dsp4Count = 0;
+      smp->dsp4RoadCount = 0;
+      break;
+    }
     if(++smp->dsp4RoadCount == (dsp4IsRoad2(smp->dsp4Cmd) ? 12 : smp->dsp4RoadFirst ? (smp->dsp4Cmd == 0x0D ? 12 : 14) : 8)) {
       smp->dsp4Phase = 5;
       smp->dsp4RoadCount = 0;
@@ -1115,6 +1121,14 @@ static bool dsp4Step(Sample* smp, uint32_t adr, uint8_t val, bool write) {
     } else if((smp->dsp4Cmd == 0x0F || smp->dsp4Cmd == 0x10) && smp->dsp4RoadCount == (dsp4IsRoad2(smp->dsp4Cmd) ? 6 : 10)) {
       smp->dsp4Phase = 10;  // port-req-U: the 4 exchanges before the lines
       smp->dsp4Count = 0;
+    }
+    break;
+  case 12:  // two-race-12: a road edge's 3 words
+    if(!write) return false;
+    if(++smp->dsp4Count == 6) {
+      smp->dsp4Phase = 4;
+      smp->dsp4Count = 0;
+      smp->dsp4RoadCount = 0;
     }
     break;
   case 10:  // port-req-U: an exchange's two words written, then its answer read, 4 times

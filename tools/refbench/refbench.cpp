@@ -118,9 +118,18 @@ static void covExec(unsigned pc, bool e, bool m, bool x) {
   }
 }
 
+// --first-pc BB:AAAA (two-race-12): the frame where that instruction first runs, then it goes on
+static unsigned firstPcWant;
+static bool firstPcOn, firstPcSeen;
+static long firstPcFrame;
 static void execHook(unsigned pc, bool e, bool m, bool x) {
   lastPc = pc & 0xFFFFFF;
   if(coverageOn) covExec(pc, e, m, x);
+  if(firstPcOn && !firstPcSeen && (lastPc | 0x800000) == (firstPcWant | 0x800000)) {
+    firstPcSeen = true;
+    std::printf("first-pc %02X:%04X at frame %ld\n", firstPcWant >> 16 & 0xFF, firstPcWant & 0xFFFF, firstPcFrame);
+    std::fflush(stdout);
+  }
 }
 
 static void covRead(unsigned addr) {
@@ -476,6 +485,12 @@ int main(int argc, char** argv) {
   for(int i = 3; i < argc; i++) {
     if(!std::strcmp(argv[i], "--firmware") && i + 1 < argc) firmwarePath = argv[++i];
     else if(!std::strcmp(argv[i], "--frames") && i + 1 < argc) maxFrames = std::atol(argv[++i]);
+    else if(!std::strcmp(argv[i], "--first-pc") && i + 1 < argc) {
+      unsigned bank, adr;
+      if(std::sscanf(argv[++i], "%x:%x", &bank, &adr) != 2) { std::fprintf(stderr, "--first-pc wants BB:AAAA\n"); return 1; }
+      firstPcWant = bank << 16 | adr;
+      firstPcOn = true;
+    }
     else if(!std::strcmp(argv[i], "--hashes") && i + 1 < argc) hashes = std::fopen(argv[++i], "w");
     else if(!std::strcmp(argv[i], "--dump") && i + 1 < argc) dumpDir = argv[++i];
     else if(!std::strcmp(argv[i], "--every") && i + 1 < argc) every = std::atol(argv[++i]);
@@ -587,8 +602,10 @@ int main(int argc, char** argv) {
       if(power) snes_power();
     } else if(power) snes_power();
     else if(reset) snes_reset();
+    firstPcFrame = frame;
     snes_run();
     frame++;
+    if(firstPcSeen) break;  // (two-race-12: --first-pc stops at the frame it found)
     curFrame = frame;
     tapeOn = tape != nullptr && frame >= tapeFrom;
     unsigned long writes = SNES::necdsp_writes - writesBefore;

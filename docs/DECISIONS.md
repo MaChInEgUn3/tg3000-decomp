@@ -6409,6 +6409,50 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The one-player road's edge, `$8001` (two-race-12, 2026-11-29)
+
+**Why.** two-race-11's census found `road_rows_project`'s road edge (`$85:B75D`-`$B7D6`) run by
+real play and by no gate movie, and the C trapped there. So a one-player race in a port could stop
+at an edge.
+- The 60k movie on the firmware never reaches it.
+- The TAS first does at frame 69,839. This was found with a new `refbench --first-pc BB:AAAA`,
+  which stops at the frame an instruction first runs.
+
+**What the game sends.** When the row's word in `$3D6A` is negative, it sends `$8001` and 3 words.
+The chip gives no answer.
+- The words are: the row's height (`$38EA` + D+`$24`), then a and b. These come from the track's
+  tables (`$3DEC`/`$3DEA` and `$3AEB`, or `$3DEE`/`$3DF0` and `$3AED` when the row's word has bit 1).
+- The CPU keeps only D+`$20` (the sign-extended byte).
+
+**The model, measured on the firmware from outputs only.** The source is the TAS's chip tape,
+frames 69,000-72,000: 1,233 roads, 55 with an edge. Dropping the edges, the next rows' sideways
+place differs, and their step too. The fit, in `src/dsp4.c`'s `dsp4_road_edge`:
+- the place loses the step's fraction, then moves by a + b;
+- the step becomes its whole part plus b;
+- the previous row's right end is taken again at its moved place: header word 8 + place × its
+  height.
+
+52 of the 55 agree. The 3 others differ by 1 in a line's right end, drawn right after the edge:
+open.
+
+**The C.** `road_rows_project` builds the 3 words, as `$85:B75D` does, and calls `dsp4_road_edge`.
+The trap is gone.
+
+**The harness.** The DSP-4 grammar takes a `$01` edge (6 bytes written, no answer). Mode 1's colour
+roads' edges stay not native.
+
+**Tools:**
+- `dsp4_road_native` takes an edge as the row word `$8001` and its 3 words;
+- `dsp4_road_check.py` feeds a tape's edges to it.
+
+The rows keep their holes over the edge: no gate movie runs it.
+
+**Check:**
+- The TAS tape (`refbench ... --frames 72000 --dsp4-tape FILE 69000`): 1,230 of 1,233 roads agree,
+  and the 3 are the edges above.
+- `race1`: unchanged.
+- Then the full gate.
+
 ## The holes' census against the trusted coverage (two-race-11, 2026-11-29)
 
 **Why.** A row's holes take paths out of its count. No gate movie has to reach them, though samples

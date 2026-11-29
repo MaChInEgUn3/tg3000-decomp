@@ -161,8 +161,10 @@ def tape_runs(path):
                   j += 2
                   if h == 0x8000:
                       break
-                  if h == 0x8001:
-                      raise SystemExit('%s: an edge ($8001) at record %d: not checked' % (path, j))
+                  if h == 0x8001:  # two-race-12: an edge, its 3 words (src/dsp4.c's dsp4_road_edge)
+                      words += [h] + [w(j + 2 * q) for q in range(3)]
+                      j += 6
+                      continue
                   k = 6 if first else 3
                   words += [h] + [w(j + 2 * q) for q in range(k)]
                   j += 2 * k

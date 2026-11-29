@@ -152,6 +152,20 @@ unsigned dsp4_road_row(Dsp4Road* r, uint16_t h, const uint16_t first[3], const u
   return cnt;
 }
 
+// two-race-12: a road edge, the row word $8001 and 3 words: the previous row's height and two
+// offsets (a, then b). Measured on the firmware from outputs only (the TAS's 55 roads with an edge,
+// frames 69000-72000; 52 agree): the next row's place is the previous row's moved by a + b, with
+// the step's fraction dropped first; the step becomes its whole part plus b; the previous row's
+// right end is taken again at its moved place (header word 8 + place x height). The other 3 differ
+// by 1 in a line's right end drawn just after the edge (open).
+void dsp4_road_edge(Dsp4Road* r, const uint16_t e[3]) {
+  const int32_t a = s16x(e[1]) + s16x(e[2]), b = s16x(e[2]);
+  r->x -= (int32_t)((uint32_t)r->g & 0xFFFF);
+  r->x += (int32_t)((uint32_t)a << 16);
+  r->g = (int32_t)(((uint32_t)floor_shift(r->g, 16) + (uint32_t)b) << 16);
+  r->endB = s16x(r->head[8]) + floor_shift((int64_t)floor_shift(r->x - r->g, 16) * e[0], 15);
+}
+
 void dsp4_road2_start(Dsp4Road* r, const uint16_t head[11]) {
   uint16_t h15[15] = {0};
   for(int i = 0; i < 11; i++) h15[i] = head[i];
