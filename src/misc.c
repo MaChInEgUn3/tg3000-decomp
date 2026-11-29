@@ -7538,6 +7538,28 @@ static void road_colour_object_at(uint32_t src, uint16_t towardsAt, uint32_t wei
 }
 static void road_colour_object(uint32_t src) { road_colour_object_at(src, 0xE4, 0x6C33); }
 
+// two-race-12/-15: a road edge, when the row's word at the track table + $27E is negative: DSP-4
+// $8001 and 3 words (the row's height at the rows' table + $3FE + D+$24, then two offsets from the
+// track tables), src/dsp4.c's dsp4_road_edge. The race's ($85:B75D: tables $3AEC, rows $34EC) and
+// mode 1's views' ($83:D547, the race's bytes; $83:D0F6: tables $406C, rows $352C).
+static void road_edge_send(Dsp4Road* road, uint16_t tab, uint16_t rows, uint32_t k) {
+  const uint16_t edge = rd16(tab + 0x27E + k);
+  if(!(edge & 0x8000)) return;
+  uint16_t e[3];
+  e[0] = rd16(rows + 0x3FE + (uint32_t)rd16(DP + 0x24));  // the row's height, just stored
+  if(edge & 0x0002) {
+    wr16(DP + 0x20, (uint16_t)(int16_t)(int8_t)rd8(tab + 1 + k));
+    const uint16_t d = (uint16_t)(rd16(tab + 0x302 + k) - rd16(tab + 0x304 + k));
+    e[1] = (uint16_t)-(uint16_t)(d + rd16(tab + 0x302 + k));
+    e[2] = (uint16_t)(d - rd16(DP + 0x20));
+  } else {
+    wr16(DP + 0x20, (uint16_t)(int16_t)(int8_t)rd8(tab - 1 + k));  // (its negative byte never ran)
+    e[1] = rd16(tab + 0x300 + k);
+    e[2] = (uint16_t)(rd16(tab + 0x300 + k) - rd16(tab + 0x2FE + k) - rd16(DP + 0x20));
+  }
+  dsp4_road_edge(road, e);
+}
+
 // TG3000_ROUTINE($85:B3D7) road_rows_project
 void road_rows_project(void) {
   const bool small = rd16(0x00B4) != 0;
@@ -7652,22 +7674,7 @@ void road_rows_project(void) {
       wr16(DP + 0x22, (uint16_t)(rd16(DP + 0x22) - 1));
     }
     k = rd16(DP + 0x16);
-    const uint16_t edge = rd16(0x3D6A + k);
-    if(edge & 0x8000) {  // two-race-12: a road edge ($85:B75D, DSP-4 $8001 and 3 words; the TAS's)
-      uint16_t e[3];
-      e[0] = rd16(0x38EA + (uint32_t)rd16(DP + 0x24));  // the row's height, just stored
-      if(edge & 0x0002) {
-        wr16(DP + 0x20, (uint16_t)(int16_t)(int8_t)rd8(0x3AED + k));
-        const uint16_t d = (uint16_t)(rd16(0x3DEE + k) - rd16(0x3DF0 + k));
-        e[1] = (uint16_t)-(uint16_t)(d + rd16(0x3DEE + k));
-        e[2] = (uint16_t)(d - rd16(DP + 0x20));
-      } else {
-        wr16(DP + 0x20, (uint16_t)(int16_t)(int8_t)rd8(0x3AEB + k));  // (its negative byte never ran)
-        e[1] = rd16(0x3DEC + k);
-        e[2] = (uint16_t)(rd16(0x3DEC + k) - rd16(0x3DEA + k) - rd16(DP + 0x20));
-      }
-      dsp4_road_edge(&road, e);
-    }
+    road_edge_send(&road, 0x3AEC, 0x34EC, k);  // two-race-12: a road edge ($85:B75D; the TAS's)
     wr16(DP + 0x14, (uint16_t)(rd16(DP + 0x14) + 0x0080));
   } while(rd16(DP + 0x14) < 0x0E00);
   wr16(DP + 0x90, rd16(DP + 0x24));
@@ -7834,7 +7841,7 @@ static void mode1_road_project(const Mode1Project* v) {
       wr16(DP + 0x22, (uint16_t)(rd16(DP + 0x22) - 1));
     }
     k = rd16(DP + 0x16);
-    if(rd16(v->tab + 0x27E + k) & 0x8000) tg3000_unported(v->trap_edge);
+    road_edge_send(&road, v->tab, v->rows, k);  // (two-race-15: mode 1's edges, as the race's)
     wr16(DP + 0x14, (uint16_t)(rd16(DP + 0x14) + 0x0080));
   } while(rd16(DP + 0x14) < 0x0E00);
   // (the original ends the $01 stream with $8000 here; src/dsp4.c's road has no stream to end)

@@ -6409,6 +6409,30 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's road edges (two-race-15, 2026-11-29)
+
+**Why.** Mode 1's first-road projections used to trap on a road edge (`$8001`). Real play runs one:
+the 60k movie on the firmware reaches the bottom view's edge block, `$83:D0F6`-`$D16F`. The top view's
+(`$83:D547`) is incbin, and its bytes are the race's `$85:B75D` block's.
+
+**The C.** The edge's 3 words now come from one helper, `road_edge_send(road, tables, rows, k)`, which
+works for the race and for both views.
+- The race uses tables `$3AEC` and rows `$34EC`.
+- Mode 1's bottom view uses `$406C` and `$352C`, its tables named in the listing: `$42EA`, `$392A`,
+  `$406B`/`$406D`, `$436A`-`$4370`.
+- Each view's projection calls it where it used to trap, and the model is two-race-12's
+  `dsp4_road_edge`.
+- The difftest's grammar now also takes an edge inside the colour road `$0F`.
+
+**Check:**
+- `autopilot_60k` on the firmware, the two first-road rows with the edge holes taken out:
+  - `mode1_road_project_view2`: live 69 of 69, 8 replays (none lost), paths 435 of 437. The bottom
+    view's edge block is reached, with only its two incbin `ORA #$FF00` left out.
+  - `mode1_road_project_view1`: live 144 of 144. Its edge is never reached.
+- So the edge model holds in mode 1 too, on the firmware. That movie takes 45 minutes and is no gate
+  job, so the rows keep their edge holes.
+- Then the full gate.
+
 ## Mode 1's view 2 road rows in a segment (two-race-14, 2026-11-29)
 
 **Why.** two-race-11's census lists `mode1_road_rows_view2`'s traps at `$82:E729` (a row in a

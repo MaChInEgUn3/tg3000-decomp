@@ -1081,7 +1081,7 @@ static bool dsp4Step(Sample* smp, uint32_t adr, uint8_t val, bool write) {
       break;
     }
     if(smp->dsp4RoadCount == 1 && (uint16_t)(smp->dsp4Flag | val << 8) == 0x8001) {
-      if(smp->dsp4Cmd != 0x01) return false;  // (mode 1's colour roads' edges: not native yet)
+      if(smp->dsp4Cmd != 0x01 && smp->dsp4Cmd != 0x0F) return false;  // (two-race-15: $0F's too)
       smp->dsp4Phase = 12;  // two-race-12: an edge, its 3 words written, no answer (src/dsp4.c's)
       smp->dsp4Count = 0;
       smp->dsp4RoadCount = 0;
