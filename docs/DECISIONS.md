@@ -6409,6 +6409,31 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The next shop's item screens on task 2's direct page (two-race-9, 2026-11-29)
+
+two-race-8's run of every row over `two_race` found 22 rows of the shop after the race failing on
+task 2's direct page (`$0200`): the item screens, panels, icons, price, the level marks and
+`sprite_number_centered`. The old movie did not reach them.
+
+**The cause is in the bench, not in the C.** Every routine already took `dp`.
+- Their rows still required D = `$0100`.
+- Their adapters, and the helpers `shopItemDispatchOut`, `shopItemPanelOut` and
+  `shopItemIconOut`, read the fixed `DP`.
+- `shopEntry` became `shopEntryAt(d, row)`.
+
+**The change.**
+- The 22 rows no longer require D = `$0100`, and their adapters use the entry's D.
+- The job `trace` now runs 21 of them on `two_race`. Not `shop_panel_clear`: its one live sample
+  passes, but its fuzz cases are lost from that movie's last state (the post-race shop's), so its
+  fuzz stays on the other movies.
+
+**Check:**
+- On `two_race`, the 22 rows: no hard failure but `shop_panel_clear`'s lost fuzz, and live
+  samples all passing (`shop_item_frame_view` 159 of 159, `shop_item_price` 159 of 159 from 13 of
+  159 before the helpers, `shop_level_marks` 181 of 181).
+- The job `trace`'s exact line (43 rows, fuzz 500): no hard failure.
+- Then the full gate.
+
 ## Mode 1's race over with player 1 not done (port request AA, 2026-11-29)
 
 **The request.** The port ran the longer `two_race` (`2f71089`, its presses about 20 frames off

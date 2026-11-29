@@ -7920,19 +7920,16 @@ static void call_shop_item_screen(const Regs* in, Regs* out) {
   out->c = false;
 }
 static void call_shop_item_frame_view(const Regs* in, Regs* out) {
-  (void)in;
   (void)out;
   shop_item_frame_view(in->d);
 }
 // the drawing ends after oam_finish_near: its C and V (the SBC of the other buffer's end,
 // now D+$6C, and $0900)
 static void call_shop_item_frame_draw(const Regs* in, Regs* out) {
-  (void)in;
   shop_item_frame_draw(in->d);
-  setSbc16(out, rd16(DP + 0x6C), 0x0900);
+  setSbc16(out, rd16(in->d + 0x6C), 0x0900);
 }
 static void call_shop_item_frame_tail(const Regs* in, Regs* out) {
-  (void)in;
   (void)out;
   shop_item_frame_tail(in->d);
 }
@@ -8694,7 +8691,7 @@ static void call_sprite_number_right(const Regs* in, Regs* out) {
 static void call_sprite_number_centered(const Regs* in, Regs* out) {
   uint32_t value = ((uint32_t)in->x << 16) | in->a;
   uint16_t shift = sprite_number_centered(in->d, value, in->y);
-  uint16_t end = rd16(DP + 0x74);
+  uint16_t end = rd16(in->d + 0x74);
   uint8_t post = rd8((uint16_t)(0x0900 + end - 4)), pre = (uint8_t)(post - (uint8_t)shift);
   out->y = end;
   out->x = value == 0 ? 0xFFFE : 0xFFFF;
@@ -9870,9 +9867,8 @@ static void call_shop_flag_fb(const Regs* in, Regs* out) { shop_flag_fb(in->d); 
 
 // as func_80B537's adapter, with its inputs set here (Y ends as $5C + $0400)
 static void call_shop_panel_upload(const Regs* in, Regs* out) {
-  (void)in;
-  uint16_t i = rd16(DP + 0x8C), base = rd16(DP + 0x8A);
-  out->y = (uint16_t)(rd16(DP + 0x5C) + 0x0400);
+  uint16_t i = rd16(in->d + 0x8C), base = rd16(in->d + 0x8A);
+  out->y = (uint16_t)(rd16(in->d + 0x5C) + 0x0400);
   out->a = shop_panel_upload(in->d);
   out->x = (uint16_t)(i + 2);
   setNZ16(out, out->a);
@@ -9887,8 +9883,8 @@ static void fuzz_shop_panel_upload(Regs* r, uint8_t* ram, uint32_t (*rnd)(void))
 }
 
 // the shop's item table: list $48 (1-6), row 0-4
-static uint16_t shopEntry(uint16_t row) {
-  return (uint16_t)((row << 4) + rom16(0x81A892 + (uint32_t)(uint16_t)(rd16(DP + 0x48) << 1)));
+static uint16_t shopEntryAt(uint16_t d, uint16_t row) {  // (two-race-9: on the entry's D)
+  return (uint16_t)((row << 4) + rom16(0x81A892 + (uint32_t)(uint16_t)(rd16(d + 0x48) << 1)));
 }
 // lists 1-5 have 5 rows; list 6 has one (its rows 1-4 read past the table: texts of up to
 // 64 KB that the MVN would copy over the I/O registers)
@@ -9903,8 +9899,7 @@ static void fuzz_shop_item(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 
 // as func_80B58D's adapter: A = 9; X = the picture's table word
 static void call_shop_item_picture(const Regs* in, Regs* out) {
-  (void)in;
-  out->x = rom16(0x81A89D + (uint32_t)shopEntry(rd16(DP + 0x4C)));
+  out->x = rom16(0x81A89D + (uint32_t)shopEntryAt(in->d, rd16(in->d + 0x4C)));
   shop_item_picture(in->d);
   out->a = 9;
   setNZ16(out, 9);
@@ -9912,10 +9907,9 @@ static void call_shop_item_picture(const Regs* in, Regs* out) {
 
 // after the MVN: A = $FFFF, X and Y past the block; PLB of $81 sets N
 static void call_shop_item_text(const Regs* in, Regs* out) {
-  (void)in;
-  uint16_t text = rom16(0x81A895 + (uint32_t)shopEntry(rd16(DP + 0x4A)));
+  uint16_t text = rom16(0x81A895 + (uint32_t)shopEntryAt(in->d, rd16(in->d + 0x4A)));
   uint16_t size = rom16(0x81A894 + (uint32_t)text), src = rom16(0x81A892 + (uint32_t)text);
-  uint16_t dest = (uint16_t)(rd16(DP + 0xC4) + 0x0100);
+  uint16_t dest = (uint16_t)(rd16(in->d + 0xC4) + 0x0100);
   shop_item_text(in->d);
   out->a = 0xFFFF;
   out->x = (uint16_t)(src + size);
@@ -9958,12 +9952,11 @@ static void call_shop_gauge(const Regs* in, Regs* out) { (void)in; (void)out; sh
 // A = the old D+$14 (N/Z of its PLA); X and Y as sprite_number_centered leaves them, with
 // C and V from its last ADC
 static void call_shop_item_price(const Regs* in, Regs* out) {
-  (void)in;
-  uint16_t base = rd16(DP + 0x14);
-  uint16_t price = rom16(0x81A89B + (uint32_t)shopEntry(rd16(DP + 0x4A)));
+  uint16_t base = rd16(in->d + 0x14);
+  uint16_t price = rom16(0x81A89B + (uint32_t)shopEntryAt(in->d, rd16(in->d + 0x4A)));
   uint32_t value = (uint32_t)rom16(0x81A88E + (uint32_t)price) << 16 | rom16(0x81A890 + (uint32_t)price);
   uint16_t shift = shop_item_price(in->d);
-  uint16_t end = rd16(DP + 0x74);
+  uint16_t end = rd16(in->d + 0x74);
   uint8_t post = rd8((uint16_t)(0x0900 + end - 4)), pre = (uint8_t)(post - (uint8_t)shift);
   out->y = end;
   out->x = value == 0 ? 0xFFFE : 0xFFFF;
@@ -10054,14 +10047,13 @@ static void call_shop_gauge_lines(const Regs* in, Regs* out) {
   out->n = (in->db & 0x80) != 0;
   out->z = in->db == 0;
 }
-static void call_shop_item_dispatch_view(const Regs* in, Regs* out) { (void)in; (void)out; shop_item_dispatch_view(in->d); }
+static void call_shop_item_dispatch_view(const Regs* in, Regs* out) { (void)out; shop_item_dispatch_view(in->d); }
 // the panel dispatch: X = the entry (its PLX: N, Z); C and V of the last queue ADC (one
 // upload for lists 0 and 6-8, two for the rest)
 static void call_shop_item_dispatch_panel(const Regs* in, Regs* out) {
-  (void)in;
-  uint16_t list = rd16(DP + 0x48);
-  uint16_t entry = (uint16_t)((rd16(DP + 0x4A) << 4) + rom16(0x81A892 + (uint32_t)(uint16_t)(list << 1)));
-  uint16_t i = rd16(DP + 0x8C), base = rd16(DP + 0x8A);
+  uint16_t list = rd16(in->d + 0x48);
+  uint16_t entry = (uint16_t)((rd16(in->d + 0x4A) << 4) + rom16(0x81A892 + (uint32_t)(uint16_t)(list << 1)));
+  uint16_t i = rd16(in->d + 0x8C), base = rd16(in->d + 0x8A);
   if(list >= 1 && list <= 5) i = (uint16_t)(((i + 2) & 0x3F) + base);  // the first upload's slot
   shop_item_dispatch_panel(in->d);
   setAdc16(out, (uint16_t)((i + 2) & 0x3F), base);
@@ -10071,13 +10063,13 @@ static void call_shop_item_dispatch_panel(const Regs* in, Regs* out) {
 // the panel's handlers (shop-26): their last func_80B537's exit: A the next index (N/Z), X the
 // index it used + 2, C/V of its ADC, Y D+$5C + the last upload's VRAM offset
 static void shopItemPanelOut(const Regs* in, Regs* out, void (*fn)(uint16_t, uint16_t), bool two, uint16_t lastVram) {
-  uint16_t i = rd16(DP + 0x8C);
-  const uint16_t base = rd16(DP + 0x8A);
+  uint16_t i = rd16(in->d + 0x8C);
+  const uint16_t base = rd16(in->d + 0x8A);
   if(two) i = (uint16_t)(((i + 2) & 0x3F) + base);
   fn(in->d, in->y);
   out->a = (uint16_t)(((i + 2) & 0x3F) + base);
   out->x = (uint16_t)(i + 2);
-  out->y = (uint16_t)(rd16(DP + 0x5C) + lastVram);
+  out->y = (uint16_t)(rd16(in->d + 0x5C) + lastVram);
   setNZ16(out, out->a);
   setAdc16(out, (uint16_t)((i + 2) & 0x3F), base);
 }
@@ -10108,8 +10100,8 @@ static void slideFlags(Regs* out) {
   out->c = true;
 }
 static void call_shop_item_slide_row(const Regs* in, Regs* out) { (void)in; shop_item_slide_row(in->d); slideFlags(out); }
-static void call_shop_item_slide_list(const Regs* in, Regs* out) { (void)in; shop_item_slide_list(in->d); slideFlags(out); }
-static void call_shop_item_slide_list_in(const Regs* in, Regs* out) { (void)in; shop_item_slide_list_in(in->d); slideFlags(out); }
+static void call_shop_item_slide_list(const Regs* in, Regs* out) { shop_item_slide_list(in->d); slideFlags(out); }
+static void call_shop_item_slide_list_in(const Regs* in, Regs* out) { shop_item_slide_list_in(in->d); slideFlags(out); }
 // the list moves: no register outputs. A slide's exit flags (N clear, Z and C set); leaving,
 // the PLA of the routine's own return address (N, Z), C still set by the panel's CMP
 static void shopItemMoveOut(const Regs* in, Regs* out, bool left) {
@@ -10194,8 +10186,7 @@ static void call_shop_item_redraw(const Regs* in, Regs* out) { (void)in; (void)o
 static void call_shop_item_icon_draw(const Regs* in, Regs* out) { (void)out; shop_item_icon_draw(in->d, in->x); }
 // A = $B149 (N set, Z clear), X = D+$5E + 16, Y = 0; C and V kept
 static void call_shop_panel_blank(const Regs* in, Regs* out) {
-  (void)in;
-  uint16_t x = rd16(DP + 0x5E);
+  uint16_t x = rd16(in->d + 0x5E);
   shop_panel_blank(in->d);
   out->a = 0xB149;
   out->x = (uint16_t)(x + 16);
@@ -10204,10 +10195,9 @@ static void call_shop_panel_blank(const Regs* in, Regs* out) {
 }
 // A = 0, X = D+$5E + 18, Y = 0 (N clear, Z set by the DEY), C set by the CMP that matched
 static void call_shop_panel_clear(const Regs* in, Regs* out) {
-  (void)in;
   shop_panel_clear(in->d);
   out->a = 0;
-  out->x = (uint16_t)(rd16(DP + 0x5E) + 18);
+  out->x = (uint16_t)(rd16(in->d + 0x5E) + 18);
   out->y = 0;
   setNZ16(out, 0);
   out->c = true;
@@ -10270,7 +10260,7 @@ static void fuzz_shop_list(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 }
 
 // no register outputs: func_809DD0 follows at every call
-static void call_shop_level_marks(const Regs* in, Regs* out) { (void)in; (void)out; shop_level_marks(in->d); }
+static void call_shop_level_marks(const Regs* in, Regs* out) { (void)out; shop_level_marks(in->d); }
 // lists 0-9 (the getter table), 1-8 marks, any level, cursor and position, slots in the
 // buffer
 static void fuzz_shop_level_marks(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
@@ -10289,8 +10279,8 @@ static void fuzz_shop_level_marks(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
 // V from the icon's last group item ADC #6 (as on entry if the group is empty), or from
 // BIT D+$76 at step 7
 static void shopItemIconOut(const Regs* in, Regs* out, void (*fn)(uint16_t, bool), uint16_t field, uint16_t icons) {
-  uint16_t i = rd16(DP + 0x8C), base = rd16(DP + 0x8A), step = rd16(DP + 0x44);
-  uint16_t level = (uint16_t)(rd16(0x0393 + (uint32_t)field + rd16(DP + 0x94)) & 0x007F);
+  uint16_t i = rd16(in->d + 0x8C), base = rd16(in->d + 0x8A), step = rd16(in->d + 0x44);
+  uint16_t level = (uint16_t)(rd16(0x0393 + (uint32_t)field + rd16(in->d + 0x94)) & 0x007F);
   GroupWalk w = sprite_group_walk(0x7E0000 | rom16(0x810000 + (uint32_t)icons + (uint32_t)(uint16_t)(level << 1)));
   fn(in->d, in->c);
   if(in->c) {
@@ -10299,7 +10289,7 @@ static void shopItemIconOut(const Regs* in, Regs* out, void (*fn)(uint16_t, bool
     return;
   }
   if(w.any) setAdc16(out, w.lastY, 6);
-  if(step == 0x0007) out->v = (rd16(DP + 0x76) & 0x4000) != 0;
+  if(step == 0x0007) out->v = (rd16(in->d + 0x76) & 0x4000) != 0;
 }
 static void call_shop_item_icon_1(const Regs* in, Regs* out) { shopItemIconOut(in, out, shop_item_icon_1, 0, 0xBC2E); }
 // lists 0 and 6-10 (shop-25): as lists 1-5, but list 0 queues nothing (its RTS: flags as on
@@ -10343,18 +10333,18 @@ static void shopItemDispatchOut(const Regs* in, Regs* out, bool upload) {
   // lists 1-10: their icon tables and level fields (list 9's is $039C, list 10's $039B)
   static const uint16_t icons[10] = {0xBC2E, 0xBC52, 0xBC76, 0xBCBE, 0xBC9A, 0xBCFA, 0xBCF6, 0xBCF2, 0xBCFE, 0xBD02};
   static const uint16_t fields[10] = {0, 1, 2, 3, 4, 5, 6, 7, 9, 8};
-  uint16_t list = rd16(DP + 0x48);
-  uint16_t entry = (uint16_t)((rd16(DP + 0x4A) << 4) + rom16(0x81A892 + (uint32_t)(uint16_t)(list << 1)));
-  uint16_t i = rd16(DP + 0x8C), base = rd16(DP + 0x8A), step = rd16(DP + 0x44);
+  uint16_t list = rd16(in->d + 0x48);
+  uint16_t entry = (uint16_t)((rd16(in->d + 0x4A) << 4) + rom16(0x81A892 + (uint32_t)(uint16_t)(list << 1)));
+  uint16_t i = rd16(in->d + 0x8C), base = rd16(in->d + 0x8A), step = rd16(in->d + 0x44);
   uint16_t field = list ? fields[list - 1] : 0;
-  uint16_t level = list ? (uint16_t)(rd16(0x0393 + (uint32_t)field + rd16(DP + 0x94)) & 0x007F) : 0;
+  uint16_t level = list ? (uint16_t)(rd16(0x0393 + (uint32_t)field + rd16(in->d + 0x94)) & 0x007F) : 0;
   uint16_t group = list ? rom16(0x810000 + (uint32_t)icons[list - 1] + (uint32_t)(uint16_t)(level << 1)) : 0x4F6A;
   GroupWalk w = sprite_group_walk(0x7E0000 | group);
   if(upload) shop_item_dispatch_upload(in->d);
   else shop_item_dispatch_icon(in->d);
   if(upload) {
     if(list == 0 || (list >= 6 && level == 0)) {  // no upload: V of the entry's ADC, C of the SEC
-      setAdc16(out, (uint16_t)(rd16(DP + 0x4A) << 4), rom16(0x81A892 + (uint32_t)(uint16_t)(list << 1)));
+      setAdc16(out, (uint16_t)(rd16(in->d + 0x4A) << 4), rom16(0x81A892 + (uint32_t)(uint16_t)(list << 1)));
       out->c = true;
     }
     else setAdc16(out, (uint16_t)((i + 2) & 0x3F), base);
@@ -10363,7 +10353,7 @@ static void shopItemDispatchOut(const Regs* in, Regs* out, bool upload) {
     return;
   }
   if(w.any) setAdc16(out, w.lastY, 6);
-  if(step == 0x0007) out->v = (rd16(DP + 0x76) & 0x4000) != 0;
+  if(step == 0x0007) out->v = (rd16(in->d + 0x76) & 0x4000) != 0;
 }
 static void call_shop_item_dispatch_icon(const Regs* in, Regs* out) { shopItemDispatchOut(in, out, false); }
 static void call_shop_item_dispatch_upload(const Regs* in, Regs* out) { shopItemDispatchOut(in, out, true); }
@@ -14683,11 +14673,11 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .db = 0x81, .compareA = true, .waitsForInterrupts = true,
    .maxInsns = 40000000, .call = call_shop_item_screen},
   {.name = "shop_item_frame_view", .entry = 0x808F4D, .end = 0x808F5D, .endAt = 0x808F5D, .source = "src/shop.c",
-   .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .call = call_shop_item_frame_view},
+   .needM16 = true, .needX16 = true, .db = 0x81, .call = call_shop_item_frame_view},
   {.name = "shop_item_frame_draw", .entry = 0x808F64, .end = 0x808F70, .endAt = 0x808F70, .source = "src/shop.c",
-   .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .call = call_shop_item_frame_draw},
+   .needM16 = true, .needX16 = true, .db = 0x81, .call = call_shop_item_frame_draw},
   {.name = "shop_item_frame_tail", .entry = 0x808F94, .end = 0x808FA1, .endAt = 0x808F4D, .source = "src/shop.c",
-   .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .call = call_shop_item_frame_tail,
+   .needM16 = true, .needX16 = true, .db = 0x81, .call = call_shop_item_frame_tail,
    .alsoIn = {{0x808F4A, 0x808F4D}}},  // (the BRA back to the panel upload)
   // the intro, cut at its first wait
   {.name = "intro_screen", .entry = 0x80EE56, .end = 0x80F115, .endAt = 0x80F115, .source = "src/misc.c",
@@ -15073,17 +15063,17 @@ const Routine routines[] = {
   {.name = "shop_flag_fb", .entry = 0x80E4D0, .end = 0x80E4DB, .rtl = true, .source = "src/shop.c", .needM16 = true,
    .fixedD = true, .call = call_shop_flag_fb, ALL_OUTPUTS, .fuzz = fuzz_nothing},
   {.name = "shop_panel_upload", .entry = 0x809DBC, .end = 0x809DD0, .source = "src/shop.c", .needM16 = true, .needX16 = true,
-   .lowWramDb = true, .fixedD = true, .call = call_shop_panel_upload, ALL_OUTPUTS, .alsoIn = {{0x80B537, 0x80B556}},
+   .lowWramDb = true, .call = call_shop_panel_upload, ALL_OUTPUTS, .alsoIn = {{0x80B537, 0x80B556}},
    .fuzz = fuzz_shop_panel_upload},
   {.name = "shop_item_picture", .entry = 0x809BF2, .end = 0x809C0B, .source = "src/shop.c", .needM16 = true, .needX16 = true,
-   .fixedD = true, .db = 0x81, .call = call_shop_item_picture, ALL_OUTPUTS, .alsoIn = {{0x80B58D, 0x80B59D}},
+   .db = 0x81, .call = call_shop_item_picture, ALL_OUTPUTS, .alsoIn = {{0x80B58D, 0x80B59D}},
    .fuzz = fuzz_shop_item},
   {.name = "shop_item_text", .entry = 0x80B096, .end = 0x80B0C0, .source = "src/shop.c", .needM16 = true, .needX16 = true,
-   .fixedD = true, .db = 0x81, .call = call_shop_item_text, ALL_OUTPUTS, .fuzz = fuzz_shop_item},
+   .db = 0x81, .call = call_shop_item_text, ALL_OUTPUTS, .fuzz = fuzz_shop_item},
   {.name = "shop_sprite_block", .entry = 0x80A7E4, .end = 0x80A831, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .lowWramDb = true, .fixedD = true, .call = call_shop_sprite_block, ALL_OUTPUTS, .fuzz = fuzz_shop_sprite_block},
   {.name = "sprite_number_centered", .entry = 0x808635, .end = 0x808667, .source = "src/text.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_sprite_number_centered, ALL_OUTPUTS,
+   .needX16 = true, .lowWramDb = true, .call = call_sprite_number_centered, ALL_OUTPUTS,
    .fuzz = fuzz_sprite_number},
   {.name = "shop_bar_cap", .entry = 0x80AAF1, .end = 0x80AB54, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .lowWramDb = true, .fixedD = true, .call = call_shop_bar_cap, ALL_OUTPUTS, .fuzz = fuzz_shop_bar},
@@ -15101,7 +15091,7 @@ const Routine routines[] = {
   {.name = "shop_gauge", .entry = 0x80AA59, .end = 0x80AAF1, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .lowWramDb = true, .fixedD = true, .call = call_shop_gauge, .fuzz = fuzz_shop_bars},
   {.name = "shop_item_price", .entry = 0x80A26E, .end = 0x80A2CB, .source = "src/shop.c", .needM16 = true, .needX16 = true,
-   .fixedD = true, .db = 0x81, .call = call_shop_item_price, ALL_OUTPUTS, .fuzz = fuzz_shop_item_price},
+   .db = 0x81, .call = call_shop_item_price, ALL_OUTPUTS, .fuzz = fuzz_shop_item_price},
   {.name = "shop_item_view_a", .entry = 0x80A2CB, .end = 0x80A333, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .call = call_shop_item_view_a, .fuzz = fuzz_shop_item_view_a},
   {.name = "shop_item_view_b", .entry = 0x80A831, .end = 0x80A87D, .source = "src/shop.c", .needM16 = true, .needX16 = true,
@@ -15113,7 +15103,7 @@ const Routine routines[] = {
   {.name = "shop_item_view_e", .entry = 0x80AB54, .end = 0x80ABF6, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .call = call_shop_item_view_e, .fuzz = fuzz_shop_item_view_e},
   {.name = "shop_item_icon_draw", .entry = 0x80A1E4, .end = 0x80A251, .source = "src/shop.c", .needM16 = true, .needX16 = true,
-   .fixedD = true, .db = 0x81, .call = call_shop_item_icon_draw, .fuzz = fuzz_shop_item_icon_draw},
+   .db = 0x81, .call = call_shop_item_icon_draw, .fuzz = fuzz_shop_item_icon_draw},
   {.name = "shop_item_icon_1", .entry = 0x809F5B, .end = 0x809F9A, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .call = call_shop_item_icon_1, .alsoIn = {{0x80A1E4, 0x80A251}}, .fuzz = fuzz_shop_item_icon},
   {.name = "shop_item_icon_2", .entry = 0x809F9A, .end = 0x809FD9, .source = "src/shop.c", .needM16 = true, .needX16 = true,
@@ -15125,7 +15115,7 @@ const Routine routines[] = {
   {.name = "shop_item_icon_5", .entry = 0x80A018, .end = 0x80A057, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .call = call_shop_item_icon_5, .alsoIn = {{0x80A1E4, 0x80A251}}, .fuzz = fuzz_shop_item_icon},
   {.name = "shop_item_icon_0", .entry = 0x80A096, .end = 0x80A09F, .source = "src/shop.c", .needM16 = true, .needX16 = true,
-   .fixedD = true, .db = 0x81, .call = call_shop_item_icon_0, .alsoIn = {{0x80A1E4, 0x80A251}}, .fuzz = fuzz_shop_item_icon_b},
+   .db = 0x81, .call = call_shop_item_icon_0, .alsoIn = {{0x80A1E4, 0x80A251}}, .fuzz = fuzz_shop_item_icon_b},
   {.name = "shop_item_icon_8", .entry = 0x80A09F, .end = 0x80A0E0, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .call = call_shop_item_icon_8, .alsoIn = {{0x80A1E4, 0x80A251}}, .fuzz = fuzz_shop_item_icon_b},
   {.name = "shop_item_icon_7", .entry = 0x80A0E0, .end = 0x80A121, .source = "src/shop.c", .needM16 = true, .needX16 = true,
@@ -15137,16 +15127,16 @@ const Routine routines[] = {
   {.name = "shop_item_icon_10", .entry = 0x80A1A3, .end = 0x80A1E4, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .call = call_shop_item_icon_10, .alsoIn = {{0x80A1E4, 0x80A251}}, .fuzz = fuzz_shop_item_icon_b},
   {.name = "shop_item_dispatch_icon", .entry = 0x809F40, .end = 0x809F5B, .source = "src/shop.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x81, .call = call_shop_item_dispatch_icon, .fuzz = fuzz_shop_item_dispatch},
+   .needX16 = true, .db = 0x81, .call = call_shop_item_dispatch_icon, .fuzz = fuzz_shop_item_dispatch},
   {.name = "shop_item_dispatch_upload", .entry = 0x809C0B, .end = 0x809C28, .source = "src/shop.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x81, .call = call_shop_item_dispatch_upload, .compareX = true,
+   .needX16 = true, .db = 0x81, .call = call_shop_item_dispatch_upload, .compareX = true,
    .fuzz = fuzz_shop_item_dispatch},
   {.name = "shop_level_marks", .entry = 0x809E49, .end = 0x809EEA, .source = "src/shop.c", .needM16 = true, .needX16 = true,
-   .fixedD = true, .db = 0x81, .call = call_shop_level_marks, .fuzz = fuzz_shop_level_marks},
+   .db = 0x81, .call = call_shop_level_marks, .fuzz = fuzz_shop_level_marks},
   {.name = "shop_panel_blank", .entry = 0x80B0C0, .end = 0x80B10C, .source = "src/shop.c", .needM16 = true, .needX16 = true,
-   .fixedD = true, .call = call_shop_panel_blank, ALL_OUTPUTS, .fuzz = fuzz_shop_panel},
+   .call = call_shop_panel_blank, ALL_OUTPUTS, .fuzz = fuzz_shop_panel},
   {.name = "shop_panel_clear", .entry = 0x80B10C, .end = 0x80B149, .source = "src/shop.c", .needM16 = true, .needX16 = true,
-   .fixedD = true, .waitsForInterrupts = true, .call = call_shop_panel_clear, ALL_OUTPUTS, .fuzz = fuzz_shop_panel_clear},
+   .waitsForInterrupts = true, .call = call_shop_panel_clear, ALL_OUTPUTS, .fuzz = fuzz_shop_panel_clear},
   {.name = "shop_list_locked", .entry = 0x80B359, .end = 0x80B371, .source = "src/shop.c", .needM16 = true,
    .call = call_shop_list_locked, ALL_OUTPUTS, .fuzz = fuzz_shop_list},
   {.name = "shop_list_prev", .entry = 0x80B333, .end = 0x80B345, .source = "src/shop.c", .needM16 = true,
@@ -15167,7 +15157,7 @@ const Routine routines[] = {
   {.name = "func_8A96C2", .entry = 0x8A96C2, .end = 0x8A96C8, .source = "src/misc.c", .needM16 = true,
    .fixedD = true, .call = call_func_8A96C2, ALL_OUTPUTS, .fuzz = fuzz_dp_40_66},
   {.name = "shop_item_view_g", .entry = 0x80ABF6, .end = 0x80AC37, .source = "src/shop.c", .needM16 = true, .needX16 = true,
-   .fixedD = true, .db = 0x81, .call = call_shop_item_view_g, .fuzz = fuzz_shop_item_view_g},
+   .db = 0x81, .call = call_shop_item_view_g, .fuzz = fuzz_shop_item_view_g},
   {.name = "interrupt_vectors_init", .entry = 0x8080E4, .end = 0x808119, .source = "src/frame.c", .needM16 = true,
    .lowWramDb = true, .call = call_interrupt_vectors_init, ALL_OUTPUTS, .fuzz = fuzz_interrupt_vectors_init},
   {.name = "hdma_table_0d00_init", .entry = 0x8A9C86, .end = 0x8A9CB0, .source = "src/misc.c", .needM16 = true,
@@ -15195,7 +15185,7 @@ const Routine routines[] = {
   {.name = "shop_ring_piece_back", .entry = 0x80A6DB, .end = 0x80A717, .source = "src/shop.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_shop_ring_piece_back, ALL_OUTPUTS, .fuzz = fuzz_shop_ring},
   {.name = "shop_item_dispatch_view", .entry = 0x80A251, .end = 0x80A26E, .source = "src/shop.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x81, .call = call_shop_item_dispatch_view, .fuzz = fuzz_shop_item_dispatch_view},
+   .needX16 = true, .db = 0x81, .call = call_shop_item_dispatch_view, .fuzz = fuzz_shop_item_dispatch_view},
   {.name = "shop_item_panel_1", .entry = 0x809C47, .end = 0x809C85, .source = "src/shop.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x81, .alsoIn = {{0x80B537, 0x80B556}}, .call = call_shop_item_panel_1, ALL_OUTPUTS, .fuzz = fuzz_shop_item_panel},
   {.name = "shop_item_panel_2", .entry = 0x809C85, .end = 0x809CC3, .source = "src/shop.c", .needM16 = true,
@@ -15207,11 +15197,11 @@ const Routine routines[] = {
   {.name = "shop_item_panel_4", .entry = 0x809D41, .end = 0x809D80, .source = "src/shop.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x81, .alsoIn = {{0x80B537, 0x80B556}}, .call = call_shop_item_panel_4, ALL_OUTPUTS, .fuzz = fuzz_shop_item_panel},
   {.name = "shop_item_panel_0", .entry = 0x809D80, .end = 0x809D9E, .source = "src/shop.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x81, .alsoIn = {{0x80B537, 0x80B556}}, .call = call_shop_item_panel_0, ALL_OUTPUTS, .fuzz = fuzz_shop_item_panel},
+   .needX16 = true, .db = 0x81, .alsoIn = {{0x80B537, 0x80B556}}, .call = call_shop_item_panel_0, ALL_OUTPUTS, .fuzz = fuzz_shop_item_panel},
   {.name = "shop_item_panel_6", .entry = 0x809D9E, .end = 0x809DBC, .source = "src/shop.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x81, .alsoIn = {{0x80B537, 0x80B556}}, .call = call_shop_item_panel_6, ALL_OUTPUTS, .fuzz = fuzz_shop_item_panel},
   {.name = "shop_item_dispatch_panel", .entry = 0x809C28, .end = 0x809C47, .source = "src/shop.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x81, .call = call_shop_item_dispatch_panel, .compareX = true,
+   .needX16 = true, .db = 0x81, .call = call_shop_item_dispatch_panel, .compareX = true,
    .fuzz = fuzz_shop_item_dispatch_panel},
   {.name = "shop_item_redraw", .entry = 0x809847, .end = 0x809870, .source = "src/shop.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x81, .call = call_shop_item_redraw, .fuzz = fuzz_shop_item_redraw},
@@ -15219,12 +15209,12 @@ const Routine routines[] = {
   {.name = "shop_item_slide_row", .entry = 0x809AC8, .end = 0x809B5D, .source = "src/shop.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x81, .waitsForInterrupts = true, .call = call_shop_item_slide_row},
   {.name = "shop_item_slide_list", .entry = 0x809B5D, .end = 0x809B99, .alsoIn = {{0x809B99, 0x809BF2}},
-   .source = "src/shop.c", .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .waitsForInterrupts = true,
+   .source = "src/shop.c", .needM16 = true, .needX16 = true, .db = 0x81, .waitsForInterrupts = true,
    .call = call_shop_item_slide_list},
   {.name = "shop_item_slide_list_in", .entry = 0x809B99, .end = 0x809BF2, .source = "src/shop.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x81, .waitsForInterrupts = true, .call = call_shop_item_slide_list_in},
+   .needX16 = true, .db = 0x81, .waitsForInterrupts = true, .call = call_shop_item_slide_list_in},
   {.name = "shop_item_down", .entry = 0x808FA1, .end = 0x808FD4, .source = "src/shop.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x81, .waitsForInterrupts = true, .mayLeaveCaller = true,
+   .needX16 = true, .db = 0x81, .waitsForInterrupts = true, .mayLeaveCaller = true,
    .call = call_shop_item_down},
   {.name = "shop_item_up", .entry = 0x808FD4, .end = 0x808FFC, .source = "src/shop.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x81, .waitsForInterrupts = true, .mayLeaveCaller = true,
