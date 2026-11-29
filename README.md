@@ -35,7 +35,7 @@ all**: the DSP-4 maths, the video and the sound driver become native code.
 | Code bytes | 114,076 (`0x1BD9C`) |
 | Data bytes | 792,472 (`0xC1798`) |
 | Routine entry points in C, verified by the differential test | **863** |
-| Last full re-verification of every routine | 2026-11-29T17:21:38Z |
+| Last full re-verification of every routine | 2026-11-29T17:44:34Z |
 | Of those, verified at an earlier commit, the code only added to since | 0 (all against this code) |
 | Code bytes inside verified C routines | **107,759 / 114,076 (94.46%)** |
 

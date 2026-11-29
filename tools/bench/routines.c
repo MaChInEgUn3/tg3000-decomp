@@ -15914,8 +15914,8 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_road_rows_project, ALL_OUTPUTS,
    // dsp4-01t: the road, $01, native; dsp4-00a: its products too (no tape left: its whole extent native)
    // dsp4-01t: no fuzz (its cases run the road on the bench's own DSP-4, whose rounding after a reset
-   // and whose clamps are not the firmware's). Never run live: the edges ($8001: a trap), $0242
-   // negative (a trap), $020D negative (a sign extension, unchecked). $0F and its objects' colours
+   // and whose clamps are not the firmware's). Never run in a gate movie: the edges ($8001, two-race-12:
+   // ported, measured on the TAS's tape), $0242 negative (a trap), $020D negative (a sign extension). $0F and its objects' colours
    // (port-req-U) run on the infrared race (infra_race, on the firmware)
    .holes = {{0x85B75D, 0x85B7D6}, {0x85B4D4, 0x85B4D7}, {0x85B54B, 0x85B558},
              {0x85B56C, 0x85B572}, {0x85B589, 0x85B58F}, {0x85B5B3, 0x85B5BA},
