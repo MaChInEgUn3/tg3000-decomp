@@ -1013,7 +1013,13 @@ static const struct { uint8_t cmd, in, out; bool writeSkips, flagEnds; } dsp4Com
   {0x07, 22, 0, false, false},  // the second road (dsp4-07b): likewise
   {0x08, 90, 0, false, false},  // the windows (dsp4-08g): its header here; the rest in dsp4Step
   {0x0D, 30, 0, false, false},  // the VS road (dsp4-0d-1): $01's header; its first row 12 bytes
+  {0x0F, 32, 0, false, false},  // port-req-U: the colour road, a word (the colour) then $01's header
+  {0x10, 24, 0, false, false},  // port-req-U: the second colour road, a word then $07's header
 };
+// port-req-U (dsp4-0f-1): the colour roads $0F and $10, the roads $01 and $07 with 4 exchanges (2
+// words written, 1 read) between a row's answer and its lines when its count is not 0
+static bool dsp4IsRoad(uint8_t c) { return c == 0x01 || c == 0x07 || c == 0x0D || c == 0x0F || c == 0x10; }
+static bool dsp4IsRoad2(uint8_t c) { return c == 0x07 || c == 0x10; }
 static bool isDsp4(uint32_t adr) {
   uint8_t bank = (adr >> 16) & 0x7F;
   return bank >= 0x30 && bank < 0x40 && (adr & 0xFFFF) >= 0x8000;
@@ -1052,7 +1058,7 @@ static bool dsp4Step(Sample* smp, uint32_t adr, uint8_t val, bool write) {
     const int i = dsp4CommandIndex(smp->dsp4Cmd);
     if(smp->dsp4Count < 6) smp->dsp4Param[smp->dsp4Count] = val;
     if(++smp->dsp4Count == dsp4Commands[i].in) {
-      smp->dsp4Phase = smp->dsp4Cmd == 0x01 || smp->dsp4Cmd == 0x07 || smp->dsp4Cmd == 0x0D ? 4 : smp->dsp4Cmd == 0x08 ? 6 : 3;
+      smp->dsp4Phase = dsp4IsRoad(smp->dsp4Cmd) ? 4 : smp->dsp4Cmd == 0x08 ? 6 : 3;
       smp->dsp4Count = 0;
       smp->dsp4Flag = 0;
       smp->dsp4RoadFirst = true;
@@ -1073,17 +1079,17 @@ static bool dsp4Step(Sample* smp, uint32_t adr, uint8_t val, bool write) {
       break;
     }
     if(smp->dsp4RoadCount == 1 && (uint16_t)(smp->dsp4Flag | val << 8) == 0x8001) return false;  // an edge: not native
-    if(++smp->dsp4RoadCount == (smp->dsp4Cmd == 0x07 ? 12 : smp->dsp4RoadFirst ? (smp->dsp4Cmd == 0x0D ? 12 : 14) : 8)) {
+    if(++smp->dsp4RoadCount == (dsp4IsRoad2(smp->dsp4Cmd) ? 12 : smp->dsp4RoadFirst ? (smp->dsp4Cmd == 0x0D ? 12 : 14) : 8)) {
       smp->dsp4Phase = 5;
       smp->dsp4RoadCount = 0;
-      smp->dsp4RoadNeed = smp->dsp4Cmd == 0x07 ? 6 : 10;
+      smp->dsp4RoadNeed = dsp4IsRoad2(smp->dsp4Cmd) ? 6 : 10;
       smp->dsp4RoadFirst = false;
     }
     break;
   case 5:
     if(write) return false;
     {
-      const int at = smp->dsp4Cmd == 0x07 ? 4 : 8;  // the count's bytes
+      const int at = dsp4IsRoad2(smp->dsp4Cmd) ? 4 : 8;  // the count's bytes
       // dsp4-07b: a line's $0796 word (its bytes 4-5) outside -128..896, which the firmware never
       // gives (it clamps, dsp4-01n), is the bench's own chip's: the sample is set apart
       if(smp->dsp4RoadCount >= at + 2) {
@@ -1104,6 +1110,16 @@ static bool dsp4Step(Sample* smp, uint32_t adr, uint8_t val, bool write) {
     if(++smp->dsp4RoadCount == smp->dsp4RoadNeed) {
       smp->dsp4Phase = 4;
       smp->dsp4RoadCount = 0;
+    } else if((smp->dsp4Cmd == 0x0F || smp->dsp4Cmd == 0x10) && smp->dsp4RoadCount == (dsp4IsRoad2(smp->dsp4Cmd) ? 6 : 10)) {
+      smp->dsp4Phase = 10;  // port-req-U: the 4 exchanges before the lines
+      smp->dsp4Count = 0;
+    }
+    break;
+  case 10:  // port-req-U: an exchange's two words written, then its answer read, 4 times
+    if(write != (smp->dsp4Count % 6 < 4)) return false;
+    if(++smp->dsp4Count == 24) {
+      smp->dsp4Phase = 5;
+      smp->dsp4Count = 0;
     }
     break;
   // the windows, $08 (dsp4-08g): the header's answer (a word); rows of 18 bytes, each answered
@@ -1179,7 +1195,7 @@ static void trackDsp4(uint32_t adr, uint8_t val, bool write) {
   }
   const uint8_t phase = trackSmp.dsp4Phase, cmd = trackSmp.dsp4Cmd;
   if(phase == 0 && write) {
-    if(val != 0x00 && val != 0x0A && val != 0x0B && val != 0x01 && val != 0x07 && val != 0x0D) trackKnown = false;
+    if(val != 0x00 && val != 0x0A && val != 0x0B && !dsp4IsRoad(val)) trackKnown = false;
   }
   if(!dsp4Step(&trackSmp, adr, val, write)) {
     if(getenv("DIFFTEST_SHADOW_DEBUG") && replaying && !trackLost)
@@ -1196,7 +1212,7 @@ static void trackDsp4(uint32_t adr, uint8_t val, bool write) {
       trackE2 = e[2];
       trackE3 = e[3];
       trackKnown = true;
-    } else if((cmd == 0x01 || cmd == 0x07 || cmd == 0x0D) && trackSmp.dsp4RoadDrew) {
+    } else if(dsp4IsRoad(cmd) && trackSmp.dsp4RoadDrew) {
       trackE2 = trackE3 = (int16_t)0x8000;
       trackKnown = true;
     }
@@ -1589,7 +1605,7 @@ void difftest_on_access(uint32_t adr, uint8_t val, bool write) {
           continue;
         }
       }
-      if(write && smp->dsp4Phase == 0 && (val == 0x01 || val == 0x07 || val == 0x0D) && (adr & 0xFFFF) < 0xC000 && (!trackKnown || trackLost) &&
+      if(write && smp->dsp4Phase == 0 && dsp4IsRoad(val) && (adr & 0xFFFF) < 0xC000 && (!trackKnown || trackLost) &&
          !listFollowed()) {  // (dsp4-09q: not a byte of the sprite list, which the shadow owns)
         smp->roadUnknown = true;  // dsp4-01t: a road on an unknown rounding
         smp->listApart = false;

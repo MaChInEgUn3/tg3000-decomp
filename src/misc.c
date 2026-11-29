@@ -7397,6 +7397,22 @@ uint16_t vs_road_project(void) {
   return vs_bands_merge();
 }
 
+// The colour road ($0F, $10; port-req-U): with D+$E4 not negative (the Infra-Red item, $039C, chose
+// the colour word D+$E4 from $83:95F1), each object's four colour words are sent to the chip with a
+// weight (the first from $83:ACEC by the row D+$14, the others from $7E:6C33) and its answers, the
+// colours blended toward D+$E4 (src/dsp4.c's dsp4_colour_blend, dsp4-0f-2), are stored instead of
+// the copy: $7E:(D+$18 - 8) + 1, +3, +5, +7, and D+$18 goes down by 8 as the copy's.
+static void road_colour_object(uint32_t src) {
+  const uint16_t y = (uint16_t)(rd16(DP + 0x18) - 8);
+  wr16(DP + 0x18, y);
+  const uint32_t row = rd16(DP + 0x14);
+  const uint16_t towards = rd16(DP + 0xE4);
+  for(uint32_t j = 0; j < 4; j++) {
+    const uint16_t w = j == 0 ? bus_rd16(0x83ACEC + row) : rd16(0x6C33 + row);
+    bus_wr16(0x7E0001 + (uint32_t)y + 2 * j, dsp4_colour_blend(towards, (int16_t)w, bus_rd16(src + 2 * j)));
+  }
+}
+
 // TG3000_ROUTINE($85:B3D7) road_rows_project
 void road_rows_project(void) {
   const bool small = rd16(0x00B4) != 0;
@@ -7436,8 +7452,9 @@ void road_rows_project(void) {
     wr16(DP + 0x2C, (uint16_t)(h << 2 | (uint16_t)s >> 14));
   }
   wr16(0x4CFD + (uint32_t)band, 0);
-  // the road, DSP-4 command $01, native (dsp4-01t; $0F, with the chip's own objects, never ran)
-  if(!(rd16(DP + 0xE4) & 0x8000)) tg3000_unported("$85:B533: the road command $0F (the chip's objects)");
+  // the road, DSP-4 command $01, native (dsp4-01t); with D+$E4 not negative $0F, the same road with
+  // the objects' colours blended (road_colour_object)
+  const bool colour = !(rd16(DP + 0xE4) & 0x8000);
   const uint16_t p = rd16(0x0242);
   const bool in = (p & 0x8000) != 0;
   if(in) tg3000_unported("$85:B54B: the road with $0242 negative (never run; the native road unmeasured there)");
@@ -7496,9 +7513,12 @@ void road_rows_project(void) {
       const uint32_t b = rd16(DP + 0x22);
       wr8(0x4CFD + b, (uint8_t)(rd8(0x4CFE + b) - (uint8_t)count));
       const uint32_t s = rd16(0x3CEA + (uint32_t)rd16(DP + 0x16));  // the object's bytes in bank $90
-      const uint16_t y = rd16(DP + 0x18);  // copied (MVP, top down)
-      for(uint16_t i = 0; i < 8; i++) wr8((uint16_t)(y - i), bus_rd8(0x900000 + (uint16_t)(s - i)));
-      wr16(DP + 0x18, (uint16_t)(y - 8));
+      if(colour) road_colour_object(0x900000 + (uint16_t)(s - 7));
+      else {
+        const uint16_t y = rd16(DP + 0x18);  // copied (MVP, top down)
+        for(uint16_t i = 0; i < 8; i++) wr8((uint16_t)(y - i), bus_rd8(0x900000 + (uint16_t)(s - i)));
+        wr16(DP + 0x18, (uint16_t)(y - 8));
+      }
       for(uint16_t n = 0; n < count && n < 512; n++) {
         const uint32_t i = lines[n][0];
         wr16(0x0798 + i, lines[n][1]);  // in low WRAM (DB $30)
@@ -7706,11 +7726,12 @@ void mode1_road_project_view2(void) { mode1_road_project(&mode1_proj_view2); }
  *  head 8, 10, 4       $0180, $00C0, $00BF -> same -> same
  *  command word        D+$E4 -> D+$E4 -> D+$E6 ($CEC8, $D026)
  *  row answers         $34EC..$39EC -> same -> $352C..$3A2C
- *  object source       $7E6C33 (colour path only) -> same -> $7E7C73 (not used: $0F traps)
+ *  object source       $7E6C33 (colour path only; the race's ported, port-req-U) -> same -> $7E7C73
+ *                      (not used: mode 1's $0F traps)
  *  lines' pairs        $0798/$0796 -> same -> $0AF8/$0AF6
  *  D+$24's copy        D+$90 -> D+$90 ($D5D9) -> D+$92 ($D188)
  *  tail                $0164/$015C/$1E3E -> same -> $0166/$015E/$1E42
- *  traps               $0F: $85:B533 -> $83:D31D -> $83:CECC
+ *  traps               $0F: $85:B533 (ported: road_colour_object, port-req-U) -> $83:D31D -> $83:CECC
  *                      +$42 negative: $85:B54B -> $83:D335 -> $83:CEE4 (incbin in both views; the
  *                      later tests' incbins $D356/$D373/$D39D/$D5EE and $CF05/$CF22/$CF4C/$D19D
  *                      are unreachable after it)
@@ -7769,7 +7790,7 @@ void road_rows_project2(void) {
   wr16(DP + 0x2A, (uint16_t)(hi << 2 | lo >> 14));
   wr16(0x4D49 + (uint32_t)band, 0);
   // the second road, DSP-4 command $07, native (dsp4-07b; $10, with the chip's own objects, never ran)
-  if(!(rd16(DP + 0xE4) & 0x8000)) tg3000_unported("$85:B957: the road command $10 (the chip's objects)");
+  const bool colour = !(rd16(DP + 0xE4) & 0x8000);  // $10: the colour road (road_colour_object)
   const uint16_t q = rd16(0x1EF2);
   const bool in = (q & 0x8000) != 0;
   if(in) tg3000_unported("$85:B96F: the second road with $1EF2 negative (never run; the native road unmeasured there)");
@@ -7811,10 +7832,15 @@ void road_rows_project2(void) {
       const uint32_t b = rd16(DP + 0x22);
       wr8(0x4D49 + b, (uint8_t)(rd8(0x4D4A + b) - (uint8_t)count));
       const uint16_t s = rd16(0x3FEC + (uint32_t)rd16(DP + 0x16));  // the object's bytes
-      const bool rom = (s & 0x8000) != 0;  // copied (MVP, top down), from bank $90 or $7E by its sign
-      const uint16_t y = rd16(DP + 0x18);
-      for(uint16_t i = 0; i < 8; i++) wr8((uint16_t)(y - i), road_object_byte(rom, (uint16_t)(s - i)));
-      wr16(DP + 0x18, (uint16_t)(y - 8));
+      if(colour) {  // from bank $90 or $7E by the sign of the object's first byte's address (s - 7)
+        const uint16_t at = (uint16_t)(s - 7);
+        road_colour_object(((at & 0x8000) ? 0x900000 : 0x7E0000) + at);
+      } else {
+        const bool rom = (s & 0x8000) != 0;  // copied (MVP, top down), from bank $90 or $7E by its sign
+        const uint16_t y = rd16(DP + 0x18);
+        for(uint16_t i = 0; i < 8; i++) wr8((uint16_t)(y - i), road_object_byte(rom, (uint16_t)(s - i)));
+        wr16(DP + 0x18, (uint16_t)(y - 8));
+      }
       for(uint16_t n = 0; n < count && n < 512; n++) {
         const uint32_t i = lines[n][0];
         wr16(0x0E58 + i, lines[n][1]);  // in low WRAM (DB $30)
@@ -8088,13 +8114,14 @@ void mode1_road_project2_view2(void) { mode1_road_project2(&mode1_proj2_view2); 
  *  head 3              $FF5B -> $FFCB ($DB7E) -> $FFCB ($D786)
  *  head 2, 4, 8, 10    $0033, $00BF, $0180, $00C0 -> same -> same
  *  command word        D+$E4 -> D+$E4 -> D+$E6 ($D73D, $D747, $D86F)
- *  object source       $7E6C33 (colour path only) -> same -> $7E7C73 (not used: $10 traps)
+ *  object source       $7E6C33 (colour path only; the race's ported, port-req-U) -> same -> $7E7C73
+ *                      (not used: mode 1's $10 traps)
  *  lines' pairs        $0E58/$0E56 -> same -> $11B8/$11B6
  *  D+$24's copy        D+$94 -> D+$94 ($DDC9) -> D+$96 ($D9D1)
  *  tail                $0168/$0160/$1E40 -> same -> $016A/$0162/$1E44
  *  jumps               JMP $BBCE/$BB7F/$BBA2/$B9EB -> $DDB0/$DD61/$DD84/$DBCD -> $D9B8/$D969/$D98C/$D7D5
  *                      (the same offsets: labels only)
- *  traps               $10: $85:B957 -> $83:DB39 -> $83:D741
+ *  traps               $10: $85:B957 (ported: road_colour_object, port-req-U) -> $83:DB39 -> $83:D741
  *                      place negative: $85:B96F -> $83:DB51 -> $83:D759 (incbin in both views, $D
  *                      bytes as the race's static code; the later tests' incbins $DB72/$DB8F/$DBB2/
  *                      $DDDE and $D77A/$D797/$D7BA/$D9E6 are unreachable after it)

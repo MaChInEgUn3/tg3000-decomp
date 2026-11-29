@@ -15834,9 +15834,10 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_road_rows_project2, ALL_OUTPUTS,
    .fuzz = fuzz_road_rows_project2, .fuzzStack = 0x1FF1,
    // dsp4-07b: the second road, $07, native; dsp4-00a: its products too (no tape left)
-   // never run live: $10 and its objects' words (traps), $1EF2 negative (a trap)
-   .holes = {{0x85B957, 0x85B95F}, {0x85B96F, 0x85B97C}, {0x85B990, 0x85B996}, {0x85B9AD, 0x85B9B3},
-             {0x85B9D0, 0x85B9D7}, {0x85BA8C, 0x85BB7F}, {0x85BBFC, 0x85BC09}}},
+   // never run live: $1EF2 negative (a trap); $10 and its objects' colours (port-req-U) run on the
+   // infrared race (infra_race, on the firmware)
+   .holes = {{0x85B96F, 0x85B97C}, {0x85B990, 0x85B996}, {0x85B9AD, 0x85B9B3},
+             {0x85B9D0, 0x85B9D7}, {0x85BBFC, 0x85BC09}}},
   {.name = "vs_road_project", .entry = 0x85A471, .end = 0x85B1F9, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_vs_road_project, ALL_OUTPUTS,
    .fuzz = fuzz_vs_road_project, .fuzzStack = 0x1FF1,  // dsp4-0d-1: $0D and its products native (no tape)
@@ -15848,10 +15849,11 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_road_rows_project, ALL_OUTPUTS,
    // dsp4-01t: the road, $01, native; dsp4-00a: its products too (no tape left: its whole extent native)
    // dsp4-01t: no fuzz (its cases run the road on the bench's own DSP-4, whose rounding after a reset
-   // and whose clamps are not the firmware's). Never run live: $0F (the chip's objects: a trap),
-   // the edges ($8001: a trap), $0242 negative (a trap), $020D negative (a sign extension, unchecked)
-   .holes = {{0x85B533, 0x85B53B}, {0x85B75D, 0x85B7D6}, {0x85B4D4, 0x85B4D7}, {0x85B54B, 0x85B558},
-             {0x85B56C, 0x85B572}, {0x85B589, 0x85B58F}, {0x85B5B3, 0x85B5BA}, {0x85B694, 0x85B716},
+   // and whose clamps are not the firmware's). Never run live: the edges ($8001: a trap), $0242
+   // negative (a trap), $020D negative (a sign extension, unchecked). $0F and its objects' colours
+   // (port-req-U) run on the infrared race (infra_race, on the firmware)
+   .holes = {{0x85B75D, 0x85B7D6}, {0x85B4D4, 0x85B4D7}, {0x85B54B, 0x85B558},
+             {0x85B56C, 0x85B572}, {0x85B589, 0x85B58F}, {0x85B5B3, 0x85B5BA},
              {0x85B804, 0x85B811}}},
   {.name = "mode1_road_project_view1", .entry = 0x83D1C1, .end = 0x83D612, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_project_view1, ALL_OUTPUTS,

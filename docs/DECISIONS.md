@@ -6409,6 +6409,59 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The colour roads $0F and $10 after buying Infra-Red (port-req-U, 2026-11-29)
+
+**Found by the port's list 9 movie.** Driving on from `shop_infrared.txt` (`--autopilot 9600`, on the
+firmware), the next one-player race stopped in the C at both colour-road traps, `$85:B533` and
+`$85:B957`. Buying Infra-Red sets the item byte `$039C`, which picks D+`$E4`'s colour word from
+`$83:95F1` (instead of `$83:9583`). With D+`$E4` not negative, `road_rows_project` sends the road
+as `$0F` and `road_rows_project2` sends it as `$10`. Before this, `$0F`/`$10` had been seen only in mode 1, on
+the 60k movie with the firmware (dsp4-0f-1). In plain play, a port would stop at its first race
+after the purchase. The port was told.
+
+**The chip, from its outputs (`tools/dsp4_0f.py` on this race's firmware tape):**
+- `$0F` is `$01` plus one word, the colour (`$737B`); `$10` is `$07` plus that word.
+- A row whose count is not 0 adds 4 exchanges between its answer and its lines. In each exchange
+  the game writes a weight and a colour and reads one word: the colour blended toward the word
+  (`src/dsp4.c`'s `dsp4_colour_blend`).
+- Results, 498 runs each: `$10` = `$07` in 498 of 498, `$0F`'s first rows = `$01` in 498 of 498,
+  and the blend matches in 9,091 of 9,091 distinct inputs.
+
+**The C (`src/misc.c`):** `road_colour_object` replaces the 8-byte copy of each object. It takes the
+object's four colour words (`$90:`, or for the second road `$90:`/`$7E:` by the sign of the object's
+first byte's address, s - 7) and stores their blends toward D+`$E4` at D+`$18` - 8 + 1, 3, 5, 7. The
+weights are `$83:ACEC` by the row for the first word and `$7E:6C33` for the others. The traps are
+gone.
+
+**The harness (`difftest.c`):** the DSP-4 grammar knows `$0F` (32 header bytes) and `$10` (24),
+with the 4 exchanges, and counts both as roads for the rounding tracker and the set-apart rule.
+Without this, every sample that crossed them was dropped. The two rows' holes over these paths are
+gone.
+
+**A check movie, `tools/bench/movies/infra_race.txt`.** It is the port's movie plus the bench's
+autopilot, 11,000 steps on the firmware: job `irace`, and `infra_race` in `verify_new.sh`.
+
+**Check:** on `infra_race`:
+- `road_rows_project`: live 180 of 180;
+- `road_rows_project2`: live 168 of 168, fuzz 100, paths 396 of 396;
+- every row over the movie: no live failure, no broken entry.
+
+- `road_rows_stream` passes every live sample but fails 32 of 500 fuzz cases. On `race1` with the
+  firmware it fails 40 of 500 too, so the cause is not the colour. Its fuzz cases are the bench
+  chip's (`$08`, dsp4-08g), and the firmware differs on some of them. Before, it had never been
+  fuzzed on the firmware. The `irace` job skips its fuzz, which still runs on the 60k movie. Next:
+  find which inputs differ, and whether the game can reach them.
+- Outside the rows, the only code this race runs that no verified row covers (besides menu bits
+  that the shop movie runs too) is `object_sprite_hover` (`$82:DAAF`). It is in C but has no row
+  yet; it ran only in the TAS before.
+
+Then the full gate.
+
+**Still open: mode 1's colour roads.** Mode 1's projections (`mode1_road_project_view1/2`,
+`mode1_road_project2*`) still trap on `$0F`/`$10` (`$83:D31D`, `$83:CECC`, `$83:DB39`, `$83:D741`).
+Their exchange blocks are decoded in the listing (`$83:D4AC` and on). They need a check movie of mode
+1 with the colour on. That is the next unit.
+
 ## The two-player championship's menu on task 2's direct page (port request S, 2026-11-29)
 
 Port request S: in the two-player championship's menu, the port's task 2 state differed from the
