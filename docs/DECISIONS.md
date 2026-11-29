@@ -6409,6 +6409,26 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The road's windows draw no line above the view's top either (two-race-10, 2026-11-29)
+
+**The cause.** two-race-8's run of every row over `two_race` found one `mode1_window_view1` replay
+differing: 8 bytes of the window table at `$3184`.
+- With `DSP4_ANY_HEADER=1`, `tools/dsp4_road_check.py` now also reads mode 1's window sites
+  (`$81:DCCB`, `$81:E214`).
+- On `two_race`'s whole tape, `src/dsp4.c`'s `$08` then differed from the firmware in 36 of 3,284
+  runs. In each, a row past the top: the C gives 1-3 window lines where the chip gives none.
+- That is two-race-5's rule for the road, now for the windows. The view's top is in header words 28
+  and 30 (`$FFCB` in mode 1, the road's word 3).
+
+**The C.** `dsp4_window_row` counts lines only down to the top (`Dsp4Window.top`).
+
+**Check:**
+- `two_race`'s tape: 3,284 of 3,284 window runs agree.
+- `race1`'s: unchanged, 584 of 584; random windows 300 of 300.
+- `mode1_window_view1` and `_view2` on `two_race`: all live samples and replays pass (7 and 6, none
+  lost). Both are now in the job `trace`.
+- Then the full gate.
+
 ## The next shop's item screens on task 2's direct page (two-race-9, 2026-11-29)
 
 two-race-8's run of every row over `two_race` found 22 rows of the shop after the race failing on

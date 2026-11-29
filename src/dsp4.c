@@ -184,6 +184,7 @@ uint16_t dsp4_window_begin(Dsp4Window* w, const uint16_t head[45]) {
     w->prevR[k] = w->base + 2 + floor_shift((int64_t)right * 0x7FFF, 15);
     w->yPrev[k] = (int16_t)head[38 + 2 * k];
     w->m[k] = (int16_t)head[24 + 2 * k];
+    w->top[k] = (int16_t)head[28 + 2 * k];  // two-race-10: the view's top, as the road's word 3
     w->addr[k] = head[20 + 2 * k];
   }
   return (uint16_t)(dsp4_clamp_byte(w->prevL[0]) << 8 | dsp4_clamp_byte(w->prevR[0]));
@@ -196,7 +197,10 @@ void dsp4_window_row(Dsp4Window* w, const uint16_t words[9], uint16_t (*runs[2])
     const int32_t y = s16x(words[2 + 2 * k]);
     const int32_t endL = w->base + floor_shift(side + (int64_t)s16x(words[6 + 2 * k]) * h, 15);
     const int32_t endR = w->base + 2 + floor_shift(side + (int64_t)s16x(words[5 + 2 * k]) * h, 15);
-    const int32_t cnt = w->m[k] - y > 0 ? w->m[k] - y : 0;
+    // two-race-10: no window line above the view's top ($FF5B in the race, $FFCB in mode 1), as
+    // the road's (two-race-5)
+    const int32_t yc = y < w->top[k] ? w->top[k] : y;
+    const int32_t cnt = w->m[k] - yc > 0 ? w->m[k] - yc : 0;
     n[k] = 0;
     if(cnt > 0) {
       const int32_t span = w->yPrev[k] - y;

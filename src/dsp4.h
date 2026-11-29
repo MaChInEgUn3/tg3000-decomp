@@ -104,6 +104,7 @@ typedef struct {
   int32_t x, base;
   int32_t prevL[2], prevR[2];
   int16_t yPrev[2], m[2];
+  int16_t top[2];  // (two-race-10: the view's top, header words 28 and 30)
   uint16_t addr[2];
 } Dsp4Window;
 // Returns the first answer (road 1's camera window, which the game uses only as a fill value).

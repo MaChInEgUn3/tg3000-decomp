@@ -294,7 +294,9 @@ def tape_runs8(path):
     runs, i = [], 0
     while i < n - 1:
         start = not rd[i] and val[i + 1] == 0 and not rd[i + 1] and (i == 0 or rd[i - 1])
-        if start and val[i] == 0x08 and pc[i] == 0x81861D:
+        # (two-race-10: with DSP4_ANY_HEADER, mode 1's two window sites too)
+        sites = (0x81861D, 0x81DCCB, 0x81E214) if os.environ.get('DSP4_ANY_HEADER') else (0x81861D,)
+        if start and val[i] == 0x08 and pc[i] in sites:
             try:
                 j = i + 2
                 words = [w(j + 2 * k) for k in range(45)]
