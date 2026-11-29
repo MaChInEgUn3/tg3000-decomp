@@ -15728,7 +15728,8 @@ const Routine routines[] = {
   {.name = "mode1_frame_rest2", .entry = 0x828C92, .end = 0x828D61, .endAt = 0x828D61, .endAt2 = 0x828D64,
    .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true,
    .call = call_mode1_frame_rest2, .manyEffects = true, .replays = 32,
-   .holes = {{0x828C9A, 0x828CA5}, {0x828CD4, 0x828CDA}}},  // ($03E2 bit 2; player 1 not done at the end: incbin)
+   // ($03E2 bit 2; player 1 not done at the end: incbin, ported from its bytes, port request AA)
+   .holes = {{0x828C9A, 0x828CA5}, {0x828CD4, 0x828CDA}}},
   {.name = "mode1_end", .entry = 0x828D64, .end = 0x828D78, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true, .call = call_mode1_end},
    // (map-fw-31: reached by demo_mode1's Start; two-race-7: outside the demo on two_race)

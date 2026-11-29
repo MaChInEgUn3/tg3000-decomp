@@ -4609,7 +4609,10 @@ bool mode1_frame_rest_at(uint16_t frames) {
   if((done & 0x0004) || rd16(0x1F08) >= 0x000A) {  // the race over (two-race-7): race_frame_rest's
     uint16_t t = rd16(0x1ED0);
     if(t == 0) {
-      if(!(rd16(0x0244) & 0x0004)) tg3000_unported("$82:8CD4: mode 1's race over with player 1 not done (never run)");
+      // port request AA: player 1 not done when the race ends (player 2 finished, or $1F08 at 10):
+      // its line "3C" as player 2's (ported from the ROM's bytes, $82:8CD4: LDA #$3C, STA $0233;
+      // no movie runs it yet)
+      if(!(rd16(0x0244) & 0x0004)) wr16(0x0233, 0x003C);
       if(!(rd16(0x02F7) & 0x0004)) wr16(0x02E6, 0x003C);  // player 2's line: "3C" as the race's $0233
       for(uint32_t y = 0, x = 0; y < 0x28; y += 2, x += 0x35) {
         wr16(0x6991 + y, rd16(0xFAB5 + x));

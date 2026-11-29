@@ -6409,6 +6409,18 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's race over with player 1 not done (port request AA, 2026-11-29)
+
+**The request.** The port ran the longer `two_race` (`2f71089`, its presses about 20 frames off
+ours). Player 2 finished, player 1 did not, and the C stopped at `mode1_frame_rest2`'s trap
+`$82:8CD4`. A real two-player game ends this way whenever player 2 wins.
+
+**The C.** The 6 incbin bytes are `LDA #$003C` / `STA $0233`: player 1's line set to `$3C`, as
+player 2's (`$02E6`) is when not done, and as `race_frame_rest`'s for the race. Ported from the
+bytes. No movie runs it yet, so the row keeps its hole there.
+
+**Check:** the full gate.
+
 ## A waiting sample stuck on another task's stack is abandoned (two-race-8, 2026-11-29)
 
 **The hidden samples** (two-race-1). In a run of every row over `two_race`, the race's main-thread
