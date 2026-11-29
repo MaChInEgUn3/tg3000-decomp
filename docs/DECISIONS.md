@@ -6409,6 +6409,34 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The shop's list 9 view (port request R, 2026-11-29)
+
+Port request R: `shop_item_dispatch_view` had no case for the views of lists 9 and 10
+(`$81:A897`'s words `$AFE1` and `$B048`). List 9 (Infra-Red) opens in ordinary play, from track
+`$2A` at difficulty variant 2, and its item screen showed nothing in the port.
+
+**`shop_item_view_k` (`$80:AFE1`, `src/shop.c`)** is list 9's view, in the other views' pattern:
+- the item's group;
+- two view groups at `$50`: the spin's frame (D+`$40`'s high byte, even, into `$81:BD80`) and
+  `$47E2`;
+- the spin moves by `$80`, with no wrap;
+- then the stage steps on. Its `$7FFF` stop (`$80:B045`, never decoded) is the same bytes as the
+  other views' (read locally: `E6 3E 10 02 C6 3E 60`), so it is `shop_item_stage_step`.
+
+List 10's view (`$80:B048`) was never decoded: its list never opens, its count stays 0 in every
+variant. It is a trap.
+
+**Verified by random cases alone.** No check movie opens list 9.
+- **New row option, `fuzzUnreached` (`difftest.h`).** For a row that declares its whole entry state
+  (16-bit A and X, fixed D, its DB), the fuzz runs from that state when no movie reached the
+  routine.
+- **The fuzz:** list 9's one row (the item fuzz picks lists 1-6), the spin any word, the stage at
+  `$7FFF` now and then.
+- **The adapter:** N/Z of the stage, C/V of the spin's add of `$80`.
+
+**Check:** `explore_buy`: `shop_item_view_k` fuzz 500 of 500, paths 49 of 49, no flag mismatch.
+`shop_item_dispatch_view` still passes. Then the full gate, because the harness changed.
+
 ## The race's BG mode kept for the port (port request M, 2026-11-29)
 
 Port request M: the race NMIs' band start writes BG mode `$09` or `$29` straight to `$2105`, chosen

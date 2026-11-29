@@ -2693,6 +2693,8 @@ void difftest_fuzz(int iterations) {
       if(depth > 0) { depth = 0; irqOwner = -1; }  // lost: counted against it below
       replaying = false;
     }
+    if(r->fuzz != NULL && s->contractCount == 0 && r->fuzzUnreached && r->fixedD && r->db != 0)  // (port-req-R)
+      s->contracts[s->contractCount++] = (Contract){DP, r->db, !r->needM16, !r->needX16, false};
     if(r->fuzz == NULL || s->contractCount == 0) continue;
     if(fuzzSkipNames != NULL && named(fuzzSkipNames, r->name)) continue;  // (harness-28)
     // Each routine's inputs depend only on its own entry, not on its place in the

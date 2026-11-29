@@ -28,6 +28,8 @@ typedef struct {
   bool rti;                // an interrupt handler entered at its vector target: returns with
                            // RTI to the pushed PC (its reads of $4210-$4212, the interrupt
                            // acknowledges, are free)
+  bool fuzzUnreached;      // port-req-R: no movie reaches it; its fuzz runs from the entry state the
+                           // row declares (needM16/needX16, fixedD, db), as if one entry had been seen
   bool nmiAckRead;         // map-fw-30: its reads of $4210/$4211 (the NMI and IRQ flags, their
                            // values unused: its own acknowledge and an ack-only IRQ handler's)
                            // are free too, outside a handler

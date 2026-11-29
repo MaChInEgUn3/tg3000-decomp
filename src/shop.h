@@ -260,6 +260,7 @@ void shop_ring(uint16_t dp);
 void shop_item_view_h(uint16_t dp, uint16_t entry);
 void shop_item_view_i(uint16_t dp, uint16_t entry);
 void shop_item_view_j(uint16_t dp, uint16_t entry);
+void shop_item_view_k(uint16_t dp, uint16_t entry);  // $80:AFE1: list 9's view (Infra-Red)
 
 // $80:AF36: a row of 2x2 blocks filling with the stage: (D+$3E / 2 - $10) / 6 blocks full,
 // the next at tile D+$84 + 2 * the remainder; 7 blocks, the last half a block over.

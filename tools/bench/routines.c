@@ -9982,6 +9982,14 @@ static void viewTail(Regs* out, uint16_t old40, uint16_t wrap) {
 static void call_shop_item_view_h(const Regs* in, Regs* out) { const uint16_t o = rd16(DP + 0x40); shop_item_view_h(in->d, in->y); viewTail(out, o, 0x1E00); }
 static void call_shop_item_view_i(const Regs* in, Regs* out) { const uint16_t o = rd16(DP + 0x40); shop_item_view_i(in->d, in->y); viewTail(out, o, 0x0F00); }
 static void call_shop_item_view_j(const Regs* in, Regs* out) { const uint16_t o = rd16(DP + 0x40); shop_item_view_j(in->d, in->y); viewTail(out, o, 0); }
+// (port request R) N Z of the stage (its INC, or the DEC back from $8000); C V of the spin's ADC #$80
+static void call_shop_item_view_k(const Regs* in, Regs* out) {
+  const uint16_t o = rd16(DP + 0x40), a = (uint16_t)(o + 0x0080);
+  shop_item_view_k(in->d, in->y);
+  setNZ16(out, rd16(DP + 0x3E));
+  out->c = (uint32_t)o + 0x80 > 0xFFFF;
+  out->v = (~(o ^ 0x0080) & (o ^ a) & 0x8000) != 0;
+}
 // shop_level_blocks ends on the CMP #$2D that matched (Z, C set, N clear) after the ADC #6
 // from $27 (V clear); or, all seven full with three left over, at the SBC #3 of D+$7E (not
 // stored): its N/Z/V, C set
@@ -10394,6 +10402,20 @@ static void fuzz_shop_item_view_hij(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)
 static void fuzz_shop_item_view_h(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) { fuzz_shop_item_view_hij(r, ram, rnd, 0xAEBE, 0x1E00); }
 static void fuzz_shop_item_view_i(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) { fuzz_shop_item_view_hij(r, ram, rnd, 0xAE4E, 0x0F00); }
 static void fuzz_shop_item_view_j(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) { fuzz_shop_item_view_hij(r, ram, rnd, 0xAC37, 0); }
+// (port request R) list 9's one row (the item fuzz picks lists 1-6), the spin any word, the stage
+// at $7FFF now and then
+static void fuzz_shop_item_view_k(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  fuzz_shop_bars(r, ram, rnd);
+  wr16ram(ram, DP + 0x48, 9);
+  wr16ram(ram, DP + 0x4A, 0);
+  wr16ram(ram, DP + 0x4C, 0);
+  const uint16_t entry = rom16(0x81A892 + 2 * 9);
+  r->y = rom16(0x81A8A1 + (uint32_t)entry);
+  wr16ram(ram, DP + 0x16, (uint16_t)rnd());
+  wr16ram(ram, DP + 0xC4, (uint16_t)(0x0100 + (rnd() % 0x10) * 0x40));
+  wr16ram(ram, DP + 0x3E, (rnd() & 7) == 0 ? 0x7FFF : (uint16_t)(rnd() % 0x60));
+  wr16ram(ram, DP + 0x40, (uint16_t)rnd());
+}
 // the stage D+$3E (0-$5F), the sprite slot (a shop's), the view's place words
 static void fuzz_shop_level_blocks(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
@@ -15171,6 +15193,9 @@ const Routine routines[] = {
    .fixedD = true, .db = 0x81, .call = call_shop_item_view_h, .fuzz = fuzz_shop_item_view_h},
   {.name = "shop_item_view_i", .entry = 0x80AE4E, .end = 0x80AEBE, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .call = call_shop_item_view_i, .fuzz = fuzz_shop_item_view_i},
+  {.name = "shop_item_view_k", .entry = 0x80AFE1, .end = 0x80B048, .source = "src/shop.c", .needM16 = true, .needX16 = true,
+   .fixedD = true, .db = 0x81, .call = call_shop_item_view_k, .fuzz = fuzz_shop_item_view_k,
+   .fuzzUnreached = true},  // (port request R: no movie opens list 9; the fuzz from the declared entry)
   {.name = "shop_item_view_j", .entry = 0x80AC37, .end = 0x80ACB6, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .call = call_shop_item_view_j, .fuzz = fuzz_shop_item_view_j},
   {.name = "shop_level_blocks", .entry = 0x80AF36, .end = 0x80AFE1, .source = "src/shop.c", .needM16 = true, .needX16 = true,

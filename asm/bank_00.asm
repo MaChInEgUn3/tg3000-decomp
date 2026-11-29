@@ -5522,6 +5522,7 @@ CODE_80AFD9:
     bne CODE_80AF76             ; $80AFDC
     sty.b $74                   ; $80AFDE
     rts                         ; $80AFE0
+shop_item_view_k:
     lda.b $16                   ; $80AFE1
     sta.b $7A                   ; $80AFE3
     sty.b $7C                   ; $80AFE5
