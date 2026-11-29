@@ -2,6 +2,7 @@
 # pad to RACE, both pads out of the shop, and the race in mode 1 with the second player driving by
 # hand (pad 2 holds X, steers now and then and presses each other button once in a while; pad 1 by the bench's autopilot from 11000, recorded).
 # Pad input only; "2:" lines are the second pad. With --dsp4-firmware. Run it for 16000 steps.
+# Its shop part (two-race-2): the first 10830 steps, up to the race's first DSP-4 write.
 0 .
 200 S
 206 .

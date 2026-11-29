@@ -6409,6 +6409,32 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The two-player shop on task 2's direct page (two-race-2, 2026-11-29)
+
+two-race-1 left this open. The two-player shop before the race runs the shop on task 2's direct page
+(`$0200`), and about 20 shop rows broke their entry contract on `two_race`. The cause is in the C,
+as in port request S: seven routines used the fixed `DP` (`$0100`).
+- The seven: `func_80B556`, `func_80B58D`, `func_80B7BB`, `func_80E4C5`, `func_80E4DB`,
+  `func_808FFC` and `func_809DD0` (which also called `sprite_text` on `DP`).
+- `sprite_number` and its three relatives took `dp` but used the text macros on `DP`
+  (D+`$14`/`$16`/`$74`).
+
+**The fix.**
+- Each of the seven has a `_at(dp, ...)` form, and the old name is a wrapper on `DP`.
+- The 37 call sites inside functions that take `dp` now pass it.
+- The text functions that take `dp` use it for D+`$14`, `$16` and `$74`.
+- The twenty rows no longer require D = `$0100`, and their adapters use the entry's D
+  (`shopListLockedOut` too).
+- `text_type_step`'s adapter now models its flags: the two-player shop's caller reads C. Its one exit
+  (`$80:B5AC`) is the SBC of `$100` from D+`$C6` that borrowed: N Z V of it, C clear.
+
+**The check.** A new job, `tshop`: `two_race` up to step 10,830 (the race's first DSP-4 write), every
+row, fuzz 500, on the firmware. `verify_new.sh` runs it too. On it: no live failure, no broken entry,
+no lost fuzz case. Then the full gate.
+
+Still open from two-race-1: the road chip on `two_race`, the hidden samples in the race, the pause and
+the race's end.
+
 ## The two-player race with the second player by hand (two-race-1, 2026-11-29)
 
 **Why.** No movie and not the TAS had ever run mode 1 (the two-view race) outside the title demo,
@@ -6466,7 +6492,7 @@ mid-race), and a first band with no band after it.
   - So in a port the two-player race can still stop there. Next: measure the inputs where the
     models differ, as dsp4-01t did for the race.
 - **The shop.** The two-player shop before the race runs on task 2's direct page (`$0200`), and
-  about 20 shop rows break their entry contract.
+  about 20 shop rows break their entry contract. (two-race-2: fixed.)
 - **Hidden samples.** In a run over every row, the race's main-thread rows (`player_frame_setup`,
   `mode1_cars_frame` and the like) take no sample: some row keeps a sample open from before the
   race. Over the reached rows in seven groups none of them did it, so the row is still to be found.

@@ -683,18 +683,24 @@ void byte_buffer_decimal(uint16_t value) {
 }
 
 // TG3000_ROUTINE($80:E4C5) func_80E4C5
-void func_80E4C5(void) { wr8(DP + 0xFB, 0x11); }
+// (two-race-2: the two-player shop runs it on task 2's direct page, $0200)
+void func_80E4C5_at(uint16_t dp) { wr8(dp + 0xFB, 0x11); }  // (on its caller's direct page: two-race-2)
+void func_80E4C5(void) { func_80E4C5_at(DP); }
 
 // TG3000_ROUTINE($80:E4DB) func_80E4DB
-void func_80E4DB(void) { wr8(DP + 0xFB, 0x13); }
+// (two-race-2: the two-player shop runs it on task 2's direct page, $0200)
+void func_80E4DB_at(uint16_t dp) { wr8(dp + 0xFB, 0x13); }  // (on its caller's direct page: two-race-2)
+void func_80E4DB(void) { func_80E4DB_at(DP); }
 
 // TG3000_ROUTINE($80:B58D) func_80B58D
-void func_80B58D(uint8_t a, uint16_t x) {
-  wr16(DP + 0xCC, x);
-  wr8(DP + 0xCE, a);
-  wr16(DP + 0xE3, 0);
-  wr16(DP + 0xE1, 9);
+// (two-race-2: the two-player shop runs it on task 2's direct page, $0200)
+void func_80B58D_at(uint16_t dp, uint8_t a, uint16_t x) {  // (on its caller's direct page: two-race-2)
+  wr16(dp + 0xCC, x);
+  wr8(dp + 0xCE, a);
+  wr16(dp + 0xE3, 0);
+  wr16(dp + 0xE1, 9);
 }
+void func_80B58D(uint8_t a, uint16_t x) { func_80B58D_at(DP, a, x); }
 
 // TG3000_ROUTINE($8A:BFBC) func_8ABFBC
 uint16_t func_8ABFBC(uint16_t low, bool* carry) {
@@ -747,11 +753,13 @@ uint16_t func_8AA022(uint16_t a) {
 }
 
 // TG3000_ROUTINE($80:B7BB) func_80B7BB
-void func_80B7BB(void) {
-  uint16_t v = rd16(DP + 0xDD);
+// (two-race-2: the two-player shop runs it on task 2's direct page, $0200)
+void func_80B7BB_at(uint16_t dp) {  // (on its caller's direct page: two-race-2)
+  uint16_t v = rd16(dp + 0xDD);
   for(uint16_t x = 14; x != 0; x = (uint16_t)(x - 2))
-    if(rd16(DP + 0xCD + x) == v) wr16(DP + 0xCD + x, 0xFFFF);
+    if(rd16(dp + 0xCD + x) == v) wr16(dp + 0xCD + x, 0xFFFF);
 }
+void func_80B7BB(void) { func_80B7BB_at(DP); }
 
 // TG3000_ROUTINE($8A:9A81) byte_buffer_decimal2
 void byte_buffer_decimal2(void) {
@@ -816,19 +824,21 @@ void oam_clear(void) {
 void oam_clear_long(void) { oam_clear(); }
 
 // TG3000_ROUTINE($80:8FFC) func_808FFC
-uint16_t func_808FFC(void) {
-  uint16_t x = rd16(DP + 0x74), count = rd16(DP + 0xEE);
-  if(count != 0) wr16(DP + 0xEE, --count);
+// (two-race-2: the two-player shop runs it on task 2's direct page, $0200)
+uint16_t func_808FFC_at(uint16_t dp) {  // (on its caller's direct page: two-race-2)
+  uint16_t x = rd16(dp + 0x74), count = rd16(dp + 0xEE);
+  if(count != 0) wr16(dp + 0xEE, --count);
   // absolute,X past $FFFF carries into DB + 1, whose low 8 KB is the same WRAM: 16 bits
   wr16((uint16_t)(0x0902 + x), 0x3892);
-  wr16((uint16_t)(0x0900 + x), (uint16_t)(0x085A + count + rd16(DP + 0xE7)));
+  wr16((uint16_t)(0x0900 + x), (uint16_t)(0x085A + count + rd16(dp + 0xE7)));
   wr16((uint16_t)(0x0B01 + x), 0x0100);
   wr16((uint16_t)(0x0906 + x), 0x3890);
-  wr16((uint16_t)(0x0904 + x), (uint16_t)(0x0A5C + rd16(DP + 0xE7)));
+  wr16((uint16_t)(0x0904 + x), (uint16_t)(0x0A5C + rd16(dp + 0xE7)));
   wr16((uint16_t)(0x0B05 + x), 0x0100);
-  wr16(DP + 0x74, (uint16_t)(x + 8));
+  wr16(dp + 0x74, (uint16_t)(x + 8));
   return (uint16_t)(x + 8);
 }
+uint16_t func_808FFC(void) { return func_808FFC_at(DP); }
 
 // TG3000_ROUTINE($8A:A4BE) func_8AA4BE
 void func_8AA4BE(uint32_t table) {
@@ -1023,20 +1033,22 @@ uint16_t func_8A8325(void) {
 }
 
 // TG3000_ROUTINE($80:B556) func_80B556
-void func_80B556(uint8_t a, uint16_t x, uint16_t y) {
-  wr16(DP + 0xCC, x);
-  wr8(DP + 0xCE, a);
-  wr16(DP + 0xC8, y);
-  wr16(DP + 0xCA, 0);
-  for(uint16_t i = 0xCF; i <= 0xDD; i = (uint16_t)(i + 2)) wr16(DP + i, 0xFFFF);
-  wr16(DP + 0xC6, 0);
-  wr16(DP + 0xE3, 0);
-  wr16(DP + 0xE5, 0x0100);
-  wr16(DP + 0xE1, 9);
-  wr16(DP + 0xF6, 0);
-  wr16(DP + 0xF8, 0);
-  wr16(DP + 0xF9, 0x0019);
+// (two-race-2: the two-player shop runs it on task 2's direct page, $0200)
+void func_80B556_at(uint16_t dp, uint8_t a, uint16_t x, uint16_t y) {  // (on its caller's direct page: two-race-2)
+  wr16(dp + 0xCC, x);
+  wr8(dp + 0xCE, a);
+  wr16(dp + 0xC8, y);
+  wr16(dp + 0xCA, 0);
+  for(uint16_t i = 0xCF; i <= 0xDD; i = (uint16_t)(i + 2)) wr16(dp + i, 0xFFFF);
+  wr16(dp + 0xC6, 0);
+  wr16(dp + 0xE3, 0);
+  wr16(dp + 0xE5, 0x0100);
+  wr16(dp + 0xE1, 9);
+  wr16(dp + 0xF6, 0);
+  wr16(dp + 0xF8, 0);
+  wr16(dp + 0xF9, 0x0019);
 }
+void func_80B556(uint8_t a, uint16_t x, uint16_t y) { func_80B556_at(DP, a, x, y); }
 
 // TG3000_ROUTINE($8A:BF76) func_8ABF76
 bool func_8ABF76(void) {
@@ -10796,13 +10808,13 @@ bool menu_button_assign(uint16_t dp, uint16_t button) {
   if(rd16(dp + 0x48) == 0x0005) {
     if(!(button & 0xC0C0)) return false;
     if(rd16(dp + 0x4C) != 0) {  // never run
-      func_80E4DB();
+      func_80E4DB_at(dp);
       return false;
     }
     wr16(dp + 0x4E, 0x0004);
     return true;
   }
-  func_80E4C5();
+  func_80E4C5_at(dp);
   uint16_t a = button, n = 16;
   for(;;) {  // the lowest set bit ...
     const bool bit = a & 1;
@@ -10913,7 +10925,7 @@ bool name_entry_key(uint16_t dp) {
   const uint16_t key = rd16(dp + 0x48);
   if(key == 0x001F || key == 0x0020) {
     if(rd16(dp + 0x4C) != 0) return false;
-    func_80E4DB();
+    func_80E4DB_at(dp);
     for(uint16_t x = rd16(dp + 0x3E);;) {
       wait_frames(1);
       menu_frame_sprites(dp);
@@ -10950,7 +10962,7 @@ bool name_entry_key(uint16_t dp) {
       shop_flag_fb(dp);
       return false;
     }
-    func_80E4C5();
+    func_80E4C5_at(dp);
     const uint16_t x = (uint16_t)(rd16(dp + 0x40) - 1);
     wr8((uint16_t)(0x037E + x), 0x5F);
     wr8((uint16_t)(0x037F + x), 0x00);
@@ -10964,7 +10976,7 @@ bool name_entry_key(uint16_t dp) {
     return false;
   }
   wr16(dp + 0x42, (uint16_t)(rd16(dp + 0x42) + 1));
-  func_80E4C5();
+  func_80E4C5_at(dp);
   uint16_t x = rd16(dp + 0x40);
   wr8((uint16_t)(0x037E + x), rom8(0x81C16C + (uint32_t)key));
   x = (uint16_t)(x + 1);
@@ -11036,13 +11048,13 @@ bool menu_controls_frame(uint16_t dp) {
   wr16(dp + 0x0E, (uint16_t)(p & ~0x0800));
   if((p & 0x0800) && rd16(dp + 0x48) != 0) {
     wr16(dp + 0x48, (uint16_t)(rd16(dp + 0x48) - 1));
-    func_80E4C5();
+    func_80E4C5_at(dp);
   }
   p = rd16(dp + 0x0E);
   wr16(dp + 0x0E, (uint16_t)(p & ~0x0400));
   if((p & 0x0400) && rd16(dp + 0x48) != 0x0005) {
     wr16(dp + 0x48, (uint16_t)(rd16(dp + 0x48) + 1));
-    func_80E4C5();
+    func_80E4C5_at(dp);
   }
   p = rd16(dp + 0x0E);
   wr16(dp + 0x0E, (uint16_t)(p & ~0xC0F0));
@@ -11296,19 +11308,19 @@ bool menu_gears_frame(uint16_t dp) {
   wr16(dp + 0x0E, (uint16_t)(p & ~0x0400));
   if(p & 0x0400) {
     wr8((uint16_t)(0x03A7 + me), 0x01);
-    func_80E4C5();
+    func_80E4C5_at(dp);
   }
   p = rd16(dp + 0x0E);
   wr16(dp + 0x0E, (uint16_t)(p & ~0x0800));
   if(p & 0x0800) {
     wr8((uint16_t)(0x03A7 + me), 0x00);
-    func_80E4C5();
+    func_80E4C5_at(dp);
   }
   p = rd16(dp + 0x0E);
   wr16(dp + 0x0E, (uint16_t)(p & ~0xC0C0));
   if((p & 0xC0C0) && rd16(dp + 0x4C) == 0) {
     wr16(dp + 0x4E, 0x0005);
-    func_80E4DB();
+    func_80E4DB_at(dp);
     return true;
   }
   return false;
@@ -11573,7 +11585,7 @@ void race_start_frame_draw(uint16_t dp) {
   if(press) {
     wr16(0x0198, 0);
     wr16(0x0196, 0xFF80);
-    func_80E4DB();
+    func_80E4DB_at(dp);
   }
   if(rd16(dp + 0x30) < 0x000D && rd16(dp + 0x26) != 0) {
     wr16(dp + 0x34, (uint16_t)(rd16(dp + 0x34) + rd16(dp + 0x38)));
@@ -11763,7 +11775,7 @@ static void champ_menu(uint16_t dp) {
     const uint16_t press = rd16((uint16_t)(dp + 0x0E));
     wr16((uint16_t)(dp + 0x0E), (uint16_t)(press & ~0xC0C0));
     if((press & 0xC0C0) && rd16((uint16_t)(dp + 0x4C)) == 0) {
-      func_80E4DB();
+      func_80E4DB_at(dp);
       const uint16_t at48 = rd16((uint16_t)(dp + 0x48)), at4a = rd16((uint16_t)(dp + 0x4A));  // its two PHAs
       switch(menu_choice_begin(dp)) {  // through $80:C5D5
       case 0: champ_name_entry(dp); break;
@@ -12041,14 +12053,14 @@ void champ_menu_pads(uint16_t dp) {
   if((p & 0x0800) && rd16(dp + 0x48) != 0) {  // never run
     wr16(dp + 0x48, (uint16_t)(rd16(dp + 0x48) - 1));
     wr16(dp + 0x1E, 0);
-    func_80E4C5();
+    func_80E4C5_at(dp);
   }
   p = rd16(dp + 0x0E);
   wr16(dp + 0x0E, (uint16_t)(p & ~0x0400));
   if((p & 0x0400) && rd16(dp + 0x48) != 0x0003) {
     wr16(dp + 0x48, (uint16_t)(rd16(dp + 0x48) + 1));
     wr16(dp + 0x1E, 0);
-    func_80E4C5();
+    func_80E4C5_at(dp);
   }
 }
 

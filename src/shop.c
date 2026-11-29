@@ -401,7 +401,7 @@ void shop_buy_dispatch(uint16_t dp) {
 // TG3000_ROUTINE($80:930A) shop_buy_colour
 void shop_buy_colour(uint16_t dp) {
   wr8(0x0392 + (uint32_t)rd16(dp + 0x94), rd8(dp + 0x4A));
-  func_80E4DB();
+  func_80E4DB_at(dp);
 }
 
 // TG3000_ROUTINE($80:9ABB) shop_money_store
@@ -428,7 +428,7 @@ static uint16_t shop_item_entry(uint16_t dp, uint16_t row) {
 // TG3000_ROUTINE($80:9BF2) shop_item_picture
 void shop_item_picture(uint16_t dp) {
   uint16_t entry = shop_item_entry(dp, rd16(dp + 0x4C));
-  func_80B58D(0x81, rom16(0x81A89D + (uint32_t)entry));
+  func_80B58D_at(dp, 0x81, rom16(0x81A89D + (uint32_t)entry));
 }
 
 // TG3000_ROUTINE($80:B096) shop_item_text
@@ -952,7 +952,7 @@ void shop_panel_frame(uint16_t dp) {
     if(!typed) {
       shop_item_dispatch_icon(dp);
       shop_level_marks(dp);
-      func_809DD0();
+      func_809DD0_at(dp);
       oam_finish_near(dp);
     }
   }
@@ -1007,7 +1007,7 @@ void shop_list_prev(uint16_t dp) {
   if(shop_list_locked(dp) || rd16(dp + 0x48) == 0) return;
   wr16(dp + 0x48, (uint16_t)(rd16(dp + 0x48) - 1));
   wr16(dp + 0x4E, 0);
-  func_80E4C5();
+  func_80E4C5_at(dp);
 }
 
 // TG3000_ROUTINE($80:B345) shop_list_next
@@ -1015,7 +1015,7 @@ void shop_list_next(uint16_t dp) {
   if(shop_list_locked(dp) || rd16(dp + 0x48) == rd16(dp + 0xF0)) return;
   wr16(dp + 0x48, (uint16_t)(rd16(dp + 0x48) + 1));
   wr16(dp + 0x4E, 0);
-  func_80E4C5();
+  func_80E4C5_at(dp);
 }
 
 static void shop_item_dispatch(uint16_t dp, bool upload) {
@@ -1366,7 +1366,7 @@ void shop_item_redraw(uint16_t dp) {
   shop_item_dispatch_view(dp);
   shop_item_dispatch_icon(dp);
   shop_level_marks(dp);
-  func_809DD0();
+  func_809DD0_at(dp);
   oam_finish_near(dp);
 }
 
@@ -1384,7 +1384,7 @@ static void shop_slide_draw(uint16_t dp) {
   shop_item_dispatch_view(dp);
   shop_item_dispatch_icon(dp);
   shop_level_marks(dp);
-  func_809DD0();
+  func_809DD0_at(dp);
   oam_finish_near(dp);
 }
 
@@ -1463,7 +1463,7 @@ static bool shop_item_leave(uint16_t dp) {
 bool shop_item_down(uint16_t dp) {
   uint16_t last = (uint16_t)((rd16(0x036E + (uint32_t)rd16(dp + 0x48)) & 0x00FF) - 1);
   if(last == rd16(dp + 0x4A)) return shop_item_leave(dp);
-  func_80E4C5();
+  func_80E4C5_at(dp);
   wr16(dp + 0x4C, (uint16_t)(rd16(dp + 0x4A) + 1));
   shop_item_picture(dp);
   shop_item_slide_list(dp);
@@ -1472,7 +1472,7 @@ bool shop_item_down(uint16_t dp) {
 
 // TG3000_ROUTINE($80:8FD4) shop_item_up
 bool shop_item_up(uint16_t dp) {
-  func_80E4C5();
+  func_80E4C5_at(dp);
   if(rd16(dp + 0x4A) == 0) return shop_item_leave(dp);
   wr16(dp + 0x4C, (uint16_t)(rd16(dp + 0x4A) - 1));
   shop_item_picture(dp);
@@ -1584,19 +1584,19 @@ void shop_item_screen(uint16_t dp) {
 // 4. False on the fade-out path.
 bool shop_item_screen_open(uint16_t dp) {
   if(rd16(dp + 0x48) == rd16(dp + 0xF0)) {
-    func_80E4DB();
+    func_80E4DB_at(dp);
     wr16(dp + 0x96, 0xFF80);
     wr16(dp + 0x98, 0);
     return false;
   }
-  func_80E4C5();
+  func_80E4C5_at(dp);
   wr16(dp + 0x4C, 0);
   shop_item_picture(dp);
-  func_809DD0();
-  func_808FFC();
+  func_809DD0_at(dp);
+  func_808FFC_at(dp);
   oam_finish_near(dp);
-  func_808FFC();
-  func_809DD0();
+  func_808FFC_at(dp);
+  func_809DD0_at(dp);
   oam_finish_near(dp);
   wr16(dp + 0x3E, 0);
   wr16(dp + 0x40, 0);
@@ -1631,7 +1631,7 @@ void shop_item_frame_view(uint16_t dp) {
 void shop_item_frame_draw(uint16_t dp) {
   shop_item_dispatch_icon(dp);
   shop_level_marks(dp);
-  func_809DD0();
+  func_809DD0_at(dp);
   oam_finish_near(dp);
 }
 
@@ -1725,7 +1725,7 @@ void shop_screen_list_setup(uint16_t dp) {
     base = 0x0044;
   }
   if(got & 0x00FF) wr16(dp + 0x50, rom16(0x85D58E + (uint32_t)(uint16_t)(base + rd16(0x036C))));
-  func_80B556(0x85, rd16(dp + 0x50), (uint16_t)(rd16(dp + 0x5E) + 0x0118));
+  func_80B556_at(dp, 0x85, rd16(dp + 0x50), (uint16_t)(rd16(dp + 0x5E) + 0x0118));
   wr16(dp + 0x48, 0);
   wr16(dp + 0x4A, 0);
   wr16(dp + 0x4C, 0);
@@ -1759,8 +1759,8 @@ void shop_screen_frame(uint16_t dp) {
   a = (uint16_t)((uint16_t)(a << 8 | a >> 8) + rd16(dp + 0x4A));
   if(a & 0x8000) wr16(dp + 0x4A, (uint16_t)(rd16(dp + 0x4A) + 0x0100));
   else if(a != 0x1800 && !((uint16_t)(a - 0x1800) & 0x8000)) wr16(dp + 0x4A, (uint16_t)(rd16(dp + 0x4A) - 0x0100));
-  func_809DD0();
-  func_808FFC();
+  func_809DD0_at(dp);
+  func_808FFC_at(dp);
   oam_finish_near(dp);
 }
 
@@ -1769,7 +1769,7 @@ void shop_screen_frame(uint16_t dp) {
 // stack and pulls just before), the sprite group again and the two colours.
 void shop_screen_after_items(uint16_t dp, uint16_t saved) {
   wr16(dp + 0x4A, saved);
-  func_80B58D(0x85, rd16(dp + 0x50));
+  func_80B58D_at(dp, 0x85, rd16(dp + 0x50));
   const uint16_t c4 = rd16(dp + 0xC4);
   wr16((uint16_t)(c4 + 0x0122), 0x0C70);
   wr16((uint16_t)(c4 + 0x0124), 0x0C69);

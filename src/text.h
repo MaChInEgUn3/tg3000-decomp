@@ -92,6 +92,7 @@ uint16_t func_8AC0F2(void);
 // $3C00; when bit 1 of D+$76 is set and bit 2 clear, the string at $80:9E42 and base
 // $3E00 instead. Returns sprite_number's result.
 uint16_t func_809DD0(void);
+uint16_t func_809DD0_at(uint16_t dp);  // (two-race-2: on the caller's direct page)
 
 // The sprite group at $81:CBB8 placed from D+$22, D+$24, D+$7C, D+$7E and D+$E8 (high
 // bytes of the first two signed): D+$14 = ((D+$7C - hi(D+$22)) & $FF) - $100, D+$16 =

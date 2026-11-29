@@ -436,7 +436,14 @@ static void fuzz_table_062a_fill(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 }
 
 // ---- text_type_step ($80:B59D) ----  no register outputs (its callers reload them)
-static void call_text_type_step(const Regs* in, Regs* out) { (void)in; (void)out; text_type_step(in->d); }
+// two-race-2: its one exit ($80:B5AC) is the SBC of $100 from D+$C6 that borrowed: N Z V of it, C clear
+// (the two-player shop's caller reads C)
+static void call_text_type_step(const Regs* in, Regs* out) {
+  text_type_step(in->d);
+  const uint16_t c6 = rd16((uint16_t)(in->d + 0xC6));
+  setSbc16(out, c6, 0x0100);
+  setNZ16(out, (uint16_t)(c6 - 0x0100));
+}
 // a text in WRAM ($7E:1C00, 64 bytes; sometimes copied to the end of the bank, to cross into
 // $7F): letters, spaces and marks, with the codes $80, $83,
 // $84 (a count of 1-3 after it), $85, $86, and rarely $81 or a forward $82; the speed and
@@ -750,12 +757,12 @@ static void fuzz_text_centred_line(Regs* r, uint8_t* ram, uint32_t (*rnd)(void))
 // ---- shop_list_label ($80:B2F2) ----  X = the new index; Y as sprite_text_centered leaves
 // it (the slot) when drawn, else kept, then x / 2 past the end check; A and flags by the exit
 static void call_shop_list_label(const Regs* in, Regs* out) {
-  int16_t row = (int16_t)rd16(DP + 0x22);
+  int16_t row = (int16_t)rd16(in->d + 0x22);
   bool drawn = (int16_t)(row - 0x1000) >= 0 && (int16_t)(row - 0x5800) < 0;
-  uint16_t row0 = rd16(DP + 0x22);
+  uint16_t row0 = rd16(in->d + 0x22);
   out->x = shop_list_label(in->d, in->x);
-  out->y = drawn ? rd16(DP + 0x74) : in->y;
-  uint16_t moved = rd16(DP + 0x22), x2 = (uint16_t)(in->x + 2);
+  out->y = drawn ? rd16(in->d + 0x74) : in->y;
+  uint16_t moved = rd16(in->d + 0x22), x2 = (uint16_t)(in->x + 2);
   setAdc16(out, row0, 0x0800);  // V (C is replaced below)
   if(x2 == 0x0020) {  // CPX #$20 matched
     out->a = moved;
@@ -4598,12 +4605,12 @@ static void fuzz_byte_buffer_decimal(Regs* r, uint8_t* ram, uint32_t (*rnd)(void
 }
 
 // ---- func_80E4C5 / func_80E4DB (long) ----  A kept, N Z from its PLA
-static void call_func_80E4C5(const Regs* in, Regs* out) { func_80E4C5(); setNZ16(out, in->a); }
-static void call_func_80E4DB(const Regs* in, Regs* out) { func_80E4DB(); setNZ16(out, in->a); }
+static void call_func_80E4C5(const Regs* in, Regs* out) { func_80E4C5_at(in->d); setNZ16(out, in->a); }
+static void call_func_80E4DB(const Regs* in, Regs* out) { func_80E4DB_at(in->d); setNZ16(out, in->a); }
 
 // ---- func_80B58D ----  A = 9 (N Z from the LDA)
 static void call_func_80B58D(const Regs* in, Regs* out) {
-  func_80B58D((uint8_t)in->a, in->x);
+  func_80B58D_at(in->d, (uint8_t)in->a, in->x);
   out->a = 9;
   setNZ16(out, 9);
 }
@@ -4673,9 +4680,8 @@ static void fuzz_func_8AA022(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 // ---- func_80B7BB ----  A = $01DD, X = 0, Y = $FFFF, N Z of the last DEX (zero), C of the
 // last CMP (with $01CF, before it is cleared); V as on entry
 static void call_func_80B7BB(const Regs* in, Regs* out) {
-  (void)in;
-  uint16_t v = rd16(DP + 0xDD), cf = rd16(DP + 0xCF);
-  func_80B7BB();
+  uint16_t v = rd16(in->d + 0xDD), cf = rd16(in->d + 0xCF);
+  func_80B7BB_at(in->d);
   out->a = v;
   out->x = 0;
   out->y = 0xFFFF;
@@ -4820,9 +4826,8 @@ static void fuzz_wait_flag_76(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 
 // ---- func_808FFC ----  A = the new D+$74, X = the old one, N Z C V of its ADC #8
 static void call_func_808FFC(const Regs* in, Regs* out) {
-  (void)in;
-  uint16_t x = rd16(DP + 0x74);
-  out->a = func_808FFC();
+  uint16_t x = rd16(in->d + 0x74);
+  out->a = func_808FFC_at(in->d);
   out->x = x;
   setNZ16(out, out->a);
   setAdc16(out, x, 8);
@@ -5057,7 +5062,7 @@ static void fuzz_dp_words(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 
 // ---- func_80B556 ----  A = $19 (N Z of its LDA)
 static void call_func_80B556(const Regs* in, Regs* out) {
-  func_80B556((uint8_t)in->a, in->x, in->y);
+  func_80B556_at(in->d, (uint8_t)in->a, in->x, in->y);
   out->a = 0x0019;
   setNZ16(out, 0x0019);
 }
@@ -7636,7 +7641,7 @@ static void call_race_start_setup_end(const Regs* in, Regs* out) {
 // (A = $200, X = D+$5E + $BE08's, Y = D+$5C + $60); the redraw at the text poll (A, C V
 // oam_finish_near's); the end after LDA #2 (C set by the poll's CMP)
 static void call_menu_choice_begin(const Regs* in, Regs* out) {
-  const uint16_t p48 = rd16(DP + 0x48), p4A = rd16(DP + 0x4A);
+  const uint16_t p48 = rd16(in->d + 0x48), p4A = rd16(in->d + 0x4A);
   out->x = menu_choice_begin(in->d);
   wr16((uint16_t)(in->sp - 1), p48);
   wr16((uint16_t)(in->sp - 3), p4A);
@@ -7838,9 +7843,8 @@ static void call_shop_screen_list_setup(const Regs* in, Regs* out) { (void)in; (
 // item screen (after its PLA of the saved D+$4A: A), A = $0C69 (N Z clear); the frame's end with its CMP's carry and the BIT of D+$0C's V; the closing after
 // LDA #$89B2 (N set), V from wait_flag_76's BIT of D+$76
 static void call_shop_screen_frame(const Regs* in, Regs* out) {
-  (void)in;
   shop_screen_frame(in->d);
-  setSbc16(out, rd16(DP + 0x6C), 0x0900);
+  setSbc16(out, rd16(in->d + 0x6C), 0x0900);
 }
 static void call_shop_screen_after_items(const Regs* in, Regs* out) {
   shop_screen_after_items(in->d, in->a);
@@ -7848,17 +7852,15 @@ static void call_shop_screen_after_items(const Regs* in, Regs* out) {
   out->n = out->z = false;
 }
 static void call_shop_screen_frame_end(const Regs* in, Regs* out) {
-  (void)in;
   out->c = shop_screen_frame_end(in->d);
-  out->v = (rd16(DP + 0x0C) >> 14) & 1;
+  out->v = (rd16(in->d + 0x0C) >> 14) & 1;
 }
 static void call_shop_screen_close(const Regs* in, Regs* out) {
-  (void)in;
   shop_screen_close(in->d);
   out->a = 0x89B2;
   out->n = true;
   out->z = false;
-  out->v = (rd16(DP + 0x76) >> 14) & 1;
+  out->v = (rd16(in->d + 0x76) >> 14) & 1;
 }
 
 // the screens' bank $80 wrappers: a prologue row (its PHB of the caller's DB, the only
@@ -7896,7 +7898,6 @@ static void call_results_screen_run_close(const Regs* in, Regs* out) {
 // after LDA #$FF80 (N set) with C from its CMP (equal); else it ends at $80:8F3B after
 // LDA $0024 / STA D+$4E (N Z of it), C clear from the CMP of D+$4E with 4
 static void call_shop_item_screen(const Regs* in, Regs* out) {
-  (void)in;
   if(!shop_item_screen_open(in->d)) {
     out->a = 0xFF80;
     out->n = true;
@@ -7904,7 +7905,7 @@ static void call_shop_item_screen(const Regs* in, Regs* out) {
     out->c = true;
     return;
   }
-  out->a = rd16(DP + 0x4E);
+  out->a = rd16(in->d + 0x4E);
   setNZ16(out, out->a);
   out->c = false;
 }
@@ -8543,7 +8544,6 @@ static void fuzz_string_list_nth(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 // ---- take_nibble ($80:8542) ----  A = the nibble; N = 0, Z from it, C = 0 (the last ROL
 // shifts A's clear bit 15 out).
 static void call_take_nibble(const Regs* in, Regs* out) {
-  (void)in;
   out->a = take_nibble(in->d);
   setNZ16(out, out->a);
   out->c = false;
@@ -8709,10 +8709,9 @@ static void fuzz_sprite_number(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 
 // ---- func_809DD0 ----  as sprite_number of its number
 static void call_func_809DD0(const Regs* in, Regs* out) {
-  (void)in;
-  uint16_t i = rd16(DP + 0x94);
+  uint16_t i = rd16(in->d + 0x94);
   uint32_t value = (uint32_t)rd16((uint16_t)(0x0390 + i)) << 16 | rd16((uint16_t)(0x038E + i));
-  out->y = func_809DD0();
+  out->y = func_809DD0_at(in->d);
   out->a = 0;
   out->x = value == 0 ? 0xFFFE : 0xFFFF;
   setNZ16(out, out->y);
@@ -10219,33 +10218,31 @@ static void fuzz_shop_panel_clear(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
 }
 
 // A = the key (V of its ADC), C = locked; N Z of the CMP #$1800 (or of the ADC when negative)
-static void shopListLockedOut(Regs* out) {
-  uint16_t a = (uint16_t)(rd16(DP + 0x48) << 3);
+static void shopListLockedOut(uint16_t d, Regs* out) {  // (two-race-2: on the entry's D)
+  uint16_t a = (uint16_t)(rd16(d + 0x48) << 3);
   a = (uint16_t)((a << 8) | (a >> 8));
-  uint16_t key = (uint16_t)(a + rd16(DP + 0x4A));
+  uint16_t key = (uint16_t)(a + rd16(d + 0x4A));
   out->a = key;
-  setAdc16(out, a, rd16(DP + 0x4A));
-  out->c = shop_list_locked(DP);
+  setAdc16(out, a, rd16(d + 0x4A));
+  out->c = shop_list_locked(d);
   if(key & 0x8000) setNZ16(out, key);
   else setNZ16(out, (uint16_t)(key - 0x1800));
 }
-static void call_shop_list_locked(const Regs* in, Regs* out) { (void)in; shopListLockedOut(out); }
+static void call_shop_list_locked(const Regs* in, Regs* out) { shopListLockedOut(in->d, out); }
 // flags only (the callers reload A): locked, as shop_list_locked; V of its ADC throughout.
 // prev: N Z of the old D+$48 (its LDA; a step's DEC is in memory and the PLA restores it), C clear.
 // next: at D+$F0, N Z C of the CMP; a step, N Z of the PLA'd old D+$48, C of the CMP.
 static void call_shop_list_prev(const Regs* in, Regs* out) {
-  (void)in;
-  shopListLockedOut(out);
-  uint16_t list = rd16(DP + 0x48);
+  shopListLockedOut(in->d, out);
+  uint16_t list = rd16(in->d + 0x48);
   bool locked = out->c;
   shop_list_prev(in->d);
   if(locked) return;
   setNZ16(out, list);
 }
 static void call_shop_list_next(const Regs* in, Regs* out) {
-  (void)in;
-  shopListLockedOut(out);
-  uint16_t list = rd16(DP + 0x48), limit = rd16(DP + 0xF0);
+  shopListLockedOut(in->d, out);
+  uint16_t list = rd16(in->d + 0x48), limit = rd16(in->d + 0xF0);
   bool locked = out->c;
   shop_list_next(in->d);
   if(locked) return;
@@ -14545,7 +14542,7 @@ const Routine routines[] = {
    // (the big animation, $0700 set: no movie runs it; the far camera, the scroll back, the
    // markers' end)
   {.name = "menu_choice_begin", .entry = 0x80C4F9, .end = 0x80C503, .endAt = 0x80C503, .source = "src/misc.c",
-   .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .compareA = true, .compareX = true,
+   .needM16 = true, .needX16 = true, .db = 0x81, .compareA = true, .compareX = true,
    .call = call_menu_choice_begin},
   {.name = "menu_choice_back", .entry = 0x80C506, .end = 0x80C566, .endAt = 0x80C566, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .compareA = true, .compareX = true, .compareY = true,
@@ -14643,17 +14640,17 @@ const Routine routines[] = {
   {.name = "shop_screen_text_setup", .entry = 0x808CB9, .end = 0x808CE1, .endAt = 0x808CE1, .source = "src/shop.c",
    .needM16 = true, .needX16 = true, .db = 0x81, .compareA = true, .call = call_shop_screen_text_setup},
   {.name = "shop_screen_list_setup", .entry = 0x808D1A, .end = 0x808D9A, .endAt = 0x808D9A, .source = "src/shop.c",
-   .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .call = call_shop_screen_list_setup,
+   .needM16 = true, .needX16 = true, .db = 0x81, .call = call_shop_screen_list_setup,
    .holes = {{0x808D40, 0x808D52}}},  // $03DC bits 8-9 clear, or both set
   {.name = "shop_screen_frame", .entry = 0x808DA0, .end = 0x808E04, .endAt = 0x808E04, .source = "src/shop.c",
-   .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .call = call_shop_screen_frame},
+   .needM16 = true, .needX16 = true, .db = 0x81, .call = call_shop_screen_frame},
   {.name = "shop_screen_after_items", .entry = 0x808E12, .end = 0x808E2A, .endAt = 0x808E2A, .source = "src/shop.c",
-   .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .compareA = true, .call = call_shop_screen_after_items},
+   .needM16 = true, .needX16 = true, .db = 0x81, .compareA = true, .call = call_shop_screen_after_items},
   {.name = "shop_screen_frame_end", .entry = 0x808E2A, .end = 0x808E87, .endAt = 0x808E87, .source = "src/shop.c",
-   .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .call = call_shop_screen_frame_end,
+   .needM16 = true, .needX16 = true, .db = 0x81, .call = call_shop_screen_frame_end,
    .holes = {{0x808E53, 0x808E6C}}},  // the held cursor's repeat
   {.name = "shop_screen_close", .entry = 0x808E91, .end = 0x808EB4, .source = "src/shop.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x81, .compareA = true, .waitsForInterrupts = true, .call = call_shop_screen_close},
+   .needX16 = true, .db = 0x81, .compareA = true, .waitsForInterrupts = true, .call = call_shop_screen_close},
   // the screens' bank $80 wrappers, around their JSLs (the epilogues end at their RTL, which
   // the PLB'd byte keeps the bench from finding as a return: the RTL itself is in no row)
   {.name = "title_screen_run", .entry = 0x80FBA5, .end = 0x80FBC1, .endAt = 0x80FBC1, .source = "src/misc.c",
@@ -14666,7 +14663,7 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .call = call_results_screen_run_close},
   // the shop's item screen in parts
   {.name = "shop_item_screen", .entry = 0x808EB4, .end = 0x808F3B, .endAt = 0x808F3B, .source = "src/shop.c",
-   .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .compareA = true, .waitsForInterrupts = true,
+   .needM16 = true, .needX16 = true, .db = 0x81, .compareA = true, .waitsForInterrupts = true,
    .maxInsns = 40000000, .call = call_shop_item_screen},
   {.name = "shop_item_frame_view", .entry = 0x808F4D, .end = 0x808F5D, .endAt = 0x808F5D, .source = "src/shop.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .call = call_shop_item_frame_view},
@@ -14745,13 +14742,13 @@ const Routine routines[] = {
   {.name = "func_8A8325", .entry = 0x8A8325, .end = 0x8A833C, .source = "src/misc.c", .needM16 = true,
    .fixedD = true, .lowWramDb = true, .call = call_func_8A8325, ALL_OUTPUTS, .fuzz = fuzz_dp_words},
   {.name = "func_80B556", .entry = 0x80B556, .end = 0x80B58D, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_80B556, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+   .needX16 = true, .call = call_func_80B556, ALL_OUTPUTS, .fuzz = fuzz_nothing},
   {.name = "func_8ABF76", .entry = 0x8ABF76, .end = 0x8ABF9E, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_func_8ABF76, ALL_OUTPUTS, .fuzz = fuzz_func_8ABF76},
   {.name = "func_8A8290", .entry = 0x8A8290, .end = 0x8A82B4, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .call = call_func_8A8290, ALL_OUTPUTS, .fuzz = fuzz_func_8A8290},
   {.name = "func_809DD0", .entry = 0x809DD0, .end = 0x809E3A, .source = "src/text.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_func_809DD0, ALL_OUTPUTS, .fuzz = fuzz_func_809DD0},
+   .needX16 = true, .lowWramDb = true, .call = call_func_809DD0, ALL_OUTPUTS, .fuzz = fuzz_func_809DD0},
   {.name = "func_8AA32B", .entry = 0x8AA32B, .end = 0x8AA37A, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_func_8AA32B, ALL_OUTPUTS, .fuzz = fuzz_func_8AA32B},
   {.name = "func_8AA381", .entry = 0x8AA381, .end = 0x8AA419, .source = "src/misc.c", .needM16 = true,
@@ -14773,7 +14770,7 @@ const Routine routines[] = {
   {.name = "oam_clear_long", .entry = 0x80FBD8, .end = 0x80FBDC, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .lowWramDb = true, .call = call_oam_clear_long, ALL_OUTPUTS, .fuzz = fuzz_nothing},
   {.name = "func_808FFC", .entry = 0x808FFC, .end = 0x809039, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_func_808FFC, ALL_OUTPUTS, .fuzz = fuzz_func_808FFC},
+   .needX16 = true, .lowWramDb = true, .call = call_func_808FFC, ALL_OUTPUTS, .fuzz = fuzz_func_808FFC},
   {.name = "func_8AA4BE", .entry = 0x8AA4BE, .end = 0x8AA4CF, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_func_8AA4BE, ALL_OUTPUTS, .fuzz = fuzz_func_8AA4BE},
   {.name = "func_8AC0F2", .entry = 0x8AC0F2, .end = 0x8AC137, .source = "src/text.c", .needM16 = true,
@@ -14801,7 +14798,7 @@ const Routine routines[] = {
   {.name = "func_8AA022", .entry = 0x8AA022, .end = 0x8AA03C, .source = "src/misc.c", .needM16 = true,
    .fixedD = true, .call = call_func_8AA022, ALL_OUTPUTS, .fuzz = fuzz_func_8AA022},
   {.name = "func_80B7BB", .entry = 0x80B7BB, .end = 0x80B7CE, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_80B7BB, ALL_OUTPUTS, .fuzz = fuzz_func_80B7BB},
+   .needX16 = true, .call = call_func_80B7BB, ALL_OUTPUTS, .fuzz = fuzz_func_80B7BB},
   {.name = "byte_buffer_decimal2", .entry = 0x8A9A81, .end = 0x8A9A99, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_byte_buffer_decimal2, ALL_OUTPUTS,
    .fuzz = fuzz_byte_buffer_decimal2},
@@ -14815,11 +14812,11 @@ const Routine routines[] = {
    .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_byte_buffer_decimal, ALL_OUTPUTS,
    .fuzz = fuzz_byte_buffer_decimal},
   {.name = "func_80E4C5", .entry = 0x80E4C5, .end = 0x80E4D0, .rtl = true, .source = "src/misc.c", .needM16 = true,
-   .fixedD = true, .call = call_func_80E4C5, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+   .call = call_func_80E4C5, ALL_OUTPUTS, .fuzz = fuzz_nothing},
   {.name = "func_80E4DB", .entry = 0x80E4DB, .end = 0x80E4E6, .rtl = true, .source = "src/misc.c", .needM16 = true,
-   .fixedD = true, .call = call_func_80E4DB, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+   .call = call_func_80E4DB, ALL_OUTPUTS, .fuzz = fuzz_nothing},
   {.name = "func_80B58D", .entry = 0x80B58D, .end = 0x80B59D, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_80B58D, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+   .needX16 = true, .call = call_func_80B58D, ALL_OUTPUTS, .fuzz = fuzz_nothing},
   {.name = "func_8ABFBC", .entry = 0x8ABFBC, .end = 0x8ABFD0, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .call = call_func_8ABFBC, ALL_OUTPUTS, .fuzz = fuzz_func_8ABFBC},
   {.name = "queue_unpacked_upload", .entry = 0x80B95D, .end = 0x80B97B, .source = "src/decompress.c",
@@ -14944,7 +14941,7 @@ const Routine routines[] = {
   {.name = "string_list_nth", .entry = 0x8AA4CF, .end = 0x8AA4FB, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_string_list_nth, ALL_OUTPUTS, .fuzz = fuzz_string_list_nth},
   {.name = "take_nibble", .entry = 0x808542, .end = 0x80855A, .source = "src/misc.c", .needM16 = true,
-   .fixedD = true, .call = call_take_nibble, ALL_OUTPUTS, .fuzz = fuzz_take_nibble},
+   .call = call_take_nibble, ALL_OUTPUTS, .fuzz = fuzz_take_nibble},
   {.name = "func_83FE9A", .entry = 0x83FE9A, .end = 0x83FEBD, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .call = call_func_83FE9A, ALL_OUTPUTS, .fuzz = fuzz_func_83FE9A},
   {.name = "sprite_text", .entry = 0x80841A, .end = 0x8084B0, .source = "src/text.c", .needM16 = true,
@@ -14957,7 +14954,7 @@ const Routine routines[] = {
    .needX16 = true, .lowWramDb = true, .call = call_sprite_text_centered, ALL_OUTPUTS,
    .fuzz = fuzz_sprite_text_centered},
   {.name = "sprite_number", .entry = 0x8084F0, .end = 0x808542, .source = "src/text.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_sprite_number, ALL_OUTPUTS,
+   .needX16 = true, .lowWramDb = true, .call = call_sprite_number, ALL_OUTPUTS,
    .fuzz = fuzz_sprite_number},
   {.name = "sprite_group", .entry = 0x80B49E, .end = 0x80B535, .source = "src/text.c", .needM16 = true,
    .needX16 = true, .call = call_sprite_group, ALL_OUTPUTS, .fuzz = fuzz_sprite_group},
@@ -15134,11 +15131,11 @@ const Routine routines[] = {
   {.name = "shop_panel_clear", .entry = 0x80B10C, .end = 0x80B149, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .waitsForInterrupts = true, .call = call_shop_panel_clear, ALL_OUTPUTS, .fuzz = fuzz_shop_panel_clear},
   {.name = "shop_list_locked", .entry = 0x80B359, .end = 0x80B371, .source = "src/shop.c", .needM16 = true,
-   .fixedD = true, .call = call_shop_list_locked, ALL_OUTPUTS, .fuzz = fuzz_shop_list},
+   .call = call_shop_list_locked, ALL_OUTPUTS, .fuzz = fuzz_shop_list},
   {.name = "shop_list_prev", .entry = 0x80B333, .end = 0x80B345, .source = "src/shop.c", .needM16 = true,
    .fixedD = true, .call = call_shop_list_prev, .fuzz = fuzz_shop_list},
   {.name = "shop_list_next", .entry = 0x80B345, .end = 0x80B359, .source = "src/shop.c", .needM16 = true,
-   .fixedD = true, .call = call_shop_list_next, .fuzz = fuzz_shop_list},
+   .call = call_shop_list_next, .fuzz = fuzz_shop_list},
   {.name = "star_layers_move", .entry = 0x80DACF, .end = 0x80DAED, .source = "src/stars.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .call = call_star_layers_move, ALL_OUTPUTS, .fuzz = fuzz_star_layers_move},
   {.name = "fade_out_wait", .entry = 0x8ABAE3, .end = 0x8ABAF2, .source = "src/misc.c", .needM16 = true,
@@ -15242,7 +15239,7 @@ const Routine routines[] = {
    .fixedD = true, .db = 0x7E, .call = call_shop_gauge_line},
   // the control codes' handlers follow the code table ($80:B6BC-B6C9, data)
   {.name = "text_type_step", .entry = 0x80B59D, .end = 0x80B7D9, .source = "src/text.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_text_type_step, .fuzz = fuzz_text_type_step,
+   .needX16 = true, .call = call_text_type_step, .fuzz = fuzz_text_type_step,
    .m8At = {0x80B645, 0x80B65E},
    .holes = {{0x80B6BC, 0x80B6CA}, {0x80B7BB, 0x80B7CE}}},  // (verify-cover-1: its tail jumps' targets
        // in its extent, so their paths count; between them another routine and the gap before it)
@@ -15287,7 +15284,7 @@ const Routine routines[] = {
   {.name = "vs_centred_line", .entry = 0x82A134, .end = 0x82A1D3, .source = "src/text.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x7E, .call = call_vs_centred_line, .fuzz = fuzz_text_centred_line},
   {.name = "shop_list_label", .entry = 0x80B2F2, .end = 0x80B333, .source = "src/shop.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x81, .call = call_shop_list_label, ALL_OUTPUTS, .fuzz = fuzz_shop_list_label},
+   .needX16 = true, .db = 0x81, .call = call_shop_list_label, ALL_OUTPUTS, .fuzz = fuzz_shop_list_label},
   {.name = "race_clear_0242_0208", .entry = 0x82ECEA, .end = 0x82ECF1, .source = "src/misc.c", .needM16 = true,
    .lowWramDb = true, .call = call_race_clear_0242_0208, .fuzz = fuzz_race_clear_0242_0208},
   {.name = "race_countdown", .entry = 0x82AB9D, .end = 0x82AC52, .source = "src/misc.c", .needM16 = true,

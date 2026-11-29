@@ -152,26 +152,26 @@ static uint16_t menu_glyph(uint8_t ch) {
 
 // TG3000_ROUTINE($80:8704) sprite_text_menu
 uint16_t sprite_text_menu(uint16_t dp, uint32_t str, uint16_t x) {
-  wr16(SPRITE_TEXT_X, x);
-  uint16_t slot = rd16(SPRITE_TEXT_SLOT);
+  wr16((uint16_t)(dp + 0x16), x);
+  uint16_t slot = rd16((uint16_t)(dp + 0x74));
   for(uint16_t i = 0;; i++) {
     uint8_t ch = bus_rd8((str & 0xFF0000) | (uint16_t)(str + i));
     if(ch == 0) break;
     if(ch & 0x80) continue;  // (never run)
     if(ch == 0x20) {  // (never run)
-      wr8(SPRITE_TEXT_X, (uint8_t)(rd8(SPRITE_TEXT_X) + 6));
+      wr8((uint16_t)(dp + 0x16), (uint8_t)(rd8((uint16_t)(dp + 0x16)) + 6));
       continue;
     }
     const uint16_t g = menu_glyph(ch);
     wr16(dp + 0x18, (uint16_t)((g << 1) & 0x000E));  // (its scratch: the tile's low bits)
-    wr16(0x0902 + slot, (uint16_t)((rd16(dp + 0x18) | ((g << 2) & 0xFFE0)) + rd16(SPRITE_TEXT_BASE)));
-    wr16(0x0900 + slot, rd16(SPRITE_TEXT_X));
+    wr16(0x0902 + slot, (uint16_t)((rd16(dp + 0x18) | ((g << 2) & 0xFFE0)) + rd16((uint16_t)(dp + 0x14))));
+    wr16(0x0900 + slot, rd16((uint16_t)(dp + 0x16)));
     wr16(0x0B01 + slot, 0x0100);
-    wr8(SPRITE_TEXT_X, (uint8_t)(rom8(MENU_GLYPH_WIDTHS + g) + rd8(SPRITE_TEXT_X)));
+    wr8((uint16_t)(dp + 0x16), (uint8_t)(rom8(MENU_GLYPH_WIDTHS + g) + rd8((uint16_t)(dp + 0x16))));
     slot = (uint16_t)(slot + 4);
   }
-  wr16(SPRITE_TEXT_SLOT, slot);
-  return rd16(SPRITE_TEXT_X);
+  wr16((uint16_t)(dp + 0x74), slot);
+  return rd16((uint16_t)(dp + 0x16));
 }
 
 // TG3000_ROUTINE($8A:C13F) text_print_tiles
@@ -215,26 +215,26 @@ uint16_t sprite_text_centered(uint32_t str, uint16_t x) { return sprite_text_cen
 
 // TG3000_ROUTINE($80:84F0) sprite_number
 uint16_t sprite_number(uint16_t dp, uint32_t value, uint16_t x) {
-  wr16(SPRITE_TEXT_X, x);
+  wr16((uint16_t)(dp + 0x16), x);
   wr16(dp + 0x18, (uint16_t)(value >> 16));
   wr16(dp + 0x1A, (uint16_t)value);
-  uint16_t slot = rd16(SPRITE_TEXT_SLOT);
+  uint16_t slot = rd16((uint16_t)(dp + 0x74));
   int pos = 7;  // digit position, 7 = most significant
   uint16_t digit;
   while((digit = take_nibble(dp)) == 0 && --pos >= 0) {}  // skip leading zeros
   for(;;) {
     uint16_t glyph = (uint16_t)(digit + SPRITE_DIGIT_GLYPHS);
-    wr16(0x0902 + slot, (uint16_t)(glyph + rd16(SPRITE_TEXT_BASE)));
+    wr16(0x0902 + slot, (uint16_t)(glyph + rd16((uint16_t)(dp + 0x14))));
     wr16(0x0B01 + slot, 0);
-    wr16(0x0900 + slot, rd16(SPRITE_TEXT_X));
-    wr16(SPRITE_TEXT_X, (uint16_t)(rom8(SPRITE_GLYPH_WIDTHS + glyph) + rd16(SPRITE_TEXT_X)));
+    wr16(0x0900 + slot, rd16((uint16_t)(dp + 0x16)));
+    wr16((uint16_t)(dp + 0x16), (uint16_t)(rom8(SPRITE_GLYPH_WIDTHS + glyph) + rd16((uint16_t)(dp + 0x16))));
     slot = (uint16_t)(slot + 4);
     digit = take_nibble(dp);
-    if(pos == 6 || pos == 3) wr16(SPRITE_TEXT_X, (uint16_t)(rd16(SPRITE_TEXT_X) + 1));  // a gap
+    if(pos == 6 || pos == 3) wr16((uint16_t)(dp + 0x16), (uint16_t)(rd16((uint16_t)(dp + 0x16)) + 1));  // a gap
     if(--pos < 0) break;
   }
-  wr16(SPRITE_TEXT_SLOT, slot);
-  return rd16(SPRITE_TEXT_X);
+  wr16((uint16_t)(dp + 0x74), slot);
+  return rd16((uint16_t)(dp + 0x16));
 }
 
 // Entries of one list (6 bytes each, until a zero word): tile, x, y offsets. The sprites go
@@ -270,25 +270,25 @@ uint32_t sprite_group(uint16_t dp, uint32_t table) {
 
 // TG3000_ROUTINE($80:8698) sprite_number_right
 uint16_t sprite_number_right(uint16_t dp, uint32_t value, uint16_t x) {
-  wr16(SPRITE_TEXT_X, (uint16_t)value);
-  uint16_t first = rd16(SPRITE_TEXT_SLOT);
+  wr16((uint16_t)(dp + 0x16), (uint16_t)value);
+  uint16_t first = rd16((uint16_t)(dp + 0x74));
   uint16_t end = sprite_number(dp, value, x);
   uint16_t shift = (uint16_t)((x & 0xFF) - (end & 0xFF));
-  wr16(SPRITE_TEXT_BASE, shift);
+  wr16((uint16_t)(dp + 0x14), shift);
   // a do-while in the original: a number always has at least one digit
-  for(uint16_t s = first; s != rd16(SPRITE_TEXT_SLOT); s = (uint16_t)(s + 4))
+  for(uint16_t s = first; s != rd16((uint16_t)(dp + 0x74)); s = (uint16_t)(s + 4))
     wr8(0x0900 + s, (uint8_t)(rd8(0x0900 + s) + shift));
   return shift;
 }
 
 // TG3000_ROUTINE($80:8635) sprite_number_centered
 uint16_t sprite_number_centered(uint16_t dp, uint32_t value, uint16_t x) {
-  wr16(SPRITE_TEXT_X, (uint16_t)value);
-  uint16_t first = rd16(SPRITE_TEXT_SLOT);
+  wr16((uint16_t)(dp + 0x16), (uint16_t)value);
+  uint16_t first = rd16((uint16_t)(dp + 0x74));
   uint16_t end = sprite_number(dp, value, x);
   uint16_t shift = (uint16_t)((uint16_t)((x & 0xFF) - (end & 0xFF)) >> 1);
-  wr16(SPRITE_TEXT_BASE, shift);
-  for(uint16_t s = first; s != rd16(SPRITE_TEXT_SLOT); s = (uint16_t)(s + 4))
+  wr16((uint16_t)(dp + 0x14), shift);
+  for(uint16_t s = first; s != rd16((uint16_t)(dp + 0x74)); s = (uint16_t)(s + 4))
     wr8(0x0900 + s, (uint8_t)(rd8(0x0900 + s) + shift));
   return shift;
 }
@@ -326,17 +326,19 @@ uint16_t func_8AC0F2(void) {
 // TG3000_ROUTINE($80:9DD0) func_809DD0
 //
 // The $3E00 variant ($80:9DDC) runs in no recorded movie; it is checked by the fuzz.
-uint16_t func_809DD0(void) {
-  uint16_t flags = rd16(DP + 0x76);
+// (two-race-2: the two-player shop runs it on task 2's direct page, $0200)
+uint16_t func_809DD0_at(uint16_t dp) {  // (on its caller's direct page: two-race-2)
+  uint16_t flags = rd16(dp + 0x76);
   bool alt = (flags & 0x0002) && !(flags & 0x0004);
   uint16_t base = alt ? 0x3E00 : 0x3C00;
-  wr16(SPRITE_TEXT_BASE, base);
-  sprite_text(alt ? 0x809E42 : 0x809E3A, (uint16_t)(0x5C5C + rd16(DP + 0xE7)));
-  uint16_t i = rd16(DP + 0x94);
-  wr16(SPRITE_TEXT_BASE, base);
+  wr16((uint16_t)(dp + 0x14), base);
+  sprite_text_at(dp, alt ? 0x809E42 : 0x809E3A, (uint16_t)(0x5C5C + rd16(dp + 0xE7)));
+  uint16_t i = rd16(dp + 0x94);
+  wr16((uint16_t)(dp + 0x14), base);
   uint32_t value = (uint32_t)rd16((uint16_t)(0x0390 + i)) << 16 | rd16((uint16_t)(0x038E + i));
-  return sprite_number(DP, value, (uint16_t)(0x5C94 + rd16(DP + 0xE7)));
+  return sprite_number(dp, value, (uint16_t)(0x5C94 + rd16(dp + 0xE7)));
 }
+uint16_t func_809DD0(void) { return func_809DD0_at(DP); }
 
 #define TYPE_MAP 0x10000  // $7F:0000
 
@@ -364,11 +366,11 @@ static void type_blink(uint16_t dp) {
     wr16(dp + 0xDF, 0);
     wr16(dp + 0xDD, (uint16_t)(rd16(dp + 0xC8) + rd16(dp + 0xCA)));
     wr16(dp + 0xE1, 0x0010);
-    func_80B7BB();
+    func_80B7BB_at(dp);
   } else if(left == 0x0008) {
     wr16(dp + 0xDF, 0x284C);
     wr16(dp + 0xDD, (uint16_t)(rd16(dp + 0xC8) + rd16(dp + 0xCA)));
-    func_80B7BB();
+    func_80B7BB_at(dp);
   } else {
     wr16(dp + 0xDD, 0xFFFF);
   }
@@ -452,7 +454,7 @@ static void type_text(uint16_t dp) {
     wr16(dp + 0xDD, at);
     type_advance(dp, 1);
     wr16(dp + 0xCA, (uint16_t)(rd16(dp + 0xCA) + 2));
-    func_80B7BB();
+    func_80B7BB_at(dp);
     wr16(dp + 0xE1, 9);
     return;
   }

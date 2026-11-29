@@ -59,10 +59,13 @@ void byte_buffer_decimal(uint16_t value);
 
 // $01FB = $11 / $13.
 void func_80E4C5(void);
+void func_80E4C5_at(uint16_t dp);  // (two-race-2: on the caller's direct page)
 void func_80E4DB(void);
+void func_80E4DB_at(uint16_t dp);  // (two-race-2: on the caller's direct page)
 
 // $01CC = x, byte $01CE = a, $01E3 = 0, $01E1 = 9.
 void func_80B58D(uint8_t a, uint16_t x);
+void func_80B58D_at(uint16_t dp, uint8_t a, uint16_t x);  // (two-race-2: on the caller's direct page)
 
 // Shift the 48-bit number D+$46 : D+$44 : `low` right by 4 (D+$44 and D+$46 keep the
 // result) and return its low word shifted right by 12 more (lsr_n; *carry = the last bit
@@ -85,6 +88,7 @@ uint16_t func_8AA022(uint16_t a);
 
 // Set to $FFFF each of the seven words $01CF-$01DB that equals $01DD.
 void func_80B7BB(void);
+void func_80B7BB_at(uint16_t dp);  // (two-race-2: on the caller's direct page)
 
 // byte_buffer_decimal of $015E, after a space if it is below 10 (signed): two columns.
 void byte_buffer_decimal2(void);
@@ -116,6 +120,7 @@ void oam_clear_long(void);
 // $08) and tile $3890 at (D+$E7 + $5C, $0A), both with $0100 in the extra table at $0B01;
 // D+$EE counts down to 0 first. Returns the new D+$74.
 uint16_t func_808FFC(void);
+uint16_t func_808FFC_at(uint16_t dp);  // (two-race-2: on the caller's direct page)
 
 // For each non-zero word p of the zero-terminated table at `table` (24-bit; the original
 // reads it through DB), func_8AB680 of the list at p + 4 in the same bank. D+$4A = the
@@ -370,6 +375,7 @@ uint16_t func_8A8325(void);
 // the eight words $01CF-$01DD = $FFFF, $01C6 = $01E3 = 0, $01E5 = $0100, $01E1 = 9,
 // $01F6 = $01F8 = 0, $01F9 = $19.
 void func_80B556(uint8_t a, uint16_t x, uint16_t y);
+void func_80B556_at(uint16_t dp, uint8_t a, uint16_t x, uint16_t y);  // (two-race-2: on the caller's direct page)
 
 // binary_to_bcd5 of the words $038E and $03BD, each result back in place as 32 bits
 // ($038E:$0390, $03BD:$03BF), then func_8AC03D. Returns its carry.
