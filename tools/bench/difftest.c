@@ -37,6 +37,8 @@ const uint8_t* g_rom;
 #define MAX_EXTENT 0x1000   // a row's extent in bytes (findStarts refuses a longer one)
 #define MAX_CONTRACTS 8
 #define MAX_INSNS 4000000    // a sample that runs longer is abandoned
+#define FOREIGN_IRQS 2000   // two-race-8: interrupts a waiting sample may spend on another task's stack
+static uint32_t foreignSince;  // (two-race-8: the interrupt count + 1 when it went foreign, 0 for none)
 #define WATCH_CAP 400        // flag liveness: instructions watched after a return
 #define WATCH_CAP_HANDLER 20000  // after a prologue's end: its target runs to its RTI (which writes all flags)
 #define MIN_WATCHED 100      // fewer watched returns than this: every flag counts as live
@@ -2491,6 +2493,24 @@ void difftest_on_insn(Cpu* cpu) {
     irqForeign = cpu->sp > irqReturnSp || (int)irqReturnSp - (int)cpu->sp > STACK_REACH;
   if(inHandler && !irqForeign) for(int k = 0; k < base && k < depth; k++) if(cpu->sp < samples[k].minSp) samples[k].minSp = cpu->sp;
   if(inHandler && irqForeign && irqOwner >= 0 && irqOwner < depth) samples[irqOwner].foreignStack = true;
+  // two-race-8: a waiting sample whose handler switched to another task's stack and never came
+  // back (the two-player shop's close: both tasks leave, the race runs on one stack). In a two-task
+  // screen the tasks take turns, so the owner's stack returns within a few interrupts; past
+  // FOREIGN_IRQS interrupts on a foreign stack the sample is abandoned, and the rows go on
+  // sampling (before, every later main-thread row took no sample).
+  if(inHandler && irqForeign && irqOwner >= 0) {
+    if(!foreignSince) foreignSince = cpu_interruptCount + 1;
+    else if(cpu_interruptCount + 1 - foreignSince > FOREIGN_IRQS) {
+      for(int j = depth - 1; j >= irqOwner; j--) stats[samples[j].idx].abandoned++;
+      depth = irqOwner;
+      irqOwner = -1;
+      irqActive = false;
+      irqForeign = false;
+      foreignSince = 0;
+      inHandler = false;
+      base = 0;
+    }
+  } else foreignSince = 0;
   // fields written by the previous instruction have landed: keep their values now (HDMA may
   // rewrite them later in the frame)
   for(int k = 0; k < depth; k++) {
@@ -2634,7 +2654,9 @@ void difftest_fuzz_base_snapshot(void) {
   fuzzBaseSet = true;
 }
 
+static void difftestPrintOpen(void);
 void difftest_fuzz(int iterations) {
+  difftestPrintOpen();
   fuzzing = true;
   depth = 0;
   irqOwner = -1;
@@ -2798,7 +2820,19 @@ static uint64_t verificationHash(const char* source) {
 
 static unsigned long fuzzLostOf(const Stats* s) { return s->fuzzRequested - (s->fuzzPass + s->fuzzFail); }
 
+// two-race-8: the samples still open when the movie ends (DIFFTEST_OPEN=1, before the fuzz): a
+// sample left open (its routine never returned) keeps every later row from taking one
+static void difftestPrintOpen(void) {
+  static bool done;
+  if(done || !getenv("DIFFTEST_OPEN")) return;
+  done = true;
+  for(int k = 0; k < depth; k++)
+    fprintf(stderr, "difftest: open at the end: depth %d %s (interrupts at entry %lu)\n", k, table[samples[k].idx].name,
+            (unsigned long)samples[k].interruptsAtEntry);
+}
+
 bool difftest_report(const char* resultsPath) {
+  difftestPrintOpen();
   fprintf(stderr, "difftest: sprite list shadow (dsp4-09n): lists %lu, agreed %lu, tainted %lu, lost %lu\n",
           shOrig.nLists, shOrig.nClean, shOrig.nTainted, shOrig.nLost);
   bool allOk = true;

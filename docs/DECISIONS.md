@@ -6409,6 +6409,39 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## A waiting sample stuck on another task's stack is abandoned (two-race-8, 2026-11-29)
+
+**The hidden samples** (two-race-1). In a run of every row over `two_race`, the race's main-thread
+rows took no sample.
+
+**The cause, found with a new switch.** `DIFFTEST_OPEN=1` prints the samples still open when the
+movie ends. On `two_race`, `shop_screen_close`, a waiting row, was open from the two-player shop on.
+- Its interrupt switched to the other task's stack, and the task never came back: both tasks left
+  the shop, and the race runs on one stack.
+- So the harness stayed "inside the handler" for good. There it samples only interrupt rows.
+
+**The change** (`difftest.c`):
+- In a two-task screen the tasks take turns, so the owner's stack comes back within a few
+  interrupts.
+- A waiting sample whose handler stays on a foreign stack for more than 2,000 interrupts
+  (`FOREIGN_IRQS`) is now abandoned, and the rows go on sampling.
+
+**Check:**
+- On `two_race` to step 13,000, every row: `shop_screen_close` 1 of 1, and the race's rows sampled
+  and passing (`player_frame_setup` 134 of 134, `mode1_cars_frame` 85 of 85,
+  `mode1_road_project_view1` 36 of 36).
+- The full gate.
+
+**What a run of every row over the whole `two_race` (fuzz 500) now shows,** left for the next units.
+The job `trace` keeps its list until then. 36 rows fail hard:
+- the next shop's item screens, after the race, on task 2's direct page (`shop_item_*`,
+  `shop_panel_*`, `sprite_number_centered`): two-race-2's class, on rows the old movie did not
+  reach;
+- fuzz cases lost from the movie's last state, the post-race shop (`player_segment_step`,
+  `race_cars_frame`, `mode1_road_rows_view2`, ...);
+- `mode1_window_view1`: one replay differs, 8 bytes at `$3184`;
+- `track_setup_load`: a fuzz case makes a hardware access.
+
 ## The two-player race to its end: the pause, the race over, mode 1's way out (two-race-7, 2026-11-29)
 
 **The movie.** `two_race.txt` now runs 21,000 steps. Its first 16,000 are unchanged (the per-frame
