@@ -145,6 +145,11 @@ void race_cycle_blocks(void) {
 // The race HUD's tilemap words, written one after another from an address.
 static uint16_t hud_at, hud_step;
 static void hud_from(uint16_t vram_word) { hud_at = vram_word; }
+// port requests K and T: a named run of the race HUD (video_note_hud_run), then its words
+static void hud_run(uint8_t run, uint16_t vram_word) {
+  video_note_hud_run(run, vram_word);
+  hud_from(vram_word);
+}
 static void hud_put(uint16_t tile) {
   video_write_vram_word(hud_at, tile);
   hud_at = (uint16_t)(hud_at + hud_step);
@@ -161,9 +166,9 @@ static void hud_put(uint16_t tile) {
 // $83:A5A4). Tables in bank $83 ($A422.., the digits at $A484 and $A498) and bank $85.
 void race_hud_draw(void) {
   hud_step = 1;
-  hud_from(0x7E0F);
+  hud_run(HUD_RUN_STATUS, 0x7E0F);
   hud_put(rd16(0x1E94));
-  hud_from(0x7C62);
+  hud_run(HUD_RUN_BAR, 0x7C62);
   uint16_t bar = rd16(0x003E), y = 0;
   for(uint16_t x = bar & 0xFFFE; x; x = (uint16_t)(x - 2)) {
     hud_put(rom16(0x83A422 + y));
@@ -174,29 +179,29 @@ void race_hud_draw(void) {
     y = (uint16_t)(y + 2);
   }
   for(; y != 0x000E; y = (uint16_t)(y + 2)) hud_put(rom16(0x83A43E));
-  hud_from(0x7F21);
+  hud_run(HUD_RUN_ROW_A, 0x7F21);
   hud_put(rd16(0x1E96));
   hud_put(rd16(0x0042));
   hud_put(rd16(0x0046));
   hud_put(rd16(0x004A));
-  hud_from(0x7F41);
+  hud_run(HUD_RUN_ROW_B, 0x7F41);
   hud_put(rd16(0x1E98));
   hud_put(rd16(0x0044));
   hud_put(rd16(0x0048));
   hud_put(rd16(0x004C));
   // the clock's digits: $5C low digit, $5B both, $5A both
-  hud_from(0x7C4D);
+  hud_run(HUD_RUN_CLOCK_5C, 0x7C4D);
   hud_put(rom16(0x83A498 + (uint32_t)(rd8(0x005C) & 0x0F) * 2));
-  hud_from(0x7C4F);
+  hud_run(HUD_RUN_CLOCK_5B, 0x7C4F);
   hud_put(rom16(0x83A484 + (uint32_t)((rd8(0x005B) & 0xF0) >> 3)));
   hud_put(rom16(0x83A498 + (uint32_t)(rd8(0x005B) & 0x0F) * 2));
-  hud_from(0x7C52);
+  hud_run(HUD_RUN_CLOCK_5A, 0x7C52);
   hud_put(rom16(0x83A484 + (uint32_t)((rd8(0x005A) & 0xF0) >> 3)));
   hud_put(rom16(0x83A484 + (uint32_t)(rd8(0x005A) & 0x0F) * 2));
-  hud_from(0x7C22);
+  hud_run(HUD_RUN_PAIR, 0x7C22);
   hud_put(rd16(0x0064));
   hud_put(rd16(0x0066));
-  hud_from(0x7C3A);
+  hud_run(HUD_RUN_COUNT, 0x7C3A);
   uint16_t count = rd16(0x0235);
   if(count & 0x8000) count = 0;
   count = (uint16_t)(count + 1);
@@ -204,30 +209,30 @@ void race_hud_draw(void) {
   hud_put(rom16(0x83A484 + (uint16_t)(count << 1)));
   video_set_vram_increment(0x81);  // a column
   hud_step = 32;
-  hud_from(0x7EDE);
+  hud_run(HUD_RUN_COLUMN, 0x7EDE);
   for(uint16_t a = 0x006C; a <= 0x0074; a += 2) hud_put(rd16(a));
   video_set_vram_increment(0x80);
   hud_step = 1;
-  hud_from(0x5AE0);
+  hud_run(HUD_RUN_LINE, 0x5AE0);
   for(uint16_t a = 0x0080; a <= 0x008E; a += 2) hud_put(rd16(a));
-  hud_from(0x7F3C);
+  hud_run(HUD_RUN_PAIRS_A, 0x7F3C);
   hud_put(rd16(0x00A4));
   hud_put(rd16(0x00A6));
-  hud_from(0x7F5C);
+  hud_run(HUD_RUN_PAIRS_B, 0x7F5C);
   hud_put(rd16(0x00A8));
   hud_put(rd16(0x00AA));
   uint16_t gauge = rd16(0x025B);  // its high byte is $025C, the count below
   if(gauge & 0x8000) {
     uint32_t x = (uint32_t)((gauge & 0x7E00) >> 8);
-    hud_from(0x7F3B);
+    hud_run(HUD_RUN_GAUGE_HEAD, 0x7F3B);
     hud_put(rom16(0x858AC1 + x));
-    hud_from(0x7F57);
+    hud_run(HUD_RUN_GAUGE, 0x7F57);
     for(int i = 0; i < 4; i++) hud_put(rom16(0x858ABB));
     hud_put(rom16(0x858AD9 + x));
   } else {
-    hud_from(0x7F3B);
+    hud_run(HUD_RUN_GAUGE_HEAD, 0x7F3B);
     hud_put(rom16(0x858ABB));
-    hud_from(0x7F57);
+    hud_run(HUD_RUN_GAUGE, 0x7F57);
     uint16_t k = (uint16_t)(0x000A - rd16(0x025C));
     while(k) {  // k / 2 full segments, then a half one when k is odd
       if(--k == 0) {
@@ -239,7 +244,7 @@ void race_hud_draw(void) {
     }
     for(int16_t e = (int16_t)(rd16(0x025C) - 2); e >= 0; e = (int16_t)(e - 2)) hud_put(rom16(0x858ABF));
   }
-  hud_from(0x7C76);  // five lights, the one at $014C lit
+  hud_run(HUD_RUN_LIGHTS, 0x7C76);  // five lights, the one at $014C lit
   uint16_t lit = (uint16_t)(rd16(0x014C) + 1);
   for(int i = 0; i < 5; i++) {
     lit = (uint16_t)(lit - 1);
@@ -248,6 +253,7 @@ void race_hud_draw(void) {
   uint8_t acc = (uint8_t)(rd8(0x4E4D) + rd8(0x4E4E));
   wr8(0x4E4E, acc);
   uint32_t strip = (acc & 0x80) ? 0x83A5A4 : 0x7E4E61;
+  video_note_hud_run(HUD_RUN_STRIPS, 0x7DE9);
   video_upload_vram(0x7DE9, strip, 0x1A);
   video_upload_vram(0x7E09, strip + 0x1A, 0x1A);
 }

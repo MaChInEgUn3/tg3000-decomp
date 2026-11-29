@@ -18,6 +18,7 @@ uint16_t draw_meter(uint16_t dp) {
   uint16_t length = (uint16_t)(((int32_t)value * 10) >> 8) + 2;
   wr16(dp + METER_SCRATCH, length);
   uint16_t left = METER_TILES, vram = METER_VRAM;
+  video_note_hud_run(HUD_RUN_METER, METER_VRAM);  // (port request K)
   for(uint16_t full = length >> 3; full != 0; full--, left--) video_write_vram_word(vram++, METER_FULL);
   if(length & 7) {
     video_write_vram_word(vram++, (uint16_t)(METER_PART + (length & 7)));

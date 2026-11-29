@@ -34,7 +34,7 @@ a matemática do DSP-4, o vídeo e o driver de som viram código nativo.
 | Bytes de código | 112,856 (`0x1B8D8`) |
 | Bytes de dados | 792,400 (`0xC1750`) |
 | Pontos de entrada de rotinas em C, aprovados no teste diferencial | **855** |
-| Última reverificação completa de todas as rotinas | 2026-11-29T00:17:04Z |
+| Última reverificação completa de todas as rotinas | 2026-11-29T00:43:16Z |
 | Destes, aprovados num commit anterior, com o código só acrescido desde então | 0 (todos contra este código) |
 | Bytes de código dentro de rotinas em C aprovadas | **105,823 / 112,856 (93.77%)** |
 

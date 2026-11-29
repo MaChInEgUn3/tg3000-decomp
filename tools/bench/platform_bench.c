@@ -25,6 +25,12 @@ void video_note_vs_panels(uint16_t vram_word, uint32_t rows) {
   (void)rows;
 }
 
+// port requests K and T: a note for a port; the words themselves are compared
+void video_note_hud_run(uint8_t run, uint16_t vram_word) {
+  (void)run;
+  (void)vram_word;
+}
+
 // port request I: a note for a port; the uploads themselves are compared
 void video_note_source(uint32_t rom, uint16_t vram_word) {
   (void)rom;

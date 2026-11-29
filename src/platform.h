@@ -37,6 +37,32 @@ void video_note_source(uint32_t rom, uint16_t vram_word);
 // $0400 (first half), $0800 and $0C00 (second half). A port may build that arrangement itself;
 // the bench ignores the call.
 void video_note_vs_panels(uint16_t vram_word, uint32_t rows);
+// Port requests K and T: the video_write_vram_word calls (and uploads) that follow, up to the next
+// note or the routine's end, are one named run of a HUD, starting at VRAM word `vram_word`. The
+// runs and their WRAM sources (race_hud_draw's order, then hud_markers_put's, then draw_meter's):
+enum {
+  HUD_RUN_STATUS = 1,   // 1 word: $1E94
+  HUD_RUN_BAR,          // 7 words: the bar from $003E (two units a word, the half word last)
+  HUD_RUN_ROW_A,        // 4 words: $1E96, $0042, $0046, $004A
+  HUD_RUN_ROW_B,        // 4 words: $1E98, $0044, $0048, $004C
+  HUD_RUN_CLOCK_5C,     // 1 word: the BCD clock byte $5C's low digit
+  HUD_RUN_CLOCK_5B,     // 2 words: $5B's two digits
+  HUD_RUN_CLOCK_5A,     // 2 words: $5A's two digits
+  HUD_RUN_PAIR,         // 2 words: $0064, $0066
+  HUD_RUN_COUNT,        // 1 word: the $0235 counter + 1, capped at $1F06
+  HUD_RUN_COLUMN,       // 5 words, one a row (VRAM step 32): $006C-$0074
+  HUD_RUN_LINE,         // 8 words: $0080-$008E
+  HUD_RUN_PAIRS_A,      // 2 words: $00A4, $00A6
+  HUD_RUN_PAIRS_B,      // 2 words: $00A8, $00AA
+  HUD_RUN_GAUGE_HEAD,   // 1 word: the gauge's head, from $025B/$025C
+  HUD_RUN_GAUGE,        // 5 words: the gauge's segments, from $025B/$025C
+  HUD_RUN_LIGHTS,       // 5 words: five lights, the one at $014C lit
+  HUD_RUN_STRIPS,       // two uploads of $1A bytes: $7E:4E61 (or $83:A5A4), by the $7E:4E4E step
+  HUD_RUN_MARKERS,      // up to 4 words of $0157: one a clear marker byte $0398-$039B
+  HUD_RUN_BADGE,        // 4 words from $83:A4FC when $03A7 is set
+  HUD_RUN_METER,        // 10 words: the pre-race meter, its length from the dp's METER_VALUE
+};
+void video_note_hud_run(uint8_t run, uint16_t vram_word);
 // The Mode 7 vertical offset alone (the original's byte writes to $210E leave it apart from
 // BG1's: vs-race-20).
 void video_set_m7_vofs(uint16_t value);

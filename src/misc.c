@@ -8528,6 +8528,7 @@ bool track_preview_maybe(void) {
 
 void hud_markers_put(void) {
   bool written = false;
+  video_note_hud_run(HUD_RUN_MARKERS, 0x7C57);  // (port request T)
   // a set marker's word is stepped over (the original reads VMDATA, the value unused)
   for(uint16_t i = 0; i < 4; i++)
     if(rd8(0x0398 + i) == 0) {
@@ -8535,6 +8536,7 @@ void hud_markers_put(void) {
       written = true;
     }
   if(rd8(0x03A7) != 0) {
+    video_note_hud_run(HUD_RUN_BADGE, 0x7F45);
     for(uint16_t i = 0; i < 4; i++) video_write_vram_word((uint16_t)(0x7F45 + i), bus_rd16(0x83A4FC + 2 * (uint32_t)i));
     written = true;
   }

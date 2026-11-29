@@ -6409,6 +6409,29 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The HUD's runs named for the port (port requests K and T, 2026-11-29)
+
+The port's requests K and T (`docs/decomp-requests.md` in the port's repository) ask for the
+pre-race meter's words and the race HUD's to be named. Today the port recognises them by their call
+pattern.
+
+**A new platform note, `video_note_hud_run(run, vram_word)` (`platform.h`).** It says that the
+`video_write_vram_word` calls (and uploads) that follow, up to the next note or the routine's end,
+are one named run starting at `vram_word`. Each run is a `HUD_RUN_*` constant, listed with its
+length and WRAM source:
+- **`race_hud_draw`'s runs, in its order:** status, bar, the two rows, the clock's three bytes, the
+  pair, the count, the column, the line, the two pairs, the gauge's head and segments, the lights,
+  the strips. (Its `hud_from` calls became `hud_run`.)
+- **`hud_markers_put`:** the markers and the badge.
+- **`draw_meter`:** the pre-race meter.
+
+The bench ignores the note (`platform_bench.c`), as it does `video_note_vs_panels`. The words
+themselves are still compared. The VS race's and mode 1's HUDs do not call it yet.
+
+**Check:** `race1`: `race_hud_draw` (live 216 of 216, fuzz 300), `hud_markers_write` (1 of 1,
+fuzz 300) and `draw_meter` (482 of 482, fuzz 300) pass. Then the full gate, because the existing C
+changed.
+
 ## Mode 1's way out; the fuzz base at a chosen step (map-fw-31, 2026-11-28)
 
 **`mode1_end` (`$82:8D64`) is verified.** The title demo never ends mode 1 by itself, even at
