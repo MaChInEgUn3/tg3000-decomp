@@ -114,6 +114,10 @@ def long_segment(line, head1):
     return False
 
 
+class TapeEnd(Exception):
+    pass
+
+
 def tape_runs(path):
     t = open(path, 'rb').read()
     n = len(t) // 5
@@ -121,56 +125,61 @@ def tape_runs(path):
     rd = [b & 1 for b in t[4::5]]
 
     def w(i):
+        if i + 1 >= n:
+            raise TapeEnd(i)  # two-race-3: a run cut by the tape's end
         return val[i] | val[i + 1] << 8
     # the rounding a run starts on (dsp4-01u): 'power' (0) at the tape's start; a $0A's edges; 'list'
     # after a $0003 ($848, edges $2120); None after a road (it leaves $2000: the native's own)
     runs, edges, i = [], 'power', 0
     while i < n - 1:
-        start = not rd[i] and val[i + 1] == 0 and not rd[i + 1] and (i == 0 or rd[i - 1])
-        if start and val[i] == 0x0A:
-            edges = (w(i + 2), w(i + 4), w(i + 6))
-            i += 16
-            continue
-        if start and val[i] == 0x03:
-            edges = 'list'
-            i += 2
-            continue
-        if start and val[i] == 0x0F:
-            raise SystemExit('%s: a $0F run at record %d: not checked' % (path, i))
-        if start and val[i] == 0x01:
-            j = i + 2
-            words = [w(j + 2 * k) for k in range(15)]
-            if words[1] != 0x33 or words[2] != 0x33:
-                raise SystemExit('%s: a header with words 1, 2 = %X, %X at record %d: not checked' % (path, words[1], words[2], i))
-            j += 30
-            expect, first = [], True
-            while True:
-                h = w(j)
-                j += 2
-                if h == 0x8000:
-                    break
-                if h == 0x8001:
-                    raise SystemExit('%s: an edge ($8001) at record %d: not checked' % (path, j))
-                k = 6 if first else 3
-                words += [h] + [w(j + 2 * q) for q in range(k)]
-                j += 2 * k
-                first = False
-                ans = [w(j + 2 * q) for q in range(5)]
-                j += 10
-                lines = [w(j + 2 * q) for q in range(3 * ans[4])]
-                j += 6 * ans[4]
-                expect.append('%04X %04X %04X %04X %d:' % tuple(ans) + ''.join(
-                    ' %04X,%04X,%04X' % tuple(lines[3 * q:3 * q + 3]) for q in range(ans[4])))
-            # the probe's spec puts the first row's 3 words after the header
-            head, row0 = words[:15], words[15:22]
-            body = head + row0[1:4] + [row0[0]] + row0[4:7] + words[22:]
-            pre = ('Q 0 0 ' if edges == 'power' else 'Q 2121 LIST ' if edges == 'list' else
-                   'E %X %X %X ' % edges if edges else 'Q 8000 8000 ')
-            runs.append((edges is not None, pre + spec(body), ' | '.join(expect), i))
-            edges = None
-            i = j
-            continue
-        i += 1
+      try:
+          start = not rd[i] and val[i + 1] == 0 and not rd[i + 1] and (i == 0 or rd[i - 1])
+          if start and val[i] == 0x0A:
+              edges = (w(i + 2), w(i + 4), w(i + 6))
+              i += 16
+              continue
+          if start and val[i] == 0x03:
+              edges = 'list'
+              i += 2
+              continue
+          if start and val[i] == 0x0F:
+              raise SystemExit('%s: a $0F run at record %d: not checked' % (path, i))
+          if start and val[i] == 0x01:
+              j = i + 2
+              words = [w(j + 2 * k) for k in range(15)]
+              if (words[1] != 0x33 or words[2] != 0x33) and not os.environ.get('DSP4_ANY_HEADER'):
+                  raise SystemExit('%s: a header with words 1, 2 = %X, %X at record %d: not checked' % (path, words[1], words[2], i))
+              j += 30
+              expect, first = [], True
+              while True:
+                  h = w(j)
+                  j += 2
+                  if h == 0x8000:
+                      break
+                  if h == 0x8001:
+                      raise SystemExit('%s: an edge ($8001) at record %d: not checked' % (path, j))
+                  k = 6 if first else 3
+                  words += [h] + [w(j + 2 * q) for q in range(k)]
+                  j += 2 * k
+                  first = False
+                  ans = [w(j + 2 * q) for q in range(5)]
+                  j += 10
+                  lines = [w(j + 2 * q) for q in range(3 * ans[4])]
+                  j += 6 * ans[4]
+                  expect.append('%04X %04X %04X %04X %d:' % tuple(ans) + ''.join(
+                      ' %04X,%04X,%04X' % tuple(lines[3 * q:3 * q + 3]) for q in range(ans[4])))
+              # the probe's spec puts the first row's 3 words after the header
+              head, row0 = words[:15], words[15:22]
+              body = head + row0[1:4] + [row0[0]] + row0[4:7] + words[22:]
+              pre = ('Q 0 0 ' if edges == 'power' else 'Q 2121 LIST ' if edges == 'list' else
+                     'E %X %X %X ' % edges if edges else 'Q 8000 8000 ')
+              runs.append((edges is not None, pre + spec(body), ' | '.join(expect), i))
+              edges = None
+              i = j
+              continue
+          i += 1
+      except TapeEnd:  # two-race-3: a run cut by the tape's end
+        break
     return runs
 
 
@@ -370,6 +379,20 @@ def main():
         print('%s: %d runs after a $0A, differ %d; %d after a road with no $0A since, differ %d, by at most %d' % (
             os.path.basename(tape), len(after), after.count(False), len(before), before.count(False), worst))
         print('%s: %d runs at power-on or after a sprite list (dsp4-01u/01v), differ %d' % (os.path.basename(tape), len(listed), listed.count(False)))
+        if os.environ.get('DSP4_DETAIL'):  # two-race-3: each differing listed run, by site and kind
+            tb = open(tape, 'rb').read()
+            for g, r in zip(got, runs):
+                if not r[1].startswith(('Q 2121', 'Q 0 0 ')) or g.split('#')[-1].split() == r[2].split():
+                    continue
+                pc = tb[5 * r[3]] | tb[5 * r[3] + 1] << 8 | tb[5 * r[3] + 2] << 16
+                a, b = g.split('#')[-1].split('|'), r[2].split('|')
+                rows = sum(1 for x, y in zip(a, b) if x.split() != y.split())
+                heads = sum(1 for x, y in zip(a, b) if x.split()[:5] != y.split()[:5])
+                print('  differ: record %d pc %06X rows %d (answers or counts in %d) of %d' % (r[3], pc, rows, heads, len(b)))
+                if os.environ.get('DSP4_DETAIL') == '2':
+                    for x, y in zip(a, b):
+                        if x.split() != y.split():
+                            print('    C   ', x.strip()[:200]); print('    chip', y.strip()[:200])
         ok = ok and after.count(False) == 0 and len(after) > 0 and listed.count(False) == 0
         runs7 = tape_runs7(tape)
         got7 = run(NATIVE, [r[0] for r in runs7])

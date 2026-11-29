@@ -6409,6 +6409,39 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The two-player race's road: the rounding a road starts on with no $0A (two-race-3, 2026-11-29)
+
+A measurement, not a fix. two-race-1 wrote that "`src/dsp4.c`'s `$01` differs from the firmware on
+`two_race`". That is too strong. `dsp4_compare`'s chip is lost on `$06`-`$09`, so its `$01` runs
+start on whatever rounding that left. What was measured is below.
+
+**The tool.** Two environment switches in `tools/dsp4_road_check.py`; with neither set, the output
+on `race1` is the same as before.
+- `DSP4_ANY_HEADER=1` takes mode 1's road headers, whose words 1 and 2 are not `$33`.
+- `DSP4_DETAIL=1` (or `2`) prints each run that differs after a sprite list, by site, and with `2`
+  its differing rows.
+- A run cut by the tape's end is now dropped by an explicit bounds check.
+
+**Control: the title demo (`demo_mode1`, on the firmware).**
+- 537 `$01` runs follow a `$0A`; 1 differs.
+- The 537 runs after a sprite list: none differs.
+
+**`two_race` (first 11,400 steps).**
+- No `$01` run follows a `$0A`. Both players drive by hand, and `player_controls` skips
+  `player_road_limits`, the `$0A`'s sender. In the demo the computer drives.
+- So all 163 runs start on what the previous sprite list left (dsp4-01u/01v's model). 48 differ:
+  - **45 at `$83:CED7`** (the bottom view's road): only one line word in one row, off by 1 (`$FFD8`
+    against the chip's `$FFD7`). That is the rounding.
+  - **3 at `$83:D328`** (the top view's road), in the race's first frames: one row's answers are the
+    same, but its count is 2 lines (or 1) where the chip draws none. This is what moves an object
+    (`mode1_road_project2_view1`'s one failing sample) and then trips the C's list-tail trap at
+    `$83:DF62`.
+
+**So:** the roads themselves are right. What is wrong is the model of the rounding a road starts on
+when no `$0A` came before it, in mode 1, where two lists and two roads alternate. Next: measure that
+rounding on chosen inputs (the dsp4-01u way): which list or road comes last before each view's
+`$01`, and what it leaves.
+
 ## The two-player shop on task 2's direct page (two-race-2, 2026-11-29)
 
 two-race-1 left this open. The two-player shop before the race runs the shop on task 2's direct page
@@ -6484,7 +6517,8 @@ mid-race), and a first band with no band after it.
 
 **Open, found on this race (not fixed here):**
 - **The road chip.** `src/dsp4.c`'s `$01` differs from the firmware on `two_race`: 147 bytes in
-  82 runs, the first at `$83:D45F` (`build/bench/dsp4_compare`).
+  82 runs, the first at `$83:D45F` (`build/bench/dsp4_compare`). (two-race-3: overstated. `dsp4_compare`'s chip
+  is lost on `$06`-`$09`. What differs is the rounding a road starts on with no `$0A` before it.)
   - `mode1_road_project2_view1` fails its one compared live sample: D+`$18` and D+`$22` are one
     object and one band off.
   - Through that, `mode1_road_frame_view1` and `mode1_first_frame` reach a list tail's trap
