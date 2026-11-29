@@ -6409,6 +6409,39 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The port's list 9 movie as a check movie; a race start bug it found (port-req-R-2, 2026-11-29)
+
+**A new check movie, `tools/bench/movies/shop_infrared.txt`.** It is the port's own test movie
+(`notes/movies/shop_buy_infrared.txt`, pad input only, its text sent by the port session and kept
+with its header and credit).
+- It runs `code_infodata.txt` to the championship menu. Then:
+  - OPTIONS, DIFFICULTY once (variant 2);
+  - PASSWORD, the star name KRAZ (track `$2A`);
+  - the race start, and the shop's list 9 viewed and bought.
+- It runs 9,600 steps, about 3 minutes with every row.
+- It is the job `infra` in `verify_all.sh`, and `shop_infrared` in `verify_new.sh`.
+- On it, `shop_item_view_k` has live samples too: 274 of 274.
+
+**The bug it found, in `race_start_frame_draw` (`$80:D475`).** On every live sample of this movie
+the race start's screen failed.
+- Track `$2A` has the course's animated tiles (`$0700` not 0), a path no other movie ran.
+- The C uploaded their frame (`$480` bytes from `$7F:6640` + the frame × `$480`, to VRAM `$2DC0`)
+  as a raw DMA to `$2118`. The original's is a plain VRAM upload: mode 1, word steps, VMAIN as the
+  routine finds it. So the C now calls `video_upload_vram`, as the rest of the C does for such
+  uploads.
+- After the fix it passes: 482 of 482 on this movie and 481 of 481 on `race1`.
+
+**A path it reached: `menu_password_back`'s other way (`$8A:B22E`).** A star's name (KRAZ) leaves
+`$0D7C` at 0, so after the password entry the columns are wiped (`JSR wipe_columns`, read
+locally) instead of the screen closing.
+- The C already did that (`menu_action_password`'s `else`); its comment said "never run".
+- The row now has that end too (`endAt2 = $8A:B22E`, before the wait), and the adapter reports
+  which way it went. The first full gate with the new job had failed on this row: its one entry
+  ran on into the wait and was lost.
+- Now it passes, 1 of 1 live, on this movie and on `code_infodata`.
+
+**Check:** the full gate with the new job.
+
 ## The shop's list 9 view (port request R, 2026-11-29)
 
 Port request R: `shop_item_dispatch_view` had no case for the views of lists 9 and 10

@@ -6152,7 +6152,7 @@ static void call_menu_options_apply(const Regs* in, Regs* out) {
 }
 static void call_menu_password_back(const Regs* in, Regs* out) {
   (void)in;
-  menu_password_back();
+  out->atEnd2 = !menu_password_back();  // (port-req-R-2: $0D7C 0, a star's name: on to the wipe at $8A:B22E)
   out->a = rd16(0x0D7C);
   setNZ16(out, out->a);
 }
@@ -14194,7 +14194,8 @@ const Routine routines[] = {
   {.name = "menu_options_apply", .entry = 0x8AB11A, .end = 0x8AB152, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareY = true, .call = call_menu_options_apply},
   {.name = "menu_password_back", .entry = 0x8AB225, .end = 0x8AB22A, .endAt = 0x8AB22A, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .call = call_menu_password_back},
+   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .call = call_menu_password_back,
+   .endAt2 = 0x8AB22E, .replays = 4},  // (port-req-R-2: shop_infrared's star name takes the other way, $0D7C 0)
   {.name = "menu_submenu_open", .entry = 0x8AB659, .end = 0x8AB65B, .endAt = 0x8AB65B, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_menu_submenu_open},
   {.name = "menu_submenu_tick", .entry = 0x8AB65E, .end = 0x8AB668, .endAt = 0x8AB668, .alsoIn = {{0x8AB67F, 0x8AB680}}, .source = "src/misc.c", .needM16 = true,

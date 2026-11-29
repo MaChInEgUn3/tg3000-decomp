@@ -11461,10 +11461,9 @@ void race_start_frame_draw(uint16_t dp) {
     const uint8_t frame = (uint8_t)(rd8(0x0703) & 0x0F);
     video_set_m7a(0x0480);
     video_set_m7b((int16_t)(frame << 8 | 0x04));
-    dma_stream_setup(0, 0x01, 0x18, 0x7F0000 | (uint16_t)(0x0480 * frame + 0x6640));
-    dma_stream_size(0, 0x0480);
-    video_set_vram_address(0x2DC0);
-    dma_stream_kick(0x01);
+    // (port-req-R: a plain VRAM upload, word steps; the shop_infrared movie's track $2A has these
+    // animated tiles, and the raw DMA the C wrote here was not one)
+    video_upload_vram(0x2DC0, 0x7F0000 | (uint16_t)(0x0480 * frame + 0x6640), 0x0480);
   }
   const uint16_t rec = rom8(0x81C7B8 + (uint32_t)rd16(0x0444));
   wr16(dp + 0x2C, rec);
@@ -12131,7 +12130,7 @@ static void menu_action_mode(uint8_t mode) {
 
 // TG3000_ROUTINE($8A:B225) menu_password_back
 // After the password entry: true (the usual way, $0D7C set) when the password screen closes
-// back to the menu; else (never run) the columns are wiped.
+// back to the menu; else (a star's name: shop_infrared's KRAZ) the columns are wiped.
 bool menu_password_back(void) { return rd16(0x0D7C) != 0; }
 
 // PASSWORD ($8A:B21C).
