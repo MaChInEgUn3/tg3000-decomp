@@ -1415,14 +1415,17 @@ static void shWord(Shadow* sh, uint16_t w, bool read) {
       dsp4_round_get(&r2, &r3);
       shSwap(sh, true);
       dsp4_objects_end();
-      const uint16_t left = dsp4_list_rounding();
+      const uint16_t left = dsp4_list_rounding(), left1 = dsp4_list_rounding1();
       shSwap(sh, false);
       if(sh == &shOrig) {  // dsp4-01v: the original's list sets the tracker's rounding, not the C's
         dsp4_round_set(r2, r3);
         // (the road reads lines 127/128's budget left: the firmware, and the bench's chip model
         // following the list, dsp4-01w)
         if(sh->tainted) trackKnown = false;
-        else trackE3 = (int16_t)left;
+        else {
+          trackE3 = (int16_t)left;
+          trackE2 = (int16_t)left1;  // (two-race-4: lines 95/96's)
+        }
       }
       sh->state = SH_IDLE;
     } else if(w == 0) {

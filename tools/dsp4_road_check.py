@@ -73,6 +73,11 @@ def run(tool, cases):
     return out.splitlines()
 
 
+def after_list(r):
+    """a run at power-on or on what a sprite list left (dsp4-01u/01v; two-race-4: both words from it)"""
+    return r[1].startswith('Q 0 0 ') or (len(r) > 4 and r[4])
+
+
 def list_roundings(tape, runs):
     """dsp4-01v: a run after a sprite list takes its second rounding word from that list: lines
     127/128's budget left, from src/dsp4.c's list (dsp4_sprite_native) fed the tape's list"""
@@ -90,14 +95,14 @@ def list_roundings(tape, runs):
     for line in out:
         t = line.split()
         lines = [int(x) for x in t[t.index('lines') + 1:][:256]]
-        left.append((33 - lines[128]) << 8 | (33 - lines[127]))
+        left.append(((33 - lines[96]) << 8 | (33 - lines[95]), (33 - lines[128]) << 8 | (33 - lines[127])))  # (two-race-4)
     done = []
     for r in runs:
         if 'LIST' in r[1]:
             k = bisect.bisect_left(pos, r[3]) - 1
             if k < 0:
                 raise SystemExit('%s: a run after a list at record %d, no list found' % (tape, r[3]))
-            r = (r[0], r[1].replace('LIST', '%X' % left[k], 1), r[2], r[3])
+            r = (r[0], r[1].replace('Q 2121 LIST', 'Q %X %X' % left[k], 1), r[2], r[3], True)
         done.append(r)
     return done
 
@@ -365,7 +370,7 @@ def main():
         got = run(NATIVE, [r[1] for r in runs])
         after = [g.split('#')[-1].split() == r[2].split() for g, r in zip(got, runs) if r[0] and r[1].startswith('E')]
         # dsp4-01u/01v: the runs at power-on or on what a sprite list left: the race's first frames
-        listed = [g.split('#')[-1].split() == r[2].split() for g, r in zip(got, runs) if r[1].startswith(('Q 2121', 'Q 0 0 '))]
+        listed = [g.split('#')[-1].split() == r[2].split() for g, r in zip(got, runs) if after_list(r)]
         before = [g.split('#')[-1].split() == r[2].split() for g, r in zip(got, runs) if not r[0]]
         worst = 0
         for g, r in zip(got, runs):
@@ -382,7 +387,7 @@ def main():
         if os.environ.get('DSP4_DETAIL'):  # two-race-3: each differing listed run, by site and kind
             tb = open(tape, 'rb').read()
             for g, r in zip(got, runs):
-                if not r[1].startswith(('Q 2121', 'Q 0 0 ')) or g.split('#')[-1].split() == r[2].split():
+                if not after_list(r) or g.split('#')[-1].split() == r[2].split():
                     continue
                 pc = tb[5 * r[3]] | tb[5 * r[3] + 1] << 8 | tb[5 * r[3] + 2] << 16
                 a, b = g.split('#')[-1].split('|'), r[2].split('|')

@@ -6409,6 +6409,43 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The first rounding word after a sprite list: lines 95/96's budget (two-race-4, 2026-11-29)
+
+two-race-3 measured that, with no `$0A`, src/dsp4.c's model of what a sprite list leaves misses 48 of
+163 mode 1 roads on `two_race`.
+
+**The brute force** (outputs only: `src/dsp4.c`'s `$01` fed every candidate, against the
+firmware's answers). For each road, each word was tried as the budget left on a pair of lines of the
+list before it.
+- The second word stays lines 127/128's (dsp4-01v). On the top view, 79 of 81 roads match.
+- The first word is not the constant `$2121`. On the bottom view, `$2121` matched 36 of 81, while
+  the budget of any pair from lines 79/80 to 96/97 matches 81 of 81.
+- On `race1`, any pair outside its lists' lines matches, those pairs being empty: 190 of 190.
+- The two together on `two_race`: 81 of 81 on the bottom view only with the first word from lines
+  96/97 and the second from 98/99, or with the second from 127/128 (the same value there).
+- So the rule is: the first word is the budget on lines 95 (low byte) and 96 (high byte).
+  - Any pair in 79/80 to 96/97 fits every road measured.
+  - 95/96 is chosen because it crosses line `$60`, as 127/128 crosses `$80`.
+  - A measurement on chosen inputs can pin it.
+
+**The change.**
+- `src/dsp4.c`: `dsp4_list_rounding1`; `dsp4_objects_end` sets both words.
+- The bench chip (`dsp4_chip.c`) and the difftest's tracker take both words.
+- `tools/dsp4_road_check.py` uses both words for runs after a list.
+
+**Check:**
+- `race1`'s tape is unchanged: 393 + 1 + 191 + 585 + 584 runs, none differs.
+- `demo_mode1`'s: the same as before (1 of 537 after a `$0A`, as before).
+- `two_race`'s: 48 differences down to 3.
+- Then the full gate.
+
+**Still open.** The 3 are the top view's first three roads: the race's first frame, and the first
+two frames after a list. The first road comes after 640 `$11`s with no list before it. The next two
+come after the race's first lists. Each mode 1 projection row fails its one race-start sample, and
+`mode1_first_frame` / `mode1_road_frame_view1` still reach the list-tail trap (`$83:DF62`) there. So
+a two-player race in a port can still stop in its first frame. Next: what `$11` and a first list
+leave.
+
 ## The two-player race's road: the rounding a road starts on with no $0A (two-race-3, 2026-11-29)
 
 A measurement, not a fix. two-race-1 wrote that "`src/dsp4.c`'s `$01` differs from the firmware on

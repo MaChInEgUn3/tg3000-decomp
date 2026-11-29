@@ -361,11 +361,19 @@ uint16_t dsp4_list_rounding(void) {
   return (uint16_t)((33 - dsp4_sp.lines[128]) << 8 | (33 - dsp4_sp.lines[127]));
 }
 
+// two-race-4: the first rounding word after a list is the budget left on lines 95 (low byte) and 96
+// (high byte), the way the second is lines 127/128's. Measured on the firmware, outputs only: the
+// two-player race (mode 1, both players by hand: no $0A, so every road starts on a list's leftover)
+// needs it on its bottom view (81 of 81 roads; with $2121, 36). Any pair from 79/80 to 96/97 fits
+// every road measured (race1, two_race); 95/96 is chosen as crossing line $60, as 127/128 crosses
+// $80. On race1's lists those lines are empty, so it reads $2121 there as before.
+uint16_t dsp4_list_rounding1(void) {
+  return (uint16_t)((33 - dsp4_sp.lines[96]) << 8 | (33 - dsp4_sp.lines[95]));
+}
+
 void dsp4_objects_end(void) {
   dsp4_sp.kind = 0;
-  int16_t e2, e3;
-  dsp4_round_get(&e2, &e3);
-  dsp4_round_set(e2, (int16_t)dsp4_list_rounding());
+  dsp4_round_set((int16_t)dsp4_list_rounding1(), (int16_t)dsp4_list_rounding());  // (two-race-4)
 }
 
 void dsp4_high_table(uint16_t out[16]) {

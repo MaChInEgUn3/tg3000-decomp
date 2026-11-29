@@ -156,9 +156,10 @@ static void dsp4_follow_word(Dsp4Chip* c, uint16_t w) {
     if(f->args[0] == 0 && w == 0x8000) {
       dsp4_follow_enter(c);
       dsp4_objects_end();
-      const uint16_t left = dsp4_list_rounding();
+      const uint16_t left = dsp4_list_rounding(), left1 = dsp4_list_rounding1();
       dsp4_follow_leave(c);
       c->edge3 = (int16_t)left;  // (the road reads lines 127/128's budget left)
+      c->edge2 = (int16_t)left1;  // (and lines 95/96's: two-race-4)
       f->state = FL_CMD;
     } else if(w == 0) {
       dsp4_follow_enter(c);
