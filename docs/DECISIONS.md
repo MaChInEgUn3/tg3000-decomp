@@ -6409,6 +6409,39 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's colour roads, reached by 1 PLAYER SPLIT after Infra-Red (two-race-13, 2026-11-29)
+
+**The movie.** `tools/bench/movies/split_infra.txt` is the port's `shop_infrared.txt` (the password
+KRAZ, which brings Infra-Red), with one change and an extension:
+- it picks 1 PLAYER SPLIT instead of 1 PLAYER FULL: one Up fewer at step 5570;
+- from step 5700 the bench's autopilot drives, recorded, for 9,000 steps on the firmware.
+
+The race is mode 1 against the computer with the colour on. `$0F`/`$10` run in both views from step
+7297. Real play (two-race-11's census) runs those paths, and before this no gate movie did.
+
+**The C.** Mode 1's four projections (`mode1_road_project_view1/2`, `mode1_road_project2_view1/2`)
+used to trap on the colour command. They now do the race's colour objects:
+- `road_colour_object_at(src, towards, weights)`;
+- each view blends toward its own word: D+`$E4` with the weights at `$7E:6C33`, D+`$E6` with those
+  at `$7E:7C73`, as the listing's exchange blocks read them;
+- the second roads take the object from `$90` or `$7E` by the sign of its first byte's address, as
+  the race's do.
+
+The rows lost their holes over the colour command and its exchanges. The paths left unreached on
+this movie are the colourless copies, which `demo_mode1` runs.
+
+`mode1_load`'s other cars' graphics (`$82:8A17`) were already in C for a non-zero `$01E4`. Only
+`$01E4` = 0 traps, and this movie does not reach it.
+
+**The check.** A new job, `sinfra`: `split_infra` on the firmware, every row, fuzz 500. `verify_new.sh`
+runs it too.
+- `shop_item_dispatch_view`'s fuzz is skipped there. Its cases need a shop to start from; from
+  mid-race one switched stacks. Its fuzz runs on the shop movies.
+- On the job's exact line: no hard failure but that one, and no trap.
+- The four projections pass every compared sample: 50, 27, 5 and 18, with 7, 6, 5 and 4 replays,
+  none lost.
+- Then the full gate.
+
 ## The one-player road's edge, `$8001` (two-race-12, 2026-11-29)
 
 **Why.** two-race-11's census found `road_rows_project`'s road edge (`$85:B75D`-`$B7D6`) run by

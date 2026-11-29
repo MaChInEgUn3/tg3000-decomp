@@ -15924,15 +15924,16 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_project_view1, ALL_OUTPUTS,
    .replays = 8,  // (map-fw-11: no fuzz, as road_rows_project)
    // never run on demo_mode1 (traps in the C, as road_rows_project's): $020D negative (a sign
-   // extension, unchecked), $0F (the colour), $0242 negative, the colour's exchanges, the edges, the end clamp
-   .holes = {{0x83D2BE, 0x83D2C1}, {0x83D31D, 0x83D325}, {0x83D335, 0x83D342}, {0x83D356, 0x83D35C},
-             {0x83D373, 0x83D379}, {0x83D39D, 0x83D3A4}, {0x83D47E, 0x83D500}, {0x83D547, 0x83D5C0},
+   // extension, unchecked), $0242 negative, the edges, the end clamp; $0F, the colour, and its
+   // exchanges run on split_infra (two-race-13)
+   .holes = {{0x83D2BE, 0x83D2C1}, {0x83D335, 0x83D342}, {0x83D356, 0x83D35C},
+             {0x83D373, 0x83D379}, {0x83D39D, 0x83D3A4}, {0x83D547, 0x83D5C0},
              {0x83D5EE, 0x83D5FB}}},
   {.name = "mode1_road_project_view2", .entry = 0x83CD70, .end = 0x83D1C1, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_project_view2, ALL_OUTPUTS,
    .replays = 8,
-   .holes = {{0x83CE6D, 0x83CE70}, {0x83CECC, 0x83CED4}, {0x83CEE4, 0x83CEF1}, {0x83CF05, 0x83CF0B},
-             {0x83CF22, 0x83CF28}, {0x83CF4C, 0x83CF53}, {0x83D02D, 0x83D0AF}, {0x83D0F6, 0x83D16F},
+   .holes = {{0x83CE6D, 0x83CE70}, {0x83CEE4, 0x83CEF1}, {0x83CF05, 0x83CF0B},
+             {0x83CF22, 0x83CF28}, {0x83CF4C, 0x83CF53}, {0x83D0F6, 0x83D16F},
              {0x83D19D, 0x83D1AA}}},  // (the same, player 2's)
   {.name = "mode1_road_lists", .entry = 0x83DE02, .end = 0x83E241, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .call = call_mode1_road_lists, ALL_OUTPUTS, .replays = 8,
@@ -15946,14 +15947,15 @@ const Routine routines[] = {
   {.name = "mode1_road_project2_view1", .entry = 0x83DA0A, .end = 0x83DE02, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_project2_view1, ALL_OUTPUTS,
    .replays = 8,  // (map-fw-12: no fuzz, as the first road's views)
-   // never run on demo_mode1 (traps in the C): $10 (the colour), $1EF2 negative, the colour's rows
-   .holes = {{0x83DB39, 0x83DB41}, {0x83DB51, 0x83DB5E}, {0x83DB72, 0x83DB78}, {0x83DB8F, 0x83DB95},
-             {0x83DBB2, 0x83DBB9}, {0x83DC6E, 0x83DD61}, {0x83DDDE, 0x83DDEB}}},
+   // never run on demo_mode1 (traps in the C): $1EF2 negative; $10, the colour, and its rows run on
+   // split_infra (two-race-13)
+   .holes = {{0x83DB51, 0x83DB5E}, {0x83DB72, 0x83DB78}, {0x83DB8F, 0x83DB95},
+             {0x83DBB2, 0x83DBB9}, {0x83DDDE, 0x83DDEB}}},
   {.name = "mode1_road_project2_view2", .entry = 0x83D612, .end = 0x83DA0A, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_project2_view2, ALL_OUTPUTS,
    .replays = 8,
-   .holes = {{0x83D741, 0x83D749}, {0x83D759, 0x83D766}, {0x83D77A, 0x83D780}, {0x83D797, 0x83D79D},
-             {0x83D7BA, 0x83D7C1}, {0x83D876, 0x83D969}, {0x83D9E6, 0x83D9F3}}},  // (the same, player 2's)
+   .holes = {{0x83D759, 0x83D766}, {0x83D77A, 0x83D780}, {0x83D797, 0x83D79D},
+             {0x83D7BA, 0x83D7C1}, {0x83D9E6, 0x83D9F3}}},  // (the same, player 2's)
   {.name = "mode1_window_view1", .entry = 0x81DBAC, .end = 0x81E0A3, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_window_view1, ALL_OUTPUTS,
    .replays = 8, .alsoIn = {{0x81E0A3, 0x81E0F8}},  // (map-fw-10: $81:E0A3, dsp4_answers_store's copy, folded in)

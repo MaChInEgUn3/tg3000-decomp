@@ -7526,16 +7526,19 @@ uint16_t vs_road_project(void) {
 // weight (the first from $83:ACEC by the row D+$14, the others from $7E:6C33) and its answers, the
 // colours blended toward D+$E4 (src/dsp4.c's dsp4_colour_blend, dsp4-0f-2), are stored instead of
 // the copy: $7E:(D+$18 - 8) + 1, +3, +5, +7, and D+$18 goes down by 8 as the copy's.
-static void road_colour_object(uint32_t src) {
+// (two-race-13: mode 1's views blend toward their own words, D+$E4 with the weights at $7E:6C33 and
+// D+$E6 with those at $7E:7C73)
+static void road_colour_object_at(uint32_t src, uint16_t towardsAt, uint32_t weights) {
   const uint16_t y = (uint16_t)(rd16(DP + 0x18) - 8);
   wr16(DP + 0x18, y);
   const uint32_t row = rd16(DP + 0x14);
-  const uint16_t towards = rd16(DP + 0xE4);
+  const uint16_t towards = rd16((uint16_t)(DP + towardsAt));
   for(uint32_t j = 0; j < 4; j++) {
-    const uint16_t w = j == 0 ? bus_rd16(0x83ACEC + row) : rd16(0x6C33 + row);
+    const uint16_t w = j == 0 ? bus_rd16(0x83ACEC + row) : rd16(weights + row);
     bus_wr16(0x7E0001 + (uint32_t)y + 2 * j, dsp4_colour_blend(towards, (int16_t)w, bus_rd16(src + 2 * j)));
   }
 }
+static void road_colour_object(uint32_t src) { road_colour_object_at(src, 0xE4, 0x6C33); }
 
 // TG3000_ROUTINE($85:B3D7) road_rows_project
 void road_rows_project(void) {
@@ -7761,8 +7764,10 @@ static void mode1_road_project(const Mode1Project* v) {
     wr16(DP + 0x2C, (uint16_t)(h << 2 | (uint16_t)s >> 14));
   }
   wr16(v->bands + (uint32_t)band, 0);
-  // the road, DSP-4 command $01, native (dsp4-01t; $0F, the colour, never ran)
-  if(!(rd16(DP + v->dp_cmd) & 0x8000)) tg3000_unported(v->trap_cmd);
+  // the road, DSP-4 command $01, native (dsp4-01t); with the view's word not negative $0F, the colour
+  // road (two-race-13: 1 PLAYER SPLIT after Infra-Red), road_colour_object_at on the view's words
+  const bool colour = !(rd16(DP + v->dp_cmd) & 0x8000);
+  const uint32_t weights = v->dp_cmd == 0xE4 ? 0x6C33 : 0x7C73;
   const uint16_t p = rd16(v->rec + 0x42);
   if(p & 0x8000) tg3000_unported(v->trap_in);  // (the listing's four other tests of it: the same)
   uint16_t head[15];
@@ -7816,11 +7821,13 @@ static void mode1_road_project(const Mode1Project* v) {
     if(count != 0) {
       const uint32_t b = rd16(DP + 0x22);
       wr8(v->bands + b, (uint8_t)(rd8(v->bands + 1 + b) - (uint8_t)count));
-      // (D+$E4 / D+$E6 is negative here, checked above: the MVP path, not the colour exchanges)
       const uint32_t s = rd16(v->tab + 0x1FE + (uint32_t)rd16(DP + 0x16));  // the object's bytes in bank $90
-      const uint16_t y = rd16(DP + 0x18);  // copied (MVP, top down)
-      for(uint16_t i = 0; i < 8; i++) wr8((uint16_t)(y - i), bus_rd8(0x900000 + (uint16_t)(s - i)));
-      wr16(DP + 0x18, (uint16_t)(y - 8));
+      if(colour) road_colour_object_at(0x900000 + (uint16_t)(s - 7), v->dp_cmd, weights);
+      else {
+        const uint16_t y = rd16(DP + 0x18);  // copied (MVP, top down)
+        for(uint16_t i = 0; i < 8; i++) wr8((uint16_t)(y - i), bus_rd8(0x900000 + (uint16_t)(s - i)));
+        wr16(DP + 0x18, (uint16_t)(y - 8));
+      }
       for(uint16_t n = 0; n < count && n < 512; n++) {
         const uint32_t i = lines[n][0];
         wr16(v->pairs + 2 + i, lines[n][1]);  // in low WRAM (DB $30)
@@ -8072,7 +8079,8 @@ static void mode1_road_project2(const Mode1Project2* v) {
   wr16(DP + 0x2A, (uint16_t)(hi << 2 | lo >> 14));
   wr16(v->bands + (uint32_t)band, 0);
   // the second road, DSP-4 command $07, native (dsp4-07b; $10, the colour, never ran)
-  if(!(rd16(DP + v->dp_cmd) & 0x8000)) tg3000_unported(v->trap_cmd);
+  const bool colour = !(rd16(DP + v->dp_cmd) & 0x8000);  // $10: the colour road (two-race-13)
+  const uint32_t weights = v->dp_cmd == 0xE4 ? 0x6C33 : 0x7C73;
   const uint16_t q = rd16(v->q);
   if(q & 0x8000) tg3000_unported(v->trap_in);  // (the listing's four other tests of it: the same)
   uint16_t head[11];
@@ -8112,12 +8120,16 @@ static void mode1_road_project2(const Mode1Project2* v) {
     if(count != 0) {
       const uint32_t b = rd16(DP + 0x22);
       wr8(v->bands + b, (uint8_t)(rd8(v->bands + 1 + b) - (uint8_t)count));
-      // (D+$E4 / D+$E6 is negative here, checked above: the MVP path, not the colour exchanges)
       const uint16_t s = rd16(v->tab + 0x500 + (uint32_t)rd16(DP + 0x16));  // the object's bytes
-      const bool rom = (s & 0x8000) != 0;  // copied (MVP, top down), from bank $90 or $7E by its sign
-      const uint16_t y = rd16(DP + 0x18);
-      for(uint16_t i = 0; i < 8; i++) wr8((uint16_t)(y - i), road_object_byte(rom, (uint16_t)(s - i)));
-      wr16(DP + 0x18, (uint16_t)(y - 8));
+      if(colour) {  // from bank $90 or $7E by the sign of the object's first byte's address (s - 7)
+        const uint16_t at = (uint16_t)(s - 7);
+        road_colour_object_at(((at & 0x8000) ? 0x900000 : 0x7E0000) + at, v->dp_cmd, weights);
+      } else {
+        const bool rom = (s & 0x8000) != 0;  // copied (MVP, top down), from bank $90 or $7E by its sign
+        const uint16_t y = rd16(DP + 0x18);
+        for(uint16_t i = 0; i < 8; i++) wr8((uint16_t)(y - i), road_object_byte(rom, (uint16_t)(s - i)));
+        wr16(DP + 0x18, (uint16_t)(y - 8));
+      }
       for(uint16_t n = 0; n < count && n < 512; n++) {
         const uint32_t i = lines[n][0];
         wr16(v->pairs + 2 + i, lines[n][1]);  // in low WRAM (DB $30)
