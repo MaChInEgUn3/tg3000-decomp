@@ -3772,7 +3772,7 @@ void menu_bar_draw(uint16_t dp) {
     wr16(dp + 0x14, 0x0100);
     wr16(dp + 0x1A, (uint16_t)(rd16(dp + 0x1A) - 1));
     if(rd16(dp + 0x1A) == 0) wr16(dp + 0x14, 0x0300);
-    sprite_text_centered(0x810000 | label[i], (uint16_t)(rd16(dp + 0x18) + 0x0B00 * i));
+    sprite_text_centered_at(dp, 0x810000 | label[i], (uint16_t)(rd16(dp + 0x18) + 0x0B00 * i));
   }
   const uint16_t key = bus_rd16(0x81BE0A + (uint32_t)(uint16_t)(rd16(dp + 0x48) << 1));
   const uint16_t d = (uint16_t)(at - key);

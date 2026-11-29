@@ -37,6 +37,7 @@ void text_cursor_down3(void);
 // skipped; a character neither alphanumeric nor in the punctuation list uses its own
 // code as the glyph. Leaves the next slot in $0174 and returns the final x (also in $0116).
 uint16_t sprite_text(uint32_t str, uint16_t x);
+uint16_t sprite_text_at(uint16_t dp, uint32_t str, uint16_t x);  // (on its caller's direct page: port request S)
 // The menus' copy ($80:8704): their own font (capitals, digits, three marks; widths from
 // $80:87B8), large sprites.
 uint16_t sprite_text_menu(uint16_t dp, uint32_t str, uint16_t x);
@@ -54,6 +55,7 @@ uint16_t text_print_tiles_at(uint32_t str, uint16_t column, uint16_t row);
 // entry's x byte gets (x - end) / 2 added (low bytes, 16-bit halving), which is also left
 // in $0114 (the glyph base sprite_text used). Returns that shift.
 uint16_t sprite_text_centered(uint32_t str, uint16_t x);
+uint16_t sprite_text_centered_at(uint16_t dp, uint32_t str, uint16_t x);
 
 // Lay out the 8 hex digits of `value` as sprites from `x` (entries as in sprite_text,
 // glyphs $34-$43), leading zeros skipped (zero shows one digit), with one extra pixel

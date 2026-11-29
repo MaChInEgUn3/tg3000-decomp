@@ -31,6 +31,7 @@ buyframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/e
 pwframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_pw.txt)
 infoframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/code_infodata.txt)
 irframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/shop_infrared.txt)  # (port-req-R)
+twoframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/two_players.txt)  # (port-req-S)
 demoframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/demo_race.txt)
 mode1frames=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/demo_mode1.txt)
 mode1base=$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' tools/bench/movies/demo_mode1.txt)  # (map-fw-31)
@@ -86,6 +87,8 @@ job pw1 "$rom" "$pwframes" --movie tools/bench/movies/explore_pw.txt --difftest-
 job info "$rom" "$infoframes" --movie tools/bench/movies/code_infodata.txt --difftest "$tmp/info.txt" --fuzz 500
 # port-req-R: the port's movie to the shop's list 9 (Infra-Red), bought
 job infra "$rom" "$irframes" --movie tools/bench/movies/shop_infrared.txt --difftest "$tmp/infra.txt" --fuzz 500
+# port-req-S: the port's movie to the two-player championship's menu (task 2 on D = $0200)
+job two "$rom" "$twoframes" --movie tools/bench/movies/two_players.txt --difftest "$tmp/two.txt" --fuzz 500
 # the title's demo race (port-trap-1): a four-player VS race, so the firmware DSP-4 and the VS
 # race's skips; also vs_sprites_view1, whose fuzz from the demo's last state makes the C read
 # $86:7CE6, below bank $86's ROM (its fuzz runs in the VS movie)
@@ -189,11 +192,11 @@ while [ $k -lt $buyshards ]; do tail -n +2 "$tmp/buy$k.txt" >> "$tmp/buy.txt"; k
 head -n 1 "$tmp/pw0.txt" > "$tmp/pw.txt"
 k=0
 while [ $k -lt $pwshards ]; do tail -n +2 "$tmp/pw$k.txt" >> "$tmp/pw.txt"; k=$((k + 1)); done
-python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" $compfiles
+python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" $compfiles
 # harness-24: a row a slice's waiting row hid entries from (and with no hard failure) runs
 # again alone over that movie, its line replacing the slice's; then the movies merge again
 python3 -I tools/rerun_hidden.py "$tmp" "$rom"
-python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" $compfiles
+python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" $compfiles
 # the verdict: a routine the merge failed (its per-movie lines show why)
 failed=$(awk '!/^#/ && $8 == "failed" {print $2}' map/verified.txt)
 if [ -n "$failed" ]; then

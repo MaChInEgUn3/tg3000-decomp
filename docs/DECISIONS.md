@@ -6409,6 +6409,39 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The two-player championship's menu on task 2's direct page (port request S, 2026-11-29)
+
+Port request S: in the two-player championship's menu, the port's task 2 state differed from the
+original's, starting with D+`$14`/`$16` and NAME's sprites. The cause is in the C. `sprite_text`
+(`$80:841A`) and `sprite_text_centered` (`$80:84BE`) used the fixed `DP` (`$0100`) for their words
+(D+`$14` the tile base, D+`$16` the x, D+`$74` the sprite slot). The menu's task 2 runs them, through
+`menu_bar_draw`, with D = `$0200`. So the C wrote task 1's page.
+
+**The fix:**
+- `sprite_text_at(dp, ...)` and `sprite_text_centered_at(dp, ...)` (`src/text.c`), with the old names
+  kept as wrappers on `DP`.
+- The callers that have their direct page pass it: `menu_bar_draw`, `shop_list_label`,
+  `race_hud_sprites`.
+- The rows of `sprite_text`, `sprite_text_centered`, `menu_bar_draw` and `champ_menu_frame` no
+  longer require D = `$0100`, and their adapters use the entry's D.
+- The movie had found them with "ENTRY CONTRACT BROKEN" and failing live samples.
+- `champ_menu_pads` and `sprite_bar8` also run on D = `$0200` there. Their C already took `dp`; their
+  rows dropped `fixedD`, and `champ_menu_pads`' adapter now reads the entry's D. The first full gate
+  with the new job had failed on these two.
+
+**A new check movie, `tools/bench/movies/two_players.txt`.** It is the port's `two_probe.txt` (pad
+input only, its text sent by the port session, credited): 2 PLAYERS from the title, 6,500 steps. It
+is the job `two` in `verify_all.sh`, and `two_players` in `verify_new.sh`.
+
+**Check:** `two_players`:
+- `champ_menu_frame` live 3,082 of 3,082;
+- `champ_menu_ready` 2 of 2;
+- `sprite_text` and `sprite_text_centered` 4,000 of 4,000, fuzz 200;
+- `menu_bar_draw` 3,527 of 3,527, fuzz 200.
+
+Before the fix these were 722 of 2,834, 1 of 2, 1,908 of 4,000, 1,904 of 4,000 and 838 of 3,469.
+Then the full gate.
+
 ## The port's list 9 movie as a check movie; a race start bug it found (port-req-R-2, 2026-11-29)
 
 **A new check movie, `tools/bench/movies/shop_infrared.txt`.** It is the port's own test movie

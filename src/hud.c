@@ -128,11 +128,11 @@ void race_hud_sprites(uint16_t dp) {
   a = hud_product((uint16_t)(rd8(dp + 0x37) << 8), 0x41, &low);
   sprite_number_right(dp, binary_to_bcd(dp, (uint16_t)(a << 1 | (low >> 7))), 0x7662);
   wr16(dp + 0x14, 0x2200);
-  sprite_text_centered(0x860000 | bus_rd16(0x86CEA7 + (uint32_t)(uint16_t)(rd16(0x0368) << 1)), 0xBDA8);
+  sprite_text_centered_at(dp, 0x860000 | bus_rd16(0x86CEA7 + (uint32_t)(uint16_t)(rd16(0x0368) << 1)), 0xBDA8);
   wr16(dp + 0x14, 0x2200);
-  sprite_text_centered(0x860000 | bus_rd16(0x86CEBF + (uint32_t)(uint16_t)(rd16(0x0444) << 1)), 0xCDA8);
+  sprite_text_centered_at(dp, 0x860000 | bus_rd16(0x86CEBF + (uint32_t)(uint16_t)(rd16(0x0444) << 1)), 0xCDA8);
   wr16(dp + 0x14, 0x2200);
-  sprite_text_centered(0x860000 | bus_rd16(0x86D0A7 + (uint32_t)(uint16_t)(rd16(0x0444) << 1)), 0x6832);
+  sprite_text_centered_at(dp, 0x860000 | bus_rd16(0x86D0A7 + (uint32_t)(uint16_t)(rd16(0x0444) << 1)), 0x6832);
   race_lights_draw(dp);
   uint16_t d = (uint16_t)(rd16(dp + 0x32) - rd16(dp + 0x28));
   if(!((uint16_t)(d - 0x0010) & 0x8000)) d = 0x0010;

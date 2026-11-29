@@ -7513,11 +7513,10 @@ static void fuzz_vs_letter(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 // presses reach D+$0E through the NMI, so a replay of the whole pass (interrupts off) never sees
 // one; the short test is compared live. Its flags as the whole pass's
 static void call_champ_menu_pads(const Regs* in, Regs* out) {
-  (void)in;
-  const bool down = rd16(DP + 0x0E) & 0x0400;
-  const uint16_t line = rd16(DP + 0x48);
+  const bool down = rd16((uint16_t)(in->d + 0x0E)) & 0x0400;
+  const uint16_t line = rd16((uint16_t)(in->d + 0x48));
   champ_menu_pads(in->d);
-  setSbc16(out, rd16(DP + 0x6C), 0x0900);
+  setSbc16(out, rd16((uint16_t)(in->d + 0x6C)), 0x0900);
   if(down) out->c = line >= 0x0003;
 }
 static void call_champ_menu_draw(const Regs* in, Regs* out) {
@@ -8582,12 +8581,12 @@ static void call_sprite_text_menu(const Regs* in, Regs* out) {
 }
 static void call_sprite_text(const Regs* in, Regs* out) {
   uint32_t str = ((uint32_t)(in->a & 0xFF) << 16) | in->x;
-  uint16_t slot = rd16(DP + 0x74);
-  out->y = sprite_text(str, in->y);
+  uint16_t slot = rd16((uint16_t)(in->d + 0x74));
+  out->y = sprite_text_at(in->d, str, in->y);
   uint16_t n = 0;
   while(bus_rd8((str & 0xFF0000) | (uint16_t)(str + n)) != 0) n++;
   out->x = (uint16_t)(in->x + n);
-  out->a = rd16(DP + 0x74) != slot ? 0 : (uint16_t)(in->a & 0xFF00);
+  out->a = rd16((uint16_t)(in->d + 0x74)) != slot ? 0 : (uint16_t)(in->a & 0xFF00);
   setNZ16(out, out->y);
 }
 
@@ -8613,8 +8612,8 @@ static void call_sprite_text_centered(const Regs* in, Regs* out) {
   uint32_t str = ((uint32_t)(in->a & 0xFF) << 16) | in->x;
   uint16_t n = 0;
   while(bus_rd8((str & 0xFF0000) | (uint16_t)(str + n)) != 0) n++;
-  uint16_t shift = sprite_text_centered(str, in->y);
-  uint16_t end = rd16(DP + 0x74);
+  uint16_t shift = sprite_text_centered_at(in->d, str, in->y);
+  uint16_t end = rd16((uint16_t)(in->d + 0x74));
   uint8_t last = rd8(0x0900 + (uint16_t)(end - 4)), before = (uint8_t)(last - shift);
   out->a = (uint16_t)((shift & 0xFF00) | last);
   out->x = (uint16_t)(in->x + n);
@@ -14486,10 +14485,10 @@ const Routine routines[] = {
   {.name = "vs_steps_share", .entry = 0x82BDA9, .end = 0x82BDDA, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .call = call_vs_steps_share, ALL_OUTPUTS, .fuzz = fuzz_vs_steps_share},
   {.name = "champ_menu_frame", .entry = 0x80C2BB, .end = 0x80C2DD, .endAt = 0x80C2DD, .source = "src/misc.c",
-   .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .call = call_champ_menu_draw},
+   .needM16 = true, .needX16 = true, .db = 0x81, .call = call_champ_menu_draw},
        // (harness-37: its drawing; the up/down test is champ_menu_pads)
   {.name = "champ_menu_pads", .entry = 0x80C2DD, .end = 0x80C306, .endAt = 0x80C306, .source = "src/misc.c",
-   .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .call = call_champ_menu_pads,
+   .needM16 = true, .needX16 = true, .db = 0x81, .call = call_champ_menu_pads,
    .holes = {{0x80C2E4, 0x80C2F0}}},  // up pressed (never in the movies)
   {.name = "champ_slide_step", .entry = 0x80C05C, .end = 0x80C091, .endAt = 0x80C091, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .lowWramDb = true, .db = 0x81, .compareX = true, .call = call_champ_slide_step},
@@ -14913,13 +14912,13 @@ const Routine routines[] = {
   {.name = "func_83FE9A", .entry = 0x83FE9A, .end = 0x83FEBD, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .call = call_func_83FE9A, ALL_OUTPUTS, .fuzz = fuzz_func_83FE9A},
   {.name = "sprite_text", .entry = 0x80841A, .end = 0x8084B0, .source = "src/text.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_sprite_text, ALL_OUTPUTS, .fuzz = fuzz_sprite_text,
+   .needX16 = true, .call = call_sprite_text, ALL_OUTPUTS, .fuzz = fuzz_sprite_text,
    .m8At = {0x808435}},
   {.name = "sprite_text_menu", .entry = 0x808704, .end = 0x80879B, .source = "src/text.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .call = call_sprite_text_menu, ALL_OUTPUTS, .fuzz = fuzz_sprite_text,
    .m8At = {0x80871F}},
   {.name = "sprite_text_centered", .entry = 0x8084BE, .end = 0x8084F0, .source = "src/text.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_sprite_text_centered, ALL_OUTPUTS,
+   .needX16 = true, .lowWramDb = true, .call = call_sprite_text_centered, ALL_OUTPUTS,
    .fuzz = fuzz_sprite_text_centered},
   {.name = "sprite_number", .entry = 0x8084F0, .end = 0x808542, .source = "src/text.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_sprite_number, ALL_OUTPUTS,
@@ -15272,7 +15271,7 @@ const Routine routines[] = {
    .needX16 = true, .fixedD = true, .db = 0x81, .call = call_sprite_number_point, ALL_OUTPUTS,
    .fuzz = fuzz_sprite_number_point},
   {.name = "sprite_bar8", .entry = 0x80C475, .end = 0x80C4F9, .source = "src/text.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x81, .call = call_sprite_bar8, ALL_OUTPUTS, .fuzz = fuzz_sprite_bar8},
+   .needX16 = true, .db = 0x81, .call = call_sprite_bar8, ALL_OUTPUTS, .fuzz = fuzz_sprite_bar8},
   {.name = "clc_82DA46", .entry = 0x82DA46, .end = 0x82DA48, .source = "src/misc.c", .call = call_clc, ALL_OUTPUTS},
   {.name = "clc_83FA32", .entry = 0x83FA32, .end = 0x83FA34, .source = "src/misc.c", .call = call_clc, ALL_OUTPUTS},
   {.name = "mode7_zoom_step", .entry = 0x80F226, .end = 0x80F247, .source = "src/scale.c", .needM16 = true,
@@ -15598,7 +15597,7 @@ const Routine routines[] = {
    .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .call = call_title_frame_begin,
    ALL_OUTPUTS, .fuzz = fuzz_title_frame_step},
   {.name = "menu_bar_draw", .entry = 0x80C35E, .end = 0x80C475, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x81, .call = call_menu_bar_draw, .fuzz = fuzz_menu_bar_draw},
+   .needX16 = true, .db = 0x81, .call = call_menu_bar_draw, .fuzz = fuzz_menu_bar_draw},
   {.name = "track_tiles_load", .entry = 0x858000, .end = 0x85817B, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_track_tiles_load, ALL_OUTPUTS,
    .fuzz = fuzz_track_tiles_load, .holes = {{0x858025, 0x858093}}},  // the layouts' table

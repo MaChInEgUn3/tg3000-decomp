@@ -111,27 +111,30 @@ static uint16_t sprite_glyph(uint8_t ch) {
 }
 
 // TG3000_ROUTINE($80:841A) sprite_text
-uint16_t sprite_text(uint32_t str, uint16_t x) {
-  wr16(SPRITE_TEXT_X, x);
-  uint16_t slot = rd16(SPRITE_TEXT_SLOT);
+// (port request S: on the direct page it is called with: the two-player championship's task 2
+// runs it with D = $0200)
+uint16_t sprite_text_at(uint16_t dp, uint32_t str, uint16_t x) {
+  wr16((uint16_t)(dp + 0x16), x);
+  uint16_t slot = rd16((uint16_t)(dp + 0x74));
   for(uint16_t i = 0;; i++) {
     uint8_t ch = bus_rd8((str & 0xFF0000) | (uint16_t)(str + i));
     if(ch == 0) break;
     if(ch & 0x80) continue;
     if(ch == 0x20) {
-      wr8(SPRITE_TEXT_X, (uint8_t)(rd8(SPRITE_TEXT_X) + 6));
+      wr8((uint16_t)(dp + 0x16), (uint8_t)(rd8((uint16_t)(dp + 0x16)) + 6));
       continue;
     }
     uint16_t g = sprite_glyph(ch);
-    wr16(0x0902 + slot, (uint16_t)(g + rd16(SPRITE_TEXT_BASE)));
-    wr16(0x0900 + slot, rd16(SPRITE_TEXT_X));
+    wr16(0x0902 + slot, (uint16_t)(g + rd16((uint16_t)(dp + 0x14))));
+    wr16(0x0900 + slot, rd16((uint16_t)(dp + 0x16)));
     wr16(0x0B01 + slot, 0);
-    wr8(SPRITE_TEXT_X, (uint8_t)(rom8(SPRITE_GLYPH_WIDTHS + g) + rd8(SPRITE_TEXT_X)));
+    wr8((uint16_t)(dp + 0x16), (uint8_t)(rom8(SPRITE_GLYPH_WIDTHS + g) + rd8((uint16_t)(dp + 0x16))));
     slot = (uint16_t)(slot + 4);
   }
-  wr16(SPRITE_TEXT_SLOT, slot);
-  return rd16(SPRITE_TEXT_X);
+  wr16((uint16_t)(dp + 0x74), slot);
+  return rd16((uint16_t)(dp + 0x16));
 }
+uint16_t sprite_text(uint32_t str, uint16_t x) { return sprite_text_at(DP, str, x); }
 
 // The menus' copy ($80:8704): capitals $00-$19, digits $1A-$23, three marks from $80:879B
 // ($24-$26), its own widths ($80:87B8), a glyph's tile number doubled into the 16-wide
@@ -195,17 +198,18 @@ uint16_t text_print_tiles_at(uint32_t str, uint16_t column, uint16_t row) {
 }
 
 // TG3000_ROUTINE($80:84BE) sprite_text_centered
-uint16_t sprite_text_centered(uint32_t str, uint16_t x) {
-  uint16_t first = rd16(SPRITE_TEXT_SLOT);
-  uint16_t end = sprite_text(str, x);
+uint16_t sprite_text_centered_at(uint16_t dp, uint32_t str, uint16_t x) {  // (port request S)
+  uint16_t first = rd16((uint16_t)(dp + 0x74));
+  uint16_t end = sprite_text_at(dp, str, x);
   // half of (start - end) on the low bytes, as a 16-bit LSR: the shift left in $0114
   uint16_t shift = (uint16_t)((uint16_t)((x & 0xFF) - (end & 0xFF)) >> 1);
-  wr16(SPRITE_TEXT_BASE, shift);
+  wr16((uint16_t)(dp + 0x14), shift);
   // (with an empty string the original's do-while walks all of memory; never happens)
-  for(uint16_t s = first; s != rd16(SPRITE_TEXT_SLOT); s = (uint16_t)(s + 4))
+  for(uint16_t s = first; s != rd16((uint16_t)(dp + 0x74)); s = (uint16_t)(s + 4))
     wr8(0x0900 + s, (uint8_t)(rd8(0x0900 + s) + shift));
   return shift;
 }
+uint16_t sprite_text_centered(uint32_t str, uint16_t x) { return sprite_text_centered_at(DP, str, x); }
 
 #define SPRITE_DIGIT_GLYPHS 0x34  // glyphs of the hex digits 0-F
 
