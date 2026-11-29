@@ -6409,6 +6409,87 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The two-player race with the second player by hand (two-race-1, 2026-11-29)
+
+**Why.** No movie and not the TAS had ever run mode 1 (the two-view race) outside the title demo,
+nor a second player driving by hand. In a port, any two-player race stopped in the C at once.
+The traps were:
+- the second player's controls (`$83:E4E3`, then incbin);
+- mode 1's NMI: the band starts, the sound request, the item uploads;
+- the race's sound load;
+- the Start test.
+
+**The bench's second pad.** A movie line `<step> 2:<buttons>` now presses the second pad
+(`tools/bench/bench.c`). Movies without such lines are unchanged.
+
+**The movie, `tools/bench/movies/two_race.txt`, 16,000 steps on the firmware.**
+- It starts with the port's `two_players.txt`. Then the second pad picks RACE, and both pads leave
+  the two-player shop (both players have 0 credits).
+- In the race, pad 1 is the bench's autopilot, recorded. Pad 2 holds X, steers now and then, and
+  presses each other button once in a while.
+- The replay's per-frame WRAM hashes equal the recorded run's.
+- Its coverage went into `traces/coverage.bin`, and the map and listing were regenerated:
+  - the second player's controls are decoded;
+  - two static ranges now overlap executed code: `player_in_top5`'s was split, and
+    `split_screen_setup`'s went;
+  - `asm/` rebuilds the ROM.
+
+**The C.**
+- `player_controls`: `player_frame_setup`'s controls, shared with `mode1_player2_frame_setup`'s.
+  - The second player's words are the second pad (`$0010`/`$0012`), the keys `$03CC`-`$03D4`, the
+    item `$014E`, the items `$03C6`, `$0301` -> `$030F`, and the view word `$2160`.
+  - Its "next item" first tests the item for 5.
+  - Both skip `player_road_limits`.
+- `nmi_mode1_full`:
+  - The first band starting at once, for each view: the VS NMI's code, with mode 1's IRQs.
+  - The sound request of one car of two by turns.
+  - The item uploads (`mode1_item_upload`). The two views' copies differ only in VRAM `$1380` /
+    `$2380`. The top view's has not run yet: a hole.
+- `mode1_hud_draw`: the gauge's half segment, `race_hud_draw`'s. Player 1's copy has the same bytes
+  and has not run.
+- `mode1_sound`, `$82:8ADE`: `race_sound`'s code inline. It is now its own row, and `mode1_load`
+  ends before it outside the demo (`endAt2`).
+- `mode1_frame_rest`: Start on either pad pauses. The pause itself never ran: a trap.
+- `mode1_road_lists`: in each of the four tails, the record's +`$37` word + `$40` negative is
+  clamped to 0 (`$83:DED8` and the others' LDA #0). It runs here.
+
+**Still traps:** the pause, the race's end and the way out (`$82:8CC7`, `$82:8D69`; the movie stops
+mid-race), and a first band with no band after it.
+
+**Open, found on this race (not fixed here):**
+- **The road chip.** `src/dsp4.c`'s `$01` differs from the firmware on `two_race`: 147 bytes in
+  82 runs, the first at `$83:D45F` (`build/bench/dsp4_compare`).
+  - `mode1_road_project2_view1` fails its one compared live sample: D+`$18` and D+`$22` are one
+    object and one band off.
+  - Through that, `mode1_road_frame_view1` and `mode1_first_frame` reach a list tail's trap
+    (`$83:DF62`) in the C.
+  - So in a port the two-player race can still stop there. Next: measure the inputs where the
+    models differ, as dsp4-01t did for the race.
+- **The shop.** The two-player shop before the race runs on task 2's direct page (`$0200`), and
+  about 20 shop rows break their entry contract.
+- **Hidden samples.** In a run over every row, the race's main-thread rows (`player_frame_setup`,
+  `mode1_cars_frame` and the like) take no sample: some row keeps a sample open from before the
+  race. Over the reached rows in seven groups none of them did it, so the row is still to be found.
+- **`mode1_load`'s new exit.** Its non-demo exit (`endAt2`) was compared 0 times: its one entry was
+  interrupted.
+
+**The check.** The job `trace` runs `two_race` on the firmware, for now over mode 1's race rows
+only (`mode1_road_lists` with them). The two-player shop before the race runs the shop on task 2's direct page (`$0200`), and
+about 20 shop rows break their entry contract there. That is the next unit; then the list goes. On
+`two_race`:
+- `nmi_mode1_full` 1,671 of 1,671, flags exact;
+- `mode1_hud_draw` 349 of 349;
+- `player_frame_setup` 293 of 293;
+- `mode1_player2_frame_setup` 284 of 284, fuzz 500 of 500 (its fuzz now also drives the second
+  player by hand), paths 140 of 140;
+- `mode1_frame_rest` 338 of 338;
+- `mode1_sound` 1 of 1;
+- `mode1_cars_frame` 132 of 132;
+- `mode1_road_lists` 1,328 of 1,328.
+
+The job's exact line gives fuzz 500 of 500 wherever a fuzz runs. The changed rows on `demo_mode1`
+with its job's flags: every live sample and fuzz case passes. Then the full gate.
+
 ## road_rows_stream's fuzz on the firmware: only the negative road positions differ (port-req-U-3, 2026-11-29)
 
 port-req-U left this open. On the firmware, `road_rows_stream` (`$81:8564`, the windows `$08`) failed
@@ -6452,6 +6533,9 @@ row, modelled on `object_sprite_raised`'s (the same tail, `sprite_put_rows_a` an
 the holes; then `verify_new.sh`.
 
 ## The colour roads $0F and $10 after buying Infra-Red (port-req-U, 2026-11-29)
+
+(The label: the port's request list calls this request **X**. Its own U, V and W are other, older
+requests. So here "port-req-U", "-U-2" and "-U-3" are the port's X and two follow-ups.)
 
 **Found by the port's list 9 movie.** Driving on from `shop_infrared.txt` (`--autopilot 9600`, on the
 firmware), the next one-player race stopped in the C at both colour-road traps, `$85:B533` and

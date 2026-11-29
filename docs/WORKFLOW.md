@@ -54,6 +54,8 @@ build/refbench/refbench TG3000.sfc "traces/tas/unpacked/Input Log.txt" --firmwar
 build/refbench/refbench TG3000.sfc "traces/tas/unpacked/Input Log.txt" --firmware ext/firmware/dsp4.rom --bizhawk --frames 20000 --dsp4-tape /tmp/t.bin 0 && python3 -I tools/dsp4_tape.py /tmp/t.bin   # every DSP-4 data byte in order; the $09 streams measured
 ```
 
+Movies drive the first pad; a line `<step> 2:<buttons>` drives the second (two-race-1).
+`build/bench/bench TG3000.sfc 16000 --movie tools/bench/movies/two_race.txt --dsp4-firmware ext/firmware/dsp4.rom --coverage traces/coverage.bin` adds the two-player race to the map.
 Frame dumps are game assets: write them outside the repo (they are also ignored).
 The bench draws the picture only for `--dump` (or `--render`); without it, emulation runs
 about three times faster and gives the same per-frame WRAM hashes.

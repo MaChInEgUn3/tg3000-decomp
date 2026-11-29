@@ -2344,12 +2344,62 @@ void hdma_gradients_init(void) {
 
 static void flags_1e9c(uint16_t bits) { wr16(0x1E9C, (uint16_t)(rd16(0x1E9C) | bits)); }
 
-// The original's TRB of `mask` from $000E: true when any of its bits were set.
-static bool pressed_take(uint16_t mask) {
-  uint16_t m = rd16(0x000E);
-  wr16(0x000E, (uint16_t)(m & ~mask));
+// The original's TRB of `mask` from `at` (the pad's new presses: $000E, or $0012 for the second pad):
+// true when any of its bits were set.
+static bool pressed_take_at(uint16_t at, uint16_t mask) {
+  uint16_t m = rd16(at);
+  wr16(at, (uint16_t)(m & ~mask));
   return (m & mask) != 0;
 }
+
+// A player's controls by hand, when its car is not the computer's: player_frame_setup's ($83:E383)
+// and mode1_player2_frame_setup's ($83:E4E3, two-race-1). Both skip player_road_limits.
+typedef struct {
+  uint16_t pad;     // the held buttons ($000C, $0010); the new presses at +2
+  uint16_t keys;    // the five key words: accelerate, brake, item, next, previous ($039D, $03CC)
+  uint16_t item;    // the item chosen ($014C, $014E)
+  uint16_t items;   // the items carried, a byte each ($0397, $03C6)
+  uint16_t parts;   // the item's byte to show ($024E, $0301) and where it goes ($025C, $030F)
+  uint16_t shown;
+  uint16_t view;    // the brake's view word ($2142, $2160)
+  bool last_guard;  // the second player's "next" first tests the item for 5 ($83:E572)
+} PlayerKeys;
+
+static void player_controls(const PlayerKeys* k) {
+  const uint16_t pad = rd16(k->pad), presses = (uint16_t)(k->pad + 2);
+  if(pad & rd16(k->keys)) flags_1e9c(0x0001);
+  uint16_t view = 0x0058;
+  if(pad & rd16((uint16_t)(k->keys + 2))) {
+    flags_1e9c(0x0002);
+    view = 0x109F;
+  }
+  wr16(k->view, view);
+  if(pad & 0x0200) flags_1e9c(0x0004);
+  if(pad & 0x0100) flags_1e9c(0x0008);
+  const uint16_t use = rd16((uint16_t)(k->keys + 4));
+  if(pressed_take_at(presses, use)) flags_1e9c(bus_rd16(0x86DD59 + (uint32_t)(uint16_t)(rd16(k->item) << 1)));
+  if(use & rd16(k->pad)) flags_1e9c(bus_rd16(0x86DD63 + (uint32_t)(uint16_t)(rd16(k->item) << 1)));
+  if(pressed_take_at(presses, rd16((uint16_t)(k->keys + 8)))) {  // the previous item carried, or item 0
+    for(uint16_t i = rd16(k->item);;) {
+      i = (uint16_t)(i - 1);
+      if(i == 0) { wr16(k->item, i); break; }
+      if(i & 0x8000) break;
+      if(rd8(k->items + (uint32_t)i)) { wr16(k->item, i); break; }
+    }
+  }
+  if(pressed_take_at(presses, rd16((uint16_t)(k->keys + 6))) && !(k->last_guard && rd16(k->item) == 5)) {
+    for(uint16_t i = rd16(k->item);;) {  // the next item carried, below 5
+      i = (uint16_t)(i + 1);
+      if(i == 5) break;
+      if(rd8(k->items + (uint32_t)i)) { wr16(k->item, i); break; }
+    }
+  }
+  const uint16_t item = rd16(k->item);
+  wr16(k->shown, rd8(k->parts + (uint32_t)item));
+  wr16(0x1F2E, item);
+}
+static const PlayerKeys player1_keys = {0x000C, 0x039D, 0x014C, 0x0397, 0x024E, 0x025C, 0x2142, false};
+static const PlayerKeys player2_keys = {0x0010, 0x03CC, 0x014E, 0x03C6, 0x0301, 0x030F, 0x2160, true};
 
 // TG3000_ROUTINE($83:E2D7) player_frame_setup
 void player_frame_setup(void) {
@@ -2375,37 +2425,7 @@ void player_frame_setup(void) {
     player_road_limits(0x0200);
     return;
   }
-  const uint16_t pad = rd16(0x000C);
-  if(pad & rd16(0x039D)) flags_1e9c(0x0001);
-  uint16_t view = 0x0058;
-  if(pad & rd16(0x039F)) {
-    flags_1e9c(0x0002);
-    view = 0x109F;
-  }
-  wr16(0x2142, view);
-  if(pad & 0x0200) flags_1e9c(0x0004);
-  if(pad & 0x0100) flags_1e9c(0x0008);
-  const uint32_t item2 = (uint16_t)(rd16(0x014C) << 1);
-  if(pressed_take(rd16(0x03A1))) flags_1e9c(bus_rd16(0x86DD59 + item2));
-  if(rd16(0x03A1) & rd16(0x000C)) flags_1e9c(bus_rd16(0x86DD63 + item2));
-  if(pressed_take(rd16(0x03A5))) {  // the previous item carried, or item 0
-    for(uint16_t i = rd16(0x014C);;) {
-      i = (uint16_t)(i - 1);
-      if(i == 0) { wr16(0x014C, i); break; }
-      if(i & 0x8000) break;
-      if(rd8(0x0397 + (uint32_t)i)) { wr16(0x014C, i); break; }
-    }
-  }
-  if(pressed_take(rd16(0x03A3))) {  // the next item carried, below 5
-    for(uint16_t i = rd16(0x014C);;) {
-      i = (uint16_t)(i + 1);
-      if(i == 5) break;
-      if(rd8(0x0397 + (uint32_t)i)) { wr16(0x014C, i); break; }
-    }
-  }
-  const uint16_t item = rd16(0x014C);
-  wr16(0x025C, rd8(0x024E + (uint32_t)item));
-  wr16(0x1F2E, item);
+  player_controls(&player1_keys);
 }
 
 // One object: D+$7C = D+$84 + `dy`, D+$7A = the word at D+`base` + `dx` + that sum's carry.
@@ -4321,7 +4341,7 @@ void mode1_load_head(void) {
 // by $01E4) unpacked to VRAM and to $7F:0000 (from $8F:852E); the track's sky row; the blocks
 // twice (VRAM $7C00 and $7DC0, $380 bytes each: one a view), the backdrop, the HUD rows; 32
 // colours from $8D:8B70; the HUD's tiles; then the track's tiles (race_load loads them first).
-// The sound loader runs outside the demo only (never run: a trap).
+// The sound loader runs outside the demo only: mode1_sound (two-race-1).
 void mode1_load(void) {
   // (LDA $4210: the NMI flag read, its value unused; the platform acknowledges for itself)
   wr16(0x0008, 0x8B05);
@@ -4358,8 +4378,12 @@ void mode1_load(void) {
   upload_cgram_now(0x00, 0x8D, 0x8B70, 0x0040);
   decompress_to_vram(DP, 0x99, 0xB3D5, 0x0EE0);
   track_tiles_load(rd16(0x047B));
-  if(!(rd16(0x047C) & 0x8000)) tg3000_unported("$82:8ADE: mode 1 outside the demo: the sound loaded");
 }
+
+// TG3000_ROUTINE($82:8ADE) mode1_sound
+// (two-race-1) Outside the demo, after mode1_load's test of $047C: the race's sound, race_sound's
+// code inline (wait_03e0, sound_load_race, the volume $7F, $045F from $03DD bit 2).
+void mode1_sound(void) { race_sound(); }
 
 // TG3000_ROUTINE($82:8AFB) mode1_track_build
 // Mode 1's track piece, up to its first wait ($82:8B6C): race_track_build's clears (of the direct
@@ -4500,13 +4524,16 @@ void mode1_frame_wait2(void) {
 
 // TG3000_ROUTINE($82:8C50) mode1_frame_rest
 // The loop's rest, up to the jump back ($82:8D61): the frames the NMI took kept ($1E9E); the
-// demo's end on any button; outside the demo (the Start test, $82:8C7A), the $03E2 bit 2 test
-// ($82:8C9A) and the race's end (both players' bit 2 of $0244/$02F7, or $1F08 at 10: $82:8CC7)
-// never run (traps). True when the loop ends (the fade done: $82:8D64).
+// demo's end on any button; outside the demo, the Start test on either pad ($82:8C7A, two-race-1;
+// the pause itself never ran: a trap). The $03E2 bit 2 test ($82:8C9A) and the race's end (both
+// players' bit 2 of $0244/$02F7, or $1F08 at 10: $82:8CC7) never run (traps). True when the loop
+// ends (the fade done: $82:8D64).
 bool mode1_frame_rest(void) {
   const uint16_t frames = rd16(0x00BA);
-  if(!(rd16(0x047C) & 0x8000)) tg3000_unported("$82:8C7A: mode 1 outside the demo: the Start test");
-  if((rd16(0x000C) | rd16(0x0010) | rd16(0x0014) | rd16(0x0018)) & 0xFFF0) {  // the demo's end
+  if(!(rd16(0x047C) & 0x8000)) {  // outside the demo: Start on either pad pauses (two-race-1)
+    if(pressed_take_at(0x000E, 0x1000) || pressed_take_at(0x0012, 0x1000))
+      tg3000_unported("$82:8C87: mode 1's pause (Start; never run)");
+  } else if((rd16(0x000C) | rd16(0x0010) | rd16(0x0014) | rd16(0x0018)) & 0xFFF0) {  // the demo's end
     wr16(0x047D, (uint16_t)(rd16(0x047D) & ~0x007F));
     wr16(0x0148, 0);
     wr16(0x0146, 0xFF80);
@@ -4534,6 +4561,7 @@ void mode1_end(void) {
 void race_mode_1(void) {
   mode1_load_head();
   mode1_load();
+  mode1_sound();
   mode1_track_build();
   mode1_track_start();
   do {
@@ -8037,7 +8065,7 @@ static void mode1_tail(const Mode1Tail* c) {
   }
   const uint16_t r37 = rd16(c->r37);
   a = (uint16_t)(r37 + 0x0040);
-  if(a & 0x8000) tg3000_unported(c->trap);             // (incbin)
+  if(a & 0x8000) a = 0;  // (LDA #0: $83:DED8 and the other tails', two-race-1)
   wr16(DP + 0x16, a);
   uint16_t d = (uint16_t)(a - rd16(DP + 0x14));
   if(d & 0x8000) {
@@ -9137,7 +9165,8 @@ void player_car_frame(uint16_t dp) {
 
 // map-fw-21: player_frame_setup for mode 1's second player: its record ($02B3: $02D2, $02D9, $02DE,
 // $02F7), its car's tables ($03C2-$03C6), $1E68; car 1 ($1ECA), $1ECC = $2F, $1EBA = $35, its rows
-// at +$580. Its controls ($83:E4E3: an incbin, the second player by hand) never run: a trap.
+// at +$580. Its controls by hand ($83:E4E3, two-race-1: the two-player race's second player) are
+// player_frame_setup's with the second pad's words (player_controls).
 // TG3000_ROUTINE($83:E431) mode1_player2_frame_setup
 void mode1_player2_frame_setup(void) {
   wr16(0x1EBE, 0x2000);
@@ -9158,8 +9187,10 @@ void mode1_player2_frame_setup(void) {
   wr16(0x1EBA, 0x0035);
   wr16(0x1EBC, (uint16_t)(((rd16(0x02D9) << 1) & 0x003E) + 0x0580));
   wr16(0x1E9C, 0);
-  if(!(rd16(0x02F7) & 0x0004) && (rd16(0x03DC) & 0x0020))
-    tg3000_unported("$83:E4E3: mode 1's second player's controls (never run)");
+  if(!(rd16(0x02F7) & 0x0004) && (rd16(0x03DC) & 0x0020)) {
+    player_controls(&player2_keys);
+    return;
+  }
   player_road_limits(0x02B3);
 }
 

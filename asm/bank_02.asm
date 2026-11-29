@@ -672,7 +672,19 @@ CODE_828A44:
     jsl.l track_tiles_load      ; $828AD5
     lda.w $047C                 ; $828AD9
     bmi mode1_track_build       ; $828ADC
-    incbin !baserom:$10ADE..$10AFB
+mode1_sound:
+    jsl.l wait_03e0             ; $828ADE
+    jsl.l sound_load_race       ; $828AE2
+    sep.b #$20                  ; $828AE6
+    lda.b #$7F                  ; $828AE8
+    sta.w $045C                 ; $828AEA
+    lda.w $03DD                 ; $828AED
+    and.b #$04                  ; $828AF0
+    lsr a                       ; $828AF2
+    lsr a                       ; $828AF3
+    eor.b #$01                  ; $828AF4
+    sta.w $045F                 ; $828AF6
+    rep.b #$20                  ; $828AF9
 mode1_track_build:
     lda.w #$0010                ; $828AFB
     sta.w $002E                 ; $828AFE
@@ -805,7 +817,7 @@ mode1_frame_wait2:
 mode1_frame_rest:
     ldx.w $00BA                 ; $828C50
     bit.w $047C                 ; $828C53
-    db $10,$22 ; bpl            ; $828C56
+    bpl CODE_828C7A             ; $828C56
     lda.w $000C                 ; $828C58
     ora.w $0010                 ; $828C5B
     ora.w $0014                 ; $828C5E
@@ -818,7 +830,13 @@ mode1_frame_rest:
     lda.w #$FF80                ; $828C72
     sta.w $0146                 ; $828C75
     bra CODE_828C92             ; $828C78
-    incbin !baserom:$10C7A..$10C92
+CODE_828C7A:
+    lda.w #$1000                ; $828C7A
+    trb.w $000E                 ; $828C7D
+    db $D0,$05 ; bne            ; $828C80
+    trb.w $0012                 ; $828C82
+    beq CODE_828C92             ; $828C85
+    incbin !baserom:$10C87..$10C92
 CODE_828C92:
     lda.w $03E2                 ; $828C92
     bit.w #$0004                ; $828C95
@@ -977,12 +995,85 @@ CODE_82905C:
 shake_step2:
     lda.w $02E4                 ; $829064
     beq CODE_829083             ; $829067
-    incbin !baserom:$11069..$11083
+    lda.w $1F1A                 ; $829069
+    bpl CODE_82908A             ; $82906C
+    ldx.w #$0000                ; $82906E
+    lda.w $03C6                 ; $829071
+    and.w #$00FF                ; $829074
+    cmp.w #$0004                ; $829077
+    bcc CODE_82907F             ; $82907A
+    incbin !baserom:$1107C..$1107F
+CODE_82907F:
+    stx.w $1F1A                 ; $82907F
+    rts                         ; $829082
 CODE_829083:
     lda.w #$8000                ; $829083
     sta.w $1F1A                 ; $829086
     rts                         ; $829089
-    incbin !baserom:$1108A..$11145
+CODE_82908A:
+    cmp.w #$0098                ; $82908A
+    bcs CODE_8290CE             ; $82908D
+    lda.w #$FFFD                ; $82908F
+    sta.w $1F1E                 ; $829092
+    lda.w #$0002                ; $829095
+    sta.w $1F22                 ; $829098
+    lda.w $1F1A                 ; $82909B
+    and.w #$FFF8                ; $82909E
+    tax                         ; $8290A1
+    lda.w $1E9E                 ; $8290A2
+    asl a                       ; $8290A5
+    clc                         ; $8290A6
+    adc.w $1F1A                 ; $8290A7
+    sta.w $1F1A                 ; $8290AA
+    and.w #$FFF8                ; $8290AD
+    cmp.w #$0098                ; $8290B0
+    db $B0,$12 ; bcs            ; $8290B3
+    cmp.w #$0030                ; $8290B5
+    bcc CODE_8290BF             ; $8290B8
+    cpx.w #$0030                ; $8290BA
+    bcc CODE_8290C0             ; $8290BD
+CODE_8290BF:
+    rts                         ; $8290BF
+CODE_8290C0:
+    lda.w #$0098                ; $8290C0
+    sta.w $1F1A                 ; $8290C3
+    rts                         ; $8290C6
+    incbin !baserom:$110C7..$110CE
+CODE_8290CE:
+    lda.w #$0000                ; $8290CE
+    sta.l $308000               ; $8290D1
+    jsl.l rng_next_long         ; $8290D5
+    lsr a                       ; $8290D9
+    sta.l $308000               ; $8290DA
+    lda.w #$FFF6                ; $8290DE
+    sta.l $308000               ; $8290E1
+    nop                         ; $8290E5
+    lda.l $308000               ; $8290E6
+    lda.l $308000               ; $8290EA
+    sta.w $1F1E                 ; $8290EE
+    lda.w #$0000                ; $8290F1
+    sta.l $308000               ; $8290F4
+    jsl.l rng_next_long         ; $8290F8
+    lsr a                       ; $8290FC
+    sta.l $308000               ; $8290FD
+    lda.w #$000A                ; $829101
+    sta.l $308000               ; $829104
+    nop                         ; $829108
+    lda.l $308000               ; $829109
+    lda.l $308000               ; $82910D
+    sta.w $1F22                 ; $829111
+    jsl.l rng_next_long         ; $829114
+    and.w #$0006                ; $829118
+    cmp.w #$0006                ; $82911B
+    beq CODE_8290CE             ; $82911E
+    tax                         ; $829120
+    lda.w $1F1A                 ; $829121
+    cmp.w #$00B0                ; $829124
+    db $B0,$08 ; bcs            ; $829127
+    lda.l $829139,x             ; $829129
+    sta.w $1F1A                 ; $82912D
+    rts                         ; $829130
+    incbin !baserom:$11131..$11145
 mode1_car_bands:
     lda.w #$0000                ; $829145
     sta.l $308000               ; $829148
@@ -8114,7 +8205,30 @@ CODE_82D508:
     lda.w $1F1A                 ; $82D523
     sta.w $1F26                 ; $82D526
     bmi CODE_82D562             ; $82D529
-    incbin !baserom:$1552B..$15562
+    phy                         ; $82D52B
+    phx                         ; $82D52C
+    lda.w $1F1E                 ; $82D52D
+    sta.b $32                   ; $82D530
+    lda.w $1F22                 ; $82D532
+    sta.b $34                   ; $82D535
+    jsr.w car_sprite_head2      ; $82D537
+    lda.l $7EFABF,x             ; $82D53A
+    sta.w $8000                 ; $82D53E
+    lda.b $3C                   ; $82D541
+    clc                         ; $82D543
+    adc.w $1F34                 ; $82D544
+    clc                         ; $82D547
+    adc.w #$0138                ; $82D548
+    sta.w $8000                 ; $82D54B
+    lda.w $1F1A                 ; $82D54E
+    and.w #$FFF8                ; $82D551
+    sta.w $1F26                 ; $82D554
+    tax                         ; $82D557
+    lda.l $86C8B2,x             ; $82D558
+    tax                         ; $82D55C
+    jsr.w sprite_parts_stream_rom; $82D55D
+    plx                         ; $82D560
+    ply                         ; $82D561
 CODE_82D562:
     lda.w $02D0                 ; $82D562
     bpl CODE_82D593             ; $82D565

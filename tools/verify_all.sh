@@ -10,7 +10,8 @@
 # the joined results keep the registry's order): TG3000_SHARDS slices of the 60k movie
 # (default 5), two each of the shop, shop-buy and password movies and one of the INFODATA
 # movie, beside the negative rows, and one each of the other check movies (the port's shop_infrared and
-# two_players, the race after buying Infra-Red on the firmware, menu, options, VS, demo, mode 1).
+# two_players, the race after buying Infra-Red on the firmware, the two-player race over mode 1's
+# race rows, menu, options, VS, demo, mode 1).
 # A slice still runs its
 # whole movie; a waiting row nested in another one's sample is sampled when the outer row
 # is in another slice, so live counts can differ from a single run. A row that fails after
@@ -35,6 +36,7 @@ infoframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/
 irframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/shop_infrared.txt)  # (port-req-R)
 twoframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/two_players.txt)  # (port-req-S)
 irraceframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/infra_race.txt)  # (port-req-U)
+tworaceframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/two_race.txt)  # (two-race-1)
 demoframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/demo_race.txt)
 mode1frames=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/demo_mode1.txt)
 mode1base=$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' tools/bench/movies/demo_mode1.txt)  # (map-fw-31)
@@ -108,6 +110,12 @@ job vs "$rom" "$vsframes" --movie tools/bench/movies/vs_race.txt --dsp4-firmware
 # port-req-U: the race after buying Infra-Red (the colour roads $0F/$10), on the firmware DSP-4
 job irace "$rom" "$irraceframes" --movie tools/bench/movies/infra_race.txt --dsp4-firmware "$firmware" \
   --fuzz-skip "$vsfuzzskip,vs_sprites_view1" --difftest "$tmp/irace.txt" --fuzz 500
+# two-race-1: the two-player race, the second player by hand (pad 2), on the firmware. For now only
+# mode 1's race rows: the two-player shop before it runs the shop on task 2's direct page ($0200),
+# which the shop's C does not take yet (the next unit; then this list goes)
+job trace "$rom" "$tworaceframes" --movie tools/bench/movies/two_race.txt --dsp4-firmware "$firmware" \
+  --difftest-only player_frame_setup,mode1_player2_frame_setup,nmi_mode1_full,mode1_frame_rest,mode1_load,mode1_sound,mode1_cars_frame,mode1_hud_draw,irq_mode1_band,irq_mode1_band2,mode1_road_lists \
+  --difftest "$tmp/trace.txt" --fuzz 500
 while [ $k -ge 0 ]; do main $k; k=$((k - 1)); done
 # every deliberately wrong C must fail over the same movie: the selftest's short movie does not
 # reach them all
@@ -198,11 +206,11 @@ while [ $k -lt $buyshards ]; do tail -n +2 "$tmp/buy$k.txt" >> "$tmp/buy.txt"; k
 head -n 1 "$tmp/pw0.txt" > "$tmp/pw.txt"
 k=0
 while [ $k -lt $pwshards ]; do tail -n +2 "$tmp/pw$k.txt" >> "$tmp/pw.txt"; k=$((k + 1)); done
-python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" $compfiles
+python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/trace.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" $compfiles
 # harness-24: a row a slice's waiting row hid entries from (and with no hard failure) runs
 # again alone over that movie, its line replacing the slice's; then the movies merge again
 python3 -I tools/rerun_hidden.py "$tmp" "$rom"
-python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" $compfiles
+python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/trace.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" $compfiles
 # the verdict: a routine the merge failed (its per-movie lines show why)
 failed=$(awk '!/^#/ && $8 == "failed" {print $2}' map/verified.txt)
 if [ -n "$failed" ]; then

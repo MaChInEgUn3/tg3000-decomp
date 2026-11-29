@@ -3349,7 +3349,7 @@ CODE_83DECF:
     clc                         ; $83DED2
     adc.w #$0040                ; $83DED3
     bpl CODE_83DEDB             ; $83DED6
-    incbin !baserom:$1DED8..$1DEDB
+    lda.w #$0000                ; $83DED8
 CODE_83DEDB:
     sta.b $16                   ; $83DEDB
     sec                         ; $83DEDD
@@ -3462,7 +3462,7 @@ CODE_83DFCB:
     clc                         ; $83DFCE
     adc.w #$0040                ; $83DFCF
     bpl CODE_83DFD7             ; $83DFD2
-    incbin !baserom:$1DFD4..$1DFD7
+    lda.w #$0000                ; $83DFD4
 CODE_83DFD7:
     sta.b $16                   ; $83DFD7
     sec                         ; $83DFD9
@@ -3575,7 +3575,7 @@ CODE_83E0C7:
     clc                         ; $83E0CA
     adc.w #$0040                ; $83E0CB
     bpl CODE_83E0D3             ; $83E0CE
-    incbin !baserom:$1E0D0..$1E0D3
+    lda.w #$0000                ; $83E0D0
 CODE_83E0D3:
     sta.b $16                   ; $83E0D3
     sec                         ; $83E0D5
@@ -3688,7 +3688,7 @@ CODE_83E1C3:
     clc                         ; $83E1C6
     adc.w #$0040                ; $83E1C7
     bpl CODE_83E1CF             ; $83E1CA
-    incbin !baserom:$1E1CC..$1E1CF
+    lda.w #$0000                ; $83E1CC
 CODE_83E1CF:
     sta.b $16                   ; $83E1CF
     sec                         ; $83E1D1
@@ -4036,7 +4036,7 @@ mode1_player2_frame_setup:
     bne CODE_83E4D9             ; $83E4CE
     lda.l $8103DC               ; $83E4D0
     bit.w #$0020                ; $83E4D4
-    db $D0,$0A ; bne            ; $83E4D7
+    bne CODE_83E4E3             ; $83E4D7
 CODE_83E4D9:
     phd                         ; $83E4D9
     lda.w #$02B3                ; $83E4DA
@@ -4044,7 +4044,83 @@ CODE_83E4D9:
     jsr.w player_road_limits    ; $83E4DE
     pld                         ; $83E4E1
     rts                         ; $83E4E2
-    incbin !baserom:$1E4E3..$1E597
+CODE_83E4E3:
+    lda.w $0010                 ; $83E4E3
+    bit.w $03CC                 ; $83E4E6
+    beq CODE_83E4F1             ; $83E4E9
+    lda.w #$0001                ; $83E4EB
+    tsb.w $1E9C                 ; $83E4EE
+CODE_83E4F1:
+    ldx.w #$0058                ; $83E4F1
+    lda.w $0010                 ; $83E4F4
+    bit.w $03CE                 ; $83E4F7
+    beq CODE_83E505             ; $83E4FA
+    lda.w #$0002                ; $83E4FC
+    tsb.w $1E9C                 ; $83E4FF
+    ldx.w #$109F                ; $83E502
+CODE_83E505:
+    txa                         ; $83E505
+    sta.l $7E2160               ; $83E506
+    lda.w $0010                 ; $83E50A
+    bit.w #$0200                ; $83E50D
+    beq CODE_83E518             ; $83E510
+    lda.w #$0004                ; $83E512
+    tsb.w $1E9C                 ; $83E515
+CODE_83E518:
+    lda.w $0010                 ; $83E518
+    bit.w #$0100                ; $83E51B
+    beq CODE_83E526             ; $83E51E
+    lda.w #$0008                ; $83E520
+    tsb.w $1E9C                 ; $83E523
+CODE_83E526:
+    lda.w $03D0                 ; $83E526
+    trb.w $0012                 ; $83E529
+    beq CODE_83E53A             ; $83E52C
+    lda.w $014E                 ; $83E52E
+    asl a                       ; $83E531
+    tax                         ; $83E532
+    lda.l $86DD59,x             ; $83E533
+    tsb.w $1E9C                 ; $83E537
+CODE_83E53A:
+    lda.w $03D0                 ; $83E53A
+    bit.w $0010                 ; $83E53D
+    beq CODE_83E54E             ; $83E540
+    lda.w $014E                 ; $83E542
+    asl a                       ; $83E545
+    tax                         ; $83E546
+    lda.l $86DD63,x             ; $83E547
+    tsb.w $1E9C                 ; $83E54B
+CODE_83E54E:
+    lda.w $03D4                 ; $83E54E
+    trb.w $0012                 ; $83E551
+    beq CODE_83E568             ; $83E554
+    ldx.b $4E                   ; $83E556
+    dex                         ; $83E558
+    db $F0,$0B ; beq            ; $83E559
+    bmi CODE_83E568             ; $83E55B
+    incbin !baserom:$1E55D..$1E568
+CODE_83E568:
+    lda.w $03D2                 ; $83E568
+    trb.w $0012                 ; $83E56B
+    beq CODE_83E588             ; $83E56E
+    ldx.b $4E                   ; $83E570
+    cpx.w #$0005                ; $83E572
+    beq CODE_83E588             ; $83E575
+CODE_83E577:
+    inx                         ; $83E577
+    cpx.w #$0005                ; $83E578
+    beq CODE_83E588             ; $83E57B
+    lda.l $8103C6,x             ; $83E57D
+    and.w #$00FF                ; $83E581
+    beq CODE_83E577             ; $83E584
+    incbin !baserom:$1E586..$1E588
+CODE_83E588:
+    ldx.b $4E                   ; $83E588
+    lda.w $0301,x               ; $83E58A
+    and.w #$00FF                ; $83E58D
+    sta.w $030F                 ; $83E590
+    stx.w $1F2E                 ; $83E593
+    rts                         ; $83E596
 vs_player1_frame_setup:
     lda.w #$8000                ; $83E597
     sta.w $1EBE                 ; $83E59A

@@ -349,8 +349,11 @@ static void mode1_hud_player_draw(const struct mode1_hud_player* p) {
   hud_put(rom16(0x858ABB));
   hud_from((uint16_t)(p->gaugeAt + 0x1C));
   uint16_t k = (uint16_t)(0x000A - rd16(segs));
-  while(k) {  // k / 2 full segments (a half one when k is odd: never run)
-    if(--k == 0) tg3000_unported(p->halfTrap);
+  while(k) {  // k / 2 full segments, then a half one when k is odd (two-race-1: player 2's runs on
+    if(--k == 0) {  // two_race; player 1's, the same bytes, not yet)
+      hud_put(rom16(0x858ABD));
+      break;
+    }
     hud_put(rom16(0x858ABB));
     k--;
   }
@@ -372,7 +375,8 @@ static void mode1_hud_player_draw(const struct mode1_hud_player* p) {
 // variables ($40, $4E-$58, the clock $5D-$5F, $68, the record at $02E8, $76-$7E, $90-$9E,
 // $AC-$B2, $014E, the strip at $7E:4E95 with its accumulator $7E:4E4F/$4E50). Tables in bank $83
 // ($A422.., the digits at $A484 and $A498) and bank $85 ($8ABB-$8ABF). Paths that never ran
-// (the counts' cap, lights 2-5, the gauge's first form and its half segment) are traps.
+// (the counts' cap, lights 2-5, the gauge's first form) are traps. The gauge's half segment is
+// race_hud_draw's (two-race-1: player 2's ran on two_race; player 1's has the same bytes).
 void mode1_hud_draw(void) {
   static const struct mode1_hud_player p[2] = {
     {0x7C62, 0x003E, 0x7D61, 0x1E96, 0x0042, 0x7C4D, 0x005A, 0x7C22, 0x0064, 0x7C3A, 0x0235, 0x7D1E, 0x006C,
@@ -1022,8 +1026,23 @@ static void mode1_bands_start(void) {
     if(top & 0x0080) tg3000_unported("$85:8FDD: mode 1's NMI: the top view's first band line under 4 or past $83");
     wr16(0x002E, top);
     race_bg_mode_set(0x09);
-    if(top == 0 || (top & 0x8000))
-      tg3000_unported("$85:8FF1: mode 1's NMI: the top view's first band starts now (its chunk sent from the NMI)");
+    if(top == 0 || (top & 0x8000)) {  // the first band starts now: send its chunk (two-race-1)
+      uint16_t band2 = band;
+      dma_stream_size(2, 1);
+      dma_stream_size(7, 1);
+      dma_stream_size(1, 8);
+      dma_stream_size(3, 8);
+      video_set_cgram_address(0x21);
+      dma_stream_kick(rd8((uint32_t)(0x0596 + band2)));
+      band2 = (uint16_t)(band2 + 1);
+      wr16(0x00BC, band2);
+      const uint16_t next = rd8((uint32_t)(0x0486 + band2));
+      if(!next) tg3000_unported("$85:9034: mode 1's NMI: the top view's only band started at once (never run)");
+      platform_set_irq_v(next);
+      wr16(0x0005, 0x93A7);  // irq_mode1_band
+      platform_set_irq_h(0x0065);
+      return;
+    }
     if(top < 0x0068) {  // a raster band
       wr16(0x0005, 0x93A7);  // the IRQ trampoline: irq_mode1_band
       platform_set_irq_v((uint16_t)(top + 4));
@@ -1049,8 +1068,16 @@ static void mode1_band_words(void) {
     const uint16_t d = (uint16_t)(v - 0x0074);
     if(d & 0x0080) tg3000_unported("$85:909D: mode 1's NMI: the bottom view's first band line under $74 or past $F3");
     wr16(0x0030, d);
-    if(d == 0 || (d & 0x8000))
-      tg3000_unported("$85:90A8: mode 1's NMI: the bottom view's first band starts at the split");
+    if(d == 0 || (d & 0x8000)) {  // the first band starts at the split (two-race-1)
+      wr8(0x0032, rd8((uint32_t)(0x061E + at)));
+      const uint16_t at2 = (uint16_t)(at + 1);
+      wr16(0x00C2, at2);
+      const uint16_t next = rd8((uint32_t)(0x050E + at2));
+      if(!next) tg3000_unported("$85:90CC: mode 1's NMI: the bottom view's only band at the split (never run)");
+      wr16(0x0034, next);
+      wr16(0x0036, 0x956B);  // irq_mode1_band2
+      return;
+    }
     if(d < 0x0068) {
       wr16(0x0034, (uint16_t)(d + 0x0074));
       wr8(0x0032, 0);
@@ -1061,6 +1088,17 @@ static void mode1_band_words(void) {
   wr16(0x0032, 0);
   wr16(0x0034, 0x0020);
   wr16(0x0036, 0x9405);
+}
+
+// two-race-1: a view's item request (its graphics, by $1F24 / $1F26 into $86:C8AC: source,
+// size, bank) uploaded to VRAM `vram` out of the frame's budget, as nmi_race_full's at $1380.
+// The two views' copies ($85:8C1E, $85:8D3B) differ only in the address: $1380 and $2380.
+static void mode1_item_upload(uint16_t pick, uint16_t vram) {
+  if(pick & 0x8000) return;
+  const uint16_t size = rom16(0x86C8AE + (uint32_t)pick);
+  wr16(RACE_DMA_BUDGET, (uint16_t)(rd16(RACE_DMA_BUDGET) - size));
+  video_upload_vram(vram, (uint32_t)rom8(0x86C8B0 + (uint32_t)pick) << 16 | rom16(0x86C8AC + (uint32_t)pick),
+                    size ? size : 0x10000);
 }
 
 // TG3000_ROUTINE($85:8B49) nmi_mode1_full
@@ -1108,7 +1146,7 @@ void nmi_mode1_full(void) {
       wr16(RACE_DMA_BUDGET, (uint16_t)(rd16(RACE_DMA_BUDGET) - size));
       video_upload_vram(0x1000, (uint32_t)rd8(0x1E56) << 16 | rd16(0x1E52), size);
     }
-    if(!(rd16(0x1F24) & 0x8000)) tg3000_unported("$85:8C1E: mode 1's NMI: the top view's request with $1F24 non-negative");
+    mode1_item_upload(rd16(0x1F24), 0x1380);  // (never run: ported from the ROM's bytes, the bottom's at $1380)
     wr16(0x00EC, rd16(0x0174));
     wr16(0x00EE, rd16(0x0176));
     wr16(0x00F4, rd16(0x017C));
@@ -1140,7 +1178,7 @@ void nmi_mode1_full(void) {
       wr16(RACE_DMA_BUDGET, (uint16_t)(rd16(RACE_DMA_BUDGET) - size));
       video_upload_vram(0x2000, (uint32_t)rd8(0x1E5C) << 16 | rd16(0x1E58), size);
     }
-    if(!(rd16(0x1F26) & 0x8000)) tg3000_unported("$85:8D3B: mode 1's NMI: the bottom view's request with $1F26 non-negative");
+    mode1_item_upload(rd16(0x1F26), 0x2380);  // (two-race-1: the second player's item, on two_race)
     wr16(0x00F0, rd16(0x0178));
     wr16(0x00F2, rd16(0x017A));
     wr16(0x00F8, rd16(0x0180));
@@ -1202,7 +1240,12 @@ void nmi_mode1_full(void) {
   }
   mode1_bands_start();
   mode1_band_words();
-  if(!(rd16(0x047C) & 0x8000)) tg3000_unported("$85:9103: mode 1's NMI: the sound request ($047C bit 15 clear)");
+  if(!(rd16(0x047C) & 0x8000)) {  // the sound request of one of the two cars, by turns (two-race-1)
+    const unsigned i = rd16(0x0024) & 1;
+    wr16(0x0460, (uint16_t)((rd16((uint32_t)(0x4E35 + 2 * i)) & 0x00F8) | (6 - 2 * i)));
+    wr16(0x0461, rd16((uint32_t)(0x4E2D + 2 * i)));
+    wr8(0x045B, (uint8_t)(rd8(0x045B) | 0x20));
+  }
   if(!(rd16(0x0024) & 0x0003)) race_cycle_blocks();
   nmi_mode1_tail();
 }

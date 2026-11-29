@@ -1379,7 +1379,22 @@ CODE_858CE3:
 CODE_858D36:
     ldx.w $1F26                 ; $858D36
     bmi CODE_858D67             ; $858D39
-    incbin !baserom:$28D3B..$28D67
+    lda.l $86C8AC,x             ; $858D3B
+    sta.w $4372                 ; $858D3F
+    lda.l $86C8AE,x             ; $858D42
+    sta.w $4375                 ; $858D46
+    eor.w #$FFFF                ; $858D49
+    sec                         ; $858D4C
+    adc.b $FC                   ; $858D4D
+    sta.b $FC                   ; $858D4F
+    lda.w #$2380                ; $858D51
+    sta.w $2116                 ; $858D54
+    sep.b #$20                  ; $858D57
+    lda.l $86C8B0,x             ; $858D59
+    sta.w $4374                 ; $858D5D
+    lda.b #$80                  ; $858D60
+    sta.w $420B                 ; $858D62
+    rep.b #$20                  ; $858D65
 CODE_858D67:
     lda.w $0178                 ; $858D67
     sta.b $F0                   ; $858D6A
@@ -1640,9 +1655,34 @@ CODE_858FE0:
     sta.w $2105                 ; $858FE6
     rep.b #$20                  ; $858FE9
     lda.b $2E                   ; $858FEB
-    db $F0,$02 ; beq            ; $858FED
+    beq CODE_858FF1             ; $858FED
     bpl CODE_859046             ; $858FEF
-    incbin !baserom:$28FF1..$29046
+CODE_858FF1:
+    ldx.w $00BC                 ; $858FF1
+    lda.w #$0001                ; $858FF4
+    sta.w $4325                 ; $858FF7
+    sta.w $4375                 ; $858FFA
+    lda.w #$0008                ; $858FFD
+    sta.w $4315                 ; $859000
+    sta.w $4335                 ; $859003
+    sep.b #$20                  ; $859006
+    lda.b #$21                  ; $859008
+    sta.w $2121                 ; $85900A
+    lda.w $0596,x               ; $85900D
+    sta.w $420B                 ; $859010
+    rep.b #$20                  ; $859013
+    inx                         ; $859015
+    stx.w $00BC                 ; $859016
+    lda.w $0486,x               ; $859019
+    and.w #$00FF                ; $85901C
+    db $F0,$11 ; beq            ; $85901F
+    sta.w $4209                 ; $859021
+    lda.w #$93A7                ; $859024
+    sta.w $0005                 ; $859027
+    lda.w #$0065                ; $85902A
+    sta.w $4207                 ; $85902D
+    bra CODE_859086             ; $859030
+    incbin !baserom:$29032..$29046
 CODE_859046:
     cmp.w #$0068                ; $859046
 CODE_859049:
@@ -1685,9 +1725,24 @@ CODE_859086:
 CODE_8590A0:
     sta.b $30                   ; $8590A0
     lda.b $30                   ; $8590A2
-    db $F0,$02 ; beq            ; $8590A4
+    beq CODE_8590A8             ; $8590A4
     bpl CODE_8590D4             ; $8590A6
-    incbin !baserom:$290A8..$290D4
+CODE_8590A8:
+    ldx.w $00C2                 ; $8590A8
+    sep.b #$20                  ; $8590AB
+    lda.w $061E,x               ; $8590AD
+    sta.w $0032                 ; $8590B0
+    rep.b #$20                  ; $8590B3
+    inx                         ; $8590B5
+    stx.w $00C2                 ; $8590B6
+    lda.w $050E,x               ; $8590B9
+    and.w #$00FF                ; $8590BC
+    db $F0,$0B ; beq            ; $8590BF
+    sta.w $0034                 ; $8590C1
+    lda.w #$956B                ; $8590C4
+    sta.w $0036                 ; $8590C7
+    bra CODE_8590FE             ; $8590CA
+    incbin !baserom:$290CC..$290D4
 CODE_8590D4:
     cmp.w #$0068                ; $8590D4
     bpl CODE_8590EF             ; $8590D7
@@ -1709,7 +1764,28 @@ CODE_8590EF:
 CODE_8590FE:
     bit.w $047C                 ; $8590FE
     bmi CODE_85913A             ; $859101
-    incbin !baserom:$29103..$2913A
+    lda.w $0024                 ; $859103
+    and.w #$0001                ; $859106
+    bne CODE_85911C             ; $859109
+    lda.l $7E4E2D               ; $85910B
+    tax                         ; $85910F
+    lda.l $7E4E35               ; $859110
+    and.w #$00F8                ; $859114
+    ora.w #$0006                ; $859117
+    bra CODE_85912B             ; $85911A
+CODE_85911C:
+    lda.l $7E4E2F               ; $85911C
+    tax                         ; $859120
+    lda.l $7E4E37               ; $859121
+    and.w #$00F8                ; $859125
+    ora.w #$0004                ; $859128
+CODE_85912B:
+    sta.w $0460                 ; $85912B
+    stx.w $0461                 ; $85912E
+    sep.b #$20                  ; $859131
+    lda.b #$20                  ; $859133
+    tsb.w $045B                 ; $859135
+    rep.b #$20                  ; $859138
 CODE_85913A:
     lda.b $24                   ; $85913A
     and.w #$0003                ; $85913C
@@ -2651,12 +2727,14 @@ CODE_859A45:
     lda.l $858ABB               ; $859A62
 CODE_859A66:
     dey                         ; $859A66
-    db $F0,$08 ; beq            ; $859A67
+    beq CODE_859A71             ; $859A67
     sta.w $2118                 ; $859A69
     dey                         ; $859A6C
     bne CODE_859A66             ; $859A6D
     bra CODE_859A78             ; $859A6F
-    incbin !baserom:$29A71..$29A78
+CODE_859A71:
+    lda.l $858ABD               ; $859A71
+    sta.w $2118                 ; $859A75
 CODE_859A78:
     ldy.w $030F                 ; $859A78
     dey                         ; $859A7B

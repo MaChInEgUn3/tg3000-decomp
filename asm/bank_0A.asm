@@ -3047,7 +3047,7 @@ player_in_top5:
     and.w #$0030                ; $8A9CBC
     cmp.w #$0010                ; $8A9CBF
     beq CODE_8A9CC6             ; $8A9CC2
-    incbin !baserom:$51CC4..$51CC6
+    bra CODE_8A9CDA             ; $8A9CC4
 CODE_8A9CC6:
     ldx.w #$0000                ; $8A9CC6
 CODE_8A9CC9:
@@ -3060,10 +3060,11 @@ CODE_8A9CC9:
     jsr.w clear_041c            ; $8A9CD5 static
     sec                         ; $8A9CD8 static
     rtl                         ; $8A9CD9 static
-    ldx.w #$0000                ; $8A9CDA static
+CODE_8A9CDA:
+    ldx.w #$0000                ; $8A9CDA
 CODE_8A9CDD:
-    lda.w $0D00,x               ; $8A9CDD static
-    beq CODE_8A9CF3             ; $8A9CE0 static
+    lda.w $0D00,x               ; $8A9CDD
+    beq CODE_8A9CF3             ; $8A9CE0
     cmp.w #$0001                ; $8A9CE2 static
     beq CODE_8A9CF3             ; $8A9CE5 static
     inx                         ; $8A9CE7 static
@@ -5343,7 +5344,12 @@ menu_action_rookie:
     rep.b #$20                  ; $8AB17B
     inc.b $6C                   ; $8AB17D
     rts                         ; $8AB17F
-    incbin !baserom:$53180..$5318C
+    sep.b #$20                  ; $8AB180
+    lda.b #$31                  ; $8AB182
+    sta.w $03DC                 ; $8AB184
+    rep.b #$20                  ; $8AB187
+    inc.b $6C                   ; $8AB189
+    rts                         ; $8AB18B
 password_hdma_off:
     lda.w #$0001                ; $8AB18C
     jsl.l wait_frames_long      ; $8AB18F

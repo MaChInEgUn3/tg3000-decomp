@@ -1904,10 +1904,19 @@ static void call_mode1_player2_frame_setup(const Regs* in, Regs* out) {
 // its car's table bytes, its record's words; never its controls (bit 2 of $02F7, or bit 5 of $03DC clear)
 static void fuzz_mode1_player2_frame_setup(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
-  if(rnd() & 1) wr16ram(ram, 0x02F7, (uint16_t)(rnd() | 0x0004));
-  else {
+  const unsigned way = rnd() % 3;
+  if(way == 0) wr16ram(ram, 0x02F7, (uint16_t)(rnd() | 0x0004));
+  else if(way == 1) {
     wr16ram(ram, 0x02F7, (uint16_t)rnd());
     wr16ram(ram, 0x03DC, (uint16_t)(rnd() & ~0x0020));
+  } else {  // two-race-1: the second player by hand (player_controls with the second pad's words)
+    wr16ram(ram, 0x02F7, (uint16_t)(rnd() & ~0x0004));
+    wr16ram(ram, 0x03DC, (uint16_t)(rnd() | 0x0020));
+    wr16ram(ram, 0x0010, (uint16_t)rnd());
+    wr16ram(ram, 0x0012, (uint16_t)rnd());
+    for(int k = 0; k < 5; k++) wr16ram(ram, (uint16_t)(0x03CC + 2 * k), (uint16_t)(1u << (rnd() % 16)));
+    wr16ram(ram, 0x014E, (uint16_t)(rnd() % 6));  // (5 too: the "next" guard)
+    for(int i = 1; i < 6; i++) ram[0x03C6 + i] = (rnd() & 1) ? (uint8_t)rnd() : 0;
   }
   ram[0x03C2] = (uint8_t)(rnd() % 6);
   ram[0x03C3] = (uint8_t)(rnd() % 6);
@@ -7122,8 +7131,17 @@ static void call_mode1_load_head(const Regs* in, Regs* out) {  // the frame wait
 static void call_mode1_load(const Regs* in, Regs* out) {  // (map-fw-30: N set, Z clear: the BMI on $047C taken)
   (void)in;
   mode1_load();
-  out->n = true;
-  out->z = false;
+  out->n = (rd16(0x047C) & 0x8000) != 0;  // two-race-1: outside the demo, at mode1_sound (endAt2)
+  out->z = rd16(0x047C) == 0;  // (its LDA $047C: the track 0 outside the demo)
+  out->atEnd2 = !out->n;
+}
+// two-race-1: race_sound's code inline at $82:8ADE (outside the demo)
+static void call_mode1_sound(const Regs* in, Regs* out) {
+  (void)in;
+  mode1_sound();
+  out->n = false;  // the EOR #$01 result, 0 or 1
+  out->z = rd8(0x045F) == 0;
+  out->c = 0;  // its two LSRs
 }
 static void call_mode1_track_build(const Regs* in, Regs* out) { (void)in; (void)out; mode1_track_build(); }
 static void call_mode1_track_map_load2(const Regs* in, Regs* out) {  // as track_map_load's unpacked branch
@@ -14004,7 +14022,7 @@ const Routine routines[] = {
    .holes = {{0x8596C8, 0x8596CB}, {0x859771, 0x859774}, {0x85977B, 0x85977E}, {0x859785, 0x859788},
              {0x85978F, 0x859792}, {0x85979A, 0x8597CB}, {0x8597F7, 0x8597FE}, {0x859942, 0x859945},
              {0x8599EB, 0x8599EE}, {0x8599F5, 0x8599F8}, {0x8599FF, 0x859A02}, {0x859A09, 0x859A0C},
-             {0x859A14, 0x859A45}, {0x859A71, 0x859A78}}},
+             {0x859A14, 0x859A45}}},  // (two-race-1: player 2's half segment runs on two_race)
   {.name = "race_hud_draw", .entry = 0x858814, .end = 0x858AAE, .rtl = true, .source = "src/race_frame.c",
    .needM16 = true, .needX16 = true, .call = call_race_hud_draw, .fuzz = fuzz_race_hud_draw},
   {.name = "irq_race_band", .entry = 0x8587BA, .end = 0x858812, .rti = true, .source = "src/race_frame.c",
@@ -14115,10 +14133,12 @@ const Routine routines[] = {
   .needM16 = true, .needX16 = true, .call = call_nmi_mode1_full, ALL_OUTPUTS, .alsoIn = {{0x858B05, 0x858B49}},
   .fuzz = fuzz_nmi_mode1_full,
   // never run (traps in the C): 50 Hz, the $86:C8AC transfers, a bank $93 palette, the clocks'
-  // two-step hour, the views' first-line sign and "first band now", the sound request
-  .holes = {{0x858B54, 0x858B57}, {0x858C1E, 0x858C4A}, {0x858D3B, 0x858D67}, {0x858DEC, 0x858DF3},
-            {0x858F8A, 0x858F8E}, {0x858FC1, 0x858FC5}, {0x858FDD, 0x858FE0}, {0x858FF1, 0x859046},
-            {0x85909D, 0x8590A0}, {0x8590A8, 0x8590D4}, {0x859103, 0x85913A}}},
+  // two-step hour, the views' first-line sign, a first band started at once with no band after it
+  // (two-race-1: "first band now" and the sound request run on two_race)
+  // (two-race-1: the bottom view's item request runs on two_race; the top view's, the same bytes, not yet)
+  .holes = {{0x858B54, 0x858B57}, {0x858C1E, 0x858C4A}, {0x858DEC, 0x858DF3},
+            {0x858F8A, 0x858F8E}, {0x858FC1, 0x858FC5}, {0x858FDD, 0x858FE0}, {0x859032, 0x859046},
+            {0x85909D, 0x8590A0}, {0x8590CC, 0x8590D4}}},
   {.name = "nmi_mode1_tail", .entry = 0x858B05, .end = 0x858B49, .rti = true, .rtiFrame = 9, .source = "src/frame.c",
    .needM16 = true, .needX16 = true, .call = call_nmi_mode1_tail, ALL_OUTPUTS, .fuzz = fuzz_nmi_race_tail},
   {.name = "nmi_race_tail", .entry = 0x85838A, .end = 0x8583CE, .rti = true, .rtiFrame = 9, .source = "src/frame.c",
@@ -15591,7 +15611,7 @@ const Routine routines[] = {
                                       // forward first (an unsigned check), unless a lap is $8000 or more
   {.name = "mode1_cars_frame", .entry = 0x83E25F, .end = 0x83E28C, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_cars_frame, .replays = 8},
-  {.name = "mode1_player2_frame_setup", .entry = 0x83E431, .end = 0x83E4E3, .source = "src/misc.c", .needM16 = true,
+  {.name = "mode1_player2_frame_setup", .entry = 0x83E431, .end = 0x83E597, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_player2_frame_setup,
    .fuzz = fuzz_mode1_player2_frame_setup},
   {.name = "player1_frame", .entry = 0x83E241, .end = 0x83E25F, .rtl = true, .source = "src/misc.c",
@@ -15651,8 +15671,13 @@ const Routine routines[] = {
   {.name = "mode1_load", .entry = 0x8289C5, .end = 0x828AFB, .endAt = 0x828AFB, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .call = call_mode1_load, .manyEffects = true,
    .replays = 8, .nmiAckRead = true,  // (map-fw-30: its first LDA $4210, the value unused)
-   // ($01E4 0 or positive, the other cars' graphics: never in the movies, as race_load's hole)
+   .endAt2 = 0x828ADE,  // two-race-1: outside the demo, at mode1_sound
+   // ($01E4 0 or positive, the other cars' graphics: never in the movies, as race_load's hole;
+   // $82:8ADE-$8AFB is mode1_sound's row)
    .holes = {{0x828A17, 0x828A37}, {0x828ADE, 0x828AFB}}},
+  {.name = "mode1_sound", .entry = 0x828ADE, .end = 0x828AFB, .endAt = 0x828AFB, .source = "src/misc.c",
+   .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
+   .maxInsns = 200000000, .manyEffects = true, .call = call_mode1_sound, .alsoIn = {{0x84A487, 0x84A4A3}}},
   {.name = "mode1_track_build", .entry = 0x828AFB, .end = 0x828B6C, .endAt = 0x828B6C, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .call = call_mode1_track_build,
    .manyEffects = true, .replays = 8},
@@ -15683,7 +15708,7 @@ const Routine routines[] = {
   {.name = "mode1_frame_rest", .entry = 0x828C50, .end = 0x828D61, .endAt = 0x828D61, .endAt2 = 0x828D64,
    .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true,
    .call = call_mode1_frame_rest, .manyEffects = true, .fuzz = fuzz_mode1_frame_rest,
-   .holes = {{0x828C7A, 0x828C92}, {0x828C9A, 0x828CA5}, {0x828CC7, 0x828D54}}},
+   .holes = {{0x828C87, 0x828C92}, {0x828C9A, 0x828CA5}, {0x828CC7, 0x828D54}}},  // (two-race-1: the pause)
   {.name = "mode1_end", .entry = 0x828D64, .end = 0x828D78, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true, .call = call_mode1_end,
    .holes = {{0x828D69, 0x828D6D}}},  // (map-fw-31: reached by demo_mode1's Start; outside the demo: never run)
@@ -15896,11 +15921,12 @@ const Routine routines[] = {
   {.name = "mode1_road_lists", .entry = 0x83DE02, .end = 0x83E241, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .call = call_mode1_road_lists, ALL_OUTPUTS, .replays = 8,
    // the listing's never-run stretches (traps in the C): each tail's record word negative, no band
-   // line, a band above the view, the record's +$37 word + $40 negative
-   .holes = {{0x83DE66, 0x83DE86}, {0x83DE96, 0x83DE99}, {0x83DE9F, 0x83DEA2}, {0x83DED8, 0x83DEDB},
-             {0x83DF62, 0x83DF82}, {0x83DF92, 0x83DF95}, {0x83DF9B, 0x83DF9E}, {0x83DFD4, 0x83DFD7},
-             {0x83E05E, 0x83E07E}, {0x83E08E, 0x83E091}, {0x83E097, 0x83E09A}, {0x83E0D0, 0x83E0D3},
-             {0x83E15A, 0x83E17A}, {0x83E18A, 0x83E18D}, {0x83E193, 0x83E196}, {0x83E1CC, 0x83E1CF}}},
+   // line, a band above the view (the record's +$37 word + $40 negative, clamped to 0, runs on
+   // two_race: two-race-1)
+   .holes = {{0x83DE66, 0x83DE86}, {0x83DE96, 0x83DE99}, {0x83DE9F, 0x83DEA2},
+             {0x83DF62, 0x83DF82}, {0x83DF92, 0x83DF95}, {0x83DF9B, 0x83DF9E},
+             {0x83E05E, 0x83E07E}, {0x83E08E, 0x83E091}, {0x83E097, 0x83E09A},
+             {0x83E15A, 0x83E17A}, {0x83E18A, 0x83E18D}, {0x83E193, 0x83E196}}},
   {.name = "mode1_road_project2_view1", .entry = 0x83DA0A, .end = 0x83DE02, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_project2_view1, ALL_OUTPUTS,
    .replays = 8,  // (map-fw-12: no fuzz, as the first road's views)

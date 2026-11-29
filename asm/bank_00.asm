@@ -6355,9 +6355,9 @@ split_screen_setup:
     lda.l $8103DC               ; $80B81F
     bit.w #$000F                ; $80B823
     beq CODE_80B830             ; $80B826
-    and.w #$0030                ; $80B828 static
-    cmp.w #$0010                ; $80B82B static
-    bne CODE_80B836             ; $80B82E static
+    and.w #$0030                ; $80B828
+    cmp.w #$0010                ; $80B82B
+    bne CODE_80B836             ; $80B82E
 CODE_80B830:
     lda.w #$0020                ; $80B830
     tsb.w $0276                 ; $80B833

@@ -895,6 +895,7 @@ func    859DAD   mode1_track_map_load2 ; mode 1: the track's map unpacked again 
 func    85BED1   mode1_road_frame    ; mode 1's road for the frame, both views: its four roads, the lists, vs_bands_merge (RTL) -> src/misc.c
 func    8289B5   mode1_load_head     ; mode 1's setup: the screen and a frame's wait -> src/misc.c
 func    8289C5   mode1_load          ; mode 1's setup: the track, graphics, palettes -> src/misc.c
+func    828ADE   mode1_sound         ; mode 1 outside the demo: the race's sound (race_sound's code inline; two-race-1) -> src/misc.c
 func    828AFB   mode1_track_build   ; mode 1's setup: maps, rows, objects, both players' HUD -> src/misc.c
 func    828B6C   mode1_track_start_head ; mode 1's setup: up to its first road frame (a wait) -> src/misc.c
 func    828B9C   mode1_track_start_tail ; mode 1's setup after its first road frame (waits) -> src/misc.c

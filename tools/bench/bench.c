@@ -29,6 +29,8 @@
 //
 // Movie file: one "<frame> <buttons>" per line, the buttons held from that frame on
 // (player 1). Buttons: B Y s(elect) S(tart) U D L R A X l r, or "." for none.
+// "<frame> 2:<buttons>" sets the second pad instead (two-race-1), held likewise; without such
+// lines the second pad is never pressed.
 // Lines starting with '#' are comments.
 #include <stdio.h>
 #include <stdlib.h>
@@ -179,7 +181,7 @@ static uint64_t wramHash(void) {
 
 // ---- input movie ----
 
-typedef struct { int frame; uint16_t buttons; } MovieEvent;
+typedef struct { int frame; uint16_t buttons; int pad; } MovieEvent;
 static MovieEvent* movie;
 static int movieLen;
 
@@ -196,12 +198,15 @@ static bool loadMovie(const char* path) {
     char buttons[64] = ".";
     if(sscanf(line, "%d %63s", &frame, buttons) < 1) continue;
     uint16_t mask = 0;
-    for(char* c = buttons; *c; c++) {
+    int pad = 1;
+    char* from = buttons;
+    if(from[0] == '2' && from[1] == ':') { pad = 2; from += 2; }  // the second pad (two-race-1)
+    for(char* c = from; *c; c++) {
       const char* p = strchr(buttonChars, *c);
       if(p != NULL && *c != '\0') mask |= 1 << (p - buttonChars);
     }
     if(movieLen == cap) { cap = cap ? cap * 2 : 64; movie = realloc(movie, cap * sizeof *movie); }
-    movie[movieLen++] = (MovieEvent){frame, mask};
+    movie[movieLen++] = (MovieEvent){frame, mask, pad};
   }
   fclose(f);
   return true;
@@ -216,7 +221,10 @@ static void setButtons(uint16_t mask) {
 
 static void applyMovie(int frame) {
   for(int i = 0; i < movieLen; i++) {
-    if(movie[i].frame == frame) setButtons(movie[i].buttons);
+    if(movie[i].frame != frame) continue;
+    if(movie[i].pad == 2) {
+      for(int b = 0; b < 12; b++) snes_setButtonState(snes, 2, b, (movie[i].buttons >> b) & 1);
+    } else setButtons(movie[i].buttons);
   }
 }
 
