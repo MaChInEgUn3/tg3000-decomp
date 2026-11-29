@@ -11767,8 +11767,29 @@ static void champ_menu_back(uint16_t dp, uint16_t at48, uint16_t at4a) {
 }
 
 // $80:C2BB-$80:C318: the menu's loop, until the race is chosen. The original loops without a
-// wait (its task is switched out by the interrupts); here one pass a frame.
+// wait: its task is switched out by the interrupts, so the number of passes a frame is what the
+// CPU time left allows. A pass moves the cursor's colour and slide (D+$1E += $20), so the pace
+// shows. Port request Y: the C makes the original's measured pace per task, a fixed fraction of
+// passes a frame (an accumulator), measured on the bench with --pc-count 80:C2BB:
+//   task 1 (D = $0100, also the one-player menu): 162/53 = 3.057 a frame (race1, shop_infrared,
+//     two_players: running error at most 3 passes);
+//   task 2 (D = $0200): 104/31 = 3.355 (two_players: running error at most 2 passes).
+// Not frame-exact: the original's count jitters with the interrupts (tools/menu_passes_check.py).
+#define CHAMP_PASSES_TASK1_P 162
+#define CHAMP_PASSES_TASK1_Q 53
+#define CHAMP_PASSES_TASK2_P 104
+#define CHAMP_PASSES_TASK2_Q 31
+static uint16_t champ_passes_acc[2];
+static uint16_t champ_passes_next(uint16_t dp) {  // the passes this frame
+  const int t = dp == 0x0100 ? 0 : 1;
+  const uint16_t p = t ? CHAMP_PASSES_TASK2_P : CHAMP_PASSES_TASK1_P, q = t ? CHAMP_PASSES_TASK2_Q : CHAMP_PASSES_TASK1_Q;
+  const uint16_t sum = (uint16_t)(champ_passes_acc[t] + p);
+  champ_passes_acc[t] = (uint16_t)(sum % q);
+  return (uint16_t)(sum / q);
+}
 static void champ_menu(uint16_t dp) {
+  champ_passes_acc[dp == 0x0100 ? 0 : 1] = 0;
+  uint16_t left = champ_passes_next(dp);
   for(;;) {
     champ_menu_draw(dp);
     champ_menu_pads(dp);
@@ -11787,7 +11808,10 @@ static void champ_menu(uint16_t dp) {
       champ_menu_back(dp, at48, at4a);
       continue;  // (its RTS: the loop's BRA)
     }
-    platform_wait_vblank();
+    if(--left == 0) {  // (port request Y: the frame's passes made)
+      platform_wait_vblank();
+      left = champ_passes_next(dp);
+    }
   }
 }
 

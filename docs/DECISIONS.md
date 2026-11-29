@@ -6409,6 +6409,38 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The championship menu's pace: the original's passes a frame (port request Y, 2026-11-29)
+
+**The port's report.** On the two-player menus, the cursor's colour pulses about 3 times slower in
+the port than in the original, and the two halves pulse in step. The cursor's slide between rows is
+slower too. The cause is the deviation recorded at `champ_menu` (`$80:C2BB`-`$80:C318`).
+- The original loops with no wait, and the interrupts switch the task out. So it makes as many
+  passes a frame as the CPU time left allows.
+- The C made one pass a frame.
+- A pass moves the colour and the slide (D+`$1E` += `$20`).
+
+**Measured** with a new bench option, `--pc-count BB:AAAA FILE`, which writes the step, the frame and
+D each time an instruction runs. On `$80:C2BB`:
+- **Task 1** (D = `$0100`, also the one-player menu): 3 passes a frame, 4 every 17 or 18 frames.
+  - Fit: 162/53 a frame, the same on `two_players`, `race1` and `shop_infrared`.
+- **Task 2** (D = `$0200`): 3 and 4 alternating, 3.354 a frame, alone or beside task 1.
+  - Fit: 104/31.
+  - Its per-frame count jitters more (the 4s land a frame early or late).
+
+**Decided with the advisor** (the owner away; the port wants it inside the C, not as a platform
+hook, under the owner's rule of no CPU model in the port):
+- The C makes the measured pace per task: a fixed fraction of passes a frame, an accumulator from 0
+  at the menu's start (`champ_passes_next`).
+- It is not frame-exact. The running total stays within 2 passes of the original's on `two_players`
+  (both tasks) and `shop_infrared`, and within 1 on `race1`.
+
+**The check:**
+- `tools/menu_passes_check.py` runs `--pc-count` over the three movies and compares the running
+  totals with the C's constants. It fails beyond 3 passes.
+- `verify_all.sh` runs it first, after the road check: the bench runs the original's loop, never the
+  C's, so no row sees it.
+- Then the full gate.
+
 ## The first rounding word after a sprite list: lines 95/96's budget (two-race-4, 2026-11-29)
 
 two-race-3 measured that, with no `$0A`, src/dsp4.c's model of what a sprite list leaves misses 48 of

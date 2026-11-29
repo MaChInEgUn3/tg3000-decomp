@@ -7,6 +7,7 @@
 // A "frame" is one full video frame: the bench steps the CPU until LakeSnes's frame
 // counter changes (start of the next frame), so frame N of a movie is always video frame N.
 // --first-pc BB:AAAA prints the step and video frame where that instruction first runs (map-fw-2).
+// --pc-count BB:AAAA FILE writes a line "step frame D" each time that instruction runs (port request Y).
 // --hashes writes one line per step: "<step> <video frame counter> <FNV-1a 64 of the 128 KB WRAM>".
 // --coverage FILE: trace execution and OR-merge the per-ROM-byte flags into FILE
 // (see coverage.h); RAM-executed addresses go to FILE.ram.
@@ -261,8 +262,12 @@ static bool coverageOn, difftestOn, censusOn, hdmaOn, apuOn;
 static uint32_t firstPc;
 static bool firstPcOn, firstPcSeen;
 static int firstPcStep;
+static uint32_t countPc;  // --pc-count (port request Y)
+static FILE* countFile;
 
 static void benchTrace(Cpu* cpu) {
+  if(countFile != NULL && (((uint32_t)cpu->k << 16) | cpu->pc) == countPc)
+    fprintf(countFile, "%d %u %04X\n", firstPcStep, (unsigned)snes->frames, (unsigned)cpu->dp);
   if(firstPcOn && !firstPcSeen && (((uint32_t)cpu->k << 16) | cpu->pc) == firstPc) {
     firstPcSeen = true;
     printf("first-pc %02X:%04X at step %d, video frame %u\n", (unsigned)(firstPc >> 16), (unsigned)(firstPc & 0xFFFF),
@@ -486,6 +491,12 @@ int main(int argc, char** argv) {
     if(strcmp(argv[i], "--dsp4-log") == 0 && i + 1 < argc) {
       dsp4Log = fopen(argv[++i], "w");
       if(dsp4Log == NULL) { perror(argv[i]); return 1; }
+    } else if(strcmp(argv[i], "--pc-count") == 0 && i + 2 < argc) {
+      unsigned bank, adr;
+      if(sscanf(argv[++i], "%x:%x", &bank, &adr) != 2) { fprintf(stderr, "--pc-count wants BB:AAAA FILE\n"); return 1; }
+      countPc = (uint32_t)(bank << 16 | adr);
+      countFile = fopen(argv[++i], "w");
+      if(countFile == NULL) { perror(argv[i]); return 1; }
     } else if(strcmp(argv[i], "--first-pc") == 0 && i + 1 < argc) {
       unsigned bank = 0, adr = 0;
       if(sscanf(argv[++i], "%x:%x", &bank, &adr) != 2) { fprintf(stderr, "--first-pc wants BB:AAAA\n"); return 1; }
@@ -596,7 +607,7 @@ int main(int argc, char** argv) {
   if(censusPath != NULL) { census_start(snes, snes->cart->rom); censusOn = true; }
   if(hdmaPath != NULL) { hdma_start(snes); hdmaOn = true; }
   if(apuPath != NULL) { apu_start(snes); apuOn = true; }
-  if(coverageOn || difftestOn || censusOn || hdmaOn || apuOn || firstPcOn) cpu_traceHook = benchTrace;
+  if(coverageOn || difftestOn || censusOn || hdmaOn || apuOn || firstPcOn || countFile != NULL) cpu_traceHook = benchTrace;
   if(difftestOn || censusOn || hdmaOn || apuOn) snes_cpuAccessHook = benchAccess;
   if(loadStatePath != NULL) {
     int stSize = 0;

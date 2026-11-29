@@ -58,6 +58,13 @@ if ! python3 -I tools/dsp4_road_check.py 2000 "$tmp/race1.tape" > "$tmp/roadchec
   echo "verify_all: src/dsp4.c's roads differ from the firmware (tools/dsp4_road_check.py)" >&2
   exit 1
 fi
+# port request Y: the championship menu's passes a frame in the C against the original's
+# (the bench runs the original's loop, never the C's: this compares the C's fixed pace with it)
+if ! python3 -I tools/menu_passes_check.py > "$tmp/menupasses.txt" 2>&1; then
+  cat "$tmp/menupasses.txt" >&2
+  echo "verify_all: the menu's pace in src/misc.c is off the original's (tools/menu_passes_check.py)" >&2
+  exit 1
+fi
 vsfuzzskip=vs_screen_frame,player_car_frame,car_sprite_head,vs_cars_frame
 pwfuzzskip=car_sprite_head  # (dsp4-11a: the password movie's last RAM)
 # The slices run from a queue, at most TG3000_JOBS at once (default: the cores), the longest first
