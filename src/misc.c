@@ -5144,9 +5144,10 @@ void road_shift_frame(void) {
 
 // map-fw-27: road_shift_frame for mode 1's second player: its record ($02D7, $02D9, $0313/$0314,
 // $02B3-$02BF, $02DC), its rows ($436C/$436E), $1EFE/$1F00, $1EC6/$1EC8, $01D2, its own handler
-// tables ($82:F4C1, $82:F4B5). Only two handlers run (demo_mode1): the clear ($F488) and the commit
-// ($F48F); the others (its copies of road_edges_side, road_edge_shift, road_shift_by_place,
-// road_shift_settle/apply) are traps.
+// tables ($82:F4C1, $82:F4B5). demo_mode1 runs the clear ($F488) and the commit ($F48F); race1 on
+// into the title's second mode 1 demo (race1_demos.txt) runs the by place ($F655, two-race-16/-18),
+// by the row ($F764) and the apply ($F95D, port request AD). Its copies of road_edges_side ($F4C5)
+// and road_edge_shift ($F5C8, incbin) stay traps.
 // TG3000_ROUTINE($82:F3D4) mode1_road_shift_frame2
 void mode1_road_shift_frame2(void) {
   wr16(DP + 0x3C, 0);
@@ -5175,8 +5176,13 @@ void mode1_road_shift_frame2(void) {
       mode1_road_shift_settle2();
       wr16(0x1E68, (uint16_t)((flags & 0xFFFE) | (rd16(0x1E68) >> 15)));
     }
+  } else if(handler == 0xF764) {  // port request AD: by the row (race1 on, the title's mode 1 demo)
+    if((rd16(0x02D9) & 0x003E) < 0x0018) mode1_road_shift_settle2();
+    else mode1_road_shift_apply2();
+  } else if(handler == 0xF95D) {  // port request AD: the apply
+    mode1_road_shift_apply2();
   } else if(handler != 0xF48F) {
-    tg3000_unported("$82:F42F: mode 1's second road shift, a handler other than the commit or by place (never run)");
+    tg3000_unported("$82:F42F: mode 1's second road shift, its road_edge_shift ($F5C8, incbin)");
   } else {  // $F48F: race_scroll_commit's, with player 2's record
     wr16(0x1EEA, 0);
     wr16(0x1EEC, 0);

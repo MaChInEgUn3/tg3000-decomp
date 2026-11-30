@@ -6409,6 +6409,35 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Player 2's road shift by the row and the apply as handlers (two-race-20, port request AD, 2026-11-30)
+
+**Why.** The port (pinned 83bd0bb) runs race1 on past `race1_demos`'s 33000 steps. At port frame
+33380, `mode1_road_shift_frame2` met a handler other than the commit and the by place, and trapped
+at `$82:F42F`. On the firmware, the bench shows `$0313`:
+- = 6 (`$F764`, by the row) at step 34147;
+- = `$0A` (`$F95D`, the apply) at step 34645.
+
+So real play runs both, and the trap's "(never run)" was stale.
+
+**The C.** Both handlers dispatch to code already in C:
+- `$F764` runs the settle when `$02D9 & $3E` is below `$18`, the apply otherwise, as player 1's
+  `$EFCC`. They are `mode1_road_shift_settle2` and `mode1_road_shift_apply2`.
+- `$F95D` runs the apply.
+- Only `$F5C8`, the copy of `road_edge_shift`, stays a trap. It is incbin and not seen run.
+
+**Check.**
+- `race1_demos` run on to 35500 steps on the firmware, every row:
+  - `mode1_road_shift_apply2`: live 67 of 67 (no live sample before), fuzz 500 of 500, paths 99 of
+    99.
+  - `mode1_road_shift_settle2`: live 37 of 37.
+  - `mode1_road_shift_frame2`: live 358 of 358.
+- That run also shows 2 samples of `mode1_road_project_view1` (at steps after 33000) whose road
+  differs by 1 in one byte ($0A26: original `$EA`, C `$EB`). That is `src/dsp4.c`'s road model, not
+  this change. It is likely the same open rounding as two-race-12's 3 edge roads.
+- So `race1_demos` stays at 33000 steps for the gate. Extending it waits for that fix, which is the
+  next unit.
+- Then the full gate.
+
 ## The holes audit: 24 holes a compared sample now runs (two-race-19, 2026-11-30)
 
 **Why.** A row's holes take paths out of its count. Many were declared when no movie reached
