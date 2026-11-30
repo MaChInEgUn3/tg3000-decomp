@@ -6409,6 +6409,33 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The one-player race's pause quit: it hung and did not leave the race (two-race-33, 2026-11-30)
+
+**Why.** two-race-32 found that mode 1's quit hung in a busy loop. The same check on `race_pause`
+(`$82:884B`), the one-player race's pause, found two bugs in its quit (L and R held). A port running
+this C hits both when a player gives up a race from the pause.
+- It waited for the fade with `while(rd16(0x0146) != 0) {}`, which never lets the NMI run, so it
+  hangs.
+- `race_frame_rest` ignored `race_pause`'s true, so the race went on. In the original, the quit
+  pops its return address and jumps to `$82:877F`, `race_end` past `race_order_sort`
+  (`$82:88D8`-`$88F1`: `STZ $0148`, `$0146 = $FF00`, the wait, three `PLA`s, `$0446 = $FFFF`, then
+  `JMP $877F`).
+
+No movie had run it. The row kept a hole over the quit, and no movie made the C run it.
+
+**The fix.**
+- The wait calls `platform_wait_vblank`.
+- `race_frame_rest` returns true on the quit, and `race_end` skips the order then.
+- The row ends a quit at `.endAt2 = $82:877F`, and the adapter flags it.
+
+**Check.**
+- A new movie, `race_quit.txt`: `race1` to the first race, then Start (step 8300) and L and R
+  (8400). On it, `race_pause` is live 1 of 1 with the quit's paths reached, and `race_end` is never
+  entered (the quit jumps past it).
+- A new gate job, `rquit`, runs it with the pause's and the loop's rows, without the firmware.
+- No other busy loop on WRAM is left in `src/`.
+- Then the full gate.
+
 ## Mode 1's pause quit (L and R), and port request AF: bank $93 palette sources (two-race-32, 2026-11-30)
 
 **The pause quit.** two-race-29's plan, step 3. `mode1_pause` trapped when L and R are held on either

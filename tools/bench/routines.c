@@ -2585,8 +2585,12 @@ static void fuzz_text_centred_line_at(Regs* r, uint8_t* ram, uint32_t (*rnd)(voi
 // C/V of the last text_centred_line_at (the line string $0233 * 2, palette $4E61), A $10 (its
 // LDA before the TRB of $0026). Quitting is never run (a hole: it leaves the caller)
 static void call_race_pause(const Regs* in, Regs* out) {
-  const bool quit = race_pause();
-  (void)quit;
+  if(race_pause()) {  // two-race-33: the quit, at $82:877F (A = $FFFF, its STA $0446's)
+    out->atEnd2 = true;
+    out->a = 0xFFFF;
+    setNZ16(out, 0xFFFF);
+    return;
+  }
   textCentredLineCV(out, (uint16_t)(rd16(0x0233) << 1), 0x4E61);
   out->a = 0x0010;
   setNZ16(out, in->x);
@@ -15392,7 +15396,7 @@ const Routine routines[] = {
   // path no movie runs: quitting (L and R held: it leaves its caller)
   {.name = "race_pause", .entry = 0x82884B, .end = 0x828911, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .waitsForInterrupts = true, .maxInsns = 40000000, .call = call_race_pause,
-   .compareA = true, .holes = {{0x8288D8, 0x8288F2}}},  // the quit; $03E2 bit 2 runs on code_infodata.txt
+   .compareA = true, .endAt2 = 0x82877F},  // two-race-33: the quit (race_quit.txt); $03E2 bit 2 runs on code_infodata.txt
   {.name = "shop_panel_frame", .entry = 0x80B149, .end = 0x80B2D2, .source = "src/shop.c", .needM16 = true,
    .needX16 = true, .db = 0x81, .call = call_shop_panel_frame},  // (two-race-22: either task's D)
   {.name = "text_centred_line_at", .entry = 0x828911, .end = 0x828923, .source = "src/text.c", .needM16 = true,

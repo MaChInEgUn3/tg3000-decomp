@@ -2526,7 +2526,7 @@ bool race_pause(void) {
         if((rd16(0x000C) & 0x0030) == 0x0030) {  // L and R held: quit
           wr16(0x0148, 0);
           wr16(0x0146, 0xFF00);
-          while(rd16(0x0146) != 0) {}
+          while(rd16(0x0146) != 0) platform_wait_vblank();  // (two-race-33: the fade, done by the NMI)
           wr16(0x0446, 0xFFFF);
           return true;
         }
@@ -6006,6 +6006,8 @@ void race_frame_body(void) {
 // the Start button's pause, the Select button's way out (never run: a trap, $82:878A); after the
 // race (bit 2 of $0244, or $1F08 at 10), the cars' places kept for the results and the fade out.
 // Returns true when the loop ends (the fade done: $82:8776).
+static bool raceQuit;  // two-race-33: the pause quit (L and R): the loop leaves at $82:877F
+
 bool race_frame_rest(void) {
   wr16(0x00B8, (uint16_t)(rd16(0x00B8) | 0x0001));
   const uint16_t frames = rd16(0x00BA);
@@ -6018,7 +6020,12 @@ bool race_frame_rest(void) {
   } else {
     const bool start = (rd16(0x000E) & 0x1000) != 0;
     wr16(0x000E, (uint16_t)(rd16(0x000E) & ~0x1000));
-    if(start && rd16(0x014A) == 0x0F00) race_pause();
+    // two-race-33: the pause's L and R quit pops its return address and jumps to $82:877F,
+    // race_end past race_order_sort: the loop ends here
+    if(start && rd16(0x014A) == 0x0F00 && race_pause()) {
+      raceQuit = true;
+      return true;
+    }
   }
   if(rd16(0x03E2) & 0x0004) {
     const bool select = (rd16(0x000E) & 0x2000) != 0;
@@ -6058,7 +6065,9 @@ bool race_frame_rest(void) {
 // The race loop's way out: the cars ordered for the results (not in the demo), HDMA off and the
 // interrupts off (SEI), a frame's wait; the race setup returns.
 void race_end(void) {
-  if(!(rd16(0x047C) & 0x8000)) {
+  const bool quit = raceQuit;  // (two-race-33: the pause quit enters at $82:877F: no results' order)
+  raceQuit = false;
+  if(!quit && !(rd16(0x047C) & 0x8000)) {
     uint16_t x, y;
     race_order_sort(&x, &y);
   }
