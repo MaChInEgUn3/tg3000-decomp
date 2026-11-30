@@ -6409,6 +6409,41 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's pause quit (L and R), and port request AF: bank $93 palette sources (two-race-32, 2026-11-30)
+
+**The pause quit.** two-race-29's plan, step 3. `mode1_pause` trapped when L and R are held on either
+pad (`$82:8EFC`), which is how a player gives up a two-player race. `$82:8EFC`-`$8F16` is incbin.
+Decoded from its 27 bytes, it is `race_pause`'s quit:
+- `STZ $0148`, `$0146 = $FF00`;
+- wait for the fade;
+- `$0446 = $FFFF`;
+- four `PLA`s, which drop the two saved words, X and the pause's own return address;
+- `JMP $8D6D`, mode 1's way out past `race_order_sort`.
+
+`$82:8E48` (`$03E2` bit 2's way, incbin) is `race_pause`'s too: `$1E94` = `$047B` if it was
+negative, else `$8000`.
+
+In the C:
+- `mode1_pause` returns true on the quit;
+- `mode1_frame_rest` returns at once, and `mode1_end` skips the order on that path;
+- the quit's wait for the fade calls `platform_wait_vblank`. A busy loop on `$0146`, as first
+  written, never let the NMI run, and the bench hung.
+- The pause's row ends a quit at `.endAt2 = $82:8D6D`, and the adapter flags it.
+
+A new movie, `two_quit.txt`, runs `two_race` to pad 2's pause (step 16500), then pad 2 holds L and
+R at 16600. A new gate job, `tquit`, runs mode 1's pause and loop rows on it. Its sample:
+`mode1_pause` live 1 of 1, and `mode1_end` never entered, because the quit jumps past it.
+
+**Port request AF.** The port, drifting off the bench's path into a two-player race, stopped in
+`nmi_mode1_full` at `$85:8DEC`: a palette source (`$024A`) with bit 15 set. That 7-byte incbin, and
+the split's (`$85:946E`, from `$02FD`), take the source in ROM bank `$93`, as the race's NMI already
+does in C. `nmi_mode1_full`'s fuzz now gives such sources; its hole is gone.
+
+**Check:**
+- `nmi_mode1_full` on `demo_mode1`: live 781 of 781, fuzz 500 of 500, and the `$93` side reached.
+- `two_quit`: as above.
+- Then the full gate.
+
 ## Mode 1's HUD: both players' set markers and badges, player 2's digits (two-race-31, 2026-11-30)
 
 **Why.** two-race-29's plan, step 3. `mode1_hud_numbers` trapped on any set marker (`$0398`-`$039B`,

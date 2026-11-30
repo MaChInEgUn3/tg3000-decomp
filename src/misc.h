@@ -1215,7 +1215,7 @@ void mode1_frame_wait2(void);
 bool mode1_frame_rest(void);
 uint16_t mode1_frame_start(void);  // (two-race-7: the rest in two parts)
 bool mode1_frame_rest_at(uint16_t frames);
-void mode1_pause(void);
+bool mode1_pause(void);  // (two-race-32: true when L and R quit)
 void mode1_end(void);
 void race_mode_1(void);
 

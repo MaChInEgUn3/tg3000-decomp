@@ -4574,11 +4574,13 @@ void mode1_frame_wait2(void) {
 // (two-race-7) Mode 1's pause, race_pause's for two views: "PAUSE" ($88) and a blank ($8C) by turns
 // on both views' lines ($7E:4E61 and $7E:4E95, their words $4E4D/$4E4F saved and cleared), $40
 // frames each; Start on either pad resumes (the two players' lines put back from $0233 and $02E6).
-// L and R held on either pad quits ($82:8EFC, never run: a trap), as does $03E2 bit 2's way.
-void mode1_pause(void) {
+// two-race-32: L and R held on either pad quits ($82:8EFC, incbin, from its bytes: race_pause's
+// quit, the fade, $0446 = $FFFF, then four PLAs, its return address among them, and JMP $8D6D, mode
+// 1's way out without the results' order): true. $03E2 bit 2's way ($82:8E48, incbin) is race_pause's.
+bool mode1_pause(void) {
   wr16(0x0026, (uint16_t)(rd16(0x0026) | 0x0010));
   wr16(0x03E0, 0xFFFC);
-  if(rd16(0x03E2) & 0x0004) tg3000_unported("$82:8E48: mode 1's pause with $03E2 bit 2 (never run)");
+  if(rd16(0x03E2) & 0x0004) wr16(0x1E94, (rd16(0x1E94) & 0x8000) ? rd16(0x047B) : 0x8000);
   const uint16_t saved1 = rd16(0x4E4D), saved2 = rd16(0x4E4F);  // $7E:4E4D, $7E:4E4F
   wr16(0x4E4D, 0);
   wr16(0x4E4F, 0);
@@ -4595,10 +4597,15 @@ void mode1_pause(void) {
           wr16(0x4E4D, saved1);
           wr16(0x03E0, 0x0004);
           wr16(0x0026, (uint16_t)(rd16(0x0026) & ~0x0010));
-          return;
+          return false;
         }
-        if((rd16(0x000C) & 0x0030) == 0x0030 || (rd16(0x0010) & 0x0030) == 0x0030)
-          tg3000_unported("$82:8EFC: mode 1's pause left with L and R (never run)");
+        if((rd16(0x000C) & 0x0030) == 0x0030 || (rd16(0x0010) & 0x0030) == 0x0030) {  // L and R: quit
+          wr16(0x0148, 0);
+          wr16(0x0146, 0xFF00);
+          while(rd16(0x0146) != 0) platform_wait_vblank();  // (the fade, done by the NMI)
+          wr16(0x0446, 0xFFFF);
+          return true;
+        }
         wait_frames(1);
       }
     }
@@ -4613,11 +4620,13 @@ void mode1_pause(void) {
 // the loop ends (the fade done: $82:8D64).
 // two-race-7: in two rows, split where the pause returns ($82:8C92): mode1_frame_start, the frames
 // read and the pad tests (with the pause), and mode1_frame_rest_at, the rest, on those frames (X)
+static bool mode1Quit;  // two-race-32: the pause quit (L and R): the loop leaves at $82:8D6D
+
 uint16_t mode1_frame_start(void) {
   const uint16_t frames = rd16(0x00BA);
   if(!(rd16(0x047C) & 0x8000)) {  // outside the demo: Start on either pad pauses (two-race-1, -7)
     if((pressed_take_at(0x000E, 0x1000) || pressed_take_at(0x0012, 0x1000)) && rd16(0x014A) == 0x0F00)
-      mode1_pause();
+      mode1Quit = mode1_pause();
   } else if((rd16(0x000C) | rd16(0x0010) | rd16(0x0014) | rd16(0x0018)) & 0xFFF0) {  // the demo's end
     wr16(0x047D, (uint16_t)(rd16(0x047D) & ~0x007F));
     wr16(0x0148, 0);
@@ -4663,14 +4672,20 @@ bool mode1_frame_rest_at(uint16_t frames) {
   return rd16(0x0146) == 0 && !(rd16(0x014A) & 0x0F00);
 }
 
-bool mode1_frame_rest(void) { return mode1_frame_rest_at(mode1_frame_start()); }
+bool mode1_frame_rest(void) {
+  const uint16_t frames = mode1_frame_start();
+  if(mode1Quit) return true;  // (the pause quit: straight to $82:8D6D)
+  return mode1_frame_rest_at(frames);
+}
 
 // TG3000_ROUTINE($82:8D64) mode1_end
 // The loop's way out, race_end's: outside the demo the cars ordered for the results
 // (race_order_sort, $82:8D69: two-race-7); HDMA off and the interrupts off (SEI), a frame's wait;
 // the setup returns (race_wrapper).
 void mode1_end(void) {
-  if(!(rd16(0x047C) & 0x8000)) {
+  const bool quit = mode1Quit;  // (the pause quit enters at $82:8D6D: no results' order)
+  mode1Quit = false;
+  if(!quit && !(rd16(0x047C) & 0x8000)) {
     uint16_t x, y;
     race_order_sort(&x, &y);
   }

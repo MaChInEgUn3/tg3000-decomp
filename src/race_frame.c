@@ -713,8 +713,9 @@ void irq_mode1_split(void) {
   video_upload_oam(0x0000, 0x810000u | (buffer ? 0x19B6 : 0x1BD6), 0x0220);
   video_set_oam_address(0x0000);
   const uint16_t pal = rd16(0x02FD);
-  if(pal & 0x8000) tg3000_unported("$85:946E: mode 1's split, a palette source with bit 15 set");
-  video_upload_cgram(0xF1, 0x7E0000u | pal, 0x001E);
+  // (port request AF: a source with bit 15 set is in ROM bank $93, as the race's NMI's: $85:946E,
+  // incbin, from its bytes)
+  video_upload_cgram(0xF1, (uint32_t)((pal & 0x8000) ? 0x93 : 0x7E) << 16 | pal, 0x001E);
   video_upload_cgram(0x71, 0x7E6B35, 0x00FE);
   video_set_color(0x00, rd16(0x6B33));
   dma_hdma_set_mode(7, 0x00, 0x05);  // (slot 7 re-pointed: its bank stays the palette uploads', $7E)
@@ -1197,8 +1198,9 @@ void nmi_mode1_full(void) {
   video_set_obj_select(0x00);
   video_set_oam_address(0x0000);
   const uint16_t pal = rd16(0x024A);
-  if(pal & 0x8000) tg3000_unported("$85:8DEC: mode 1's NMI: a palette source ($024A) with bit 15 set");
-  video_upload_cgram(0xF1, 0x7E0000 | pal, 0x001E);
+  // (port request AF: a source with bit 15 set is in ROM bank $93, the car colours, as the race's
+  // NMI's: $85:8DEC, incbin, from its bytes)
+  video_upload_cgram(0xF1, (uint32_t)((pal & 0x8000) ? 0x93 : 0x7E) << 16 | pal, 0x001E);
   video_upload_cgram(0x81, 0x7E6A55, 0x00DE);
   video_upload_cgram(0x71, 0x7E6A35, 0x001E);
   video_set_color(0, rd16(0x6A33));

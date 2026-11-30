@@ -7283,7 +7283,12 @@ static void call_mode1_frame_rest2(const Regs* in, Regs* out) { out->atEnd2 = mo
 // two-race-7: mode 1's pause, race_pause's adapter on its last line (player 2's, $7E:4E95); its
 // TRB $0026 leaves A = $0010, its PLX N Z of X
 static void call_mode1_pause(const Regs* in, Regs* out) {
-  mode1_pause();
+  if(mode1_pause()) {  // two-race-32: the quit, at $82:8D6D (A = $FFFF, its STA $0446's)
+    out->atEnd2 = true;
+    out->a = 0xFFFF;
+    setNZ16(out, 0xFFFF);
+    return;
+  }
   textCentredLineCV(out, (uint16_t)(rd16(0x02E6) << 1), 0x4E95);
   out->a = 0x0010;
   setNZ16(out, in->x);
@@ -8225,7 +8230,8 @@ static void call_nmi_mode1_full(const Regs* in, Regs* out) { nmi_mode1_full(); r
    for(int k = 0; k < 4; k++) wr16ram(ram, sizes[k], (uint16_t)((rnd() & 3) == 0 ? 0 : (rnd() % 0x200) * 2));
    wr16ram(ram, 0x1F24, 0x8000);
    wr16ram(ram, 0x1F26, 0x8000);
-   wr16ram(ram, 0x024A, (uint16_t)(rnd() & 0x7FFF));
+   // (port request AF: a bank $93 source too, the race's car colours there)
+   wr16ram(ram, 0x024A, (uint16_t)(rnd() % 4 == 0 ? 0x8000 | (rnd() & 0x7FE0) : rnd() & 0x7FFF));
    wr16ram(ram, 0x0244, (uint16_t)rnd());
    wr16ram(ram, 0x02F7, (uint16_t)rnd());
    for(int c = 0; c < 2; c++) {
@@ -14147,7 +14153,7 @@ const Routine routines[] = {
    .call = call_irq_mode1_band, ALL_OUTPUTS},   // (map-fw-23: no fuzz: it waits, as irq_vs_band)
   {.name = "irq_mode1_split", .entry = 0x859405, .end = 0x85956B, .rti = true, .source = "src/race_frame.c",
    .call = call_irq_mode1_split, ALL_OUTPUTS,   // (map-fw-24: no fuzz: it waits twice, as irq_vs_split)
-   .holes = {{0x85946E, 0x859473}}},  // a palette source with bit 15 set: never run (an incbin; a trap)
+   .holes = {{0x85946E, 0x859473}}},  // a palette source with bit 15 set: no movie (port request AF: in C)
   {.name = "irq_mode1_band2", .entry = 0x85956B, .end = 0x8595BD, .rti = true, .source = "src/race_frame.c",
    .call = call_irq_mode1_band2, ALL_OUTPUTS},
   {.name = "race_cycle_blocks", .entry = 0x859147, .end = 0x8593A7, .source = "src/race_frame.c",
@@ -14247,7 +14253,7 @@ const Routine routines[] = {
   // two-step hour, the views' first-line sign, a first band started at once with no band after it
   // (two-race-1: "first band now" and the sound request run on two_race)
   // (two-race-1: the bottom view's item request runs on two_race; the top view's, the same bytes, not yet)
-  .holes = {{0x858B54, 0x858B57}, {0x858C1E, 0x858C4A}, {0x858DEC, 0x858DF3},
+  .holes = {{0x858B54, 0x858B57}, {0x858C1E, 0x858C4A},
             {0x858F8A, 0x858F8E}, {0x858FC1, 0x858FC5}, {0x858FDD, 0x858FE0}, {0x859032, 0x859046},
             {0x85909D, 0x8590A0}, {0x8590CC, 0x8590D4}}},
   {.name = "nmi_mode1_tail", .entry = 0x858B05, .end = 0x858B49, .rti = true, .rtiFrame = 9, .source = "src/frame.c",
@@ -15842,8 +15848,8 @@ const Routine routines[] = {
    // (map-fw-31: reached by demo_mode1's Start; two-race-7: outside the demo on two_race)
   {.name = "mode1_pause", .entry = 0x828E33, .end = 0x828F47, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .waitsForInterrupts = true, .maxInsns = 40000000,
-   .call = call_mode1_pause, .compareA = true,
-   .holes = {{0x828E48, 0x828E56}, {0x828EFC, 0x828F17}}},  // (two-race-7: $03E2 bit 2's way and the quit)
+   .call = call_mode1_pause, .compareA = true, .endAt2 = 0x828D6D,  // (two-race-32: the quit's JMP $8D6D)
+   .holes = {{0x828E48, 0x828E56}}},  // (two-race-7: $03E2 bit 2's way, race_pause's in C: no movie)
   {.name = "mode1_road_rows_build_call", .entry = 0x82DFA2, .end = 0x82DFA9, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_rows_build_call,
    .fuzz = fuzz_mode1_road_rows_build_call, .fuzzStack = 0x1FF1, .replays = 8},
