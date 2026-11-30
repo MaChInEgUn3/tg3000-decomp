@@ -2618,7 +2618,7 @@ CODE_85993C:
     inc a                       ; $85993C
     cmp.w $1F06                 ; $85993D
     bmi CODE_859945             ; $859940
-    incbin !baserom:$29942..$29945
+    lda.w $1F06                 ; $859942
 CODE_859945:
     asl a                       ; $859945
     tax                         ; $859946

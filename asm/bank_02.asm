@@ -865,7 +865,8 @@ CODE_828CC7:
     lda.w $0244                 ; $828CCC
     bit.w #$0004                ; $828CCF
     bne CODE_828CDA             ; $828CD2
-    incbin !baserom:$10CD4..$10CDA
+    lda.w #$003C                ; $828CD4
+    sta.w $0233                 ; $828CD7
 CODE_828CDA:
     lda.w $02F7                 ; $828CDA
     bit.w #$0004                ; $828CDD
@@ -1253,7 +1254,7 @@ mode1_car_bands:
     sbc.w #$0B00                ; $82916F
     cmp.w #$3000                ; $829172
     bmi CODE_82917A             ; $829175
-    incbin !baserom:$11177..$1117A
+    lda.w #$3000                ; $829177
 CODE_82917A:
     sta.l $7E4E2D               ; $82917A
     lda.w $0244                 ; $82917E
@@ -1336,7 +1337,7 @@ CODE_8291FF:
     sbc.w #$0B00                ; $829229
     cmp.w #$3000                ; $82922C
     bmi CODE_829234             ; $82922F
-    incbin !baserom:$11231..$11234
+    lda.w #$3000                ; $829231
 CODE_829234:
     sta.l $7E4E2F               ; $829234
     lda.w $02F7                 ; $829238
@@ -1965,7 +1966,7 @@ CODE_829A0A:
     adc.w #$0010                ; $829A0B
     cmp.w #$00D0                ; $829A0E
     bcc CODE_829A16             ; $829A11
-    incbin !baserom:$11A13..$11A16
+    lda.w #$00D0                ; $829A13
 CODE_829A16:
     sep.b #$20                  ; $829A16
     sta.w $4206                 ; $829A18
@@ -9495,17 +9496,17 @@ CODE_82DF70:
     bpl CODE_82DF70             ; $82DF73
     lda.w $8000                 ; $82DF75
     beq CODE_82DF8A             ; $82DF78
-    lda.w $8000                 ; $82DF7A static
-    xba                         ; $82DF7D static
-    xba                         ; $82DF7E static
-    xba                         ; $82DF7F static
-    xba                         ; $82DF80 static
-    lda.w $8000                 ; $82DF81 static
-    xba                         ; $82DF84 static
-    xba                         ; $82DF85 static
-    xba                         ; $82DF86 static
-    xba                         ; $82DF87 static
-    bra CODE_82DF70             ; $82DF88 static
+    lda.w $8000                 ; $82DF7A
+    xba                         ; $82DF7D
+    xba                         ; $82DF7E
+    xba                         ; $82DF7F
+    xba                         ; $82DF80
+    lda.w $8000                 ; $82DF81
+    xba                         ; $82DF84
+    xba                         ; $82DF85
+    xba                         ; $82DF86
+    xba                         ; $82DF87
+    bra CODE_82DF70             ; $82DF88
 CODE_82DF8A:
     stz.w $8000                 ; $82DF8A
     sty.b $84                   ; $82DF8D
@@ -10847,7 +10848,7 @@ track_event2_20c7:
     asl a                       ; $82EB6E
     bit.w #$0800                ; $82EB6F
     beq CODE_82EB77             ; $82EB72
-    incbin !baserom:$16B74..$16B77
+    ora.w #$F000                ; $82EB74
 CODE_82EB77:
     ldx.b $1A                   ; $82EB77
     sta.w $1F12                 ; $82EB79
@@ -11766,12 +11767,23 @@ CODE_82F473:
     lda.w $02D9                 ; $82F655
     and.w #$0040                ; $82F658
     beq CODE_82F675             ; $82F65B
-    incbin !baserom:$1765D..$17675
+    lda.w $1E68                 ; $82F65D
+    pha                         ; $82F660
+    and.w #$7FFF                ; $82F661
+    lsr a                       ; $82F664
+    bcc CODE_82F66A             ; $82F665
+    ora.w #$8000                ; $82F667
+CODE_82F66A:
+    sta.w $1E68                 ; $82F66A
+    jsr.w mode1_road_shift_apply2; $82F66D
+    pla                         ; $82F670
+    sta.w $1E68                 ; $82F671
+    rts                         ; $82F674
 CODE_82F675:
     lda.w $1E68                 ; $82F675
     and.w #$FFFE                ; $82F678
     pha                         ; $82F67B
-    jsr.w $F772                 ; $82F67C
+    jsr.w mode1_road_shift_settle2; $82F67C
     lda.w $1E68                 ; $82F67F
     asl a                       ; $82F682
     lda.w #$0000                ; $82F683
@@ -11784,9 +11796,9 @@ CODE_82F675:
     lda.w $02D9                 ; $82F764
     and.w #$003E                ; $82F767
     cmp.w #$0018                ; $82F76A
-    bcc CODE_82F772             ; $82F76D
-    jmp.w $F95D                 ; $82F76F
-CODE_82F772:
+    bcc mode1_road_shift_settle2; $82F76D
+    jmp.w mode1_road_shift_apply2; $82F76F
+mode1_road_shift_settle2:
     lda.w $02BE                 ; $82F772
     sta.b $22                   ; $82F775
     ldx.b $16                   ; $82F777
@@ -11986,6 +11998,7 @@ CODE_82F925:
     adc.w $1F00                 ; $82F956
     sta.w $1F00                 ; $82F959
     rts                         ; $82F95C
+mode1_road_shift_apply2:
     lda.w $02BE                 ; $82F95D
     sta.b $22                   ; $82F960
     ldx.b $16                   ; $82F962
@@ -12015,7 +12028,7 @@ CODE_82F925:
     and.w #$00FF                ; $82F99C
     bit.w #$0080                ; $82F99F
     beq CODE_82F9A7             ; $82F9A2
-    incbin !baserom:$179A4..$179A7
+    ora.w #$FF00                ; $82F9A4
 CODE_82F9A7:
     eor.w #$FFFF                ; $82F9A7
     sec                         ; $82F9AA

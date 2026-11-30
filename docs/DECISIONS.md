@@ -6409,6 +6409,38 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Direction: finish the C, coverage first (two-race-29, 2026-11-30)
+
+**The owner's call, delegated to the advisor.** 96% of the code seen running is in approved C, and
+the port has no open request. The owner was asked where the work goes next and answered: "call
+the advisor and take the best path". The advisor's answer:
+- Finish the C, starting from coverage. Port requests AB, AD and AE were all traps that `race1`,
+  left idle on the firmware, reaches past the coverage the map had. two-race-17's "no trap real play
+  reaches" held only for the coverage of that moment.
+- In order:
+  1. a longer trusted run into the map;
+  2. any trap it reaches;
+  3. the player-2 and mode 1 copies of code already in C that are still traps (`$F5C8`, `$F4C5`,
+     ...), from the listing or the bytes, each with its own row and `fuzzUnreached`;
+  4. the routines the bigger listing makes portable;
+  5. the holes audit again;
+  6. once: every row over the longer `race1`, sharded, with live samples only (`--fuzz 0`).
+- Parked until a compared sample or the port's picture shows them: two-race-26's window edges and
+  left-end road, the 1-in-600 road, and the player-2 buy movie. The 13.5% unknown bytes are no goal
+  of their own; coverage classifies them.
+
+**This unit: the map.** `race1` on the firmware to 100,000 steps (the title's demos, left alone),
+`--coverage` into `traces/coverage.bin`:
+- 73 new instruction starts in 10 spans: the mode 1 edge `$83:D547`, player 2's apply side
+  `$82:F65D`, the sign `$82:F9A4`, `$82:8CD4`, `$82:DF7A`, `$82:EB74`, and others.
+- `map/static_code.txt` loses `$82:DF7A`-`$DF8A` (`sprite_parts_stream_rom`'s drain pairs, "never
+  run"): it runs now.
+- The map: code 114,334 bytes, unknown 135,637, 86.63% classified (86.47% before).
+- The listing: 50,414 instructions (50,352 before), and it still rebuilds the ROM byte for byte.
+- The census with every gate movie: no trap that real play reaches. The two hits of a scan by
+  address are a comment (`$82:D52B`, ported in two-race-6) and a conditional VS hole
+  (`$85:C25E`, reached before).
+
 ## Open: mode 1's window edges far off the road, and one road's left ends (two-race-26, 2026-11-30)
 
 A time-boxed investigation of the two differences left on `race1_demos`'s tape to 35500 (after

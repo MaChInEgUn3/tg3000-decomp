@@ -2393,7 +2393,54 @@ CODE_83D52E:
     ldx.b $16                   ; $83D53F
     lda.l $7E3D6A,x             ; $83D541
     bpl CODE_83D5C0             ; $83D545
-    incbin !baserom:$1D547..$1D5C0
+    ldx.w #$8001                ; $83D547
+    stx.w $8000                 ; $83D54A
+    ldx.b $24                   ; $83D54D
+    bit.w #$0002                ; $83D54F
+    beq CODE_83D594             ; $83D552
+    lda.l $7E38EA,x             ; $83D554
+    sta.w $8000                 ; $83D558
+    ldx.b $16                   ; $83D55B
+    lda.l $7E3AED,x             ; $83D55D
+    and.w #$00FF                ; $83D561
+    bit.w #$0080                ; $83D564
+    beq CODE_83D56C             ; $83D567
+    incbin !baserom:$1D569..$1D56C
+CODE_83D56C:
+    sta.b $20                   ; $83D56C
+    lda.l $7E3DEE,x             ; $83D56E
+    sec                         ; $83D572
+    sbc.l $7E3DF0,x             ; $83D573
+    clc                         ; $83D577
+    adc.l $7E3DEE,x             ; $83D578
+    eor.w #$FFFF                ; $83D57C
+    inc a                       ; $83D57F
+    sta.w $8000                 ; $83D580
+    lda.l $7E3DEE,x             ; $83D583
+    sec                         ; $83D587
+    sbc.l $7E3DF0,x             ; $83D588
+    sec                         ; $83D58C
+    sbc.b $20                   ; $83D58D
+    sta.w $8000                 ; $83D58F
+    bra CODE_83D5C0             ; $83D592
+CODE_83D594:
+    lda.l $7E38EA,x             ; $83D594
+    sta.w $8000                 ; $83D598
+    ldx.b $16                   ; $83D59B
+    lda.l $7E3AEB,x             ; $83D59D
+    and.w #$00FF                ; $83D5A1
+    bit.w #$0080                ; $83D5A4
+    beq CODE_83D5AC             ; $83D5A7
+    incbin !baserom:$1D5A9..$1D5AC
+CODE_83D5AC:
+    sta.b $20                   ; $83D5AC
+    lda.l $7E3DEC,x             ; $83D5AE
+    sta.w $8000                 ; $83D5B2
+    sec                         ; $83D5B5
+    sbc.l $7E3DEA,x             ; $83D5B6
+    sec                         ; $83D5BA
+    sbc.b $20                   ; $83D5BB
+    sta.w $8000                 ; $83D5BD
 CODE_83D5C0:
     lda.b $14                   ; $83D5C0
     clc                         ; $83D5C2
