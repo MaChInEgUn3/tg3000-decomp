@@ -6409,6 +6409,26 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Every row over race1 left idle to 100,000 steps: only the window edges differ (two-race-37, 2026-11-30)
+
+**Why.** This is two-race-29's plan, step 6. No all-rows job compares anything past `race1_demos`'s
+35500 steps, and two-race-22's bug was found only by an all-rows run.
+
+**The run:** `race1` on the firmware to 100,000 steps (the title's demos, left alone), every row in 4
+slices, live samples only (`--fuzz 0`), about 2 hours.
+
+**The result.** Every compared live sample passes, except two rows:
+- `mode1_window_view1`: 165 of 166, first failure at step 57725;
+- `mode1_window_view2`: 173 of 176, first failure at step 51118.
+
+Both are the far-off window edges left open in two-race-26: 2 and 42 bytes, `$FF` against `$00` in
+the window's words. Now that compared samples show them, they are reopened: the next unit.
+
+**Step 4 of the plan** (`portable.py`) leaves only wrappers that are already in C:
+- `mode1_road_frame`, `sound_load_race`, `sound_load_vs`;
+- their rows could not sample, because a waiting row inside another gets none (`routines.c`'s note);
+- what they call is verified.
+
 ## Mode 1's view 2 sprites: player 2's item and the stream bottom (two-race-36, 2026-11-30)
 
 **Why.** two-race-29's plan, step 3. `mode1_view2_sprites` trapped on player 2's item (`$014E` = 2,
