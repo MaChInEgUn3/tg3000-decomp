@@ -45,7 +45,8 @@ int main(int argc, char** argv) {
     std::vector<unsigned> w;
     unsigned v;
     // leading commands, each a letter and its hex words: "E T NEAR FAR" ($0A, 4 answers) or
-    // "M A B" ($00, 2 answers); their answers are printed, then '#'
+    // "M A B" ($00, 2 answers), "U A B C D" ($11, 1 answer: two-race-28); their answers are printed,
+    // then '#'
     std::vector<std::vector<unsigned>> pre;
     while(true) {
       in >> std::ws;
@@ -55,10 +56,10 @@ int main(int argc, char** argv) {
         pre.push_back(std::vector<unsigned>{unsigned('T')});
         continue;
       }
-      if(c != 'E' && c != 'M' && c != 'B') break;
+      if(c != 'E' && c != 'M' && c != 'B' && c != 'U') break;
       in.get();
       std::vector<unsigned> p{unsigned(c)};
-      for(int i = 0; i < (c == 'M' ? 2 : 3); i++) { in >> std::hex >> v; p.push_back(v); }
+      for(int i = 0; i < (c == 'M' ? 2 : c == 'U' ? 4 : 3); i++) { in >> std::hex >> v; p.push_back(v); }
       pre.push_back(p);
     }
     // dsp4-08b: "R8": the window command $08, 45 header words, then rows of 9 words.
@@ -85,7 +86,7 @@ int main(int argc, char** argv) {
           wr(0x0003);
           continue;
         }
-        wr(p[0] == 'E' ? 0x000A : p[0] == 'B' ? 0x000B : 0x0000);
+        wr(p[0] == 'E' ? 0x000A : p[0] == 'B' ? 0x000B : p[0] == 'U' ? 0x0011 : 0x0000);
         for(size_t i = 1; i < p.size(); i++) wr(uint16_t(p[i]));
         if(p[0] == 'B') {  // a sprite: its flag, then two words when shown
           const uint16_t f = rd();
@@ -93,7 +94,7 @@ int main(int argc, char** argv) {
           if(f) for(int i = 0; i < 2; i++) std::printf("%04X ", rd());
           continue;
         }
-        for(int i = 0; i < (p[0] == 'E' ? 4 : 2); i++) std::printf("%04X ", rd());
+        for(int i = 0; i < (p[0] == 'E' ? 4 : p[0] == 'U' ? 1 : 2); i++) std::printf("%04X ", rd());
       }
       std::printf("# ");
     } else if(edges) {

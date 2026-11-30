@@ -6441,6 +6441,13 @@ points at the rounding word that enters the run.
   `$11` between a `$0A` and a road.
 - Candidate: a `$11` run changes the rounding, or at least its bit 7. Testing that needs the probe
   to send `$11` runs before a road.
+- Tested (two-race-28): `dsp4_road_probe` now takes `U A B C D`, a `$11` run (4 words, 1 answer),
+  among the commands it sends before a road.
+- The firmware replay starts from a fresh chip. It then gets the run's `$0A` and, in the tape's
+  order, all 1596 `$11` runs and 84 multiplies that came between that `$0A` and the road. It still
+  does not draw the tape's lines, and neither does any subset of them.
+- So that road's rounding comes from the chip's state before the `$0A`, not from what follows it.
+  Still open: the next step is to replay from further back.
 
 ## The road edge's right end: the old end moved by the first offset's term (two-race-25, 2026-11-30)
 
