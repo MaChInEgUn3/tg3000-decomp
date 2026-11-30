@@ -14251,7 +14251,7 @@ const Routine routines[] = {
    .needX16 = true, .fixedD = true, .db = 0x81, .call = call_menu_frame_sprites, ALL_OUTPUTS},
   {.name = "menu_panel_sprites", .entry = 0x80D026, .end = 0x80D168, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x81, .call = call_menu_panel_sprites, ALL_OUTPUTS,
-   .holes = {{0x80D041, 0x80D044}, {0x80D066, 0x80D069}, {0x80D098, 0x80D099}, {0x80D0A2, 0x80D0AA}}},
+   .holes = {{0x80D098, 0x80D099}, {0x80D0A2, 0x80D0AA}}},
   {.name = "menu_button_assign", .entry = 0x80CC7E, .end = 0x80CCE1, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x81, .mayLeaveCaller = true, .compareA = true, .compareY = true,
    .call = call_menu_button_assign, .holes = {{0x80CC93, 0x80CC94}, {0x80CCD5, 0x80CCDA}}},
@@ -14558,7 +14558,7 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .call = call_vs_race_frame_body,
    .manyEffects = true, .spriteList = true, .replays = 32,  // the NMI lands in every live sample
        // (dsp4-0e-2: all native, no tape: its road, lists and products are src/dsp4.c's)
-   .holes = {{0x8294DE, 0x8294E1}, {0x8294ED, 0x8294F5}, {0x8294FF, 0x829502}, {0x8295AD, 0x8295DB}}},
+   .holes = {{0x8294ED, 0x8294F5}, {0x8295AD, 0x8295DB}}},
        // never run (the countdown's clamp and its first two messages, the race's end: ported, untested)
   {.name = "vs_race_frame_tail", .entry = 0x8295E8, .end = 0x82963F, .endAt = 0x82963F, .source = "src/vs.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
@@ -14567,7 +14567,7 @@ const Routine routines[] = {
   {.name = "vs_race_start", .entry = 0x829456, .end = 0x8294B2, .endAt = 0x8294B2, .source = "src/vs.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
    .maxInsns = 40000000, .call = call_vs_race_start, .manyEffects = true,  // no fuzz: it waits
-   .holes = {{0x8294A3, 0x8294B2}}},  // never run (ported from the ROM's bytes, untested)
+   },  // (two-race-19: its last block, ported from the ROM's bytes, now runs in a compared sample)
   // vs_race_track cut at its JSR to track_setup_load (port-trap-1): the demo's sample had a lag
   // frame inside that call's decompression, and the whole row had no sample without lag. The
   // head keeps the row's name (as title_screen's load did in screen-2); its adapter runs the head
@@ -14588,7 +14588,7 @@ const Routine routines[] = {
                                                            // road-kind scan (traps in the C)
   {.name = "vs_road_rows_view1", .entry = 0x85C316, .end = 0x85C6C2, .rtl = true, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_vs_road_rows_view1, .fuzz = fuzz_vs_road_rows_view1,
-   .fuzzStack = 0x1FF1, .holes = {{0x85C4D8, 0x85C4ED}, {0x85C60A, 0x85C60D}, {0x85C639, 0x85C64D}}},
+   .fuzzStack = 0x1FF1, .holes = {{0x85C4D8, 0x85C4ED}, {0x85C639, 0x85C64D}}},
   {.name = "vs_road_rows_view2", .entry = 0x85C6C2, .end = 0x85CA18, .rtl = true, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_vs_road_rows_view2, .fuzz = fuzz_vs_road_rows_view2,
    .fuzzStack = 0x1FF1, .holes = {{0x85C864, 0x85C879}}},
@@ -14619,7 +14619,7 @@ const Routine routines[] = {
        // (harness-37: its drawing; the up/down test is champ_menu_pads)
   {.name = "champ_menu_pads", .entry = 0x80C2DD, .end = 0x80C306, .endAt = 0x80C306, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .db = 0x81, .call = call_champ_menu_pads,
-   .holes = {{0x80C2E4, 0x80C2F0}}},  // up pressed (never in the movies)
+   },  // (two-race-19: up pressed, now in a compared sample)
   {.name = "champ_slide_step", .entry = 0x80C05C, .end = 0x80C091, .endAt = 0x80C091, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .lowWramDb = true, .db = 0x81, .compareX = true, .call = call_champ_slide_step},
   {.name = "champ_clear_panels", .entry = 0x80C096, .end = 0x80C13E, .endAt = 0x80C13E, .source = "src/misc.c",
@@ -14635,7 +14635,7 @@ const Routine routines[] = {
    .call = call_race_start_end},
   {.name = "race_start_frame_draw", .entry = 0x80D475, .end = 0x80D65D, .endAt = 0x80D65D, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x81, .waitsForInterrupts = true, .call = call_race_start_frame,
-   .holes = {{0x80D4D8, 0x80D520}, {0x80D548, 0x80D54D}, {0x80D572, 0x80D57D}, {0x80D5A7, 0x80D5A9}}},
+   .holes = {{0x80D548, 0x80D54D}, {0x80D572, 0x80D57D}, {0x80D5A7, 0x80D5A9}}},
    // (the big animation, $0700 set: no movie runs it; the far camera, the scroll back, the
    // markers' end)
   {.name = "menu_choice_begin", .entry = 0x80C4F9, .end = 0x80C503, .endAt = 0x80C503, .source = "src/misc.c",
@@ -14782,7 +14782,7 @@ const Routine routines[] = {
    .call = call_ticker_screen},
   {.name = "ticker_screen_show", .entry = 0x80E5FA, .end = 0x80E88E, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .db = 0x81, .waitsForInterrupts = true, .maxInsns = 40000000,
-   .call = call_ticker_screen_show, .holes = {{0x80E6AE, 0x80E6B1}, {0x80E70D, 0x80E71C}, {0x80E734, 0x80E737}, {0x80E7D5, 0x80E7D8}},
+   .call = call_ticker_screen_show, .holes = {{0x80E6AE, 0x80E6B1}, {0x80E7D5, 0x80E7D8}},
    .alsoIn = {{0x80E88E, 0x80E8B5}}},  // the still view past the RTS (never run; not counted)
   // the title screen, cut at its first two waits (one path no movie runs: D+$5A's uploads)
   {.name = "title_screen", .entry = 0x8A800B, .end = 0x8A8042, .endAt = 0x8A8042, .rtl = true, .source = "src/misc.c",
@@ -15011,7 +15011,7 @@ const Routine routines[] = {
   {.name = "split_screen_setup", .entry = 0x80B7E7, .end = 0x80B94F, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .waitsForInterrupts = true, .call = call_split_screen_setup,
    ALL_OUTPUTS,  // no fuzz: a case cannot wait for a frame
-   .holes = {{0x80B828, 0x80B830}}},  // $03DC's low nibble set (its $30 test): no movie reaches it
+   },  // (two-race-19: $03DC's low nibble set, its $30 test, now in a compared sample)
   {.name = "wait_frames", .entry = 0x808373, .end = 0x80837D, .source = "src/frame.c", .needM16 = true,
    .lowWramDb = true, .waitsForInterrupts = true, .call = call_wait_frames, ALL_OUTPUTS},
   {.name = "wait_frames_long", .entry = 0x8ABA90, .end = 0x8ABA9C, .rtl = true, .source = "src/frame.c",
@@ -15104,13 +15104,13 @@ const Routine routines[] = {
    .fixedD = true, .db = 0x81, .waitsForInterrupts = true, .call = call_shop_buy_list1,
    .endAt = 0x8090FD,  // its tail jump to shop_item_icon_settle
    // lists 1-3: the money short, after a refund or not: no movie runs it (holes; as list 4's)
-   .holes = {{0x809088, 0x809090}, {0x809095, 0x80909A}}},
+   .holes = {{0x809088, 0x809090}}},
   {.name = "shop_buy_list2", .entry = 0x809100, .end = 0x8091AE, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .waitsForInterrupts = true, .maxInsns = 40000000, .call = call_shop_buy_list2,
-   .holes = {{0x809135, 0x80913D}, {0x809142, 0x809147}}},  // as list 1's
+   .holes = {{0x809135, 0x80913D}}},  // as list 1's
   {.name = "shop_buy_list3", .entry = 0x8091AE, .end = 0x80925C, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .waitsForInterrupts = true, .maxInsns = 40000000, .call = call_shop_buy_list3,
-   .holes = {{0x8091E3, 0x8091EB}, {0x8091F0, 0x8091F5}}},  // as list 1's
+   .holes = {{0x8091E3, 0x8091EB}}},  // as list 1's
   // lists 6-8: the password movie buys a first part from each (and owns one in lists 6 and 8).
   // Never run on a movie, and a waiting row has no fuzz: a part bought here sold back
   // (first hole), a level held from elsewhere, the money short, and the panel's rise (the
@@ -15134,8 +15134,8 @@ const Routine routines[] = {
    .holes = {{0x809509, 0x809522}, {0x809536, 0x809572}}},
   {.name = "shop_buy_list4", .entry = 0x80925C, .end = 0x80930A, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .waitsForInterrupts = true, .maxInsns = 40000000, .call = call_shop_buy_list4,
-   .holes = {{0x80929E, 0x8092A3}}},  // the money short with no refund (JSL shop_flag_fb, RTS): no
-                                      // movie runs it and a waiting row has no fuzz: unchecked
+   },  // (two-race-19: the money short with no refund, JSL shop_flag_fb and RTS, now in a
+        // compared sample)
   {.name = "shop_buy_colour", .entry = 0x80930A, .end = 0x80931A, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .call = call_shop_buy_colour, .fuzz = fuzz_shop_money},
   {.name = "shop_money_after_refund", .entry = 0x80990D, .end = 0x80993E, .source = "src/shop.c", .needM16 = true,
@@ -15338,7 +15338,7 @@ const Routine routines[] = {
   {.name = "text_type_step", .entry = 0x80B59D, .end = 0x80B7D9, .source = "src/text.c", .needM16 = true,
    .needX16 = true, .call = call_text_type_step, .fuzz = fuzz_text_type_step,
    .m8At = {0x80B645, 0x80B65E},
-   .holes = {{0x80B6BC, 0x80B6CA}, {0x80B7BB, 0x80B7CE}}},  // (verify-cover-1: its tail jumps' targets
+   .holes = {{0x80B6BC, 0x80B6CA}}},  // (verify-cover-1: its tail jumps' targets
        // in its extent, so their paths count; between them another routine and the gap before it)
   {.name = "password_pack", .entry = 0x8ABB99, .end = 0x8ABBD7, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .db = 0x8A, .call = call_password_pack, ALL_OUTPUTS,
@@ -15750,7 +15750,7 @@ const Routine routines[] = {
   {.name = "mode1_road_shift_apply2", .entry = 0x82F95D, .end = 0x82FA4F, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x30, .call = call_mode1_road_shift_apply2, ALL_OUTPUTS,
    .fuzz = fuzz_mode1_road_shift_apply2, .fuzzStack = 0x1FF1, .fuzzUnreached = true,
-   .holes = {{0x82F9A4, 0x82F9A7}}},  // (port request AC: the byte's sign, incbin; ORA #$FF00 in its bytes)
+   },  // (port request AC: the byte's sign at $F9A4, incbin, ORA #$FF00 in its bytes: its fuzz runs it)
   {.name = "mode1_road_shift_settle2", .entry = 0x82F772, .end = 0x82F95D, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x30, .call = call_mode1_road_shift_settle2, ALL_OUTPUTS,
    .fuzz = fuzz_mode1_road_shift_settle2, .fuzzStack = 0x1FF1,
@@ -15908,7 +15908,8 @@ const Routine routines[] = {
   {.name = "vs_sprites_view0", .entry = 0x82BE18, .end = 0x82C170, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_vs_sprites_view0, .spriteList = true,  // (dsp4-0e-2: native, no tape, no fuzz)
    .replays = 32, .fuzzStack = 0x1FF3,  // the VS raster IRQs land in its live samples
-   .holes = {{0x82BF5D, 0x82BF60}, {0x82BFB1, 0x82BFC2}, {0x82C123, 0x82C168}, {0x82BEE2, 0x82BEE5}, {0x82BF44, 0x82BF47}}},  // a dead JMP; two never-run paths
+   .holes = {{0x82BF5D, 0x82BF60}, {0x82BFB1, 0x82BFC2}, {0x82C123, 0x82C168},
+             {0x82BEE2, 0x82BEE5}, {0x82BF44, 0x82BF47}}},  // a dead JMP; two never-run paths
   {.name = "vs_sprites_view1", .entry = 0x82C170, .end = 0x82C489, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_vs_sprites_view1, .spriteList = true,  // (dsp4-0e-2: native, no tape, no fuzz)
    .replays = 32, .fuzzStack = 0x1FF3, .holes = {{0x82C2B7, 0x82C2BA}, {0x82C30B, 0x82C31C}, {0x82C23C, 0x82C23F}, {0x82C29E, 0x82C2A1}}},
@@ -15936,8 +15937,7 @@ const Routine routines[] = {
    // road (as the main road's in the C), the cars' loop back)
    // (two-race-6: the shadow car, $82:D52B-$D562, runs on two_race)
    .holes = {{0x82D3B8, 0x82D3BE}, {0x82D4C7, 0x82D4CA}, {0x82D5F5, 0x82D644},
-             {0x82D35C, 0x82D35E}, {0x82D37F, 0x82D381}, {0x82D405, 0x82D408}, {0x82D44F, 0x82D474},
-             {0x82D696, 0x82D6F9}, {0x82D7B6, 0x82D7B9}}},
+             {0x82D35C, 0x82D35E}, {0x82D37F, 0x82D381}, {0x82D405, 0x82D408}, {0x82D44F, 0x82D474}}},
   {.name = "car_sprite_head", .entry = 0x82D267, .end = 0x82D2CC, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x30, .call = call_car_sprite_head, ALL_OUTPUTS, .spriteList = true,
    // dsp4-09q: never run in a gate movie (the scripted fuzz covered them; the row is native)
@@ -15955,15 +15955,15 @@ const Routine routines[] = {
    .call = call_object_sprite_hover, .spriteList = true,
    // never run on infra_race: a place byte with bit 7 set (its sign extension, ORA #$F000) and the
    // bit-4 JMP (the same target as the other)
-   .holes = {{0x82DAC7, 0x82DACA}, {0x82DAF7, 0x82DAFA}}},
+   .holes = {{0x82DAF7, 0x82DAFA}}},
   {.name = "sprite_put_rows_c", .entry = 0x82CAE5, .end = 0x82CB39, .alsoIn = {{0x82DDBF, 0x82DEA8}},
    .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x30,
    .call = call_sprite_put_rows_c, .spriteList = true},  // (dsp4-0e-2: no tape)
   {.name = "object_sprite_kind0", .entry = 0x82DCEC, .end = 0x82DD3B, .alsoIn = {{0x82CAE5, 0x82CB39}, {0x82DDBF, 0x82DEA8}},
    .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x30,
    .call = call_object_sprite_kind0, .spriteList = true,  // (dsp4-0e-2: no tape)
-   // dsp4-09q: never run in a gate movie (the scripted fuzz covered them; the row is native)
-   .holes = {{0x82DD3A, 0x82DD3B}}},
+   // dsp4-09q (two-race-19: its last byte's path now in a compared sample)
+   },
   {.name = "vs_object_flat", .entry = 0x82DD3B, .end = 0x82DD69, .alsoIn = {{0x82CAE5, 0x82CB39}, {0x82DDBF, 0x82DEA8}},
    .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x30,
    .call = call_vs_object_flat, .spriteList = true},  // (dsp4-0e-2: native, no tape, no fuzz)
@@ -16031,9 +16031,8 @@ const Routine routines[] = {
   {.name = "mode1_road_project_view2", .entry = 0x83CD70, .end = 0x83D1C1, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_project_view2, ALL_OUTPUTS,
    .replays = 8,
-   .holes = {{0x83CE6D, 0x83CE70}, {0x83CEE4, 0x83CEF1}, {0x83CF05, 0x83CF0B},
-             {0x83CF22, 0x83CF28}, {0x83CF4C, 0x83CF53}, {0x83D0F6, 0x83D16F},
-             {0x83D19D, 0x83D1AA}}},  // (the same, player 2's)
+   .holes = {{0x83CEE4, 0x83CEF1}, {0x83CF05, 0x83CF0B}, {0x83CF22, 0x83CF28},
+             {0x83CF4C, 0x83CF53}, {0x83D0F6, 0x83D16F}, {0x83D19D, 0x83D1AA}}},  // (the same, player 2's)
   {.name = "mode1_road_lists", .entry = 0x83DE02, .end = 0x83E241, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .call = call_mode1_road_lists, ALL_OUTPUTS, .replays = 8,
    // the listing's never-run stretches (traps in the C): each tail's record word negative, no band
@@ -16080,7 +16079,7 @@ const Routine routines[] = {
    .holes = {{0x818562, 0x818564}}},
   {.name = "sprite_bar_put", .entry = 0x818487, .end = 0x818527, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x30, .call = call_sprite_bar_put, ALL_OUTPUTS, .alsoIn = {{0x818527, 0x818564}},
-   .holes = {{0x818508, 0x818527}, {0x81848C, 0x818497}}, .spriteList = true},  // the full buffer's path: it would return with two words left on the stack
+   .holes = {{0x818508, 0x818527}}, .spriteList = true},  // the full buffer's path: it would return with two words left on the stack
   {.name = "race_grid_setup", .entry = 0x859ADB, .end = 0x859D39, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_race_grid_setup,
    .fuzz = fuzz_race_grid_setup},
@@ -16102,7 +16101,7 @@ const Routine routines[] = {
   {.name = "road_rows_build", .entry = 0x82DFAD, .end = 0x82E503, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_road_rows_build, .fuzz = fuzz_road_rows_build,
    .fuzzStack = 0x1FF1,  // the game's stack (entry SP $1FEF, as road_shift_frame): it writes $1EE6-$1EFA
-   .holes = {{0x82E185, 0x82E19A}, {0x82E261, 0x82E279}}},  // never reachable with the ROM's data: a row
+   .holes = {{0x82E261, 0x82E279}}},  // never reachable with the ROM's data: a row
                        // list's second pair; the shape table and its flat shape (no segment uses it)
   {.name = "oam_finish_0b00", .entry = 0x8180D0, .end = 0x8180DA, .rtl = true, .source = "src/sprites.c",
    .needM16 = true, .needX16 = true, .lowWramDb = true, .call = call_oam_finish_0b00, ALL_OUTPUTS,

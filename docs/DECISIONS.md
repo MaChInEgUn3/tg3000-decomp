@@ -6409,6 +6409,31 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The holes audit: 24 holes a compared sample now runs (two-race-19, 2026-11-30)
+
+**Why.** A row's holes take paths out of its count. Many were declared when no movie reached
+them, and the gate movies have grown since then: `race1_demos`, `split_infra`, `two_race` and
+others. A hole that a compared sample now runs only hides coverage the gate already has.
+
+**How.** I ran every gate job once, with `DIFFTEST_NO_HOLES=1` (two-race-18) and
+`DIFFTEST_ALL_PATHS=1`. Then the new `tools/holes_audit.py` pooled the logs. A hole span inside its
+row's extent can go when no path in it is left unreached in every job that reached the row. Holes
+outside the extent are kept: an `.alsoIn` span, or a span past `.end`, is never decoded as paths.
+
+**The change.**
+- 24 holes are gone, in 19 rows: the menu's sprites, the VS race's frame and start, the champ menu's
+  pads (up pressed), the race start's frame, the ticker, the split screen's `$30` test, the shop's
+  four buy lists, the text step, mode 1's sprites (view 2), the object sprites, mode 1's view 2 road
+  edge's neighbour (`$83:CE6D`), the sprite bar, the road rows' build, and `mode1_road_shift_apply2`'s
+  sign bytes, which its fuzz runs.
+- Their "never run" notes are corrected.
+- `tools/holes_census.py` now reads only a row's `.holes` list. Before, it also counted an `.alsoIn`
+  written after the list.
+
+**Check.**
+- With the new holes, `tools/holes_audit.py` over the same logs finds 0 spans left to remove.
+- The full gate: every row's paths must now cover those spans, pooled over the movies.
+
 ## Player 2's road shift by place, its apply's side (two-race-18, port request AC, 2026-11-30)
 
 **Why.** The port (pinned d6beefc) runs race1 into the title's second mode 1 demo. It reaches player

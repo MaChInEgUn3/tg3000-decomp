@@ -47,7 +47,14 @@ def rows():
         k = row.find('.holes = {')
         if k < 0:
             continue
-        spans = [(int(a, 16), int(b, 16)) for a, b in re.findall(r'\{0x([0-9A-Fa-f]+), 0x([0-9A-Fa-f]+)\}', row[k:])]
+        a = k + len('.holes = ')
+        depth, b = 0, a
+        while True:  # (two-race-19: the holes list's braces only, not an .alsoIn after it)
+            depth += {'{': 1, '}': -1}.get(row[b], 0)
+            if depth == 0 and row[b] == '}':
+                break
+            b += 1
+        spans = [(int(x, 16), int(y, 16)) for x, y in re.findall(r'\{0x([0-9A-Fa-f]+), 0x([0-9A-Fa-f]+)\}', row[a:b + 1])]
         yield m.group(1), spans
 
 

@@ -44,6 +44,7 @@ build/bench/bench TG3000.sfc 19500 --movie tools/bench/movies/demo_mode1.txt --d
 build/bench/bench TG3000.sfc 6500 --movie tools/bench/movies/two_players.txt --pc-count 80:C2BB /tmp/p.txt   # each time an instruction runs: step, frame, D
 python3 -I tools/menu_passes_check.py   # the championship menu's pace in the C against the original's (port request Y)
 python3 -I tools/holes_census.py   # the rows' holes that real play runs (traces/coverage.bin) and no gate movie does
+python3 -I tools/holes_audit.py D   # the holes a compared sample runs, from every gate job's logs run with DIFFTEST_NO_HOLES=1 DIFFTEST_ALL_PATHS=1 (its docstring: how)
 build/refbench/refbench TG3000.sfc "traces/tas/unpacked/Input Log.txt" --firmware ext/firmware/dsp4.rom --bizhawk --first-pc 85:B75D   # the TAS frame where an instruction first runs (it stops there)
 DIFFTEST_ALL_PATHS=1 build/bench/bench ... --difftest /tmp/r.txt --difftest-only NAME   # every path a row's compared samples did not reach
 build/bench/bench TG3000.sfc 19540 --movie tools/bench/movies/demo_mode1.txt --dsp4-firmware ext/firmware/dsp4.rom --difftest /tmp/r.txt --fuzz 500 --fuzz-base-at 19470   # the fuzz cases' base taken at a step, not at the run's end
