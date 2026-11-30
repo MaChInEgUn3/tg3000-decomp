@@ -1,5 +1,5 @@
 # entry name source fnv1a64(source+routines.c+difftest.c+platform_bench.c) live fuzz paths status live-flags  -- written by the bench (--difftest)
-# full run: 2026-11-30T11:47:32Z (tools/verify_all.sh)
+# full run: 2026-11-30T12:26:39Z (tools/verify_all.sh)
 8087E9 rng_next src/rng.c e54841896d39286e 4000 500 16/16 verified live-flags:- replayed:0
 8A988C rng_next_8a src/rng.c e54841896d39286e 2091 500 16/16 verified live-flags:- replayed:0
 8083FC vram_queue_push src/vram_queue.c f72ec5d7643e16b5 40 500 15/15 verified live-flags:NVZC replayed:0
@@ -620,7 +620,7 @@
 82EBDE track_event2_tail src/misc.c 2a74133e2c3e7b4a 0 500 17/17 verified live-flags:NVZC replayed:0
 8A824B title_sprites_place src/misc.c 2a74133e2c3e7b4a 284 500 31/31 verified live-flags:- replayed:0
 8A867C rotation_from_angle src/misc.c 2a74133e2c3e7b4a 284 500 15/15 verified live-flags:- replayed:0
-829BC9 race_message_request_0233 src/misc.c 2a74133e2c3e7b4a 51 500 16/16 verified live-flags:NVZC replayed:0
+829BC9 race_message_request_0233 src/misc.c 2a74133e2c3e7b4a 51 500 16/16 verified live-flags:- replayed:0
 829BE5 race_message_request_02e6 src/misc.c 2a74133e2c3e7b4a 50 500 16/16 verified live-flags:- replayed:0
 829C01 race_message_request_0295 src/misc.c 2a74133e2c3e7b4a 2 500 16/16 verified live-flags:NVZC replayed:0
 829C1D race_message_request_0348 src/misc.c 2a74133e2c3e7b4a 3 500 16/16 verified live-flags:NVZC replayed:0
@@ -735,10 +735,10 @@
 8A8BC2 track_tiles_preview src/misc.c 2a74133e2c3e7b4a 0 500 57/57 verified live-flags:NVZC replayed:2
 8AC056 title_card_show src/misc.c 2a74133e2c3e7b4a 1 0 57/57 verified live-flags:NVZC replayed:0
 8A8828 vram_planes_build src/misc.c 2a74133e2c3e7b4a 3 500 71/71 verified live-flags:NVZC replayed:0
-82F1C1 road_shift_apply src/misc.c 2a74133e2c3e7b4a 41 500 99/99 verified live-flags:NVZC replayed:0
+82F1C1 road_shift_apply src/misc.c 2a74133e2c3e7b4a 41 500 99/99 verified live-flags:- replayed:0
 82EFDA road_shift_settle src/misc.c 2a74133e2c3e7b4a 42 500 198/198 verified live-flags:NVZC replayed:0
 82F95D mode1_road_shift_apply2 src/misc.c 2a74133e2c3e7b4a 0 500 99/99 verified live-flags:NVZC replayed:0
-82F772 mode1_road_shift_settle2 src/misc.c 2a74133e2c3e7b4a 29 500 202/202 verified live-flags:NVZC replayed:1
+82F772 mode1_road_shift_settle2 src/misc.c 2a74133e2c3e7b4a 37 500 202/202 verified live-flags:NVZC replayed:1
 83F73E follow_car_step src/misc.c 2a74133e2c3e7b4a 136 500 74/74 verified live-flags:- replayed:0
 81FA8F car_sync_player src/track.c 54b26b41d88dc3a7 4000 500 50/50 verified live-flags:- replayed:0
 81FB20 car_sync_player2 src/track.c 54b26b41d88dc3a7 152 500 50/50 verified live-flags:- replayed:0
@@ -769,7 +769,7 @@
 82D8C6 minimap_car src/misc.c 2a74133e2c3e7b4a 4000 0 37/37 verified live-flags:- replayed:0
 82F2B3 player_segment_step src/misc.c 2a74133e2c3e7b4a 4000 500 79/79 verified live-flags:- replayed:1
 82FA4F player2_segment_step src/misc.c 2a74133e2c3e7b4a 5 500 79/79 verified live-flags:- replayed:0
-82EEB7 road_shift_by_place src/misc.c 2a74133e2c3e7b4a 62 500 26/26 verified live-flags:NVZC replayed:0
+82EEB7 road_shift_by_place src/misc.c 2a74133e2c3e7b4a 62 500 26/26 verified live-flags:- replayed:0
 82F3D4 mode1_road_shift_frame2 src/misc.c 2a74133e2c3e7b4a 146 500 93/93 verified live-flags:- replayed:0
 82EC36 road_shift_frame src/misc.c 2a74133e2c3e7b4a 4000 500 76/76 verified live-flags:- replayed:0
 82EC32 road_shift_frame_call src/misc.c 2a74133e2c3e7b4a 4000 500 2/2 verified live-flags:- replayed:0

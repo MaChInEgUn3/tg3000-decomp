@@ -6409,6 +6409,41 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The road edge's right end: the old end moved by the first offset's term (two-race-25, 2026-11-30)
+
+**Why.** two-race-12's edge model (`dsp4_road_edge`) recomputed the previous row's right end at
+its moved place: header word 8 + floor(place × height / 2^15). On the TAS's tape, 3 of 55 edge
+roads differed by 1 in the first line drawn after the edge. Past step 33000, `race1_demos` had 7
+more, and that is why the gate movie stopped at 33000 (two-race-20).
+
+**How it was found.** The test of seven rounding variants was stopped by the system for low memory:
+14 processes at once, each reading a 300 MB tape. It was not run again. Instead:
+- one process extracted every edge from both tapes into a small file, through a copy of the native
+  road tool that prints the model's state at each edge: the place, the step, the 3 words, header
+  word 8, the old and new right end, and the chip's first line after the edge;
+- the candidate formulas were fitted on that file.
+
+**The rule.** The chip moves the old right end by the first offset's own term:
+`endB += floor(a1 × height / 2^15)`.
+- a1 = `e[1]`, the place's move less the step's. The place moved by a1 + b, and the step by b.
+- Recomputing from the moved place rounds the whole product once, where the chip rounds the move's
+  product on its own, so the two differ by 1 at times.
+
+On the rows that draw after an edge:
+- the TAS: 25 of 25 agree with the new rule (22 with the old);
+- `race1_demos` to 35500: 33 of 33 agree (20 with the old).
+
+**Check:**
+- `tools/dsp4_road_check.py` on the TAS's tape (frames 69000-72000): 1233 of 1233 runs agree (3
+  differed).
+- On `race1_demos`'s tape to 35500, 1 run after a `$0A` still differs. It has no edge, and its left
+  ends are off by 1: open. 3 `$08` window runs differ too: open.
+- The road and window rows over `race1_demos` to 35500 on the firmware: every compared sample
+  passes. `mode1_road_project_view1` is 143 of 143; it was 141 of 143.
+- So `race1_demos` now runs to 35500 steps in the gate (job `r1d`). It covers two-race-20's
+  handlers live too.
+- Then the full gate.
+
 ## Player 2's road shift: its fuzz takes by the row and the apply (two-race-24, 2026-11-30)
 
 **Why.** two-race-20 put `$F764` (by the row) and `$F95D` (the apply) in C as handlers of

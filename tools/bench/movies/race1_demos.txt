@@ -2,8 +2,8 @@
 # its demos: the VS race, then mode 1 on another track (the race wrapper's $82:89B5), whose view 2
 # rows reach a negative curve ($82:E7D4, step 32485) and player 2's road shift by place ($82:F655,
 # step 32551), then by the row ($F764, step 34147) and the apply ($F95D, step 34645; port request
-# AD; past this movie's 33000, see two-race-20). Run it for 33000 steps with --dsp4-firmware, every
-# row, fuzz base at step 32600
+# AD; two-race-25: run on to 35500 once the road edge's rule was fixed). Run it for 35500 steps with
+# --dsp4-firmware, every row, fuzz base at step 32600
 # (inside mode 1). Same inputs as race1.txt below.
 # Power-on to the first race (1 player full, Championship, first track).
 # Built step by step from save states with tools/bench; frame = bench step from power-on.
