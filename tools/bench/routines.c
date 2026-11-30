@@ -11945,6 +11945,7 @@ static void fuzz_mode1_road_shift_frame2(Regs* r, uint8_t* ram, uint32_t (*rnd)(
   }
   ram[0x0314] = 0;  // (map-fw-27: only the handlers that run: the clear and the commit)
   ram[0x0313] = (uint8_t)((rnd() & 1) ? 0 : 8);
+  if(rnd() % 4 == 0) ram[0x0313] = (rnd() & 1) ? 6 : 0x0A;  // (two-race-24: by the row $F764, the apply $F95D)
   if(rnd() % 3 == 0) {  // two-race-17: the by place ($F655, the title's mode 1 demo), off its traps
     ram[0x0313] = 4;
     if(rnd() & 1) ram[0x02D9] &= (uint8_t)~0x40;  // (bit 6: the apply's side, port request AC)

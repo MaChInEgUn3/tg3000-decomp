@@ -6409,6 +6409,23 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Player 2's road shift: its fuzz takes by the row and the apply (two-race-24, 2026-11-30)
+
+**Why.** two-race-20 put `$F764` (by the row) and `$F95D` (the apply) in C as handlers of
+`mode1_road_shift_frame2`, shown by a one-off run of `race1_demos` to 35500 steps. The gate movie
+stops at 33000, and the row's fuzz picked only `$0313` = 0, 8 and 4. So no gate evidence covered
+those two handlers.
+
+**The change.** A quarter of the fuzz cases now set `$0313` to 6 (`$F764`) or `$0A` (`$F95D`). It
+never sets 2, which is `$F5C8`, a trap.
+
+**Check:** `race1_demos` from its fuzz base:
+- `mode1_road_shift_frame2`: live 180 of 180, fuzz 500 of 500;
+- `mode1_road_shift_settle2`: as before;
+- `mode1_road_shift_apply2`: as before.
+
+Then the full gate.
+
 ## The shop's buys on the buyer's page (two-race-23, 2026-11-30)
 
 **Why.** two-race-22's bug: a routine took its task's direct page (`dp`), but a helper it called
