@@ -6409,6 +6409,39 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Player 2's road shift by place, its apply's side (two-race-18, port request AC, 2026-11-30)
+
+**Why.** The port (pinned d6beefc) runs race1 into the title's second mode 1 demo. It reaches player
+2's road shift by place (`$F655`) with `$02D9` bit 6 set, the apply's side, at `$82:F65D`, which
+traps. The bench, on the firmware, reaches that handler only with bit 6 clear.
+
+Which side runs depends on the race's pace: 2 or 3 refreshes a step. The port saw this with
+`--race-refreshes 3`, and race1 on the console took both: 692 steps of 2 and 334 of 3. So a console
+can take that side too.
+
+**The C.** `$82:F65D`-`$F674` is incbin. It is decoded from its 24 bytes, and it is player 1's apply
+side with player 2's addresses:
+- `$1E68` pushed, its bits rotated (bit 0 into bit 15);
+- `JSR $F95D`;
+- `$1E68` restored.
+
+`$F95D` is `road_shift_apply`'s copy, on player 2's record. Its front is the settle's front, except
+that its negative-flag side is in the listing. That side reads the byte at `$406F`; the byte's sign
+extension (`$F9A4`) is incbin, and it is `ORA #$FF00` in its bytes, as player 1's.
+- `road_shift_apply` becomes `road_shift_apply_for(record)`, and `mode1_road_shift_apply2`
+  (`$82:F95D`) is a routine with its own row.
+- `road_shift_front` takes the settle's trap as an argument.
+- `mode1_road_shift_frame2`'s fuzz takes both sides of bit 6.
+- `difftest.c` gains `DIFFTEST_NO_HOLES=1`, which counts the holes' instructions as paths, for the
+  holes audit that comes next.
+
+**Check** (`race1_demos`, on the firmware, the three rows together):
+- `mode1_road_shift_apply2` (fuzz from its declared entry state, `fuzzUnreached`, since no movie
+  reaches it): fuzz 500 of 500, paths 98 of 98.
+- `mode1_road_shift_frame2`: live 180 of 180, fuzz 500 of 500, the apply's side included.
+- `mode1_road_shift_settle2`: as before.
+- Then the full gate.
+
 ## Player 2's settle on its own row; the census with every gate movie (two-race-17, 2026-11-30)
 
 **Why.** two-race-16 put player 2's settle (`$82:F772`) in C, but only `mode1_road_shift_frame2`'s

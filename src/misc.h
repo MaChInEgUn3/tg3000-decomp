@@ -1165,6 +1165,8 @@ void road_shift_settle(void);
 // $82:F772 (two-race-16/-17): road_shift_settle's copy for mode 1's player 2, on its record
 // ($02BD-$02BF, $436C rows, $42EC flags, $1EFE:$1F00, $1EC6:$1EC8, $1E68, $01D2, $02B3-$02B9).
 void mode1_road_shift_settle2(void);
+// $82:F95D (port request AC): road_shift_apply's copy for mode 1's player 2, on its record.
+void mode1_road_shift_apply2(void);
 
 // $83:F73E: the view follows car $1EBA (D = `dp`, $0200 in the game; DB = $30), while bit 0
 // of D+$44 is set (else nothing: never run). The gap ($7E:FAB5 of the car, 32 bits, less

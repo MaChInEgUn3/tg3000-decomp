@@ -3929,7 +3929,7 @@ void vram_planes_build(void) {
 // player 2's copy ($82:F772). `mid` is the middle word of the 32-bit `out` ($020A:$020C).
 typedef struct {
   uint16_t mid, rows, flags, bytes, out, car, base, shiftFlags, steer, at, at0, place;
-  const char* trapNeg;  // a negative row flag in the front (player 2's: incbin), or NULL
+  const char* trapNeg;  // a negative row flag in the settle's front (player 2's: incbin), or NULL
 } RoadShift;
 static const RoadShift shift1 = {
   .mid = 0x020B, .rows = 0x3DEC, .flags = 0x3D6C, .bytes = 0x3AEF, .out = 0x020A, .car = 0x1EF4,
@@ -3943,7 +3943,7 @@ static const RoadShift shift2 = {
 
 // The road shift's front ($82:F1C1, $82:EFDA): D+$22 = the record's middle word ($020B); the
 // 32-bit sum of the two DSP-4 multiplies, negated into $020A:$020C; D+$24 = -$1EF6.
-static void road_shift_front(const RoadShift* r) {
+static void road_shift_front(const RoadShift* r, const char* trapNeg) {
   wr16(DP + 0x22, rd16(r->mid));
   const uint32_t x = rd16(DP + 0x16);
   const uint16_t near = rd16(r->rows + x), mid = rd16(r->rows + 2 + x);
@@ -3953,7 +3953,7 @@ static void road_shift_front(const RoadShift* r) {
   wr16(DP + 0x1C, (uint16_t)((uint32_t)p >> 16));
   uint16_t width;
   const uint16_t flags = rd16(r->flags + x);
-  if((flags & 0x8000) && r->trapNeg) tg3000_unported(r->trapNeg);
+  if((flags & 0x8000) && trapNeg) tg3000_unported(trapNeg);
   if((flags & 0x8000) && !(flags & 0x0002))
     width = (uint16_t)(mid - (uint16_t)(int16_t)(int8_t)rd8(r->bytes + x) - near);
   else
@@ -3991,22 +3991,26 @@ static void road_shift_move(const RoadShift* r) {
   wr16(r->car + 2, (uint16_t)(car >> 16));
 }
 
-// TG3000_ROUTINE($82:F1C1) road_shift_apply
-void road_shift_apply(void) {
-  road_shift_front(&shift1);
-  if(!(rd16(0x1E66) & 0x8000)) {
-    wr16(0x020C, 0);
+// The apply ($82:F1C1; mode 1's player 2's copy, $82:F95D, port request AC): the front, then the
+// offset ($1E66 bit 15) or none ($020C cleared), then the move.
+static void road_shift_apply_for(const RoadShift* r) {
+  road_shift_front(r, NULL);
+  if(!(rd16(r->shiftFlags) & 0x8000)) {
+    wr16(r->out + 2, 0);
     wr16(DP + 0x1E, 0);
     wr16(DP + 0x20, 0);
   } else {
-    road_shift_offset(&shift1);
+    road_shift_offset(r);
   }
-  road_shift_move(&shift1);
+  road_shift_move(r);
 }
+
+// TG3000_ROUTINE($82:F1C1) road_shift_apply
+void road_shift_apply(void) { road_shift_apply_for(&shift1); }
 
 // The settle ($82:EFDA; mode 1's player 2's copy, $82:F772).
 static void road_shift_settle_for(const RoadShift* r) {
-  road_shift_front(r);
+  road_shift_front(r, r->trapNeg);
   uint16_t s24 = rd16(DP + 0x24);
   const uint16_t a206 = rd16(r->place);
   uint16_t v;
@@ -4068,6 +4072,9 @@ void road_shift_settle(void) { road_shift_settle_for(&shift1); }
 
 // TG3000_ROUTINE($82:F772) mode1_road_shift_settle2
 void mode1_road_shift_settle2(void) { road_shift_settle_for(&shift2); }
+
+// TG3000_ROUTINE($82:F95D) mode1_road_shift_apply2
+void mode1_road_shift_apply2(void) { road_shift_apply_for(&shift2); }
 
 // A 32-bit word pair at `at` (low word first).
 static uint32_t rd32pair(uint32_t at) { return rd16(at) | (uint32_t)rd16(at + 2) << 16; }
@@ -5160,10 +5167,14 @@ void mode1_road_shift_frame2(void) {
   const uint16_t handler = bus_rd16(0x82F4B5 + (uint32_t)rd8(0x0313));
   if(handler == 0xF655) {  // two-race-16: road_shift_by_place's copy (the title's mode 1 demo)
     const uint16_t flags = rd16(0x1E68);
-    if(rd16(0x02D9) & 0x0040)
-      tg3000_unported("$82:F65D: mode 1's second road shift by place, the apply's side (incbin)");
-    mode1_road_shift_settle2();
-    wr16(0x1E68, (uint16_t)((flags & 0xFFFE) | (rd16(0x1E68) >> 15)));
+    if(rd16(0x02D9) & 0x0040) {  // port request AC: the apply's side ($82:F65D, incbin: from its bytes)
+      wr16(0x1E68, (uint16_t)(((flags & 0x7FFF) >> 1) | ((flags & 0x0001) ? 0x8000 : 0)));
+      mode1_road_shift_apply2();
+      wr16(0x1E68, flags);
+    } else {
+      mode1_road_shift_settle2();
+      wr16(0x1E68, (uint16_t)((flags & 0xFFFE) | (rd16(0x1E68) >> 15)));
+    }
   } else if(handler != 0xF48F) {
     tg3000_unported("$82:F42F: mode 1's second road shift, a handler other than the commit or by place (never run)");
   } else {  // $F48F: race_scroll_commit's, with player 2's record

@@ -3805,6 +3805,35 @@ static void fuzz_road_shift_settle(Regs* r, uint8_t* ram, uint32_t (*rnd)(void))
   if(rnd() & 1) wr16ram(ram, 0x0206, (uint16_t)((rnd() % 0x400) - 0x200));
 }
 
+// ---- mode1_road_shift_apply2 ($82:F95D) ----  as road_shift_apply, on player 2's record
+static void call_mode1_road_shift_apply2(const Regs* in, Regs* out) {
+  const uint16_t lo = rd16(0x1EFE), hi = rd16(0x1F00);
+  mode1_road_shift_apply2();
+  const uint16_t at = rd16(0x02B7), atHi = rd16(0x02B9);
+  const uint32_t c0 = ((uint32_t)lo + at) >> 16;
+  const uint32_t sum = (uint32_t)atHi + hi + c0;
+  out->a = (uint16_t)sum;
+  out->x = rd16(DP + 0x16);
+  out->y = in->y;
+  setNZ16(out, (uint16_t)sum);
+  out->c = sum > 0xFFFF;
+  out->v = (~(atHi ^ hi) & (atHi ^ (uint16_t)sum) & 0x8000) != 0;
+}
+// road_shift_apply's fuzz on player 2's record (its row flags negative too: the apply's front has
+// that side)
+static void fuzz_mode1_road_shift_apply2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  const uint16_t x = (uint16_t)(2 * (rnd() % 0x20));
+  wr16ram(ram, DP + 0x16, x);
+  wr16ram(ram, DP + 0x14, (uint16_t)rnd());
+  for(uint32_t t = 0; t < 3; t++) wr16ram(ram, 0x436C + 2 * t + x, (uint16_t)rnd());
+  wr16ram(ram, 0x42EC + x, (uint16_t)(rnd() % 3 == 0 ? 0x8000 | (rnd() & 0x7FFD) : rnd()));
+  ram[0x406F + x] = (uint8_t)rnd();
+  static const uint16_t words[] = {0x02B3, 0x02B5, 0x02B7, 0x02B9, 0x02BD, 0x02BF, 0x01D2, 0x1EFE, 0x1F00, 0x1EC6, 0x1EC8};
+  for(unsigned i = 0; i < sizeof words / sizeof words[0]; i++) wr16ram(ram, words[i], (uint16_t)rnd());
+  wr16ram(ram, 0x1E68, (uint16_t)rnd());
+}
+
 // ---- mode1_road_shift_settle2 ($82:F772) ----  as road_shift_settle, on player 2's record
 static void call_mode1_road_shift_settle2(const Regs* in, Regs* out) {
   const uint16_t lo = rd16(0x1EFE), hi = rd16(0x1F00);
@@ -11913,7 +11942,7 @@ static void fuzz_mode1_road_shift_frame2(Regs* r, uint8_t* ram, uint32_t (*rnd)(
   ram[0x0313] = (uint8_t)((rnd() & 1) ? 0 : 8);
   if(rnd() % 3 == 0) {  // two-race-17: the by place ($F655, the title's mode 1 demo), off its traps
     ram[0x0313] = 4;
-    ram[0x02D9] &= (uint8_t)~0x40;  // (bit 6: the apply's side, incbin)
+    if(rnd() & 1) ram[0x02D9] &= (uint8_t)~0x40;  // (bit 6: the apply's side, port request AC)
     ram[0x42ED + x] &= 0x7F;  // (a negative row flag: incbin)
     static const uint16_t rec[] = {0x02BD, 0x02BF, 0x1EC6, 0x1EC8};
     for(unsigned i = 0; i < sizeof rec / sizeof rec[0]; i++) wr16ram(ram, rec[i], (uint16_t)rnd());
@@ -15718,6 +15747,10 @@ const Routine routines[] = {
   {.name = "road_shift_settle", .entry = 0x82EFDA, .end = 0x82F1C1, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x30, .call = call_road_shift_settle, ALL_OUTPUTS, .fuzz = fuzz_road_shift_settle,
    .holes = {{0x82F0D6, 0x82F0E7}}},  // dead bytes after a JMP (a 32-bit halving nothing reaches)
+  {.name = "mode1_road_shift_apply2", .entry = 0x82F95D, .end = 0x82FA4F, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x30, .call = call_mode1_road_shift_apply2, ALL_OUTPUTS,
+   .fuzz = fuzz_mode1_road_shift_apply2, .fuzzStack = 0x1FF1, .fuzzUnreached = true,
+   .holes = {{0x82F9A4, 0x82F9A7}}},  // (port request AC: the byte's sign, incbin; ORA #$FF00 in its bytes)
   {.name = "mode1_road_shift_settle2", .entry = 0x82F772, .end = 0x82F95D, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x30, .call = call_mode1_road_shift_settle2, ALL_OUTPUTS,
    .fuzz = fuzz_mode1_road_shift_settle2, .fuzzStack = 0x1FF1,

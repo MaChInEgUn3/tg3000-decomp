@@ -1890,9 +1890,10 @@ static void findStarts(const Routine* r, Stats* s) {
     exit(2);
   }
   bool m8 = !r->needM16, x8 = !r->needX16;
+  const bool noHoles = getenv("DIFFTEST_NO_HOLES") != NULL;  // (two-race-18: the holes audit)
   for(uint32_t i = 0; i < n;) {
     bool skipped = false;
-    for(int h = 0; h < (int)(sizeof r->holes / sizeof r->holes[0]); h++) {
+    for(int h = 0; !noHoles && h < (int)(sizeof r->holes / sizeof r->holes[0]); h++) {
       if(r->holes[h][1] && r->entry + i >= r->holes[h][0] && r->entry + i < r->holes[h][1]) {
         i = r->holes[h][1] - r->entry;
         skipped = true;
