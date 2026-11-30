@@ -3848,14 +3848,15 @@ static void call_mode1_road_shift_settle2(const Regs* in, Regs* out) {
   out->c = sum > 0xFFFF;
   out->v = (~(atHi ^ hi) & (atHi ^ (uint16_t)sum) & 0x8000) != 0;
 }
-// road_shift_settle's fuzz on player 2's record; its row flags positive (a negative one: incbin)
+// road_shift_settle's fuzz on player 2's record (its row flags negative too: port request AE)
 static void fuzz_mode1_road_shift_settle2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   const uint16_t x = (uint16_t)(2 * (rnd() % 0x20));
   wr16ram(ram, DP + 0x16, x);
   wr16ram(ram, DP + 0x14, (uint16_t)rnd());
   for(uint32_t t = 0; t < 3; t++) wr16ram(ram, 0x436C + 2 * t + x, (uint16_t)rnd());
-  wr16ram(ram, 0x42EC + x, (uint16_t)(rnd() & 0x7FFF));
+  wr16ram(ram, 0x42EC + x, (uint16_t)(rnd() % 3 == 0 ? 0x8000 | (rnd() & 0x7FFD) : rnd()));
+  ram[0x406F + x] = (uint8_t)rnd();
   static const uint16_t words[] = {0x02B3, 0x02B5, 0x02B7, 0x02B9, 0x02BD, 0x02BF, 0x01D2, 0x1EFE, 0x1F00, 0x1EC6, 0x1EC8};
   for(unsigned i = 0; i < sizeof words / sizeof words[0]; i++) wr16ram(ram, words[i], (uint16_t)rnd());
   wr16ram(ram, 0x1E68, (uint16_t)rnd());
@@ -11943,7 +11944,6 @@ static void fuzz_mode1_road_shift_frame2(Regs* r, uint8_t* ram, uint32_t (*rnd)(
   if(rnd() % 3 == 0) {  // two-race-17: the by place ($F655, the title's mode 1 demo), off its traps
     ram[0x0313] = 4;
     if(rnd() & 1) ram[0x02D9] &= (uint8_t)~0x40;  // (bit 6: the apply's side, port request AC)
-    ram[0x42ED + x] &= 0x7F;  // (a negative row flag: incbin)
     static const uint16_t rec[] = {0x02BD, 0x02BF, 0x1EC6, 0x1EC8};
     for(unsigned i = 0; i < sizeof rec / sizeof rec[0]; i++) wr16ram(ram, rec[i], (uint16_t)rnd());
     if(rnd() & 1) {  // the place and the car near each other: the snap and the scaled sides
@@ -15754,8 +15754,9 @@ const Routine routines[] = {
   {.name = "mode1_road_shift_settle2", .entry = 0x82F772, .end = 0x82F95D, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x30, .call = call_mode1_road_shift_settle2, ALL_OUTPUTS,
    .fuzz = fuzz_mode1_road_shift_settle2, .fuzzStack = 0x1FF1,
-   // (two-race-17) incbin: a negative row flag ($F7A8) and the divider's dead bytes ($F872)
-   .holes = {{0x82F7A8, 0x82F7CB}, {0x82F872, 0x82F883}}},
+   // (two-race-17) incbin: the divider's dead bytes ($F872); the negative row flag ($F7A8, port
+   // request AE) runs in its fuzz
+   .holes = {{0x82F872, 0x82F883}}},
   {.name = "follow_car_step", .entry = 0x83F73E, .end = 0x83F7F9, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .db = 0x30, .call = call_follow_car_step, ALL_OUTPUTS, .fuzz = fuzz_follow_car_step},
   {.name = "car_sync_player", .entry = 0x81FA8F, .end = 0x81FB20, .source = "src/track.c", .needM16 = true,

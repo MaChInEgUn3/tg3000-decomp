@@ -6409,6 +6409,36 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Player 2's settle with a negative row flag (two-race-21, port request AE, 2026-11-30)
+
+**Why.** The port (pinned 172b5a2) runs race1 on to port frame 38921. There it stopped at
+`$82:F7A8`: player 2's settle, under the by place handler, with a negative row flag. The bench on
+the firmware reaches the same state at steps 40786-40856, with handler 4 and two negative flags in
+`$42EC`-`$436B`.
+
+**The C.** `$82:F7A8`-`$F7CA` is incbin. Decoded from its 35 bytes, it is player 1's front exactly:
+- `BIT #2`, then the byte at `$406F`, sign-extended with `ORA #$FF00`;
+- then mid less that byte less near;
+- then `BRA` to the shared `ASL`.
+
+So `road_shift_front` needs no trap at all. The `RoadShift` record loses its `trapNeg`, and the
+settle row loses its `$F7A8` hole. Its fuzz now gives negative row flags and the byte, as player
+1's does.
+
+**Check** (`race1_demos`, on the firmware):
+- `mode1_road_shift_settle2`: live 29 of 29, fuzz 500 of 500, paths 202 of 202 (189 before, the
+  block now counted).
+- `mode1_road_shift_frame2`: as before.
+- `mode1_road_shift_apply2`: as before.
+- Then the full gate.
+
+**Also open: the road's edge rounding (two-race-20's off by 1).** Past step 33000, `race1_demos`
+has 7 roads on the chip tape whose lines differ by 1 in a right end. All 7 are in mode 1's first
+view (`$83:D328`). Each has an edge (`$8001`) just before the differing line, as with the TAS's 3.
+- The C's end is 1 more each time.
+- A test of seven rounding variants of `dsp4_road_edge` on both tapes was stopped by the system for
+  low memory (14 processes at once), before any result. It waits for the owner before running again.
+
 ## Player 2's road shift by the row and the apply as handlers (two-race-20, port request AD, 2026-11-30)
 
 **Why.** The port (pinned 83bd0bb) runs race1 on past `race1_demos`'s 33000 steps. At port frame

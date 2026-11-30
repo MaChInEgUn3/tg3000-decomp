@@ -3929,7 +3929,6 @@ void vram_planes_build(void) {
 // player 2's copy ($82:F772). `mid` is the middle word of the 32-bit `out` ($020A:$020C).
 typedef struct {
   uint16_t mid, rows, flags, bytes, out, car, base, shiftFlags, steer, at, at0, place;
-  const char* trapNeg;  // a negative row flag in the settle's front (player 2's: incbin), or NULL
 } RoadShift;
 static const RoadShift shift1 = {
   .mid = 0x020B, .rows = 0x3DEC, .flags = 0x3D6C, .bytes = 0x3AEF, .out = 0x020A, .car = 0x1EF4,
@@ -3938,12 +3937,13 @@ static const RoadShift shift1 = {
 static const RoadShift shift2 = {
   .mid = 0x02BE, .rows = 0x436C, .flags = 0x42EC, .bytes = 0x406F, .out = 0x02BD, .car = 0x1EFE,
   .base = 0x1EC6, .shiftFlags = 0x1E68, .steer = 0x01D2, .at = 0x02B7, .at0 = 0x02B3, .place = 0x02B9,
-  .trapNeg = "$82:F7A8: mode 1's second road shift, a negative row flag in the settle (incbin)",
+  // (port request AE: its settle's negative row flag, $82:F7A8-$F7CA, incbin, decoded from its
+  // bytes: player 1's, BIT #2 then the byte at $406F, sign-extended)
 };
 
 // The road shift's front ($82:F1C1, $82:EFDA): D+$22 = the record's middle word ($020B); the
 // 32-bit sum of the two DSP-4 multiplies, negated into $020A:$020C; D+$24 = -$1EF6.
-static void road_shift_front(const RoadShift* r, const char* trapNeg) {
+static void road_shift_front(const RoadShift* r) {
   wr16(DP + 0x22, rd16(r->mid));
   const uint32_t x = rd16(DP + 0x16);
   const uint16_t near = rd16(r->rows + x), mid = rd16(r->rows + 2 + x);
@@ -3953,7 +3953,6 @@ static void road_shift_front(const RoadShift* r, const char* trapNeg) {
   wr16(DP + 0x1C, (uint16_t)((uint32_t)p >> 16));
   uint16_t width;
   const uint16_t flags = rd16(r->flags + x);
-  if((flags & 0x8000) && trapNeg) tg3000_unported(trapNeg);
   if((flags & 0x8000) && !(flags & 0x0002))
     width = (uint16_t)(mid - (uint16_t)(int16_t)(int8_t)rd8(r->bytes + x) - near);
   else
@@ -3994,7 +3993,7 @@ static void road_shift_move(const RoadShift* r) {
 // The apply ($82:F1C1; mode 1's player 2's copy, $82:F95D, port request AC): the front, then the
 // offset ($1E66 bit 15) or none ($020C cleared), then the move.
 static void road_shift_apply_for(const RoadShift* r) {
-  road_shift_front(r, NULL);
+  road_shift_front(r);
   if(!(rd16(r->shiftFlags) & 0x8000)) {
     wr16(r->out + 2, 0);
     wr16(DP + 0x1E, 0);
@@ -4010,7 +4009,7 @@ void road_shift_apply(void) { road_shift_apply_for(&shift1); }
 
 // The settle ($82:EFDA; mode 1's player 2's copy, $82:F772).
 static void road_shift_settle_for(const RoadShift* r) {
-  road_shift_front(r, r->trapNeg);
+  road_shift_front(r);
   uint16_t s24 = rd16(DP + 0x24);
   const uint16_t a206 = rd16(r->place);
   uint16_t v;
