@@ -12785,6 +12785,7 @@ static void fuzz_mode1_road_rows_view2(Regs* r, uint8_t* ram, uint32_t (*rnd)(vo
     if(n > 0) {
       const uint32_t j = rnd() % n;
       wr16ram(ram, DP + 0xA4, (uint16_t)(5 * j));
+      if(rnd() % 4 == 0) wr16ram(ram, (uint16_t)(0x5B94 + 5 * j), 0);  // (two-race-35: a lane-only entry)
       // the place at that entry, or at the next one (both spawn in one frame)
       const uint32_t k = (j + 1 < n && (rnd() & 1)) ? j + 1 : j;
       at = (uint16_t)(ram[0x5B91 + 5 * k] | ram[0x5B92 + 5 * k] << 8);
@@ -12869,7 +12870,6 @@ static void fuzz_mode1_road_rows_view2(Regs* r, uint8_t* ram, uint32_t (*rnd)(vo
   } else if(scenario == 0 && valid) {
     wr16ram(ram, 0x1E68, (uint16_t)(rnd() | 0x8000));  // no lengths added: the row stays near the checked segments
   }
-  // (no stream entry without a kind: its code, $82:E8F8, never runs in this copy: a trap)
   // (mode 1's table, $82:826E, has kinds 0-$68: the race's second road's kinds, 184-201, are not in it)
   static const uint8_t kinds[] = {0, 1, 80, 81, 82, 83, 84, 85, 95, 96, 97, 98};
   for(int i = 0; i < 6; i++) {
@@ -16124,8 +16124,7 @@ const Routine routines[] = {
    // (incbin), the lane's other case (incbin); a row in a segment and the player in one
    // (two-race-14: ported, real play runs them; the fuzz reaches them now) but for the shapes'
    // jump table ($E7B7, data); a negative curve ($E7D4) runs in the title's mode 1 demo (port request AB)
-   .holes = {{0x82E7B7, 0x82E7CF}, {0x82E8FA, 0x82E8FD},
-             {0x82E963, 0x82E96F}}},
+   .holes = {{0x82E7B7, 0x82E7CF}}},  // (two-race-35: the lane-only entry, $E8FA/$E963, in C; fuzzed)
   {.name = "road_rows_build", .entry = 0x82DFAD, .end = 0x82E503, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_road_rows_build, .fuzz = fuzz_road_rows_build,
    .fuzzStack = 0x1FF1,  // the game's stack (entry SP $1FEF, as road_shift_frame): it writes $1EE6-$1EFA

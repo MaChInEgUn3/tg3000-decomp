@@ -6766,7 +6766,9 @@ void mode1_road_rows_view2(void) {
         do {
           const uint16_t v = rd16(0x5B94 + ox);
           if(v == 0) {
-            tg3000_unported("$82:E8FA: mode 1's road rows (view 2): the stream's lane-only entry (kind 0)");
+            // two-race-35: a lane-only entry ($82:E8FA's JMP to $E963, data in the listing:
+            // road_rows_build's $E407 on $46C8)
+            wr16(0x46C8, (uint16_t)(rd8(0x5B93 + ox) << 1));
           } else if(v & 0xFF00) {
             slot = road_object_spawn_view2(ox, slot, (uint16_t)(v << 1), 0x86AC36, 0x22, 0x4A38);
           } else {

@@ -6409,6 +6409,21 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's view 2 road rows: the stream's lane-only entry (two-race-35, 2026-11-30)
+
+**Why.** two-race-29's plan, step 3. `mode1_road_rows_view2` trapped on a stream entry of kind 0 (a
+lane-only entry) among the road objects whose place came up. `$82:E8FA` jumps to `$E963`, both
+shown as data in the listing. The bytes are `road_rows_build`'s at `$E3A1`/`$E407`, with player 2's
+`$46C8`: the entry's byte at `$5B93` × 2 is stored in `$46C8`, as player 1's `$45EC`.
+
+**The C.** As player 1's. The row loses those two holes. Its fuzz now, in a quarter of the rewound
+cases, clears the kind of the stream entry it rewinds to.
+
+**Check:**
+- `race1_demos` (to 35500), from its fuzz base: live 722 of 722, fuzz 500 of 500, paths 553 of 553.
+- `demo_mode1`: live 357 of 357, fuzz 500 of 500.
+- Then the full gate.
+
 ## Player 2's object stream: its early return, lane-only and empty entries (two-race-34, 2026-11-30)
 
 **Why.** two-race-29's plan, step 3. `mode1_track_objects_stream2` (`$82:B026`) trapped in three
