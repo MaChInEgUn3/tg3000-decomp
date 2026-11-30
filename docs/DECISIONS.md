@@ -6409,6 +6409,33 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Open: mode 1's window edges far off the road, and one road's left ends (two-race-26, 2026-11-30)
+
+A time-boxed investigation of the two differences left on `race1_demos`'s tape to 35500 (after
+two-race-25). There is no code change. What is known:
+
+**The window (`$08`): 3 runs differ.** In each, the last lines of a view come out `00FF` or `FFFF`
+on the chip, where `src/dsp4.c` gives `0000` or `FF00`.
+- The C's unclamped right edges there are negative: -248, -265, -1308, -20299. The final value
+  does not decide the chip's byte: -1308 gives `FF`, while -1260 gives `00`.
+- A sweep on the firmware (`dsp4_road_probe`) varied view 0's camera-row right edge (head word 41)
+  from -32000 to 32000 on the first differing run, and matched the 6272 lines by address:
+  - the C's rule matches 5821;
+  - keeping a row's edge ends in 16 bits (a far-off end wraps) matches 6145;
+  - wrapping inside the interpolation (`j × delta`, or the step) does no better.
+- With the ends kept in 16 bits in `src/dsp4.c`, the 6000 random `$08` runs and `race1`'s tape still
+  all agree. But the tape's 3 runs still differ, so that change is not taken.
+- The window rows can't show it: `mode1_window_view1` and `view2` compare 23 and 16 of 1159
+  entries, the rest interrupted. Only the tape judges it.
+- Next: bracket the chip's rule with synthetic runs that vary one edge's distance and the line
+  count together.
+
+**One road (`$01`, `$83:D328`, no edge): its left ends.** Line 1 agrees. Lines 2-9 are each exactly
+1 higher in the C, on a slope of about -2.7 a line. A constant offset over eight different fractions
+points at the rounding word that enters the run.
+- Next: sweep `round[0]` over that single run, then compare what lies between its `$0A` and its
+  `$01` on the tape with a neighbouring run that agrees.
+
 ## The road edge's right end: the old end moved by the first offset's term (two-race-25, 2026-11-30)
 
 **Why.** two-race-12's edge model (`dsp4_road_edge`) recomputed the previous row's right end at
