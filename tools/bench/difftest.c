@@ -366,6 +366,8 @@ static void recordIrqEnd(void) {
   irqFirst[++irqCount] = irqBytesUsed;
 }
 
+static int benchStep = -1;  // two-race-22: the movie's step (difftest_set_step)
+
 void difftest_replay_interrupt(void) {
   if(irqReplayed >= irqLimit) {  // the C wants a frame the original never waited for
     cWaitedTooLong = true;
@@ -2236,9 +2238,11 @@ static void finishSample(int k, const Cpu* cpu) {
   else if(fuzzing) { if(ok) s->fuzzPass++; else s->fuzzFail++; }
   else { s->samples++; if(ok) s->pass++; else s->fail++; if(ok && smp->foreignStack) s->foreignStack++; }
   if(!ok && s->firstFailure[0] == '\0') {
-    snprintf(s->firstFailure, sizeof s->firstFailure, "%s%s at D=%04X A=%04X X=%04X Y=%04X: %s",
-      replaying ? "replay " : fuzzing ? "fuzz " : "", table[idx].name, smp->entryRegs.d, smp->entryRegs.a, smp->entryRegs.x,
-      smp->entryRegs.y, why);
+    char at[24] = "";
+    if(!replaying && !fuzzing && benchStep >= 0) snprintf(at, sizeof at, " (step %d)", benchStep);
+    snprintf(s->firstFailure, sizeof s->firstFailure, "%s%s%s at D=%04X A=%04X X=%04X Y=%04X: %s",
+      replaying ? "replay " : fuzzing ? "fuzz " : "", table[idx].name, at, smp->entryRegs.d, smp->entryRegs.a,
+      smp->entryRegs.x, smp->entryRegs.y, why);
   }
 }
 
@@ -2662,6 +2666,8 @@ static bool fuzzBaseSet;
 static uint8_t fuzzBaseRam[TG3000_WRAM_SIZE];
 static Ppu fuzzBasePpu;
 static Dma fuzzBaseDma;
+void difftest_set_step(int step) { benchStep = step; }
+
 void difftest_fuzz_base_snapshot(void) {
   memcpy(fuzzBaseRam, snes->ram, sizeof fuzzBaseRam);
   memcpy(&fuzzBasePpu, snes->ppu, sizeof fuzzBasePpu);

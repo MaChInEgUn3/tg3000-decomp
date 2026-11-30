@@ -2595,14 +2595,18 @@ static void call_race_pause(const Regs* in, Regs* out) {
 // ---- shop_panel_frame ($80:B149) ----  no register outputs (an indirect callback). Text still
 // typing: the CMP of D+$8C with D+$8E; typed: N/Z of the INC of D+$4E
 static void call_shop_panel_frame(const Regs* in, Regs* out) {
-  (void)in;
-  const uint16_t a = rd16(DP + 0x8C), b = rd16(DP + 0x8E);
+  const uint16_t a = rd16((uint16_t)(in->d + 0x8C)), b = rd16((uint16_t)(in->d + 0x8E));  // (two-race-22: its D)
   shop_panel_frame(in->d);
   if(a != b) {
     setNZ16(out, (uint16_t)(a - b));
     out->c = a >= b;
   } else {
-    setNZ16(out, rd16(DP + 0x4E));
+    // (two-race-22) N Z of the INC of D+$4E; C V of func_80B537's last CLC ADC D+$8A (the new D+$8C =
+    // a few bytes, 0-$3F, plus D+$8A)
+    const uint16_t d = in->d, base = rd16((uint16_t)(d + 0x8A)), sum = rd16((uint16_t)(d + 0x8C));
+    setNZ16(out, rd16((uint16_t)(d + 0x4E)));
+    out->c = sum < base;
+    out->v = !(base & 0x8000) && (sum & 0x8000);
   }
 }
 
@@ -15371,7 +15375,7 @@ const Routine routines[] = {
    .needX16 = true, .lowWramDb = true, .fixedD = true, .waitsForInterrupts = true, .maxInsns = 40000000, .call = call_race_pause,
    .compareA = true, .holes = {{0x8288D8, 0x8288F2}}},  // the quit; $03E2 bit 2 runs on code_infodata.txt
   {.name = "shop_panel_frame", .entry = 0x80B149, .end = 0x80B2D2, .source = "src/shop.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x81, .call = call_shop_panel_frame},
+   .needX16 = true, .db = 0x81, .call = call_shop_panel_frame},  // (two-race-22: either task's D)
   {.name = "text_centred_line_at", .entry = 0x828911, .end = 0x828923, .source = "src/text.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .call = call_text_centred_line_at, .fuzz = fuzz_text_centred_line_at},
   {.name = "money_skip_bonus", .entry = 0x8AC355, .end = 0x8AC379, .source = "src/misc.c", .needM16 = true,

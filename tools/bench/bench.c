@@ -627,6 +627,7 @@ int main(int argc, char** argv) {
     applyMovie(i);
     if(autopilotFrom >= 0 && i >= autopilotFrom) autopilot();
     recordStep(record, i, &lastRecorded);
+    if(difftestOn) difftest_set_step(i);  // (two-race-22: a live failure names its step)
     benchRunFrame();
     if(i == fuzzBaseAt && difftestOn) difftest_fuzz_base_snapshot();  // (map-fw-31)
     if(dsp4TapePath != NULL) {

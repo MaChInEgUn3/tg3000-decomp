@@ -6409,6 +6409,39 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Player 2's shop panel: the random state in its own page (two-race-22, 2026-11-30)
+
+**Why.** I ran every row over the whole two-player race (`two_race`, 21000 steps, on the firmware),
+in 4 slices with a fuzz base mid-race. Only the shop part runs every row in the gate (job `tshop`);
+the `trace` job runs a list over the rest. Two rows failed:
+- `irq_menu_frame_tail` failed 2 of 1964 live samples, and `shop_panel_frame` 5 of 9. That is the
+  shop the second player visits after the race (step 20509 on, D = `$0200`).
+- `car_blocks_7f2000` and `car_block_7f2000`: their fuzz cases from a mid-race base do hardware
+  accesses. That is the base's problem, not the C's.
+
+**The cause.** `rng_next` (`$80:87E9`) keeps its state in the direct page, at D+`$10`. For the
+second task that is `$0210`, not `$0110`. `shop_panel_frame`'s static (the panel's random tiles)
+called it on the fixed `RNG_STATE`. So the second player's panel drew from the first player's state
+and left both states wrong. That is 393 bytes at `$0110` and in the panel's map.
+
+**The fix.**
+- `shop_panel_frame` calls `rng_next(dp + $10)`.
+- Its row takes either task's D (no `fixedD`). The adapter reads D+`$8C`/`$8E`/`$4E` at the
+  sample's D.
+- The adapter now gives the typed side's flags: N and Z of the `INC` of D+`$4E`; C and V of
+  `func_80B537`'s last `CLC; ADC` D+`$8A`. With 9 returns, all four are live.
+- The `trace` job now also runs `shop_panel_frame` and `irq_menu_frame_tail`.
+
+The other `rng_next(RNG_STATE)` calls run with D = `$0100`: the title's stars, and a never-run pick.
+
+**Tools.** A live failure now names its movie step (`difftest_set_step`, from the bench's loop).
+
+**Check:**
+- `shop_panel_frame`: `two_race` live 9 of 9, all flags matching; `explore_shop` live 578 of 578,
+  paths 159 of 159.
+- `irq_menu_frame_tail`: `two_race` live 1831 of 1831.
+- Then the full gate.
+
 ## Player 2's settle with a negative row flag (two-race-21, port request AE, 2026-11-30)
 
 **Why.** The port (pinned 172b5a2) runs race1 on to port frame 38921. There it stopped at

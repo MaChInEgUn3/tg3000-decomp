@@ -963,13 +963,13 @@ void shop_panel_frame(uint16_t dp) {
   const uint16_t at = rd16(dp + 0x5E);
   for(uint16_t col = 0; col < 18; col += 2)
     for(uint16_t row = 0; row < 9; row++) {
-      const uint16_t r = rng_next(RNG_STATE, NULL);
+      const uint16_t r = rng_next((uint16_t)(dp + 0x10), NULL);
       wr16(SHOP_PANEL_MAP + (uint16_t)(0x00C4 + row * 0x40 + at + col),
            (uint16_t)((r & 0xC00F) + 0x1000 + rd16(dp + 0x62)));
     }
   for(uint16_t col = 0; col < 16; col += 2)
     for(uint16_t row = 0; row < 16; row++)
-      wr16(SHOP_PANEL_MAP + (uint16_t)(0x0710 + row * 0x20 + at + col), rng_next(RNG_STATE, NULL));
+      wr16(SHOP_PANEL_MAP + (uint16_t)(0x0710 + row * 0x20 + at + col), rng_next((uint16_t)(dp + 0x10), NULL));
   wr16(dp + 0x14, 0x007F);
   func_80B537(dp, 0x0200, (uint16_t)(at + 0x0700), rd16(dp + 0x60));
   wr16(dp + 0x14, 0x007F);
