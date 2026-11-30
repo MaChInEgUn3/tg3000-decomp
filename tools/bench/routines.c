@@ -11609,11 +11609,16 @@ static void call_mode1_hud_digits(const Regs* in, Regs* out) {
 // $02C6 and $02C3 not negative) and player 2's inputs on all sides of their tests
 static void fuzz_mode1_hud_numbers(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   fuzz_race_hud_digits(r, ram, rnd);
-  for(uint32_t i = 0; i < 4; i++) ram[0x0398 + i] = ram[0x03C7 + i] = 0;
-  ram[0x03A7] = ram[0x03D6] = 0;
-  wr16ram(ram, 0x02F7, (uint16_t)(rnd() & 0xFFFB));
-  wr16ram(ram, 0x02C6, (uint16_t)(rnd() & 0x7FFF));
-  wr16ram(ram, 0x02C3, (uint16_t)(rnd() % 0x2000));
+  // (two-race-31: set markers and badges for both players, bit 2 of $02F7, negative words)
+  for(uint32_t i = 0; i < 4; i++) {
+    ram[0x0398 + i] = (rnd() & 1) ? 0 : (uint8_t)(rnd() & 1 ? 0x81 : 0x01);
+    ram[0x03C7 + i] = (rnd() & 1) ? 0 : (uint8_t)(rnd() & 1 ? 0x81 : 0x01);
+  }
+  ram[0x03A7] = (rnd() & 1) ? 0 : (uint8_t)(1 + rnd() % 0xFF);
+  ram[0x03D6] = (rnd() & 1) ? 0 : (uint8_t)(1 + rnd() % 0xFF);
+  wr16ram(ram, 0x02F7, (uint16_t)(rnd() % 4 == 0 ? rnd() | 0x0004 : rnd() & 0xFFFB));
+  wr16ram(ram, 0x02C6, (uint16_t)rnd());
+  wr16ram(ram, 0x02C3, (uint16_t)(rnd() & 1 ? rnd() % 0x2000 : -(int)(rnd() % 0x2000)));
   wr16ram(ram, DP + 0x44, (uint16_t)(rnd() % 30));
   wr16ram(ram, 0x030B, (uint16_t)(rnd() % 0x48));
   wr16ram(ram, 0x034A, (uint16_t)rnd());
@@ -15846,13 +15851,13 @@ const Routine routines[] = {
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_shift_frame_call,
    .fuzz = fuzz_mode1_road_shift_frame_call, .fuzzStack = 0x1FF1},
   {.name = "mode1_hud_digits", .entry = 0x82B2D6, .end = 0x82B4ED, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_hud_digits, .fuzz = fuzz_mode1_hud_numbers,
-   .holes = {{0x82B2E1, 0x82B2E4}, {0x82B304, 0x82B308}, {0x82B32E, 0x82B332}, {0x82B344, 0x82B347}}},
+   .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_hud_digits, .fuzz = fuzz_mode1_hud_numbers},
+   // (two-race-31: its incbin sides in C from race_hud_digits' bytes; the fuzz runs them)
   {.name = "mode1_hud_numbers", .entry = 0x82B234, .end = 0x82B4ED, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_hud_numbers, .fuzz = fuzz_mode1_hud_numbers,
-   .holes = {{0x82B249, 0x82B24E}, {0x82B25F, 0x82B285}, {0x82B29A, 0x82B29F}, {0x82B2B0, 0x82B2D6},
-             {0x82B2E1, 0x82B2E4}, {0x82B304, 0x82B308}, {0x82B32E, 0x82B332},
-             {0x82B344, 0x82B347}}},  // (map-fw-28: never run: incbins; traps in the C)
+   // (two-race-31: the markers and badges, hud_markers_write's bytes on mode 1's places, and the
+   // digits' incbin sides, in C; a set marker's step over: LDA $2139 at $B249 and $B29A, dead)
+   .vramDeadAt = {0x82B249, 0x82B29A}},
   {.name = "race_hud_digits", .entry = 0x82B4ED, .end = 0x82B769, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_race_hud_digits, .fuzz = fuzz_race_hud_digits},
   {.name = "car_track_step", .entry = 0x83F7F9, .end = 0x83F9D1, .source = "src/misc.c", .needM16 = true,

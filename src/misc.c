@@ -4252,37 +4252,33 @@ void mode1_hud_numbers(void) {
   mode1_hud_digits();
 }
 
+static void hud_markers_at(uint16_t vram, uint16_t flags, uint16_t badge, uint16_t badgeVram);
+
 // (mode1_hud_numbers up to $82:B2D6: its row's C if that row is cut there, .endAt = 0x82B2D6)
 void mode1_hud_markers(void) {
-  // the markers: hud_markers_put's for both players (a set marker or a badge: never run)
-  for(uint16_t i = 0; i < 4; i++) {
-    if(rd8(0x0398 + i) != 0) tg3000_unported("$82:B249: mode 1's HUD numbers: player 1's set marker");
-    video_write_vram_word((uint16_t)(0x7C57 + i), 0x0157);
-  }
-  if(rd8(0x03A7) != 0) tg3000_unported("$82:B25F: mode 1's HUD numbers: player 1's badge ($03A7)");
-  for(uint16_t i = 0; i < 4; i++) {
-    if(rd8(0x03C7 + i) != 0) tg3000_unported("$82:B29A: mode 1's HUD numbers: player 2's set marker");
-    video_write_vram_word((uint16_t)(0x7E17 + i), 0x0157);
-  }
-  if(rd8(0x03D6) != 0) tg3000_unported("$82:B2B0: mode 1's HUD numbers: player 2's badge ($03D6)");
+  // the markers: hud_markers_put's for both players (two-race-31: its code byte for byte on mode 1's
+  // places; a set marker or a badge never ran, the bytes are incbin): player 1's at $7C57 (its
+  // badge at $7D85), player 2's at $7E17 from $03C7 (its badge $03D6 at $7F45)
+  hud_markers_at(0x7C57, 0x0398, 0x03A7, 0x7D85);
+  hud_markers_at(0x7E17, 0x03C7, 0x03D6, 0x7F45);
 }
 
 // TG3000_ROUTINE($82:B2D6) mode1_hud_digits
 // mode1_hud_numbers after its markers: race_hud_digits, then player 2's numbers and messages.
 void mode1_hud_digits(void) {
   race_hud_digits();
-  // player 2's numbers: race_hud_digits' first half on the record at $02B3
-  if(rd16(0x02F7) & 0x0004) tg3000_unported("$82:B2E1: mode 1's HUD numbers: bit 2 of $02F7");
+  // player 2's numbers: race_hud_digits' first half on the record at $02B3 (two-race-31: its
+  // incbin sides byte for byte race_hud_digits': bit 2 of $02F7 skips the numbers, to the message
+  // line at $82:B4B1; a negative product or speed is made positive; the badge's speed scale)
+  if(!(rd16(0x02F7) & 0x0004)) {
   uint16_t a = (uint16_t)((uint32_t)dsp4_multiply((int16_t)rd16(0x02C6), 0x0160) >> 16);
-  if(a & 0x8000) tg3000_unported("$82:B304: mode 1's HUD numbers: a negative $02C6 product");
+  if(a & 0x8000) a = (uint16_t)-a;
   if(a >= 0x000C) a = 0x000C;
   wr16(0x0040, a);
   for(uint32_t at = 0x004E; at <= 0x0054; at += 2) wr16(at, 0x0157);
-  const uint16_t s = rd16(0x02C3);
-  if(s & 0x8000) tg3000_unported("$82:B32E: mode 1's HUD numbers: a negative $02C3");
-  // (dead behind $82:B2B0's trap)
-  if(rd8(0x03D6) != 0) tg3000_unported("$82:B344: mode 1's HUD numbers: player 2's badge's speed scale");
-  a = (uint16_t)((uint32_t)dsp4_multiply((int16_t)(uint16_t)(s << 3), 0x3000) >> 16);
+  uint16_t s = rd16(0x02C3);
+  if(s & 0x8000) s = (uint16_t)-s;
+  a = (uint16_t)((uint32_t)dsp4_multiply((int16_t)(uint16_t)(s << 3), (int16_t)(rd8(0x03D6) ? 0x4D3B : 0x3000)) >> 16);
   if(a >= 10) {
     if(a >= 100) {  // the CPU divider (the quotient unclamped: no thousands here)
       hud_digit((uint16_t)(a / 100), 0x004E, 0x0050);
@@ -4328,7 +4324,8 @@ void mode1_hud_digits(void) {
   wr16(0x00A2, bus_rd16(0x838C35 + (uint32_t)((rd16(0x030E) >> 3) & 0x001E)));
   const uint32_t row = (uint16_t)(rd16(DP + 0x4E) << 3);
   for(uint32_t i = 0; i < 8; i += 2) wr16(0x00AC + i, bus_rd16(0x83A4D4 + row + i));
-  // player 2's message line
+  }
+  // player 2's message line ($82:B4B1)
   wr16(DP + 0x14, rd16(0x4E3F));
   wr16(DP + 0x16, rd16(0x02E6));
   wr16(DP + 0x18, 0x4E95);
@@ -8790,21 +8787,27 @@ bool track_preview_maybe(void) {
   return true;
 }
 
-void hud_markers_put(void) {
+// The HUD's set markers and badge at a player's places ($82:8961; mode 1's two copies at $82:B234,
+// two-race-31): four marker words at `vram` (a set marker's word is stepped over: the original
+// reads VMDATA, the value unused), then the badge's four words at `badgeVram` when `badge` is set.
+static void hud_markers_at(uint16_t vram, uint16_t flags, uint16_t badge, uint16_t badgeVram) {
   bool written = false;
-  video_note_hud_run(HUD_RUN_MARKERS, 0x7C57);  // (port request T)
-  // a set marker's word is stepped over (the original reads VMDATA, the value unused)
   for(uint16_t i = 0; i < 4; i++)
-    if(rd8(0x0398 + i) == 0) {
-      video_write_vram_word((uint16_t)(0x7C57 + i), 0x0157);
+    if(rd8(flags + i) == 0) {
+      video_write_vram_word((uint16_t)(vram + i), 0x0157);
       written = true;
     }
-  if(rd8(0x03A7) != 0) {
-    video_note_hud_run(HUD_RUN_BADGE, 0x7F45);
-    for(uint16_t i = 0; i < 4; i++) video_write_vram_word((uint16_t)(0x7F45 + i), bus_rd16(0x83A4FC + 2 * (uint32_t)i));
+  if(rd8(badge) != 0) {
+    for(uint16_t i = 0; i < 4; i++) video_write_vram_word((uint16_t)(badgeVram + i), bus_rd16(0x83A4FC + 2 * (uint32_t)i));
     written = true;
   }
-  if(!written) video_set_vram_address(0x7C57);  // all four set, no badge: the address stays set
+  if(!written) video_set_vram_address(vram);  // all four set, no badge: the address stays set
+}
+
+void hud_markers_put(void) {
+  video_note_hud_run(HUD_RUN_MARKERS, 0x7C57);  // (port request T)
+  if(rd8(0x03A7) != 0) video_note_hud_run(HUD_RUN_BADGE, 0x7F45);
+  hud_markers_at(0x7C57, 0x0398, 0x03A7, 0x7F45);
 }
 
 // TG3000_ROUTINE($82:8961) hud_markers_write

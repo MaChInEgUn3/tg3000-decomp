@@ -6409,6 +6409,39 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's HUD: both players' set markers and badges, player 2's digits (two-race-31, 2026-11-30)
+
+**Why.** two-race-29's plan, step 3. `mode1_hud_numbers` trapped on any set marker (`$0398`-`$039B`,
+`$03C7`-`$03CA`) or badge (`$03A7`, `$03D6`) of either player. Its player-2 digits trapped on bit 2
+of `$02F7`, on a negative product or speed, and on player 2's badge's speed scale. A two-player
+championship with items bought in the shop sets those flags, and the port draws mode 1 from this
+code.
+
+**From the bytes** (all incbin in the listing):
+- Mode 1's two marker blocks (`$82:B234`-`$B2D5`) are `hud_markers_write`'s code (`$82:8961`) byte
+  for byte, at mode 1's places:
+  - player 1's markers at `$7C57`, its badge at `$7D85` (the race's is at `$7F45`);
+  - player 2's markers at `$7E17` from `$03C7`, its badge `$03D6` at `$7F45`.
+- Player 2's digits (`$82:B2D9`) are `race_hud_digits`' first half byte for byte:
+  - bit 2 of `$02F7` skips the numbers, to the message line (`$82:B4B1`);
+  - a negative product or speed is made positive (`EOR #$FFFF; INC`);
+  - the badge's speed scale is `$4D3B`, else `$3000`;
+  - there is no thousands step: the divider's quotient is unclamped.
+
+**The C.**
+- `hud_markers_put` becomes `hud_markers_at(vram, flags, badge, badgeVram)`, and both of mode 1's
+  blocks call it.
+- `mode1_hud_digits` gets the four sides.
+- The rows lose their holes. `mode1_hud_numbers` declares its two dead `VMDATA` reads (`$B249`,
+  `$B29A`). Its fuzz now sets markers and badges for both players, bit 2 and negative words.
+
+**Check:**
+- On `demo_mode1` and on `race1_demos` (to 35500), from their fuzz bases:
+  - `mode1_hud_numbers`: fuzz 500 of 500, paths 276 of 276;
+  - `mode1_hud_digits`: live 92 and 191, fuzz 500 of 500, paths 224 of 224;
+  - `race_hud_digits` and `hud_markers_write`: unchanged, passing.
+- Then the full gate.
+
 ## Player 2's road edges side and edge shift (two-race-30, 2026-11-30)
 
 **Why.** two-race-29's plan, step 3: the player-2 copies of code already in C that were still
