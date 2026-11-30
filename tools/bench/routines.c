@@ -5336,7 +5336,23 @@ static void call_demo_track_pick(const Regs* in, Regs* out) {
 static void call_top_tallies(const Regs* in, Regs* out) { (void)in; (void)out; top_tallies(); }
 static void call_top_race_prep(const Regs* in, Regs* out) { (void)in; (void)out; top_race_prep(); }
 static void call_top_after_race(const Regs* in, Regs* out) { (void)in; (void)out; (void)top_after_race(); }
-static void call_top_after_ticker(const Regs* in, Regs* out) { (void)in; (void)out; (void)top_after_ticker(); }
+// two-race-16: the flags at $80:8B12. $03E2 bit 0: N from its LDA, Z clear (the BIT #imm's),
+// C kept. Else C from the CMP #$30 of $03DC & $F0, N and Z from $03A8 (& $03D7 at $30).
+static void call_top_after_ticker(const Regs* in, Regs* out) {
+  const uint16_t e2 = rd16(0x03E2), dc = (uint16_t)(rd16(0x03DC) & 0x00F0);
+  uint16_t v = rd16(0x03A8);
+  if(dc == 0x0030) v &= rd16(0x03D7);
+  (void)top_after_ticker();
+  if(e2 & 0x0001) {
+    out->n = e2 & 0x8000;
+    out->z = false;
+    out->c = in->c;
+  } else {
+    out->n = v & 0x8000;
+    out->z = v == 0;
+    out->c = dc >= 0x0030;
+  }
+}
 static void call_top_after_title(const Regs* in, Regs* out) {
   (void)in;
   const uint16_t group = rom8(0x84A240 + (uint32_t)rd16(0x0444)), was = rd16(0x0368);
@@ -14088,7 +14104,7 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .call = call_top_after_race},
   {.name = "top_after_ticker", .entry = 0x808AF1, .end = 0x808B12, .endAt = 0x808B12, .source = "src/boot.c",
    .needM16 = true, .needX16 = true, .call = call_top_after_ticker,
-   .holes = {{0x808B09, 0x808B0F}, {0x808B11, 0x808B12}}},  // never run: the two players' test, the RTS
+   .holes = {{0x808B09, 0x808B0F}, {0x808B11, 0x808B12}}},  // no gate movie: the test at $30 (real play runs it); never run: the RTS
   {.name = "top_after_title", .entry = 0x808B25, .end = 0x808B55, .endAt = 0x808B55, .endAt2 = 0x808B59,
    .source = "src/boot.c", .needM16 = true, .needX16 = true, .call = call_top_after_title,
    .holes = {{0x808B50, 0x808B55}}},  // never run: the player not in the first five
@@ -15999,8 +16015,8 @@ const Routine routines[] = {
    // never run (traps in the C): a row list's second pair (incbin), a kindless stream entry
    // (incbin), the lane's other case (incbin); a row in a segment and the player in one
    // (two-race-14: ported, real play runs them; the fuzz reaches them now) but for the shapes'
-   // jump table ($E7B7, data) and a negative curve ($E7D4, incbin: a trap)
-   .holes = {{0x82E6DB, 0x82E6F0}, {0x82E7B7, 0x82E7CF}, {0x82E7D4, 0x82E7E7}, {0x82E8FA, 0x82E8FD},
+   // jump table ($E7B7, data); a negative curve ($E7D4) runs in the title's mode 1 demo (port request AB)
+   .holes = {{0x82E7B7, 0x82E7CF}, {0x82E8FA, 0x82E8FD},
              {0x82E963, 0x82E96F}}},
   {.name = "road_rows_build", .entry = 0x82DFAD, .end = 0x82E503, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_road_rows_build, .fuzz = fuzz_road_rows_build,

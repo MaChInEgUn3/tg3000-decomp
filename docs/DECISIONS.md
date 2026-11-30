@@ -6409,6 +6409,45 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1 on the title's second demo track (two-race-16, port request AB, 2026-11-30)
+
+**Why.** The port (pinned 5a81f9b) ran race1 on and left the title alone. After the race the title
+plays its demos, and the second mode 1 demo, on another track, trapped in `mode1_road_rows_view2`
+at `$82:E7D4` (a negative curve). The bench reproduces it on the firmware at step 32485. That track
+also reaches player 2's road shift by place (`$82:F655`) at step 32551. And once every row ran
+there, the row builder's fuzz from inside that demo reached a row list's further pairs
+(`$82:E6DB`).
+
+**The C.**
+- **The negative curve.** `$82:E7D4`'s code is decoded from that coverage: `SEC; ROR` (the curve's
+  half, signed) into `$41EC`/`$422C`, and `$3FFF` into `$44EC`/`$452C`.
+- **Player 2's road shift by place.** `$F655` is `road_shift_by_place`'s copy. Its settle (`$F772`)
+  is the same code on player 2's record.
+  - The settle's helpers (`road_shift_front`, `road_shift_offset`, `road_shift_move`) now take a
+    `RoadShift` record, player 1's or player 2's addresses.
+  - `mode1_road_shift_frame2` calls the settle for handler `$F655`.
+  - Player 2's sides that are incbin stay traps: the apply's side of by place (`$02D9` bit 6) and a
+    negative row flag in the settle.
+- **The row list's further pairs.** `$E6DB`-`$E6EF` is incbin. It is decoded from its own 21 bytes:
+  two (value, limit) pairs per pass, X += 8, then back to `$E6CE`. A list whose limits never reach
+  the row loops forever in the original, so in the C that is a trap after a full wrap.
+
+**Check.**
+- A new movie, `race1_demos.txt`: race1's inputs run for 33000 steps on the firmware, fuzzed from
+  step 32600, inside mode 1.
+- A new gate job, `r1d`, runs every row on it. It is also in `verify_new.sh`.
+- Run alone first:
+  - `mode1_road_rows_view2`: live 373 of 373, fuzz 500 of 500, paths 548 of 548. The row's
+    second-pair and negative-curve holes are gone.
+  - `mode1_road_shift_frame2`: live 180 of 180, fuzz 500 of 500.
+  - Every row on that movie: no sample differs, and nothing traps.
+- The first full gate failed on `top_after_ticker`, after the gate pooled every movie's results.
+  - The new movie's sample had a carry that differs: the adapter never set the flags.
+  - Under 100 returns, all four flags are live, and this row has very few returns.
+  - The adapter now gives the original's flags at `$80:8B12`. The carry comes from its `CMP #$30`,
+    or is kept on the two-player side.
+- Then the full gate again.
+
 ## Mode 1's road edges (two-race-15, 2026-11-29)
 
 **Why.** Mode 1's first-road projections used to trap on a road edge (`$8001`). Real play runs one:

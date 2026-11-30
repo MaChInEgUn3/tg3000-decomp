@@ -4519,7 +4519,7 @@ CODE_83E9C3:
     asl a                       ; $83E9E7
     bit.w #$0800                ; $83E9E8
     beq CODE_83E9F0             ; $83E9EB
-    incbin !baserom:$1E9ED..$1E9F0
+    ora.w #$F000                ; $83E9ED
 CODE_83E9F0:
     sta.w $0114                 ; $83E9F0
     sta.w $0116                 ; $83E9F3

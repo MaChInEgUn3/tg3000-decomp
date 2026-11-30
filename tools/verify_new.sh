@@ -61,6 +61,8 @@ splitframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies
 demoframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/demo_race.txt)
 mode1frames=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/demo_mode1.txt)
 mode1base=$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' tools/bench/movies/demo_mode1.txt)  # (map-fw-31)
+r1dframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/race1_demos.txt)  # (two-race-16)
+r1dbase=$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' tools/bench/movies/race1_demos.txt)
 menuframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_menu.txt)
 optframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_options.txt)
 vsframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/vs_race.txt)
@@ -80,6 +82,7 @@ mkdir -p build/cache
 # the VS race runs with the firmware DSP-4, the VS screen's frame not fuzzed there (harness-28)
 movieargs() { if [ "$1" = vs_race ]; then echo "--dsp4-firmware $firmware --fuzz-skip vs_screen_frame,player_car_frame,car_sprite_head,vs_cars_frame";
   elif [ "$1" = demo_mode1 ]; then echo "--dsp4-firmware $firmware --fuzz-skip vs_screen_frame,player_car_frame,car_sprite_head,vs_cars_frame,vs_sprites_view1 --fuzz-base-at $mode1base";  # (map-fw-31)
+  elif [ "$1" = race1_demos ]; then echo "--dsp4-firmware $firmware --fuzz-skip vs_screen_frame,player_car_frame,car_sprite_head,vs_cars_frame,vs_sprites_view1 --fuzz-base-at $r1dbase";  # (two-race-16)
   elif [ "$1" = demo_race ]; then echo "--dsp4-firmware $firmware --fuzz-skip vs_screen_frame,player_car_frame,car_sprite_head,vs_cars_frame,vs_sprites_view1";
   elif [ "$1" = split_infra ]; then echo "--dsp4-firmware $firmware --fuzz-skip vs_screen_frame,player_car_frame,car_sprite_head,vs_cars_frame,vs_sprites_view1,shop_item_dispatch_view";  # (two-race-13)
   elif [ "$1" = two_race ]; then echo "--dsp4-firmware $firmware --fuzz-skip vs_screen_frame,player_car_frame,car_sprite_head,vs_cars_frame,vs_sprites_view1";  # (two-race-2: its shop part)
@@ -88,7 +91,7 @@ movieargs() { if [ "$1" = vs_race ]; then echo "--dsp4-firmware $firmware --fuzz
 moviefuzz() { echo 500; }
 covfile() { echo "build/cache/$1-$(cat "tools/bench/movies/$1.txt" tools/bench/patches/*.patch tools/bench/bench.c | sha1sum | cut -c1-16).cov"; }
 covpids=""
-for m in "autopilot_60k:60000" "explore_shop:$shopframes" "explore_buy:$buyframes" "explore_pw:$pwframes" "code_infodata:$infoframes" "shop_infrared:$irframes" "two_players:$twoframes" "infra_race:$irraceframes" "two_race:$twoshopframes" "split_infra:$splitframes" "explore_menu:$menuframes" "explore_options:$optframes" "vs_race:$vsframes" "demo_race:$demoframes" "demo_mode1:$mode1frames"; do
+for m in "autopilot_60k:60000" "explore_shop:$shopframes" "explore_buy:$buyframes" "explore_pw:$pwframes" "code_infodata:$infoframes" "shop_infrared:$irframes" "two_players:$twoframes" "infra_race:$irraceframes" "two_race:$twoshopframes" "split_infra:$splitframes" "explore_menu:$menuframes" "explore_options:$optframes" "vs_race:$vsframes" "demo_race:$demoframes" "demo_mode1:$mode1frames" "race1_demos:$r1dframes"; do
   movie=${m%%:*}; cov=$(covfile "$movie")
   if [ ! -f "$cov" ]; then  # made again, side by side
     rm -f build/cache/"$movie"-*.cov
@@ -112,7 +115,7 @@ sys.exit(1)
 PY
 }
 runs=""
-for m in "main:autopilot_60k:60000" "shop:explore_shop:$shopframes" "buy:explore_buy:$buyframes" "pw:explore_pw:$pwframes" "info:code_infodata:$infoframes" "infra:shop_infrared:$irframes" "two:two_players:$twoframes" "irace:infra_race:$irraceframes" "tshop:two_race:$twoshopframes" "sinfra:split_infra:$splitframes" "menu:explore_menu:$menuframes" "opt:explore_options:$optframes" "vs:vs_race:$vsframes" "demo:demo_race:$demoframes" "mode1:demo_mode1:$mode1frames"; do
+for m in "main:autopilot_60k:60000" "shop:explore_shop:$shopframes" "buy:explore_buy:$buyframes" "pw:explore_pw:$pwframes" "info:code_infodata:$infoframes" "infra:shop_infrared:$irframes" "two:two_players:$twoframes" "irace:infra_race:$irraceframes" "tshop:two_race:$twoshopframes" "sinfra:split_infra:$splitframes" "menu:explore_menu:$menuframes" "opt:explore_options:$optframes" "vs:vs_race:$vsframes" "demo:demo_race:$demoframes" "mode1:demo_mode1:$mode1frames" "r1d:race1_demos:$r1dframes"; do
   k=${m%%:*}; rest=${m#*:}; movie=${rest%%:*}; frames=${rest#*:}
   if reaches "$movie"; then runs="$runs $k:$movie:$frames"; else echo "verify_new: $movie skipped (no named row's entry runs there)"; fi
 done

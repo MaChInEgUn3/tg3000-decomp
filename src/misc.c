@@ -3925,73 +3925,90 @@ void vram_planes_build(void) {
   video_set_vram_increment(0x80);
 }
 
-// The road shift's front ($82:F1C1, $82:EFDA): D+$22 = the word at $020B; the 32-bit sum
-// of the two DSP-4 multiplies, negated into $020A:$020C; D+$24 = -$1EF6.
-static void road_shift_front(void) {
-  wr16(DP + 0x22, rd16(0x020B));
+// The road shift's player record (two-race-16): player 1's ($82:EFDA, $82:F1C1) or mode 1's
+// player 2's copy ($82:F772). `mid` is the middle word of the 32-bit `out` ($020A:$020C).
+typedef struct {
+  uint16_t mid, rows, flags, bytes, out, car, base, shiftFlags, steer, at, at0, place;
+  const char* trapNeg;  // a negative row flag in the front (player 2's: incbin), or NULL
+} RoadShift;
+static const RoadShift shift1 = {
+  .mid = 0x020B, .rows = 0x3DEC, .flags = 0x3D6C, .bytes = 0x3AEF, .out = 0x020A, .car = 0x1EF4,
+  .base = 0x1EC2, .shiftFlags = 0x1E66, .steer = 0x01CE, .at = 0x0204, .at0 = 0x0200, .place = 0x0206,
+};
+static const RoadShift shift2 = {
+  .mid = 0x02BE, .rows = 0x436C, .flags = 0x42EC, .bytes = 0x406F, .out = 0x02BD, .car = 0x1EFE,
+  .base = 0x1EC6, .shiftFlags = 0x1E68, .steer = 0x01D2, .at = 0x02B7, .at0 = 0x02B3, .place = 0x02B9,
+  .trapNeg = "$82:F7A8: mode 1's second road shift, a negative row flag in the settle (incbin)",
+};
+
+// The road shift's front ($82:F1C1, $82:EFDA): D+$22 = the record's middle word ($020B); the
+// 32-bit sum of the two DSP-4 multiplies, negated into $020A:$020C; D+$24 = -$1EF6.
+static void road_shift_front(const RoadShift* r) {
+  wr16(DP + 0x22, rd16(r->mid));
   const uint32_t x = rd16(DP + 0x16);
-  const uint16_t near = rd16(0x3DEC + x), mid = rd16(0x3DEE + x);
+  const uint16_t near = rd16(r->rows + x), mid = rd16(r->rows + 2 + x);
   int32_t p = dsp4_multiply((int16_t)(uint16_t)((uint16_t)(mid - near) << 2),
                             (int16_t)(uint16_t)((uint16_t)(0x8000 - rd16(DP + 0x14)) >> 1));
   wr16(DP + 0x1A, (uint16_t)p);
   wr16(DP + 0x1C, (uint16_t)((uint32_t)p >> 16));
   uint16_t width;
-  const uint16_t flags = rd16(0x3D6C + x);
+  const uint16_t flags = rd16(r->flags + x);
+  if((flags & 0x8000) && r->trapNeg) tg3000_unported(r->trapNeg);
   if((flags & 0x8000) && !(flags & 0x0002))
-    width = (uint16_t)(mid - (uint16_t)(int16_t)(int8_t)rd8(0x3AEF + x) - near);
+    width = (uint16_t)(mid - (uint16_t)(int16_t)(int8_t)rd8(r->bytes + x) - near);
   else
-    width = (uint16_t)(rd16(0x3DF0 + x) - mid);
+    width = (uint16_t)(rd16(r->rows + 4 + x) - mid);
   p = dsp4_multiply((int16_t)(uint16_t)(width << 1), (int16_t)rd16(DP + 0x14));
   const uint32_t lo = (uint32_t)rd16(DP + 0x1A) + (uint16_t)p;
   wr16(DP + 0x1A, (uint16_t)lo);
   wr16(DP + 0x1C, (uint16_t)(rd16(DP + 0x1C) + (uint16_t)((uint32_t)p >> 16) + (lo >> 16)));
   const uint32_t sum = (uint32_t)rd16(DP + 0x1A) | (uint32_t)rd16(DP + 0x1C) << 16;
-  wr16(0x020A, (uint16_t)-sum);
-  wr16(0x020C, (uint16_t)((uint32_t)-sum >> 16));
-  wr16(DP + 0x24, (uint16_t)-rd16(0x1EF6));
+  wr16(r->out, (uint16_t)-sum);
+  wr16(r->out + 2, (uint16_t)((uint32_t)-sum >> 16));
+  wr16(DP + 0x24, (uint16_t)-rd16(r->car + 2));
 }
 
 // The car's offset D+$1E:$20 = $1EF4:$1EF6 less $1EC2:$1EC4.
-static void road_shift_offset(void) {
-  const uint32_t off = ((uint32_t)rd16(0x1EF4) | (uint32_t)rd16(0x1EF6) << 16) -
-                       ((uint32_t)rd16(0x1EC2) | (uint32_t)rd16(0x1EC4) << 16);
+static void road_shift_offset(const RoadShift* r) {
+  const uint32_t off = ((uint32_t)rd16(r->car) | (uint32_t)rd16(r->car + 2) << 16) -
+                       ((uint32_t)rd16(r->base) | (uint32_t)rd16(r->base + 2) << 16);
   wr16(DP + 0x1E, (uint16_t)off);
   wr16(DP + 0x20, (uint16_t)(off >> 16));
 }
 
 // The road shift's tail: $01CE gains D+$22 less the new $020B; $0204:$0206 lose the offset,
 // are copied to $0200:$0202 and added to $1EF4:$1EF6.
-static void road_shift_move(void) {
-  wr16(0x01CE, (uint16_t)(rd16(DP + 0x22) - rd16(0x020B) + rd16(0x01CE)));
-  const uint32_t at = ((uint32_t)rd16(0x0204) | (uint32_t)rd16(0x0206) << 16) -
+static void road_shift_move(const RoadShift* r) {
+  wr16(r->steer, (uint16_t)(rd16(DP + 0x22) - rd16(r->mid) + rd16(r->steer)));
+  const uint32_t at = ((uint32_t)rd16(r->at) | (uint32_t)rd16(r->at + 2) << 16) -
                       ((uint32_t)rd16(DP + 0x1E) | (uint32_t)rd16(DP + 0x20) << 16);
-  wr16(0x0204, (uint16_t)at);
-  wr16(0x0206, (uint16_t)(at >> 16));
-  wr16(0x0200, (uint16_t)at);
-  wr16(0x0202, (uint16_t)(at >> 16));
-  const uint32_t car = ((uint32_t)rd16(0x1EF4) | (uint32_t)rd16(0x1EF6) << 16) + at;
-  wr16(0x1EF4, (uint16_t)car);
-  wr16(0x1EF6, (uint16_t)(car >> 16));
+  wr16(r->at, (uint16_t)at);
+  wr16(r->at + 2, (uint16_t)(at >> 16));
+  wr16(r->at0, (uint16_t)at);
+  wr16(r->at0 + 2, (uint16_t)(at >> 16));
+  const uint32_t car = ((uint32_t)rd16(r->car) | (uint32_t)rd16(r->car + 2) << 16) + at;
+  wr16(r->car, (uint16_t)car);
+  wr16(r->car + 2, (uint16_t)(car >> 16));
 }
 
 // TG3000_ROUTINE($82:F1C1) road_shift_apply
 void road_shift_apply(void) {
-  road_shift_front();
+  road_shift_front(&shift1);
   if(!(rd16(0x1E66) & 0x8000)) {
     wr16(0x020C, 0);
     wr16(DP + 0x1E, 0);
     wr16(DP + 0x20, 0);
   } else {
-    road_shift_offset();
+    road_shift_offset(&shift1);
   }
-  road_shift_move();
+  road_shift_move(&shift1);
 }
 
-// TG3000_ROUTINE($82:EFDA) road_shift_settle
-void road_shift_settle(void) {
-  road_shift_front();
+// The settle ($82:EFDA; mode 1's player 2's copy, $82:F772).
+static void road_shift_settle_for(const RoadShift* r) {
+  road_shift_front(r);
   uint16_t s24 = rd16(DP + 0x24);
-  const uint16_t a206 = rd16(0x0206);
+  const uint16_t a206 = rd16(r->place);
   uint16_t v;
   if((a206 ^ s24) & 0x8000) goto zero;
   if(!(((uint16_t)(a206 - s24) ^ s24) & 0x8000)) goto snap;
@@ -4019,32 +4036,35 @@ void road_shift_settle(void) {
   }
   wr16(DP + 0x28, v);
   {
-    int32_t p = dsp4_multiply((int16_t)v, (int16_t)rd16(0x020C));
+    int32_t p = dsp4_multiply((int16_t)v, (int16_t)rd16(r->out + 2));
     wr16(DP + 0x24, (uint16_t)p);
     wr16(DP + 0x26, (uint16_t)((uint32_t)p >> 16));
-    wr16(0x020C, rd16(DP + 0x25));
-    p = dsp4_multiply((int16_t)v, (int16_t)(uint16_t)(rd16(0x1EF6) - rd16(0x1EC4)));
+    wr16(r->out + 2, rd16(DP + 0x25));
+    p = dsp4_multiply((int16_t)v, (int16_t)(uint16_t)(rd16(r->car + 2) - rd16(r->base + 2)));
     wr16(DP + 0x24, (uint16_t)p);
     wr16(DP + 0x26, (uint16_t)((uint32_t)p >> 16));
     wr16(DP + 0x1E, (uint16_t)(rd16(DP + 0x23) & 0xFF00));
     wr16(DP + 0x20, rd16(DP + 0x25));
   }
-  road_shift_move();
+  road_shift_move(r);
   return;
 zero:
-  wr16(0x020C, 0);
+  wr16(r->out + 2, 0);
   wr16(DP + 0x1E, 0);
   wr16(DP + 0x20, 0);
-  wr16(0x1E66, (uint16_t)(rd16(0x1E66) & ~0x8000));
-  road_shift_move();
+  wr16(r->shiftFlags, (uint16_t)(rd16(r->shiftFlags) & ~0x8000));
+  road_shift_move(r);
   return;
 snap:
-  wr16(DP + 0x1E, rd16(0x1EF4));
-  wr16(DP + 0x20, rd16(0x1EF6));
-  wr16(0x1E66, (uint16_t)(rd16(0x1E66) | 0x8000));
-  road_shift_offset();
-  road_shift_move();
+  wr16(DP + 0x1E, rd16(r->car));
+  wr16(DP + 0x20, rd16(r->car + 2));
+  wr16(r->shiftFlags, (uint16_t)(rd16(r->shiftFlags) | 0x8000));
+  road_shift_offset(r);
+  road_shift_move(r);
 }
+
+// TG3000_ROUTINE($82:EFDA) road_shift_settle
+void road_shift_settle(void) { road_shift_settle_for(&shift1); }
 
 // A 32-bit word pair at `at` (low word first).
 static uint32_t rd32pair(uint32_t at) { return rd16(at) | (uint32_t)rd16(at + 2) << 16; }
@@ -5134,9 +5154,16 @@ void mode1_road_shift_frame2(void) {
   wr16(0x02F5, 0);
   wr16(0x02BB, 0);
   const uint16_t lo = rd16(0x1EFE), hi = rd16(0x1F00);
-  if(bus_rd16(0x82F4B5 + (uint32_t)rd8(0x0313)) != 0xF48F)
-    tg3000_unported("$82:F42F: mode 1's second road shift, a handler other than the commit (never run)");
-  {  // $F48F: race_scroll_commit's, with player 2's record
+  const uint16_t handler = bus_rd16(0x82F4B5 + (uint32_t)rd8(0x0313));
+  if(handler == 0xF655) {  // two-race-16: road_shift_by_place's copy (the title's mode 1 demo)
+    const uint16_t flags = rd16(0x1E68);
+    if(rd16(0x02D9) & 0x0040)
+      tg3000_unported("$82:F65D: mode 1's second road shift by place, the apply's side (incbin)");
+    road_shift_settle_for(&shift2);
+    wr16(0x1E68, (uint16_t)((flags & 0xFFFE) | (rd16(0x1E68) >> 15)));
+  } else if(handler != 0xF48F) {
+    tg3000_unported("$82:F42F: mode 1's second road shift, a handler other than the commit or by place (never run)");
+  } else {  // $F48F: race_scroll_commit's, with player 2's record
     wr16(0x1EEA, 0);
     wr16(0x1EEC, 0);
     const uint32_t total = ((uint32_t)rd16(0x1F00) << 16 | rd16(0x1EFE)) + ((uint32_t)rd16(0x02B9) << 16 | rd16(0x02B7));
@@ -6553,12 +6580,19 @@ void mode1_road_rows_view2(void) {
       else at = (uint16_t)((a & 0x003F) + bus_rd16(0x840008 + entry));
       wr16(0x426C + y, rd16(0x5391 + at));
       wr16(0x42AC + y, rd16(0x5391 + at));
-      // the list at $85:(+4): its first pair's limit reaches the row (the next pairs, $E6DB-$E6EF,
-      // are not in the listing)
-      const uint32_t list = bus_rd16(0x840004 + entry);
-      const uint16_t v = bus_rd16(0x850000 + list);
-      if(bus_rd16(0x850002 + list) < rd16(DP + 0x1A))
-        tg3000_unported("$82:E6DB: mode 1's road rows (view 2): a row list's second pair");
+      // the list at $85:(+4): pairs of (value, limit), the value of the first whose limit reaches
+      // the row ($82:E6CE; two-race-16: its next pairs, $E6DB-$E6EF, incbin, decoded from its
+      // bytes: two pairs a pass, X += 8, the 16-bit X wrapping)
+      uint16_t list = bus_rd16(0x840004 + entry);
+      uint16_t v;
+      for(uint32_t pass = 0;; pass++) {
+        if(pass == 0x2000) tg3000_unported("$82:E6EE: mode 1's road rows (view 2): a row list with no limit reaching the row (the original never ends)");
+        v = bus_rd16(0x850000 + (uint32_t)list);
+        if(bus_rd16(0x850002 + (uint32_t)list) >= rd16(DP + 0x1A)) break;
+        v = bus_rd16(0x850004 + (uint32_t)list);
+        if(bus_rd16(0x850006 + (uint32_t)list) >= rd16(DP + 0x1A)) break;
+        list = (uint16_t)(list + 8);
+      }
       wr16(0x416C + y, v);
       wr16(0x41AC + y, v);
       wr16(0x42EC + y, 0);
@@ -6610,9 +6644,13 @@ void mode1_road_rows_view2(void) {
         // $E7B4: JMP ($E7B7,x), the shape's handler; only $E7CF (the curve's sign) is in the listing
         if(bus_rd16(0x82E7B7 + (uint32_t)bus_rd16(0x84000A + seg)) != 0xE7CF)
           tg3000_unported("$82:E7B4: mode 1's road rows (view 2): a flat shape (its handler not in the listing)");
-        if(rd16(0x436C + y) & 0x8000)
-          tg3000_unported("$82:E7D4: mode 1's road rows (view 2): a negative curve (its edges by the sign)");
-        {
+        if(rd16(0x436C + y) & 0x8000) {  // port request AB: a negative curve ($82:E7D4; the title's mode 1 demo)
+          const uint16_t e = (uint16_t)((rd16(0x436C + y) >> 1) | 0x8000);  // SEC, ROR: its half, signed
+          wr16(0x41EC + y, e);
+          wr16(0x422C + y, e);
+          wr16(0x44EC + y, 0x3FFF);
+          wr16(0x452C + y, 0x3FFF);
+        } else {
           const uint16_t e = (uint16_t)(rd16(0x436C + y) >> 1);
           wr16(0x44EC + y, e);
           wr16(0x452C + y, e);
