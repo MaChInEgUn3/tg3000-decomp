@@ -6409,6 +6409,24 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's view 2 sprites: player 2's item and the stream bottom (two-race-36, 2026-11-30)
+
+**Why.** two-race-29's plan, step 3. `mode1_view2_sprites` trapped on player 2's item (`$014E` = 2,
+`$82:D5F5`) and on `$1EFC` negative (`$82:D3B8`). Both are incbin.
+
+**From the bytes:**
+- The item (`$D5F5`-`$D643`) is `player_car_sprites`' item code (`$82:D003`), with `$033E`/`$0340`
+  for `$028B`/`$028D`. It has two extra NOPs (timing only): a car-object run at the row's line, then
+  its tail, then the parts stream `$AD4A`.
+- The stream bottom (`$D3B8`) is view 1's `$1EF2` test on `$1EFC`: the bottom `$DC` moves by
+  `$1EFC` when it is negative.
+
+**Check.**
+- No run reaches either, not even the 100,000-step map. The row is native (no fuzz), so both follow
+  the bytes untested, and the row keeps its holes over them.
+- `mode1_view2_sprites` on `demo_mode1`: unchanged, its compared sample passing.
+- Then the full gate.
+
 ## Mode 1's view 2 road rows: the stream's lane-only entry (two-race-35, 2026-11-30)
 
 **Why.** two-race-29's plan, step 3. `mode1_road_rows_view2` trapped on a stream entry of kind 0 (a

@@ -15964,6 +15964,7 @@ const Routine routines[] = {
    // with $1E66/$1E68 negative, D+$36's 0, the armed jump and the segment's end, the rival's branch
    // road (as the main road's in the C), the cars' loop back)
    // (two-race-6: the shadow car, $82:D52B-$D562, runs on two_race)
+   // (two-race-36: $1EFC negative ($D3B8) and the item ($D5F5) in C from their bytes; no movie runs them)
    .holes = {{0x82D3B8, 0x82D3BE}, {0x82D4C7, 0x82D4CA}, {0x82D5F5, 0x82D644},
              {0x82D35C, 0x82D35E}, {0x82D37F, 0x82D381}, {0x82D405, 0x82D408}, {0x82D44F, 0x82D474}}},
   {.name = "car_sprite_head", .entry = 0x82D267, .end = 0x82D2CC, .source = "src/misc.c", .needM16 = true,

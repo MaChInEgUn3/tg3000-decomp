@@ -9779,7 +9779,14 @@ static bool player_car_sprites_view2(uint16_t xrow) {
     const uint32_t t = 8 * (uint32_t)k8;  // (the same full-buffer note as player_car_sprites')
     (void)sprite_bar_put(bus_rd16(0x86CC64 + t), bus_rd16(0x86CC66 + t), bus_rd16(0x86CC68 + t));
   }
-  if(rd16(0x014E) == 0x0002) tg3000_unported("$82:D5F5: mode 1 view 2's item ($014E = 2)");
+  if(rd16(0x014E) == 0x0002) {  // the item (two-race-36: player_car_sprites' code on $033E/$0340,
+                                // incbin, from its bytes; two extra NOPs: timing only)
+    const uint16_t head[9] = {rd16(0x386A + (uint32_t)rd16(DP + 0x14)), 0x9000, 0, 0x0033, 0x0033, 0, 0, 0x7FFF,
+                              rd16(0x033E)};
+    (void)dsp4_objects_car(head);
+    dsp4_objects_car_tail(rd16(0x0340), rd16(DP + 0x3C));
+    (void)sprite_parts_stream_rom(0xAD4A);
+  }
   wr16(0x0334, 0xFFFF);
   return false;  // D64A: CLC
 }
@@ -9852,8 +9859,9 @@ void mode1_view2_sprites(void) {
     minimap_car(0x008E, at, (uint16_t)(rd16(0xFAD1) | 0x30FD));
   }
   {  // the $09 stream, native
-    if(rd16(0x1EFC) & 0x8000) tg3000_unported("$82:D3B8: mode 1 view 2's stream bottom with $1EFC negative");
-    const uint16_t pre[7] = {0x0080, 0x00A9, 0, 0, 0x0100, 0x0074, 0x00DC};
+    // (two-race-36: $1EFC negative moves the bottom, as view 1's $1EF2: $82:D3B8, incbin, from its bytes)
+    const uint16_t pre[7] = {0x0080, 0x00A9, 0, 0, 0x0100, 0x0074,
+                             (rd16(0x1EFC) & 0x8000) ? (uint16_t)(rd16(0x1EFC) + 0x00DC) : 0x00DC};
     dsp4_objects_begin(pre);
   }
   // D3C4
@@ -9987,7 +9995,7 @@ done:  // D7D3: the stream's end (0, $8000)
  *         view 2 = ($02D9/$1E68, D+$14=$0235, attr $FAD1+$35) then ($0226/$1E66, $02E8, $FAD1),
  *         both y $8E. (Only the at/attr pairs swap; the D+$14 values keep their order.)
  *   D392..D3C1  $09 words: centre $39 -> $A9; word 6 $0004 -> $0074; bottom $6C -> $DC;
- *         test $1EF2 -> $1EFC, its negative case incbin -> tg3000_unported("$82:D3B8 ...").
+ *         test $1EF2 -> $1EFC, its negative case incbin: the same bytes (two-race-36).
  * Body setup
  *   D3C4  D+$14 = 0                          -> $0040; D3C9 D+$92 += $0040 (new)
  *   D3D1  D+$16 = $0226 << 2                 -> $02D9 << 2
@@ -10019,8 +10027,8 @@ done:  // D7D3: the stream's end (0, $8000)
  *   tails' $FABF (X = Y = 0)                 -> $FABF + $35 (X = Y = $35 after car_sprite_head2's TYX)
  *   $023A (k8)                               -> $02ED
  *   view 1's dead LDA $86CC6A,X              -> absent (no effect)
- *   D5ED  item test $014C                    -> $014E; the item's code (D5F5..D643) incbin ->
- *         tg3000_unported("$82:D5F5 ...")
+ *   D5ED  item test $014C                    -> $014E; the item's code (D5F5..D643) incbin: the
+ *         same bytes on $033E/$0340 for $028B/$028D (two-race-36)
  *   D647  $0281 = $FFFF                      -> $0334 = $FFFF
  * Rival (rival_car_sprites_view2)
  *   $0281/$0283/$0293                        -> $0334/$0336/$0346
