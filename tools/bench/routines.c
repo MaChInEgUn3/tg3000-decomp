@@ -15812,7 +15812,7 @@ const Routine routines[] = {
    .endAt2 = 0x828ADE,  // two-race-1: outside the demo, at mode1_sound
    // ($01E4 0 or positive, the other cars' graphics: never in the movies, as race_load's hole;
    // $82:8ADE-$8AFB is mode1_sound's row)
-   .holes = {{0x828A19, 0x828A28}, {0x828ADE, 0x828AFB}}},
+   .holes = {{0x828A19, 0x828A28}, {0x828ADE, 0x828AFB}}},  // ($8A19: $01E4 = 0, in C from its bytes; no movie)
   {.name = "mode1_sound", .entry = 0x828ADE, .end = 0x828AFB, .endAt = 0x828AFB, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
    .maxInsns = 200000000, .manyEffects = true, .call = call_mode1_sound, .alsoIn = {{0x84A487, 0x84A4A3}}},

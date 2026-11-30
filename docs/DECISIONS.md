@@ -6409,6 +6409,17 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's load: the first car's graphics with $01E4 = 0 (two-race-40, 2026-11-30)
+
+**Why.** `mode1_load` trapped at `$82:8A19`, where `$01E4` = 0. The port noted that `race_load`
+picks the cars' tiles by `$01E4` too, from `$9C:A04F` or `$9C:9093` as well as `$9D:9F2A`. Its 15
+incbin bytes are `LDX #$9093; LDY #$0000; LDA #$009C; JSL decompress_to_vram_long; BRA`, the
+same shape as its two other sides.
+
+**The C.** It decompresses `$9C:9093` to VRAM `$0000`.
+
+**Check.** No movie runs it, so the row keeps its hole. Then the full gate.
+
 ## Open, with real cases: mode 1's window edges far off (two-race-39, 2026-11-30)
 
 **Why.** two-race-37 saw `mode1_window_view1` and `view2` fail 4 live samples past step 51000. A chip

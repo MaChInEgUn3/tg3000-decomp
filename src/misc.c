@@ -4408,7 +4408,8 @@ void mode1_load(void) {
   const uint16_t car = rd16(0x01E4);
   if(car & 0x8000) decompress_to_vram(DP, 0x9D, 0x9F2A, 0x0000);
   else if(car != 0) decompress_to_vram(DP, 0x9C, 0xA04F, 0x0000);
-  else tg3000_unported("$82:8A19: mode 1: the first car's graphics ($01E4 = 0)");
+  else decompress_to_vram(DP, 0x9C, 0x9093, 0x0000);  // (two-race-40: $82:8A19, incbin, from its bytes;
+                                                       // the port saw race_load's same pick)
   uint16_t end;
   decompress(DP, 0x8F, 0x852E, 0x7F, 0x0000, &end);
   wr16(0x10078, bus_rd16(0x83A484 + (uint32_t)(uint16_t)(rd16(0x1F06) << 1)));
