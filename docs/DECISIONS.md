@@ -6433,8 +6433,14 @@ on the chip, where `src/dsp4.c` gives `0000` or `FF00`.
 **One road (`$01`, `$83:D328`, no edge): its left ends.** Line 1 agrees. Lines 2-9 are each exactly
 1 higher in the C, on a slope of about -2.7 a line. A constant offset over eight different fractions
 points at the rounding word that enters the run.
-- Next: sweep `round[0]` over that single run, then compare what lies between its `$0A` and its
-  `$01` on the tape with a neighbouring run that agrees.
+- Swept (two-race-27): over all 16384 values of the `$0A`'s second word, the run's lines depend on
+  only one bit, bit 7. The chip draws as if it were 0, but the `$0A` sent `$C4C4` (bit 7 set). So
+  the rounding the chip used is not the one that `$0A` set.
+- Between that `$0A` and the `$01` (record 46996916) the tape has dozens of `$11` runs from
+  `$81:E72F` (mode 1's), then 7 multiplies (`$83:D20A`-`$D2E7`). The road check's model ignores
+  `$11` between a `$0A` and a road.
+- Candidate: a `$11` run changes the rounding, or at least its bit 7. Testing that needs the probe
+  to send `$11` runs before a road.
 
 ## The road edge's right end: the old end moved by the first offset's term (two-race-25, 2026-11-30)
 
