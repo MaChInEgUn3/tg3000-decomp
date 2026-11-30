@@ -6409,6 +6409,42 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Open, with real cases: mode 1's window edges far off (two-race-39, 2026-11-30)
+
+**Why.** two-race-37 saw `mode1_window_view1` and `view2` fail 4 live samples past step 51000. A chip
+tape of `race1` on the firmware to step 58000 gives the cases: 62 of 15388 `$08` runs differ.
+`src/dsp4.c` interpolates each line's edges between the previous row's ends and this row's
+(`prev`, `end`, line j, `rec` = 16384 / span), then clamps them to a byte.
+
+The differing lines' C values against the chip's bytes (L = left, R = right):
+
+| prev to end | j, rec | C's L, R | C's word | chip's word |
+|---|---|---|---|---|
+| L -4711 to -227, R -23553 to -225 | 21, 744 | -435, -1308 | `0000` | `00FF` |
+| (same row) | 22, 744 | -232, -248 | `0000` | `00FF` |
+| (same row; agrees) | 20, 744 | -639, -2367 | `0000` | `0000` |
+| L 9258 to -12510, R -1756 to -20303 | 1, 2340 | 6149, -4405 | `FF00` | `FFFF` |
+| (same row) | 3, 2340 | -69, -9703 | `0000` | `FFFF` |
+| L 22009 to 388, R 4489 to 390 | 21, 780 | 393, 391 | `FFFF` | `00FF` |
+| L -13372 to -22, R -40428 to -20 | 5, 712 | -10472, -31648 | `0000` | `00FF` |
+
+**What these rule out:**
+- The byte does not follow from the clamped value alone: -1308 gives `FF` on one line, -2367 gives
+  `00` on the line before, and 393 gives `00`.
+- It is no 9-bit wrap, no 16-bit wrap of the ends (two-race-26's sweep), and no "left past right"
+  test (the second row breaks it).
+
+**What these show:**
+- In every differing row, an end pair is far apart: |end - prev| over `$4000` (21621 to 40408).
+- The chip's word is then one of `00FF` (full width) or `FFFF`.
+
+**Next:**
+- Sweep one edge's distance and the line together on `dsp4_road_probe`, around |d| = `$4000`.
+- Fit the chip's output as a function of (prev, end, j, rec), the same way as two-race-25's edge:
+  extract to a file, fit offline in one process.
+
+No code change. The window rows keep passing on every gate movie; the tape is the only judge here.
+
 ## The VS race's pause (two-race-38, port request AG, 2026-11-30)
 
 **Why.** The port reached `vs_race_frame_tail`'s trap, "$82:9657: the VS race paused", in a VS race
