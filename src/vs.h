@@ -238,7 +238,9 @@ void race_mode_vs(void);
 // $82:94B2 up to the frame's wait ($82:95E8), and from the wait to the jump back.
 bool vs_race_frame_body(void);  // true: the loop's way out (vs_race_end)
 void vs_race_end(void);         // $82:9642: the VS race loop's way out (port request W)
-void vs_race_frame_tail(void);
+bool vs_race_frame_tail(void);  // (port request AG: true when the VS pause quits)
+// $82:9657 (port request AG): the VS race's pause; true when L and R quit.
+bool vs_pause(void);
 // $82:BDDA: minus `a` (signed) over the step count $1E9E, on the CPU's divider (the quotient of
 // the magnitude; $FFFF for a zero count). `negative` is the caller's N flag (its load of `a`):
 // the original branches on it, not on `a` itself.

@@ -7364,7 +7364,12 @@ static void fuzz_vs_race_end(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 // $047C (bit 14); C as it came
 static void call_vs_race_frame_tail(const Regs* in, Regs* out) {
   (void)in;
-  vs_race_frame_tail();
+  if(vs_race_frame_tail()) {  // port request AG: the pause's quit, at vs_race_end ($82:9642)
+    out->atEnd2 = true;
+    out->a = 0xFFFF;
+    setNZ16(out, 0xFFFF);
+    return;
+  }
   out->v = (rd16(0x047C) & 0x4000) != 0;
 }
 // vs_race_start ($82:9456, vs-race-29): the setup's last piece, ending at the race loop's head
@@ -14591,7 +14596,9 @@ const Routine routines[] = {
   {.name = "vs_race_frame_tail", .entry = 0x8295E8, .end = 0x82963F, .endAt = 0x82963F, .source = "src/vs.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
    .maxInsns = 40000000, .call = call_vs_race_frame_tail, .manyEffects = true,  // no fuzz: it waits
-   .holes = {{0x8295F5, 0x829617}, {0x82962E, 0x829639}}},  // never run (the demo's end, the Start test)
+   .endAt2 = 0x829642,  // (port request AG: the pause's quit jumps to vs_race_end)
+   .alsoIn = {{0x829657, 0x8297BE}},  // (the pause: its quit pops its own return, still this row's)
+   .holes = {{0x8295F5, 0x829617}}},  // never run (the demo's end); the Start test runs on vs_pause.txt
   {.name = "vs_race_start", .entry = 0x829456, .end = 0x8294B2, .endAt = 0x8294B2, .source = "src/vs.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
    .maxInsns = 40000000, .call = call_vs_race_start, .manyEffects = true,  // no fuzz: it waits

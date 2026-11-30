@@ -6409,6 +6409,43 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The VS race's pause (two-race-38, port request AG, 2026-11-30)
+
+**Why.** The port reached `vs_race_frame_tail`'s trap, "$82:9657: the VS race paused", in a VS race
+with a Start press. Any player who pauses a VS race reaches it. `$82:9657`-`$97BD` was incbin.
+
+**The listing.** `map/static_code.txt` now names that range (`vs_pause`), so the listing decodes it.
+It is `race_pause`'s pause for the four players' lines:
+- `$7E:4E61`, `$4E95`, `$4EC9` and `$4EFD`; their words `$4E4D`-`$4E53` are pushed and cleared;
+- "PAUSE" (`$88`), then a blank (`$8C`), `$40` frames each;
+- each frame first runs the pads (`$82:96F4`), then a frame's wait.
+
+The pads:
+- Start on any pad (`TRB` of `$000E`, `$0012`, `$0016`, `$001A` in turn) resumes. The lines are put
+  back from `$0233`, `$02E6`, `$0295` and `$0348`; the words are popped; `$03E0 = 4`; `$0026` bit 4
+  is cleared.
+- L and R held on any pad (`$000C`, `$0010`, `$0014`, `$0018`) quits:
+  - `STZ $0148`, `$0146 = $FF00`, then the wait for the fade;
+  - seven `PLA`s, which drop the pads' return, the four words, X and the pause's own return;
+  - `$0446 = $FFFF`;
+  - `JMP vs_race_end`.
+
+**The C.**
+- `vs_pause()` in `src/vs.c`: lines through `vs_line_at` (`$82:97AC`: `vs_centred_line` on D+`$18`,
+  `$3C` and `$3A`), and the fade's wait on `platform_wait_vblank`. It returns true on the quit.
+- `vs_race_frame_tail` returns true then, and `vs_race_frame` ends the loop, which goes on to
+  `vs_race_end`.
+- The frame tail's row: `.endAt2 = $82:9642`, and the pause's range as `.alsoIn`. Without it, the
+  quit's `PLA`s left the sample "outside its extent". The Start test's hole is gone.
+
+**Check.**
+- A new movie, `vs_pause.txt`: `vs_race`, then pad 1's Start at 6500, Start at 6700, Start at 7000,
+  and L and R at 7100.
+- On it, `vs_race_frame_tail` passes 318 of 318 live samples, the quit's among them, with paths 20
+  of 20. `vs_race_end` passes 1 of 1.
+- A new gate job, `vsp`, runs those two rows on it.
+- Then the full gate.
+
 ## Every row over race1 left idle to 100,000 steps: only the window edges differ (two-race-37, 2026-11-30)
 
 **Why.** This is two-race-29's plan, step 6. No all-rows job compares anything past `race1_demos`'s

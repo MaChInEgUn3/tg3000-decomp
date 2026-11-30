@@ -169,3 +169,4 @@
 8A:A692 8A:A698 m16x16 ; vs_screen_frame: the second player's pad ($8A:A690 BEQ skips it): executed by its difftest fuzz, matched by src/vs.c
 8A:A69D 8A:A6A3 m16x16 ; vs_screen_frame: the third player's pad ($8A:A69B BEQ skips it): executed by its difftest fuzz, matched by src/vs.c
 8A:A6A8 8A:A6AE m16x16 ; vs_screen_frame: the fourth player's pad ($8A:A6A6 BEQ skips it): executed by its difftest fuzz, matched by src/vs.c
+82:9657 82:97BE m16x16 ; vs_pause: the VS race's pause (port request AG; never run)

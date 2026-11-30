@@ -1715,7 +1715,150 @@ vs_race_end:
     sbc.w #$002F                ; $829650
     sta.w $047B                 ; $829653
     rts                         ; $829656
-    incbin !baserom:$11657..$117BE
+    phx                         ; $829657 static
+    lda.w #$0010                ; $829658 static
+    tsb.w $0026                 ; $82965B static
+    lda.w #$FFFC                ; $82965E static
+    sta.w $03E0                 ; $829661 static
+    lda.l $7E4E4D               ; $829664 static
+    pha                         ; $829668 static
+    lda.l $7E4E4F               ; $829669 static
+    pha                         ; $82966D static
+    lda.l $7E4E51               ; $82966E static
+    pha                         ; $829672 static
+    lda.l $7E4E53               ; $829673 static
+    pha                         ; $829677 static
+    lda.w #$0000                ; $829678 static
+    sta.l $7E4E4D               ; $82967B static
+    sta.l $7E4E4F               ; $82967F static
+    sta.l $7E4E51               ; $829683 static
+    sta.l $7E4E53               ; $829687 static
+    ldx.w #$0088                ; $82968B static
+    lda.w #$4E61                ; $82968E static
+    jsr.w $97AC                 ; $829691 static
+    ldx.w #$0088                ; $829694 static
+    lda.w #$4E95                ; $829697 static
+    jsr.w $97AC                 ; $82969A static
+    ldx.w #$0088                ; $82969D static
+    lda.w #$4EC9                ; $8296A0 static
+    jsr.w $97AC                 ; $8296A3 static
+    ldx.w #$0088                ; $8296A6 static
+    lda.w #$4EFD                ; $8296A9 static
+    jsr.w $97AC                 ; $8296AC static
+    ldx.w #$0040                ; $8296AF static
+CODE_8296B2:
+    jsr.w $96F4                 ; $8296B2 static
+    lda.w #$0001                ; $8296B5 static
+    jsr.w wait_frames_82        ; $8296B8 static
+    dex                         ; $8296BB static
+    bne CODE_8296B2             ; $8296BC static
+    ldx.w #$008C                ; $8296BE static
+    lda.w #$4E61                ; $8296C1 static
+    jsr.w $97AC                 ; $8296C4 static
+    ldx.w #$008C                ; $8296C7 static
+    lda.w #$4E95                ; $8296CA static
+    jsr.w $97AC                 ; $8296CD static
+    ldx.w #$008C                ; $8296D0 static
+    lda.w #$4EC9                ; $8296D3 static
+    jsr.w $97AC                 ; $8296D6 static
+    ldx.w #$008C                ; $8296D9 static
+    lda.w #$4EFD                ; $8296DC static
+    jsr.w $97AC                 ; $8296DF static
+    ldx.w #$0040                ; $8296E2 static
+CODE_8296E5:
+    jsr.w $96F4                 ; $8296E5 static
+    lda.w #$0001                ; $8296E8 static
+    jsr.w wait_frames_82        ; $8296EB static
+    dex                         ; $8296EE static
+    bne CODE_8296E5             ; $8296EF static
+    jmp.w $968B                 ; $8296F1 static
+    lda.w #$1000                ; $8296F4 static
+    trb.w $000E                 ; $8296F7 static
+    bne CODE_829738             ; $8296FA static
+    trb.w $0012                 ; $8296FC static
+    bne CODE_829738             ; $8296FF static
+    trb.w $0016                 ; $829701 static
+    bne CODE_829738             ; $829704 static
+    trb.w $001A                 ; $829706 static
+    bne CODE_829738             ; $829709 static
+    lda.w #$0030                ; $82970B static
+    and.w $000C                 ; $82970E static
+    eor.w #$0030                ; $829711 static
+    beq CODE_82973B             ; $829714 static
+    lda.w #$0030                ; $829716 static
+    and.w $0010                 ; $829719 static
+    eor.w #$0030                ; $82971C static
+    beq CODE_82973B             ; $82971F static
+    lda.w #$0030                ; $829721 static
+    and.w $0014                 ; $829724 static
+    eor.w #$0030                ; $829727 static
+    beq CODE_82973B             ; $82972A static
+    lda.w #$0030                ; $82972C static
+    and.w $0018                 ; $82972F static
+    eor.w #$0030                ; $829732 static
+    beq CODE_82973B             ; $829735 static
+    rts                         ; $829737 static
+CODE_829738:
+    jmp.w $9759                 ; $829738 static
+CODE_82973B:
+    stz.w $0148                 ; $82973B static
+    lda.w #$FF00                ; $82973E static
+    sta.w $0146                 ; $829741 static
+CODE_829744:
+    lda.w $0146                 ; $829744 static
+    bne CODE_829744             ; $829747 static
+    ldx.w #$0007                ; $829749 static
+CODE_82974C:
+    pla                         ; $82974C static
+    dex                         ; $82974D static
+    bne CODE_82974C             ; $82974E static
+    lda.w #$FFFF                ; $829750 static
+    sta.w $0446                 ; $829753 static
+    jmp.w vs_race_end           ; $829756 static
+    pla                         ; $829759 static
+    lda.l $810233               ; $82975A static
+    asl a                       ; $82975E static
+    tax                         ; $82975F static
+    lda.w #$4E61                ; $829760 static
+    jsr.w $97AC                 ; $829763 static
+    lda.l $8102E6               ; $829766 static
+    asl a                       ; $82976A static
+    tax                         ; $82976B static
+    lda.w #$4E95                ; $82976C static
+    jsr.w $97AC                 ; $82976F static
+    lda.l $810295               ; $829772 static
+    asl a                       ; $829776 static
+    tax                         ; $829777 static
+    lda.w #$4EC9                ; $829778 static
+    jsr.w $97AC                 ; $82977B static
+    lda.l $810348               ; $82977E static
+    asl a                       ; $829782 static
+    tax                         ; $829783 static
+    lda.w #$4EFD                ; $829784 static
+    jsr.w $97AC                 ; $829787 static
+    pla                         ; $82978A static
+    sta.l $7E4E53               ; $82978B static
+    pla                         ; $82978F static
+    sta.l $7E4E51               ; $829790 static
+    pla                         ; $829794 static
+    sta.l $7E4E4F               ; $829795 static
+    pla                         ; $829799 static
+    sta.l $7E4E4D               ; $82979A static
+    lda.w #$0004                ; $82979E static
+    sta.w $03E0                 ; $8297A1 static
+    lda.w #$0010                ; $8297A4 static
+    trb.w $0026                 ; $8297A7 static
+    plx                         ; $8297AA static
+    rts                         ; $8297AB static
+    pea.w $837E                 ; $8297AC static
+    plb                         ; $8297AF static
+    sta.b $18                   ; $8297B0 static
+    stx.b $3C                   ; $8297B2 static
+    lda.w #$0C00                ; $8297B4 static
+    sta.b $3A                   ; $8297B7 static
+    jsr.w vs_centred_line       ; $8297B9 static
+    plb                         ; $8297BC static
+    rts                         ; $8297BD static
 vs_cars_link:
     ldy.w #$0000                ; $8297BE
     ldx.w $1E6A                 ; $8297C1

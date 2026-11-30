@@ -1801,11 +1801,67 @@ void vs_race_end(void) {
   wr16(0x047B, (uint16_t)(rd16(0x047B) - 0x002F));
 }
 
+// $82:97AC: a line of text in the VS race's font: A the line's place, X the string (DB $7E inside)
+static void vs_line_at(uint16_t at, uint16_t text) {
+  wr16(DP + 0x18, at);
+  wr16(DP + 0x3C, text);
+  wr16(DP + 0x3A, 0x0C00);
+  vs_centred_line();
+}
+
+// TG3000_ROUTINE($82:9657) vs_pause
+// Port request AG: the VS race's pause (incbin in the listing until now; decoded from its bytes):
+// race_pause's for the four players' lines ($7E:4E61, $4E95, $4EC9, $4EFD; their words
+// $4E4D-$4E53 saved and cleared). "PAUSE" ($88), then a blank ($8C), $40 frames each, each frame
+// first the pads ($82:96F4) then a frame's wait. Start on any pad resumes (the lines put back from
+// $0233, $02E6, $0295 and $0348); L and R held on any pad quits: the fade, seven PLAs (its own
+// return address among them), $0446 = $FFFF and a jump to vs_race_end: true.
+bool vs_pause(void) {
+  wr16(0x0026, (uint16_t)(rd16(0x0026) | 0x0010));
+  wr16(0x03E0, 0xFFFC);
+  static const uint16_t lines[4] = {0x4E61, 0x4E95, 0x4EC9, 0x4EFD};
+  static const uint16_t texts[4] = {0x0233, 0x02E6, 0x0295, 0x0348};
+  uint16_t saved[4];
+  for(int i = 0; i < 4; i++) saved[i] = rd16(0x4E4D + 2 * (uint32_t)i);
+  for(int i = 0; i < 4; i++) wr16(0x4E4D + 2 * (uint32_t)i, 0);
+  static const uint16_t starts[4] = {0x000E, 0x0012, 0x0016, 0x001A};
+  static const uint16_t held[4] = {0x000C, 0x0010, 0x0014, 0x0018};
+  for(;;) {
+    for(int shown = 1; shown >= 0; shown--) {
+      for(int i = 0; i < 4; i++) vs_line_at(lines[i], shown ? 0x0088 : 0x008C);
+      for(uint16_t x = 0x0040; x != 0; x--) {
+        bool start = false;
+        for(int i = 0; i < 4 && !start; i++) {  // (the TRB of Start from each pad's new presses)
+          const uint16_t m = rd16(starts[i]);
+          wr16(starts[i], (uint16_t)(m & ~0x1000));
+          start = (m & 0x1000) != 0;
+        }
+        if(start) {
+          for(int i = 0; i < 4; i++) vs_line_at(lines[i], (uint16_t)(rd16(texts[i]) << 1));
+          for(int i = 3; i >= 0; i--) wr16(0x4E4D + 2 * (uint32_t)i, saved[i]);
+          wr16(0x03E0, 0x0004);
+          wr16(0x0026, (uint16_t)(rd16(0x0026) & ~0x0010));
+          return false;
+        }
+        for(int i = 0; i < 4; i++)
+          if((rd16(held[i]) & 0x0030) == 0x0030) {  // L and R: quit
+            wr16(0x0148, 0);
+            wr16(0x0146, 0xFF00);
+            while(rd16(0x0146) != 0) platform_wait_vblank();  // (the fade, done by the NMI)
+            wr16(0x0446, 0xFFFF);
+            return true;
+          }
+        wait_frames(1);
+      }
+    }
+  }
+}
+
 // TG3000_ROUTINE($82:95E8) vs_race_frame_tail
 // The VS race frame's rest: the wait for the NMI to take the frame; the frames it took ($00BA)
 // kept for the next one ($1E9E); the demo's end on any button and the Start test (both ported
-// from the ROM's bytes, never run; the VS pause, $82:9657, is a trap).
-void vs_race_frame_tail(void) {
+// from the ROM's bytes, never run; the VS pause, $82:9657, port request AG: true when it quits).
+bool vs_race_frame_tail(void) {
   while(rd16(0x00B8) != 0) platform_wait_vblank();
   const uint16_t frames = rd16(0x00BA);
   if(rd16(0x047C) & 0x8000) {  // the demo: any button ends it (never run)
@@ -1821,17 +1877,17 @@ void vs_race_frame_tail(void) {
       start = (rd16(pads[i]) & 0x1000) != 0;
       wr16(pads[i], (uint16_t)(rd16(pads[i]) & ~0x1000));
     }
-    if(start && rd16(0x014A) == 0x0F00) tg3000_unported("$82:9657: the VS race paused");
+    if(start && rd16(0x014A) == 0x0F00 && vs_pause()) return true;  // (the quit: to vs_race_end)
   }
   wr16(0x00BA, 0);
   wr16(0x1E9E, frames);
+  return false;
 }
 
 // One frame of the VS race loop ($82:94B2 to its jump back); false at the loop's way out.
 bool vs_race_frame(void) {
   if(vs_race_frame_body()) return false;
-  vs_race_frame_tail();
-  return true;
+  return !vs_race_frame_tail();
 }
 
 void race_mode_vs(void) {
