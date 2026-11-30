@@ -6409,6 +6409,32 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Player 2's object stream: its early return, lane-only and empty entries (two-race-34, 2026-11-30)
+
+**Why.** two-race-29's plan, step 3. `mode1_track_objects_stream2` (`$82:B026`) trapped in three
+places:
+- the car before the first record (an early return);
+- kind 0 (a lane-only entry);
+- a low kind's empty entry.
+
+The listing shows them as data, but the bytes are `track_objects_stream`'s (`$82:AF33`) code. They
+match byte for byte, except for player 2's addresses (`$46C8`, D+`$A4`, `$02D9`) and the VRAM
+slot's `ADC #$1000`.
+
+**The C.** As player 1's:
+- the early return returns;
+- kind 0 stores the slot × 2 at `$46C8`;
+- an empty entry moves on from X = kind × 2, the quirk the high kinds already took.
+
+The row loses its holes. Its fuzz is now player 1's: kind 0, low kinds' empty entries, and the car
+before the first record now and then.
+
+**Check:** `demo_mode1`, from its fuzz base:
+- `mode1_track_objects_stream2`: fuzz 500 of 500, paths 110 of 110;
+- `track_objects_stream`: 500 of 500.
+
+Then the full gate.
+
 ## The one-player race's pause quit: it hung and did not leave the race (two-race-33, 2026-11-30)
 
 **Why.** two-race-32 found that mode 1's quit hung in a busy loop. The same check on `race_pause`

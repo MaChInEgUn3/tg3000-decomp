@@ -2435,14 +2435,14 @@ static void fuzz_mode1_track_objects_stream2(Regs* r, uint8_t* ram, uint32_t (*r
     ram[0x5B93 + x] = (uint8_t)(rnd() % 0x40);
     // a kind whose entry is empty or points into ROM (others would read I/O space)
     uint16_t kind = 0;
-    for(int tries = 0; tries < 64 && kind == 0; tries++) {
+    for(int tries = 0; tries < 8 && rnd() % 4 != 0; tries++) {  // (two-race-34: kind 0 too)
       bool high = rnd() & 1;
       // high kinds below $29: $86:AC36 + 2 * (k << 8) stays in bank $86
       uint16_t k = (uint16_t)(1 + rnd() % (high ? 0x28 : 0x30));
       uint16_t t = rom16((high ? 0x86AC36 : 0x86AE36) + (uint32_t)(uint16_t)((high ? (uint16_t)(k << 8) : k) << 1));
       // an empty entry (the quirk: the next record is counted from 2 * kind) only for low
       // kinds, with a record there that ends it; a high kind's 2 * kind is far away
-      if(t >= 0x8000) {  // (map-fw-22: no empty entries, no kind 0: never run in this copy)
+      if(t >= 0x8000 || (t == 0 && !high)) {  // (two-race-34: a low kind's empty entry too)
         kind = high ? (uint16_t)(k << 8) : k;
         quirk = t == 0;  // then the last record, so nothing overwrites the one that ends it
         break;
@@ -2468,9 +2468,10 @@ static void fuzz_mode1_track_objects_stream2(Regs* r, uint8_t* ram, uint32_t (*r
     at = (uint16_t)(at + 1 + rnd() % 0x40);
   }
   wr16ram(ram, (uint16_t)(0x5B91 + x), 0xFFFF);
-  // (the car at or past the first record: the early return never runs in this copy)
+  // the car at or past the first record, or (two-race-34) before it: the early return
   const uint16_t first = (uint16_t)(ram[0x5B91 + start] | ram[0x5B92 + start] << 8);
-  wr16ram(ram, 0x02D9, (uint16_t)(first + rnd() % (uint32_t)(at - first + 1)));
+  if(first > 0 && rnd() % 8 == 0) wr16ram(ram, 0x02D9, (uint16_t)(rnd() % first));
+  else wr16ram(ram, 0x02D9, (uint16_t)(first + rnd() % (uint32_t)(at - first + 1)));
 }
 
 // ---- results_text_build ($8A:9AA5) ----  text_lines_copy's exit, from the state after: A =
@@ -15646,8 +15647,7 @@ const Routine routines[] = {
    .fuzz = fuzz_track_objects_stream},
   {.name = "mode1_track_objects_stream2", .entry = 0x82B026, .end = 0x82B11F, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_track_objects_stream2, ALL_OUTPUTS,
-   .fuzz = fuzz_mode1_track_objects_stream2, .replays = 4,
-   .holes = {{0x82B038, 0x82B03B}, {0x82B099, 0x82B0A7}}},  // (never run: incbins; traps in the C)
+   .fuzz = fuzz_mode1_track_objects_stream2, .replays = 4},  // (two-race-34: its incbin sides in C; fuzzed)
   {.name = "results_text_build", .entry = 0x8A9AA5, .end = 0x8A9AB1, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_results_text_build, ALL_OUTPUTS,
    .fuzz = fuzz_results_text_build},

@@ -2873,21 +2873,22 @@ void track_objects_stream(void) {
 }
 
 // map-fw-22: track_objects_stream for mode 1's second player: $46C8, D+$A4, $02D9, the high kinds'
-// slots in $4A38, the VRAM slot + $1000. Its early return, kind 0 and a low kind's empty entry are
-// never run (their branches are data in the listing): traps.
+// slots in $4A38, the VRAM slot + $1000. two-race-34: its early return, kind 0 (a lane-only entry)
+// and a low kind's empty entry, data in the listing, are track_objects_stream's in its bytes (the
+// same code on these addresses): as there.
 // TG3000_ROUTINE($82:B026) mode1_track_objects_stream2
 void mode1_track_objects_stream2(void) {
   wr16(0x46C8, 0x0140);
   uint16_t x = rd16(DP + 0xA4);
-  if(rd16(0x02D9) < rd16(0x5B91 + (uint32_t)x)) tg3000_unported("$82:B038: mode 1's second object stream ahead of the car (never run)");
+  if(rd16(0x02D9) < rd16(0x5B91 + (uint32_t)x)) return;  // (no movie)
   for(;;) {
     const uint16_t kind = rd16(0x5B94 + (uint32_t)x), slot = rd8(0x5B93 + (uint32_t)x);
-    if(kind == 0) tg3000_unported("$82:B03F: mode 1's second object stream, a lane-only entry (never run)");
     const bool high = (kind & 0xFF00) != 0;
-    const uint16_t t = bus_rd16((high ? 0x86AC36 : 0x86AE36) + (uint32_t)(uint16_t)(kind << 1));
-    if(!t) {
-      if(!high) tg3000_unported("$82:B04C: mode 1's second object stream, an empty entry (never run)");
-      x = (uint16_t)(kind << 1);  // the quirk, as in track_objects_stream
+    const uint16_t t = kind ? bus_rd16((high ? 0x86AC36 : 0x86AE36) + (uint32_t)(uint16_t)(kind << 1)) : 0;
+    if(kind == 0) {  // a lane-only entry (no movie)
+      wr16(0x46C8, (uint16_t)(slot << 1));
+    } else if(!t) {
+      x = (uint16_t)(kind << 1);  // the quirk, as in track_objects_stream (a low kind's: no movie)
     } else {
       wr16(DP + 0x14, bus_rd16((high ? 0x860022 : 0x86001E) + (uint32_t)t));
       wr16(DP + 0x16, bus_rd16((high ? 0x860024 : 0x860020) + (uint32_t)t));
