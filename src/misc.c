@@ -4342,12 +4342,15 @@ void mode1_hud_digits(void) {
 
 // TG3000_ROUTINE($85:9DAD) mode1_track_map_load2
 // track_map_load's second half for mode 1 (RTL), right after it: the track's map unpacked again,
-// from $8C:95E3 to $7E:7C73 (the second view's copy, $1040 bytes after the first). A track whose
-// $85:A439 word is negative takes the bytes at $85:9DB6 (never run: a trap; track_map_load's
-// fill of $3FFF when $039C is set is the likely counterpart).
+// from $8C:95E3 to $7E:7C73 (the second view's copy, $1040 bytes after the first). two-race-41: a
+// track whose $85:A439 word is negative, with player 2's $03CB set, fills it with $3FFF instead,
+// track_map_load's fill on $03CB ($85:9DB6, incbin, from its bytes). (The trap was there before,
+// on every such track: several are, so a mode 1 race on one of them stopped.)
 uint16_t mode1_track_map_load2(uint16_t dp, uint16_t* end) {
-  if(bus_rd16(0x85A439 + (uint32_t)rd16(0x047B)) & 0x8000)
-    tg3000_unported("$85:9DB6: mode 1: the second view's map on a track with bit 15 at $85:A439");
+  if((bus_rd16(0x85A439 + (uint32_t)rd16(0x047B)) & 0x8000) && rd8(0x03CB)) {
+    for(uint32_t x = 0; x < 0x1040; x += 2) wr16(0x7C73 + x, 0x3FFF);
+    return 0;
+  }
   return decompress(dp, 0x8C, 0x95E3, 0x7E, 0x7C73, end);
 }
 

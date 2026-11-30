@@ -6409,6 +6409,28 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's second map: a trap on every track with bit 15 at $85:A439 (two-race-41, 2026-11-30)
+
+**Why.** `mode1_track_map_load2` trapped whenever the track's `$85:A439` word was negative. Several
+tracks are: indices 3, 13, 14, 22 and 23 among the first 32. So a mode 1 race on any of them stopped
+the C at load. The movies' tracks have that bit clear.
+
+**From the bytes.** `$85:9DB6`-`$9DD0` is incbin. It is `track_map_load`'s test and fill, on player
+2's flag:
+- with `$03CB` set, the second view's map (`$7E:7C73`, `$1040` bytes) is filled with `$3FFF`, then
+  RTL;
+- else the map is unpacked as on other tracks.
+
+**The C.**
+- `mode1_track_map_load2` does that.
+- Its adapter gives the fill's exit, as `track_map_load`'s does.
+- Its fuzz now takes every track, with `$03CB` set half the time, and the row's hole is gone.
+
+**Check:**
+- On `demo_mode1`'s fuzz base: `mode1_track_map_load2` fuzz 500 of 500, paths 19 of 19;
+  `track_map_load` 500 of 500.
+- Then the full gate.
+
 ## Mode 1's load: the first car's graphics with $01E4 = 0 (two-race-40, 2026-11-30)
 
 **Why.** `mode1_load` trapped at `$82:8A19`, where `$01E4` = 0. The port noted that `race_load`

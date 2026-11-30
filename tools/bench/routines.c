@@ -7234,8 +7234,16 @@ static void call_mode1_sound(const Regs* in, Regs* out) {
   out->c = 0;  // its two LSRs
 }
 static void call_mode1_track_build(const Regs* in, Regs* out) { (void)in; (void)out; mode1_track_build(); }
-static void call_mode1_track_map_load2(const Regs* in, Regs* out) {  // as track_map_load's unpacked branch
+static void call_mode1_track_map_load2(const Regs* in, Regs* out) {  // as track_map_load's
+  const bool filled = (bus_rd16(0x85A439 + (uint32_t)rd16(0x047B)) & 0x8000) && rd8(0x03CB);
   uint16_t end = 0, len = mode1_track_map_load2(in->d, &end);
+  if(filled) {  // (two-race-41: the fill's exit, as track_map_load's)
+    out->a = 0x3FFF;
+    out->x = 0x1040;
+    out->n = false;
+    out->z = out->c = true;
+    return;
+  }
   out->a = len;
   out->x = end;
   out->y = (uint16_t)(0x7C73 + len);
@@ -7247,9 +7255,8 @@ static void call_mode1_track_map_load2(const Regs* in, Regs* out) {  // as track
 }
 static void fuzz_mode1_track_map_load2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
-  uint16_t t;
-  do t = (uint16_t)(rnd() % 0x40); while(rom16(0x85A439 + t) & 0x8000);
-  wr16ram(ram, 0x047B, t);
+  wr16ram(ram, 0x047B, (uint16_t)(rnd() % 0x40));  // (two-race-41: both kinds of track, as player 1's)
+  ram[0x03CB] = (rnd() & 1) ? (uint8_t)(1 + rnd() % 255) : 0;
 }
 static void call_mode1_track_start_head(const Regs* in, Regs* out) { (void)in; (void)out; mode1_track_start_head(); }
 // (map-fw-30) its last JSR, func_82AD12 with A = $11: its N V Z (of $047C)
@@ -15821,7 +15828,7 @@ const Routine routines[] = {
    .manyEffects = true, .replays = 8},
   {.name = "mode1_track_map_load2", .entry = 0x859DAD, .end = 0x859DDF, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .db = 0x83, .call = call_mode1_track_map_load2, ALL_OUTPUTS,
-   .fuzz = fuzz_mode1_track_map_load2, .holes = {{0x859DB6, 0x859DD1}}},
+   .fuzz = fuzz_mode1_track_map_load2},  // (two-race-41: $9DB6, the fill, in C and fuzzed)
   {.name = "mode1_track_start", .entry = 0x828B6C, .end = 0x828B98, .endAt = 0x828B98, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
    .maxInsns = 40000000, .call = call_mode1_track_start_head, .manyEffects = true, .nmiAckRead = true},
