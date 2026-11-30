@@ -6409,6 +6409,36 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The shop's buys on the buyer's page (two-race-23, 2026-11-30)
+
+**Why.** two-race-22's bug: a routine took its task's direct page (`dp`), but a helper it called
+used the fixed page (`DP`, `$0100`). So I scanned `src/` for the same pattern: every function with
+a `uint16_t dp` parameter, and every helper it calls, at any depth, that uses `DP` or `RNG_STATE`
+and takes no page.
+
+**Found.**
+- `shop_buy_part` and `shop_buy_upgrade` (all the shop's buy rows) called `func_80E4C5`,
+  `func_80E4DB` and `func_80B58D`. These write D+`$FB` and the text step's words on `$0100`, not on
+  the buyer's page.
+- two-race-2 had already given those helpers `_at(dp)` forms. The buy code now calls them with its
+  `dp`.
+- So a buy by the second player in the two-player shop writes its own task's page, as the original
+  does.
+
+**Left as they are** (they run with D = `$0100` only):
+- `race_lights_draw` → `func_80D6F3`;
+- `window_shape` → `func_80DC5A`;
+- `mode7_zoom_step` → `func_80F745`;
+- `race_start_load` → `star_layers_init`;
+- `champ_task` → `race_start_screen`, which runs only when `dp == DP`;
+- `track_object_random` → `rng_next_long`, whose original sets D = `$0100` itself.
+
+**Check.**
+- No movie has the second player buy: on `two_race`, every buy row is unreached. So this follows
+  the listing and two-race-2's helpers, and no sample tests it.
+- The one-player buys (`explore_buy`, `shop_infrared`, on D = `$0100`) are unchanged.
+- Then the full gate.
+
 ## Player 2's shop panel: the random state in its own page (two-race-22, 2026-11-30)
 
 **Why.** I ran every row over the whole two-player race (`two_race`, 21000 steps, on the firmware),

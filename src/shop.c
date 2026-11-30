@@ -275,8 +275,8 @@ ShopBuyEnd shop_buy_part(uint16_t dp, uint16_t field, uint16_t height, bool pric
   if(f == NULL) f = &unused;
   const uint32_t at = 0x0393 + (uint32_t)field + rd16(dp + 0x94);
   if((rd16(at) & 0x007F) == rd16(dp + 0x4A)) {
-    func_80E4C5();
-    func_80B58D(0x80, 0xB535);
+    func_80E4C5_at(dp);
+    func_80B58D_at(dp, 0x80, 0xB535);
     shop_item_show_icon(dp);
     if(settle) shop_item_icon_settle(dp);
     return SHOP_BUY_OWNED;
@@ -298,8 +298,8 @@ ShopBuyEnd shop_buy_part(uint16_t dp, uint16_t field, uint16_t height, bool pric
     shop_flag_fb(dp);
     return SHOP_BUY_SHORT;
   }
-  func_80E4DB();
-  func_80B58D(0x80, 0xB535);
+  func_80E4DB_at(dp);
+  func_80B58D_at(dp, 0x80, 0xB535);
   shop_panel_rise(dp, height);
   shop_buy_finish(dp, at, (uint8_t)(rd8(dp + 0x4A) | 0x80), settle);
   return SHOP_BUY_BOUGHT;
@@ -323,8 +323,8 @@ ShopBuyEnd shop_buy_upgrade(uint16_t dp, uint16_t field, ShopMoneyFlags* f) {
   if(f == NULL) f = &unused;
   const uint32_t at = 0x0393 + (uint32_t)field + rd16(dp + 0x94);
   if((uint16_t)((rd16(at) & 0x007F) - 1) == rd16(dp + 0x4A)) {
-    func_80E4C5();
-    func_80B58D(0x80, 0xB535);
+    func_80E4C5_at(dp);
+    func_80B58D_at(dp, 0x80, 0xB535);
     shop_item_show_icon(dp);
     shop_item_icon_settle(dp);
     return SHOP_BUY_OWNED;
@@ -336,11 +336,11 @@ ShopBuyEnd shop_buy_upgrade(uint16_t dp, uint16_t field, ShopMoneyFlags* f) {
       shop_flag_fb(dp);
       return SHOP_BUY_SHORT;
     }
-    func_80E4DB();
-    func_80B58D(0x80, 0xB535);
+    func_80E4DB_at(dp);
+    func_80B58D_at(dp, 0x80, 0xB535);
     wr16(dp + 0x42, 0x00B4);
     wr16(dp + 0x44, 0x000F);
-    func_80B58D(0x80, 0xB535);
+    func_80B58D_at(dp, 0x80, 0xB535);
     shop_item_show_icon(dp);
   } else {
     const uint16_t before = (uint16_t)(level - 1);
@@ -355,8 +355,8 @@ ShopBuyEnd shop_buy_upgrade(uint16_t dp, uint16_t field, ShopMoneyFlags* f) {
       shop_flag_fb(dp);
       return SHOP_BUY_SHORT;
     }
-    func_80E4DB();
-    func_80B58D(0x80, 0xB535);
+    func_80E4DB_at(dp);
+    func_80B58D_at(dp, 0x80, 0xB535);
     shop_panel_rise(dp, 0x00B4);
   }
   shop_buy_finish(dp, at, (uint8_t)((uint8_t)(rd8(dp + 0x4A) + 1) | 0x80), true);
