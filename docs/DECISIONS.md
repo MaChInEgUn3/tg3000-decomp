@@ -6409,6 +6409,43 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Player 2's settle on its own row; the census with every gate movie (two-race-17, 2026-11-30)
+
+**Why.** two-race-16 put player 2's settle (`$82:F772`) in C, but only `mode1_road_shift_frame2`'s
+row compared it. That row's span ends at `$82:F4B5`, so its path count said nothing about the
+settle's exits. Its fuzz also never picked the by place handler.
+
+Also, the holes census (two-race-11) read gate coverage only from `build/cache/`. Only
+`verify_new.sh` writes that cache, so it lacked `split_infra`, `two_race` and `race1_demos`.
+
+**The change.**
+- `mode1_road_shift_settle2` (`$82:F772`) is a routine of its own, with its own row. Its fuzz is
+  `road_shift_settle`'s on player 2's record, with the row flags kept positive. It has holes over
+  the incbin bytes: the negative row flag `$F7A8` and the divider's dead bytes `$F872`.
+- `mode1_road_shift_frame2`'s fuzz picks the by place handler (`$0313 = 4`) a third of the time,
+  away from its traps.
+- `mode1_load`'s hole is narrowed to the incbin bytes (`$82:8A19`-`$8A28`).
+  - Its `$8A28` path, where `$01E4` is positive, now counts. `split_infra` reaches it.
+  - The `$8ADE`-`$8AFB` hole stays, because that span is `mode1_sound`'s row.
+- `top_after_ticker` loses its hole over the RTS at `$8B11`, the championship over, which
+  `race1_demos` runs.
+  - It keeps the hole over the test at `$30` (`$8B09`). `two_race` runs that after its shop part,
+    where no job compares this row.
+  - Its "never run" notes are corrected.
+
+**The census, with coverage from all three movies:**
+- 99 hole spans hold code that real play runs. Gate movies reach 74 of them.
+- The 25 left are all ported code: sprites, the road edges, the race's rest.
+- No trap is left that real play reaches.
+
+**Check:**
+- On `race1_demos`, each row run alone and the three rows run together:
+  - `mode1_road_shift_settle2`: live 29 of 29, fuzz 500 of 500, paths 189 of 189, all four flags
+    matching.
+  - `mode1_road_shift_frame2`: live 180 of 180, fuzz 500 of 500.
+  - `road_shift_settle`: live 14 of 14, fuzz 500 of 500, paths 198 of 198.
+- Then the full gate.
+
 ## Mode 1 on the title's second demo track (two-race-16, port request AB, 2026-11-30)
 
 **Why.** The port (pinned 5a81f9b) ran race1 on and left the title alone. After the race the title

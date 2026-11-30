@@ -4066,6 +4066,9 @@ snap:
 // TG3000_ROUTINE($82:EFDA) road_shift_settle
 void road_shift_settle(void) { road_shift_settle_for(&shift1); }
 
+// TG3000_ROUTINE($82:F772) mode1_road_shift_settle2
+void mode1_road_shift_settle2(void) { road_shift_settle_for(&shift2); }
+
 // A 32-bit word pair at `at` (low word first).
 static uint32_t rd32pair(uint32_t at) { return rd16(at) | (uint32_t)rd16(at + 2) << 16; }
 
@@ -5159,7 +5162,7 @@ void mode1_road_shift_frame2(void) {
     const uint16_t flags = rd16(0x1E68);
     if(rd16(0x02D9) & 0x0040)
       tg3000_unported("$82:F65D: mode 1's second road shift by place, the apply's side (incbin)");
-    road_shift_settle_for(&shift2);
+    mode1_road_shift_settle2();
     wr16(0x1E68, (uint16_t)((flags & 0xFFFE) | (rd16(0x1E68) >> 15)));
   } else if(handler != 0xF48F) {
     tg3000_unported("$82:F42F: mode 1's second road shift, a handler other than the commit or by place (never run)");

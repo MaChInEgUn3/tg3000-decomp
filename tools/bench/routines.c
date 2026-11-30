@@ -3805,6 +3805,35 @@ static void fuzz_road_shift_settle(Regs* r, uint8_t* ram, uint32_t (*rnd)(void))
   if(rnd() & 1) wr16ram(ram, 0x0206, (uint16_t)((rnd() % 0x400) - 0x200));
 }
 
+// ---- mode1_road_shift_settle2 ($82:F772) ----  as road_shift_settle, on player 2's record
+static void call_mode1_road_shift_settle2(const Regs* in, Regs* out) {
+  const uint16_t lo = rd16(0x1EFE), hi = rd16(0x1F00);
+  mode1_road_shift_settle2();
+  const uint16_t at = rd16(0x02B7), atHi = rd16(0x02B9);
+  const uint32_t c0 = ((uint32_t)lo + at) >> 16;
+  const uint32_t sum = (uint32_t)atHi + hi + c0;
+  out->a = (uint16_t)sum;
+  out->x = rd16(DP + 0x16);
+  out->y = in->y;
+  setNZ16(out, (uint16_t)sum);
+  out->c = sum > 0xFFFF;
+  out->v = (~(atHi ^ hi) & (atHi ^ (uint16_t)sum) & 0x8000) != 0;
+}
+// road_shift_settle's fuzz on player 2's record; its row flags positive (a negative one: incbin)
+static void fuzz_mode1_road_shift_settle2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  const uint16_t x = (uint16_t)(2 * (rnd() % 0x20));
+  wr16ram(ram, DP + 0x16, x);
+  wr16ram(ram, DP + 0x14, (uint16_t)rnd());
+  for(uint32_t t = 0; t < 3; t++) wr16ram(ram, 0x436C + 2 * t + x, (uint16_t)rnd());
+  wr16ram(ram, 0x42EC + x, (uint16_t)(rnd() & 0x7FFF));
+  static const uint16_t words[] = {0x02B3, 0x02B5, 0x02B7, 0x02B9, 0x02BD, 0x02BF, 0x01D2, 0x1EFE, 0x1F00, 0x1EC6, 0x1EC8};
+  for(unsigned i = 0; i < sizeof words / sizeof words[0]; i++) wr16ram(ram, words[i], (uint16_t)rnd());
+  wr16ram(ram, 0x1E68, (uint16_t)rnd());
+  if(rnd() & 1) wr16ram(ram, 0x1F00, (uint16_t)((rnd() % 0x400) - 0x200));
+  if(rnd() & 1) wr16ram(ram, 0x02B9, (uint16_t)((rnd() % 0x400) - 0x200));
+}
+
 // ---- follow_car_step ($83:F73E) ----  nothing to follow (never run): A = 1, the BIT of D+$44
 // (Z set, N V its bits 15 and 14), X Y C kept. Else X = $1EBA, Y = $1E9E and: still behind:
 // A = the gap's two words ORed (N Z of it), C set, V of the high word's SBC #0; arrived: A
@@ -11882,6 +11911,18 @@ static void fuzz_mode1_road_shift_frame2(Regs* r, uint8_t* ram, uint32_t (*rnd)(
   }
   ram[0x0314] = 0;  // (map-fw-27: only the handlers that run: the clear and the commit)
   ram[0x0313] = (uint8_t)((rnd() & 1) ? 0 : 8);
+  if(rnd() % 3 == 0) {  // two-race-17: the by place ($F655, the title's mode 1 demo), off its traps
+    ram[0x0313] = 4;
+    ram[0x02D9] &= (uint8_t)~0x40;  // (bit 6: the apply's side, incbin)
+    ram[0x42ED + x] &= 0x7F;  // (a negative row flag: incbin)
+    static const uint16_t rec[] = {0x02BD, 0x02BF, 0x1EC6, 0x1EC8};
+    for(unsigned i = 0; i < sizeof rec / sizeof rec[0]; i++) wr16ram(ram, rec[i], (uint16_t)rnd());
+    if(rnd() & 1) {  // the place and the car near each other: the snap and the scaled sides
+      const uint16_t c = (uint16_t)(rnd() % 0x400);
+      wr16ram(ram, 0x02B9, c);
+      wr16ram(ram, 0x1F00, (uint16_t)-(uint16_t)(c + rnd() % 0x200 - 0x100));
+    }
+  }
 }
 
 // ---- road_shift_frame_call ($82:EC32) ----  JSR road_shift_frame; RTS (as it)
@@ -14104,7 +14145,9 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .call = call_top_after_race},
   {.name = "top_after_ticker", .entry = 0x808AF1, .end = 0x808B12, .endAt = 0x808B12, .source = "src/boot.c",
    .needM16 = true, .needX16 = true, .call = call_top_after_ticker,
-   .holes = {{0x808B09, 0x808B0F}, {0x808B11, 0x808B12}}},  // no gate movie: the test at $30 (real play runs it); never run: the RTS
+   // (two-race-17) the test at $30: two_race runs it after its shop part, where no job compares
+   // this row; the RTS at $8B11 (the championship over) runs on race1_demos
+   .holes = {{0x808B09, 0x808B0F}}},
   {.name = "top_after_title", .entry = 0x808B25, .end = 0x808B55, .endAt = 0x808B55, .endAt2 = 0x808B59,
    .source = "src/boot.c", .needM16 = true, .needX16 = true, .call = call_top_after_title,
    .holes = {{0x808B50, 0x808B55}}},  // never run: the player not in the first five
@@ -15675,6 +15718,11 @@ const Routine routines[] = {
   {.name = "road_shift_settle", .entry = 0x82EFDA, .end = 0x82F1C1, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x30, .call = call_road_shift_settle, ALL_OUTPUTS, .fuzz = fuzz_road_shift_settle,
    .holes = {{0x82F0D6, 0x82F0E7}}},  // dead bytes after a JMP (a 32-bit halving nothing reaches)
+  {.name = "mode1_road_shift_settle2", .entry = 0x82F772, .end = 0x82F95D, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x30, .call = call_mode1_road_shift_settle2, ALL_OUTPUTS,
+   .fuzz = fuzz_mode1_road_shift_settle2, .fuzzStack = 0x1FF1,
+   // (two-race-17) incbin: a negative row flag ($F7A8) and the divider's dead bytes ($F872)
+   .holes = {{0x82F7A8, 0x82F7CB}, {0x82F872, 0x82F883}}},
   {.name = "follow_car_step", .entry = 0x83F73E, .end = 0x83F7F9, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .db = 0x30, .call = call_follow_car_step, ALL_OUTPUTS, .fuzz = fuzz_follow_car_step},
   {.name = "car_sync_player", .entry = 0x81FA8F, .end = 0x81FB20, .source = "src/track.c", .needM16 = true,
@@ -15696,7 +15744,7 @@ const Routine routines[] = {
    .endAt2 = 0x828ADE,  // two-race-1: outside the demo, at mode1_sound
    // ($01E4 0 or positive, the other cars' graphics: never in the movies, as race_load's hole;
    // $82:8ADE-$8AFB is mode1_sound's row)
-   .holes = {{0x828A17, 0x828A37}, {0x828ADE, 0x828AFB}}},
+   .holes = {{0x828A19, 0x828A28}, {0x828ADE, 0x828AFB}}},
   {.name = "mode1_sound", .entry = 0x828ADE, .end = 0x828AFB, .endAt = 0x828AFB, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
    .maxInsns = 200000000, .manyEffects = true, .call = call_mode1_sound, .alsoIn = {{0x84A487, 0x84A4A3}}},

@@ -120,12 +120,12 @@ bool top_after_race(void) {
 }
 
 // TG3000_ROUTINE($80:8AF1) top_after_ticker
-// (the two players' test at $80:8B09 never ran; decoded from the ROM)
+// (the test at $30, $80:8B09: the two-player race runs it, two_race.txt)
 bool top_after_ticker(void) {
   if(rd16(0x03E2) & 0x0001) return false;
   uint16_t v = rd16(0x03A8);
   if((rd16(0x03DC) & 0x00F0) == 0x0030) v &= rd16(0x03D7);
-  return (v & 0x8000) != 0;  // no place: the championship is over ($80:8B11, never run)
+  return (v & 0x8000) != 0;  // no place: the championship is over ($80:8B11; race1_demos runs it)
 }
 
 // TG3000_ROUTINE($80:8B25) top_after_title
