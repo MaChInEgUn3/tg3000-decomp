@@ -11943,9 +11943,16 @@ static void fuzz_mode1_road_shift_frame2(Regs* r, uint8_t* ram, uint32_t (*rnd)(
     ram[0x0314] = 2;
     if(rnd() & 1) ram[0x0313] = 2;
   }
-  ram[0x0314] = 0;  // (map-fw-27: only the handlers that run: the clear and the commit)
+  const bool sided = ram[0x0314] == 2;  // (the car between the edges above: the edges side, $F4C5)
+  ram[0x0314] = 0;  // (map-fw-27: the clear)
   ram[0x0313] = (uint8_t)((rnd() & 1) ? 0 : 8);
   if(rnd() % 4 == 0) ram[0x0313] = (rnd() & 1) ? 6 : 0x0A;  // (two-race-24: by the row $F764, the apply $F95D)
+  if(sided && (rnd() & 1)) {  // two-race-30: the edges side ($F4C5) and the edge shift ($F5C8)
+    ram[0x0314] = 2;
+    if(rnd() & 1) ram[0x0313] = 2;
+  } else if(rnd() % 8 == 0) {
+    ram[0x0313] = 2;  // the edge shift with D+$3C clear
+  }
   if(rnd() % 3 == 0) {  // two-race-17: the by place ($F655, the title's mode 1 demo), off its traps
     ram[0x0313] = 4;
     if(rnd() & 1) ram[0x02D9] &= (uint8_t)~0x40;  // (bit 6: the apply's side, port request AC)

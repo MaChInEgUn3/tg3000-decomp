@@ -6409,6 +6409,38 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Player 2's road edges side and edge shift (two-race-30, 2026-11-30)
+
+**Why.** two-race-29's plan, step 3: the player-2 copies of code already in C that were still
+traps. `mode1_road_shift_frame2` trapped on its first handler `$F4C5` (`road_edges_side`'s copy) and
+on its second handler `$F5C8` (`road_edge_shift`'s copy). The port's pacing reaches sides that the
+bench does not (AC), so these come before anything is seen to run them.
+
+**From the bytes.** Byte for byte, `$82:F4C5`-`$F5C7` is `$82:ED27`-`$EE29` and `$82:F5C8`-`$F654`
+is `$82:EE2A`-`$EEB6`, except for 33 and 24 bytes. Every one of those is an address:
+- player 1's `$1EF6`, `$3C6C`, `$3F6C`, `$3E6C`, `$0202`, `$0242`, `$0208` and `$1EF8`;
+- in the shift, also `$020A`/`$020C`, `$0204`/`$0206`, `$0200`, `$1EF4`, `$1EFA`, `$3DEC`/`$3DEE`,
+  `$1EEE` and `$1EF0`;
+- each becomes player 2's: `$1F00`, `$41EC`, `$44EC`, `$43EC`, `$02B5`, `$02F5`, `$02BB`, `$1F02`;
+  `$02BD`/`$02BF`, `$02B7`/`$02B9`, `$02B3`, `$1EFE`, `$1F04`, `$436C`/`$436E`, `$1EEA` and `$1EEC`.
+
+**The C.**
+- `road_edges_side` and `road_edge_shift` take a `RoadEdgeRec` of those addresses, player 1's or
+  player 2's.
+- `mode1_road_shift_frame2` calls them for handlers `$F4C5` and `$F5C8`. Only a handler past the
+  tables still traps.
+- Its fuzz now takes the edges side, when the car is set between the edges, and the edge shift.
+
+**Check** (`race1_demos`, from its fuzz base):
+- `mode1_road_shift_frame2`: fuzz 500 of 500.
+- In that fuzz the original ran:
+  - `$F4C5` 165 times, its inside side (`$F5C2`) 119 times;
+  - `$F5C8` 76 times, its D+`$3C` side (`$F5EE`) 40 times.
+- Every case passes.
+- Over 35500 steps, `road_shift_frame` (player 1's, now on the record) passes 1436 of 1436 live
+  samples and fuzz 500 of 500.
+- Then the full gate.
+
 ## Direction: finish the C, coverage first (two-race-29, 2026-11-30)
 
 **The owner's call, delegated to the advisor.** 96% of the code seen running is in approved C, and

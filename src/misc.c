@@ -5048,59 +5048,77 @@ static uint16_t road_row_at(uint32_t row, uint32_t x, uint16_t t) {
 // $0242, $0208 and D+$3C are cleared. Else $0242 = -(row $3E6C at t), D+$18 = its slope * 2,
 // D+$1A:$1C = $1EF8 * 4 * ($8000 - t) / 2 plus that slope * t (DSP-4 multiplies), $0208 =
 // -(its bits 8-23) and D+$3C = 1.
-static void road_edges_side(void) {
+// two-race-30: the player's words the edge routines use: player 1's, or mode 1's player 2's copies
+// ($82:F4C5, $82:F5C8: the same code on these addresses, byte for byte otherwise).
+typedef struct {
+  uint16_t car, rowsL, rowsR, rowsMid, rows, at, side, sideOut, width, width2, out, atLo, at0, carLo, clr1, clr2;
+} RoadEdgeRec;
+static const RoadEdgeRec edge1 = {
+  .car = 0x1EF6, .rowsL = 0x3C6C, .rowsR = 0x3F6C, .rowsMid = 0x3E6C, .rows = 0x3DEC, .at = 0x0202, .side = 0x0242,
+  .sideOut = 0x0208, .width = 0x1EF8, .width2 = 0x1EFA, .out = 0x020A, .atLo = 0x0204, .at0 = 0x0200, .carLo = 0x1EF4,
+  .clr1 = 0x1EEE, .clr2 = 0x1EF0,
+};
+static const RoadEdgeRec edge2 = {
+  .car = 0x1F00, .rowsL = 0x41EC, .rowsR = 0x44EC, .rowsMid = 0x43EC, .rows = 0x436C, .at = 0x02B5, .side = 0x02F5,
+  .sideOut = 0x02BB, .width = 0x1F02, .width2 = 0x1F04, .out = 0x02BD, .atLo = 0x02B7, .at0 = 0x02B3, .carLo = 0x1EFE,
+  .clr1 = 0x1EEA, .clr2 = 0x1EEC,
+};
+
+static void road_edges_side_for(const RoadEdgeRec* e) {
   const uint32_t x = rd16(DP + 0x16);
   const uint16_t t = rd16(DP + 0x14);
-  wr16(DP + 0x1C, (uint16_t)(rd16(0x1EF6) - road_row_at(0x3C6C, x, t)));
-  wr16(DP + 0x1E, (uint16_t)(rd16(0x1EF6) - road_row_at(0x3F6C, x, t)));
-  const uint16_t a = (uint16_t)-rd16(0x0202);
+  wr16(DP + 0x1C, (uint16_t)(rd16(e->car) - road_row_at(e->rowsL, x, t)));
+  wr16(DP + 0x1E, (uint16_t)(rd16(e->car) - road_row_at(e->rowsR, x, t)));
+  const uint16_t a = (uint16_t)-rd16(e->at);
   if(!((uint16_t)(a - rd16(DP + 0x1C)) & 0x8000) || ((uint16_t)(a - rd16(DP + 0x1E)) & 0x8000)) {
-    wr16(0x0242, 0);
-    wr16(0x0208, 0);
+    wr16(e->side, 0);
+    wr16(e->sideOut, 0);
     wr16(DP + 0x3C, 0);
     return;
   }
-  const uint16_t slope = (uint16_t)((uint16_t)(rd16(0x3E6E + x) - rd16(0x3E6C + x)) << 1);
+  const uint16_t slope = (uint16_t)((uint16_t)(rd16(e->rowsMid + 2 + x) - rd16(e->rowsMid + x)) << 1);
   wr16(DP + 0x18, slope);
-  wr16(0x0242, (uint16_t)-(uint16_t)(dsp4_high(slope, t) + rd16(0x3E6C + x)));
-  const uint32_t p = (uint32_t)dsp4_multiply((int16_t)(uint16_t)(rd16(0x1EF8) << 2), (int16_t)(uint16_t)((uint16_t)(0x8000 - t) >> 1));
+  wr16(e->side, (uint16_t)-(uint16_t)(dsp4_high(slope, t) + rd16(e->rowsMid + x)));
+  const uint32_t p = (uint32_t)dsp4_multiply((int16_t)(uint16_t)(rd16(e->width) << 2), (int16_t)(uint16_t)((uint16_t)(0x8000 - t) >> 1));
   wr16(DP + 0x1A, (uint16_t)p);
   wr16(DP + 0x1C, (uint16_t)(p >> 16));
   const uint32_t q = (uint32_t)dsp4_multiply((int16_t)slope, (int16_t)t);
   const uint32_t lo = (uint32_t)rd16(DP + 0x1A) + (uint16_t)q;
   wr16(DP + 0x1A, (uint16_t)lo);
   wr16(DP + 0x1C, (uint16_t)(rd16(DP + 0x1C) + (uint16_t)(q >> 16) + (lo >> 16)));
-  wr16(0x0208, (uint16_t)-rd16(DP + 0x1B));
+  wr16(e->sideOut, (uint16_t)-rd16(DP + 0x1B));
   wr16(DP + 0x3C, 1);
 }
+static void road_edges_side(void) { road_edges_side_for(&edge1); }
 
 // TG3000_ROUTINE($82:EE2A) road_edge_shift
 // The edge shift (never run): with D+$3C clear, race_scroll_commit's moves without its
 // $1EEE/$1EF0 clears; else $020A = 0 and $020C = -($1EFA * 4 * ($8000 - t) / 2 plus the
 // row $3DEC's slope * 2 * t, the high word), $1EEE = $1EF0 = 0.
-static void road_edge_shift(void) {
+static void road_edge_shift_for(const RoadEdgeRec* e) {
   const uint32_t x = rd16(DP + 0x16);
   const uint16_t t = rd16(DP + 0x14);
   if(rd16(DP + 0x3C) == 0) {
-    wr16(0x020A, 0);
-    wr16(0x020C, 0);
-    wr16(0x0200, rd16(0x0204));
-    const uint32_t lo = (uint32_t)rd16(0x0204) + rd16(0x1EF4);
-    wr16(0x1EF4, (uint16_t)lo);
-    wr16(0x0202, rd16(0x0206));
-    wr16(0x1EF6, (uint16_t)(rd16(0x0206) + rd16(0x1EF6) + (lo >> 16)));
+    wr16(e->out, 0);
+    wr16(e->out + 2, 0);
+    wr16(e->at0, rd16(e->atLo));
+    const uint32_t lo = (uint32_t)rd16(e->atLo) + rd16(e->carLo);
+    wr16(e->carLo, (uint16_t)lo);
+    wr16(e->at, rd16(e->atLo + 2));
+    wr16(e->car, (uint16_t)(rd16(e->atLo + 2) + rd16(e->car) + (lo >> 16)));
     return;
   }
-  const uint32_t p = (uint32_t)dsp4_multiply((int16_t)(uint16_t)(rd16(0x1EFA) << 2), (int16_t)(uint16_t)((uint16_t)(0x8000 - t) >> 1));
+  const uint32_t p = (uint32_t)dsp4_multiply((int16_t)(uint16_t)(rd16(e->width2) << 2), (int16_t)(uint16_t)((uint16_t)(0x8000 - t) >> 1));
   wr16(DP + 0x1A, (uint16_t)p);
-  wr16(0x020C, (uint16_t)(p >> 16));
-  wr16(0x020A, 0);
-  const uint32_t q = (uint32_t)dsp4_multiply((int16_t)(uint16_t)((uint16_t)(rd16(0x3DEE + x) - rd16(0x3DEC + x)) << 1), (int16_t)t);
+  wr16(e->out + 2, (uint16_t)(p >> 16));
+  wr16(e->out, 0);
+  const uint32_t q = (uint32_t)dsp4_multiply((int16_t)(uint16_t)((uint16_t)(rd16(e->rows + 2 + x) - rd16(e->rows + x)) << 1), (int16_t)t);
   const uint16_t carry = (uint16_t)(((uint32_t)rd16(DP + 0x1A) + (uint16_t)q) >> 16);
-  wr16(0x020C, (uint16_t)-(uint16_t)((uint16_t)(q >> 16) + carry + rd16(0x020C)));
-  wr16(0x1EEE, 0);
-  wr16(0x1EF0, 0);
+  wr16(e->out + 2, (uint16_t)-(uint16_t)((uint16_t)(q >> 16) + carry + rd16(e->out + 2)));
+  wr16(e->clr1, 0);
+  wr16(e->clr2, 0);
 }
+static void road_edge_shift(void) { road_edge_shift_for(&edge1); }
 
 // TG3000_ROUTINE($82:EC36) road_shift_frame
 void road_shift_frame(void) {
@@ -5159,10 +5177,14 @@ void mode1_road_shift_frame2(void) {
   uint16_t at = (uint16_t)((uint16_t)(p >> 16) + rd16(0x436C + x));
   if(at != 0 && !(at & 0x8000)) at--;
   wr16(0x1F00, at);
-  if(bus_rd16(0x82F4C1 + (uint32_t)rd8(0x0314)) != 0xF488)
-    tg3000_unported("$82:F41D: mode 1's second road shift, its road_edges_side ($F4C5, never run)");
-  wr16(0x02F5, 0);
-  wr16(0x02BB, 0);
+  if(bus_rd16(0x82F4C1 + (uint32_t)rd8(0x0314)) == 0xF4C5) {
+    road_edges_side_for(&edge2);  // two-race-30: road_edges_side's copy ($F4C5, from its bytes)
+  } else {
+    if(bus_rd16(0x82F4C1 + (uint32_t)rd8(0x0314)) != 0xF488)
+      tg3000_unported("$82:F41D: mode 1's second road shift, a first handler past its table");
+    wr16(0x02F5, 0);  // $F488: the clear
+    wr16(0x02BB, 0);
+  }
   const uint16_t lo = rd16(0x1EFE), hi = rd16(0x1F00);
   const uint16_t handler = bus_rd16(0x82F4B5 + (uint32_t)rd8(0x0313));
   if(handler == 0xF655) {  // two-race-16: road_shift_by_place's copy (the title's mode 1 demo)
@@ -5180,8 +5202,10 @@ void mode1_road_shift_frame2(void) {
     else mode1_road_shift_apply2();
   } else if(handler == 0xF95D) {  // port request AD: the apply
     mode1_road_shift_apply2();
+  } else if(handler == 0xF5C8) {  // two-race-30: road_edge_shift's copy (from its bytes)
+    road_edge_shift_for(&edge2);
   } else if(handler != 0xF48F) {
-    tg3000_unported("$82:F42F: mode 1's second road shift, its road_edge_shift ($F5C8, incbin)");
+    tg3000_unported("$82:F42F: mode 1's second road shift, a handler past its table");
   } else {  // $F48F: race_scroll_commit's, with player 2's record
     wr16(0x1EEA, 0);
     wr16(0x1EEC, 0);
