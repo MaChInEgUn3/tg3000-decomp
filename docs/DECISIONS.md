@@ -6409,6 +6409,31 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The ending movie at the medium level: the full credits and the way out (two-race-60, 2026-12-01)
+
+**Why.** `ending.txt` (two-race-58) plays the easy level, and there the ending is short: the ship,
+then "now try the medium level", and it waits forever. The text script (`$8A:D595`) has no `$`
+command there, and only that command sets D+`$6C`, which ends the loop at `$8A:D0C3`.
+
+The full credits (`$8A:D8C5`) and the loop's way out (`$8A:D0C7`, the RTL) come only at a harder level.
+
+**The new `ending.txt`.**
+- Password: `27223C16TH89BR16VLS` (`password_encode.py track=0x2E parts=5 mode=0x100`).
+- The medium level, with every part at level 5. At level 3 the autopilot does not place well enough
+  at medium or hard; level 6 at medium also fails.
+- Then the autopilot through the last race.
+
+On the original:
+- the ending runs at step 26902 and the credits at 29724;
+- the credits end on a button: the recorded Down at 33234. With no input from step 26900, the
+  ending is still waiting at step 34000;
+- the loop returns at step 33236.
+
+So the movie keeps the autopilot's presses to step 33300, then no input. Checked on the firmware:
+`$8A:D0C7` at step 33236.
+
+**The C.** The ending is still the trap in `game_ending`. This movie is the one its rows will run on.
+
 ## The last track's colour road against the firmware; every row over its race (two-race-59, 2026-12-01)
 
 **Why.** The port ran `ending.txt` on its C DSP-4. Its last race ended 5th where the bench's ends 3rd,
