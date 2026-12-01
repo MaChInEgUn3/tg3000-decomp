@@ -6409,6 +6409,35 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's debug track select (two-race-56, 2026-12-01)
+
+**Why.** With INFODATA on, Select in mode 1 (`mode1_frame_rest2`, `$82:8C9A`: `TRB $000E` and
+`JMP $8D78`) was a trap.
+
+**From its bytes.** `$82:8D78` is mode 1's copy of `race_debug_select`, with these differences:
+- the HUD is `mode1_hud_digits`;
+- R and L only, no X;
+- no `$03E0` write;
+- after the `$0446` table, with SEP `#$30`, the bytes `$0446`/`$0450` swapped, then `$0447`/`$0454`;
+- the vectors `$0005 = $95BD` and `$0008 = $8B05`;
+- after a frame, `JMP mode1_load_head` (`$82:89B5`).
+
+**The C.**
+- `mode1_debug_select`.
+- `mode1_frame_rest_at` calls it on Select and returns. `race_mode_1` then loops back to
+  `mode1_load_head` (`mode1Restart`).
+- The polling loop's order is `race_debug_select`'s.
+
+**The movie.** `race_debug_m1.txt`: `race_debug.txt` with 1 PLAYER SPLIT (one Up fewer). Its presses
+come closer together: mode 1's raster IRQs passed the 8192 interrupts a waiting sample records, and
+the first try was abandoned.
+
+**Check.**
+- A composed row, `mode1_debug_select`: cut at `$82:89B5`.
+- On `race_debug_m1`: live 1 of 1, every path (70 of 70).
+- A symbol and a range in `map/static_code.txt`.
+- Then the full gate.
+
 ## The debug track select (two-race-55, 2026-12-01)
 
 **Why.** With the INFODATA code on (`$03E2` bit 2), Select in a one-player race jumped to

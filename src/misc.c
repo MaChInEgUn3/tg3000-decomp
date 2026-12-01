@@ -4662,9 +4662,19 @@ uint16_t mode1_frame_start(void) {
   return frames;
 }
 
+static bool mode1Restart;  // (two-race-56: the debug track select's JMP back to mode1_load_head)
+
 // TG3000_ROUTINE($82:8C92) mode1_frame_rest2
 bool mode1_frame_rest_at(uint16_t frames) {
-  if(rd16(0x03E2) & 0x0004) tg3000_unported("$82:8C9A: mode 1: bit 2 of $03E2 (the race's Select test)");
+  if(rd16(0x03E2) & 0x0004) {  // INFODATA: Select opens the debug track select (two-race-56)
+    const uint16_t p = rd16(0x000E);
+    wr16(0x000E, (uint16_t)(p & ~0x2000));
+    if(p & 0x2000) {
+      mode1_debug_select();
+      mode1Restart = true;
+      return true;
+    }
+  }
   wr16(0x00BA, 0);
   wr16(0x1E9E, frames);
   const uint16_t done = (uint16_t)((rd16(0x0244) ^ rd16(0x02F7) ^ 0x0004) & rd16(0x0244));
@@ -4724,17 +4734,21 @@ void mode1_end(void) {
 // $82:89B5 whole, the race wrapper's mode 1: the setup's pieces, then the loop ($82:8C00) until
 // mode1_frame_rest says it is over, then its way out. (race_wrapper's case 1 calls it.)
 void race_mode_1(void) {
-  mode1_load_head();
-  mode1_load();
-  mode1_sound();
-  mode1_track_build();
-  mode1_track_start();
-  do {
-    mode1_frame_head();
-    mode1_frame_wait();
-    mode1_frame_view1();
-    mode1_frame_wait2();
-  } while(!mode1_frame_rest());
+  for(;;) {
+    mode1_load_head();
+    mode1_load();
+    mode1_sound();
+    mode1_track_build();
+    mode1_track_start();
+    do {
+      mode1_frame_head();
+      mode1_frame_wait();
+      mode1_frame_view1();
+      mode1_frame_wait2();
+    } while(!mode1_frame_rest());
+    if(!mode1Restart) break;  // (two-race-56: the race again, on the chosen track)
+    mode1Restart = false;
+  }
   mode1_end();
 }
 
@@ -5857,6 +5871,52 @@ static void race_debug_select_hud(void) {  // once a frame: $00B8 bit 2 clear (t
     wr16(0x00B8, (uint16_t)(rd16(0x00B8) | 0x0004));
   }
 }
+// TG3000_ROUTINE($82:8D78) mode1_debug_select
+// Mode 1's copy of race_debug_select (two-race-56, from its bytes): mode1_hud_digits; R and L, no X;
+// no $03E0 write; after the $0446 table (8-bit, SEP #$30) the bytes $0446 and $0450 swapped, then
+// $0447 and $0454; the vectors $0005 = $95BD, $0008 = $8B05; a frame; then the original JMPs to
+// mode1_load_head.
+static void mode1_debug_select_hud(void) {
+  if(!(rd16(0x00B8) & 0x0004)) {
+    mode1_hud_digits();
+    wr16(0x00B8, (uint16_t)(rd16(0x00B8) | 0x0004));
+  }
+}
+void mode1_debug_select(void) {
+  wr16(0x1E94, rd16(0x047B));
+  mode1_debug_select_hud();
+  for(;;) {
+    if(pad_take(0x0010)) {
+      wr16(0x1E94, (uint16_t)(rd16(0x1E94) + 1));
+      if(!((uint16_t)(rd16(0x1E94) - 0x002F) & 0x8000)) wr16(0x1E94, 0);
+    }
+    if(pad_take(0x0020)) {
+      wr16(0x1E94, (uint16_t)(rd16(0x1E94) - 1));
+      if(rd16(0x1E94) & 0x8000) wr16(0x1E94, 0x002E);
+    }
+    if(pad_take(0x2000)) break;
+    mode1_debug_select_hud();  // the next pass's head (as race_debug_select)
+    platform_wait_vblank();
+  }
+  wr16(0x047B, rd16(0x1E94));
+  wr16(0x1E94, 0xFFFF);
+  wr16(0x0148, 0);
+  wr16(0x0146, 0xFF00);
+  while(rd16(0x0146) != 0) platform_wait_vblank();
+  while(rd16(0x00B8) & 0x0003) platform_wait_vblank();
+  wait_frames(1);
+  for(uint16_t i = 0; i < 10; i++) wr16((uint16_t)(0x0446 + 2 * i), (uint16_t)(0x0100 + 0x0202 * i));
+  uint8_t a = rd8(0x0446), x = rd8(0x0450);
+  wr8(0x0450, a);
+  wr8(0x0446, x);
+  a = rd8(0x0447), x = rd8(0x0454);
+  wr8(0x0454, a);
+  wr8(0x0447, x);
+  wr16(0x0005, 0x95BD);  // (after SEI)
+  wr16(0x0008, 0x8B05);
+  wait_frames(1);
+}
+
 void race_debug_select(void) {
   wr16(0x1E94, rd16(0x047B));
   race_debug_select_hud();

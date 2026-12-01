@@ -1469,6 +1469,7 @@ void race_wrapper(void);
 // $82:8428 (mode 0): the one-player race whole, from its setup to race_end.
 void race_mode_one(void);
 void race_debug_select(void);  // $82:878A (two-race-55): the debug track select (INFODATA, Select in a race)
+void mode1_debug_select(void);  // $82:8D78 (two-race-56): mode 1's copy
 // $82:856D: the race setup's track piece (counters, the track, a frame's waits, the vectors, the
 // road's first frame, CLI), up to the race loop at $82:8645.
 void race_track(void);

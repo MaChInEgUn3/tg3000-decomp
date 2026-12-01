@@ -898,6 +898,7 @@ func    82EC2B   mode1_road_shift_frame_call ; JSR road_shift_frame; JSR mode1_r
 func    82B2D6   mode1_hud_digits    ; mode1_hud_numbers after its markers: race_hud_digits, player 2's numbers and messages -> src/misc.c
 func    859DAD   mode1_track_map_load2 ; mode 1: the track's map unpacked again for the second view ($7E:7C73; RTL) -> src/misc.c
 func    85BED1   mode1_road_frame    ; mode 1's road for the frame, both views: its four roads, the lists, vs_bands_merge (RTL) -> src/misc.c
+func    828D78   mode1_debug_select  ; mode 1's debug track select: INFODATA on, Select in the race (two-race-56) -> src/misc.c
 func    8289B5   mode1_load_head     ; mode 1's setup: the screen and a frame's wait -> src/misc.c
 func    8289C5   mode1_load          ; mode 1's setup: the track, graphics, palettes -> src/misc.c
 func    828ADE   mode1_sound         ; mode 1 outside the demo: the race's sound (race_sound's code inline; two-race-1) -> src/misc.c

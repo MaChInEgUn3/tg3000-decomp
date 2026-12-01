@@ -16399,6 +16399,16 @@ static void call_race_debug_select(const Regs* in, Regs* out) {
   out->n = false;
   out->v = (~(1u ^ now) & (1u ^ sum) & 0x8000) != 0;
 }
+// two-race-56: mode 1's copy ($82:8D78, from mode1_frame_rest2's Select test), up to its JMP to
+// mode1_load_head ($82:89B5); the same last frame wait
+static void call_mode1_debug_select(const Regs* in, Regs* out) {
+  (void)in;
+  mode1_debug_select();
+  const uint16_t sum = rd16(FRAME_COUNTER), now = (uint16_t)(sum - 1);
+  out->z = out->c = true;
+  out->n = false;
+  out->v = (~(1u ^ now) & (1u ^ sum) & 0x8000) != 0;
+}
 // Each composed row names the movies it runs on (verify_all.sh reads the "movies:" comment
 // before it).
 const Routine composedRoutines[] = {
@@ -16416,6 +16426,10 @@ const Routine composedRoutines[] = {
   {.name = "race_debug_select", .entry = 0x82878A, .end = 0x82884B, .endAt = 0x828428, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
    .maxInsns = 40000000, .manyEffects = true, .call = call_race_debug_select},
+  // movies: race_debug_m1
+  {.name = "mode1_debug_select", .entry = 0x828D78, .end = 0x828E33, .endAt = 0x8289B5, .source = "src/misc.c",
+   .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
+   .maxInsns = 40000000, .manyEffects = true, .call = call_mode1_debug_select},
   // movies: vs_race
   {.name = "vs_screen_loop", .entry = 0x8AA67B, .end = 0x8AA6F6, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .waitsForInterrupts = true, .maxInsns = 400000000,
