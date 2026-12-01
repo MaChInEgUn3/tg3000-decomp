@@ -6409,6 +6409,39 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The ending's first pieces in C (two-race-61, 2026-12-01)
+
+**The ending's shape.** `$8A:D017` to `$8A:DB46` is about 1,190 instructions in about 40 routines.
+`$8A:D0CC` is the per-frame part, through the NMI hook `$80:FCAD`. 22 of the routines call nothing.
+
+**This unit: ten of those routines, in a new `src/ending.c`.** Each name says what it does:
+- `ending_column_draw` (`$D12E`): once D+`$74` = `$20`, a column of 17 tiles at VRAM `$298C`;
+- `ending_sprites_place` (`$D454`);
+- `ending_bg1_scroll` (`$D6A0`, and `$D6BB`, the same bytes): BG1's scroll from D+`$3E` >> 4, and the
+  fixed colour from D+`$5E`;
+- `ending_bg1_scroll_clear` (`$D6D6`);
+- `ending_shift_right` (`$D799`);
+- `ending_text_at` (`$D873`: it doubles D+`$3A` in place);
+- `ending_text_box` (`$D884`);
+- `ending_blink` (`$D89C`);
+- `ending_rows_shift` (`$DB30`).
+
+Two more are copies of code already in C, with rows of their own: `$D7EB` is `rng_next` on D+`$10`
+(`rng_next_8a_3`), and `$D8B9` is `wait_frames_long` (`wait_frames_long_2`).
+
+**Rows.** Twelve, run by `ending.txt`. A new gate job, `end`, runs that movie on the firmware with only
+these rows: `endrows` in `verify_all.sh`, and `end:ending` in `verify_new.sh`. It takes about 25 minutes,
+in parallel with the other jobs.
+
+`ending_bg1_scroll_clear` never runs at the medium level, so it is fuzz-only (`fuzzUnreached`).
+
+**Check.** On `ending.txt` (firmware):
+- live and fuzz 500 pass for all eleven that run;
+- `wait_frames_long_2` 1362 of 1362 live;
+- every path of each.
+
+Then the full gate. The ending itself is still the trap in `game_ending`.
+
 ## The ending movie at the medium level: the full credits and the way out (two-race-60, 2026-12-01)
 
 **Why.** `ending.txt` (two-race-58) plays the easy level, and there the ending is short: the ship,

@@ -31,6 +31,7 @@
 #include "password.h"
 #include "vs.h"
 #include "tg3000.h"
+#include "ending.h"
 #include "util.h"
 #include "video_dma.h"
 #include "vram_queue.h"
@@ -14051,6 +14052,126 @@ __attribute__((unused)) static void fuzz_object_sprites_stream(Regs* r, uint8_t*
   dsp4_bridge_script(script, n);
 }
 
+// ---- two-race-61: the ending's first pieces ($8A:D12E-$8A:DB30, src/ending.c), on ending.txt ----
+static void call_ending_column_draw(const Regs* in, Regs* out) {
+  (void)in;
+  const uint16_t v = rd16(DP + 0x74);
+  ending_column_draw();
+  if(v != 0x0020) {  // CMP #$0020, BNE
+    out->a = v;
+    out->n = ((uint16_t)(v - 0x20) & 0x8000) != 0;
+    out->z = false;
+    out->c = v >= 0x20;
+    return;
+  }
+  const uint16_t last = rd16(DP + 0x70), prev = (uint16_t)(last - 0x20);  // the last ADC #$20
+  out->a = last;
+  out->x = 0xFFFF;
+  out->y = 0x0022;
+  out->n = true;  // DEX to $FFFF, BPL falls through
+  out->z = false;
+  out->c = (uint32_t)prev + 0x20 > 0xFFFF;
+  out->v = (~(prev ^ 0x0020) & (prev ^ last) & 0x8000) != 0;
+}
+static void fuzz_ending_column_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  wr16ram(ram, DP + 0x74, (rnd() & 1) ? 0x0020 : (uint16_t)rnd());
+  wr16ram(ram, DP + 0x70, (uint16_t)rnd());
+}
+static void call_ending_sprites_place(const Regs* in, Regs* out) {
+  (void)in;
+  ending_sprites_place();
+  out->a = rd16(0x0802 + 2 * 0x17);
+  out->x = 2 * 0x18;
+  out->y = 0;
+  out->n = false;  // DEY to 0, BNE falls through
+  out->z = true;
+}
+static void call_ending_bg1_scroll(const Regs* in, Regs* out) {
+  (void)in;
+  const uint16_t s = (uint16_t)(rd16(DP + 0x3E) >> 4);
+  ending_bg1_scroll();
+  out->a = (uint16_t)((s & 0x00FF) << 8 | ((rd8(DP + 0x5E) & 0x1F) | 0xE0));  // XBA, then the low byte
+  out->c = (rd16(DP + 0x3E) >> 3) & 1;  // the fourth LSR's
+  out->n = true;
+  out->z = false;
+}
+static void fuzz_ending_bg1_scroll(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  wr16ram(ram, DP + 0x3E, (uint16_t)rnd());
+  wr16ram(ram, DP + 0x5E, (uint16_t)rnd());
+}
+static void call_ending_bg1_scroll_clear(const Regs* in, Regs* out) {
+  ending_bg1_scroll_clear();
+  out->a = (uint16_t)((in->a & 0xFF00) | (((rd8(DP + 0x88) >> 2) & 0x1F) | 0xE0));
+  out->c = (rd8(DP + 0x88) >> 1) & 1;
+  out->n = true;
+  out->z = false;
+}
+static void fuzz_ending_bg1_scroll_clear(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  wr16ram(ram, DP + 0x88, (uint16_t)rnd());
+}
+static void call_ending_shift_right(const Regs* in, Regs* out) {
+  out->a = ending_shift_right(in->a, in->y);
+  out->y = 0;
+  out->n = false;
+  out->z = true;  // CPY #0 (BEQ) or the last DEY
+  if(in->y == 0) out->c = true;
+  else out->c = in->y <= 16 ? (in->a >> (in->y - 1)) & 1 : false;
+}
+static void fuzz_ending_shift_right(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)ram;
+  r->a = (uint16_t)rnd();
+  r->y = (uint16_t)(rnd() % 17);
+}
+static void call_ending_text_at(const Regs* in, Regs* out) {
+  const uint16_t hi = (uint16_t)(rd16(DP + 0x3C) << 6);
+  out->x = ending_text_at();
+  const uint16_t lo = rd16(DP + 0x3A);
+  out->a = in->a;  // PHA ... PLA
+  setNZ16(out, in->a);
+  out->c = (uint32_t)hi + lo > 0xFFFF;
+  out->v = (~(hi ^ lo) & (hi ^ out->x) & 0x8000) != 0;
+}
+static void fuzz_ending_text_at(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  r->a = (uint16_t)rnd();
+  wr16ram(ram, DP + 0x3A, (uint16_t)rnd());
+  wr16ram(ram, DP + 0x3C, (uint16_t)rnd());
+}
+static void call_ending_text_box(const Regs* in, Regs* out) {
+  (void)in;
+  ending_text_box();
+  out->a = 0x3202;
+  out->n = false;
+  out->z = false;
+  out->c = (rd16(DP + 0x38) >> 13) & 1;  // the third ASL's
+}
+static void fuzz_ending_text_box(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  wr16ram(ram, DP + 0x36, (uint16_t)rnd());
+  wr16ram(ram, DP + 0x38, (uint16_t)rnd());
+}
+static void call_ending_blink(const Regs* in, Regs* out) {
+  (void)in;
+  out->a = ending_blink();
+  out->n = false;
+  out->z = out->a == 0;
+}
+static void fuzz_ending_blink(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  wr16ram(ram, DP + 0x50, (uint16_t)rnd());
+  wr16ram(ram, DP + 0x4C, (uint16_t)rnd());
+}
+static void call_ending_rows_shift(const Regs* in, Regs* out) {
+  ending_rows_shift();
+  out->x = 3 * 16;
+  setNZ16(out, in->a);  // PLA
+}
+static void fuzz_ending_rows_shift(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  r->a = (uint16_t)rnd();
+  for(uint32_t i = 0; i < 0x40; i++) ram[0x0D00 + i] = (uint8_t)rnd();
+}
 const Routine routines[] = {
   {.name = "rng_next", .entry = 0x8087E9, .end = 0x808807, .source = "src/rng.c",
    .needM16 = true, .call = call_rng_next, ALL_OUTPUTS, .fuzz = fuzz_rng_next},
@@ -15107,6 +15228,35 @@ const Routine routines[] = {
    },  // (two-race-19: $03DC's low nibble set, its $30 test, now in a compared sample)
   {.name = "wait_frames", .entry = 0x808373, .end = 0x80837D, .source = "src/frame.c", .needM16 = true,
    .lowWramDb = true, .waitsForInterrupts = true, .call = call_wait_frames, ALL_OUTPUTS},
+  // ---- two-race-61: the ending's first pieces (src/ending.c), run by ending.txt (job end) ----
+  {.name = "ending_column_draw", .entry = 0x8AD12E, .end = 0x8AD161, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareX = true, .compareY = true,
+   .call = call_ending_column_draw, .fuzz = fuzz_ending_column_draw},
+  {.name = "ending_sprites_place", .entry = 0x8AD454, .end = 0x8AD46F, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareX = true, .compareY = true,
+   .call = call_ending_sprites_place},
+  {.name = "ending_bg1_scroll", .entry = 0x8AD6A0, .end = 0x8AD6BB, .source = "src/ending.c", .needM16 = true,
+   .fixedD = true, .db = 0x8A, .compareA = true, .call = call_ending_bg1_scroll, .fuzz = fuzz_ending_bg1_scroll},
+  {.name = "ending_bg1_scroll_2", .entry = 0x8AD6BB, .end = 0x8AD6D6, .source = "src/ending.c", .needM16 = true,
+   .fixedD = true, .db = 0x8A, .compareA = true, .call = call_ending_bg1_scroll, .fuzz = fuzz_ending_bg1_scroll},
+  {.name = "ending_bg1_scroll_clear", .entry = 0x8AD6D6, .end = 0x8AD6EC, .source = "src/ending.c", .needM16 = true,
+   .fixedD = true, .db = 0x8A, .compareA = true, .call = call_ending_bg1_scroll_clear, .fuzz = fuzz_ending_bg1_scroll_clear,
+   .fuzzUnreached = true},  // (not run at the medium level: the fuzz from the declared entry)
+  {.name = "ending_shift_right", .entry = 0x8AD799, .end = 0x8AD7A3, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .compareA = true, .compareY = true, .call = call_ending_shift_right, .fuzz = fuzz_ending_shift_right},
+  {.name = "rng_next_8a_3", .entry = 0x8AD7EB, .end = 0x8AD809, .source = "src/rng.c",
+   .needM16 = true, .call = call_rng_next, ALL_OUTPUTS, .fuzz = fuzz_rng_next},  // (two-race-61: the ending's copy)
+  {.name = "ending_text_at", .entry = 0x8AD873, .end = 0x8AD884, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .compareA = true, .compareX = true, .call = call_ending_text_at, .fuzz = fuzz_ending_text_at},
+  {.name = "ending_text_box", .entry = 0x8AD884, .end = 0x8AD89C, .source = "src/ending.c", .needM16 = true,
+   .fixedD = true, .db = 0x8A, .compareA = true, .call = call_ending_text_box, .fuzz = fuzz_ending_text_box},
+  {.name = "ending_blink", .entry = 0x8AD89C, .end = 0x8AD8B9, .source = "src/ending.c", .needM16 = true,
+   .fixedD = true, .db = 0x8A, .compareA = true, .call = call_ending_blink, .fuzz = fuzz_ending_blink},
+  {.name = "wait_frames_long_2", .entry = 0x8AD8B9, .end = 0x8AD8C5, .rtl = true, .source = "src/frame.c",
+   .needM16 = true, .waitsForInterrupts = true, .call = call_wait_frames, ALL_OUTPUTS},  // (two-race-61: the ending's copy)
+  {.name = "ending_rows_shift", .entry = 0x8ADB30, .end = 0x8ADB47, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareX = true, .compareY = true,
+   .call = call_ending_rows_shift, .fuzz = fuzz_ending_rows_shift},
   {.name = "wait_frames_long", .entry = 0x8ABA90, .end = 0x8ABA9C, .rtl = true, .source = "src/frame.c",
    .needM16 = true, .waitsForInterrupts = true, .call = call_wait_frames, ALL_OUTPUTS},
   {.name = "text_print_centered", .entry = 0x8AB6AA, .end = 0x8AB700, .source = "src/text.c", .needM16 = true,
