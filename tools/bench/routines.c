@@ -16315,7 +16315,7 @@ static void call_password_show(const Regs* in, Regs* out) {
   out->c = true;
 }
 // The password entry whole ($8A:B232): the caret's slide, the typing, the check (the codes'
-// handlers, the menus' submenu after a star name, a wrong one's message: never run)
+// handlers, the menus' submenu after a star name, a wrong one's message: two-race-45's password_wrong)
 // (exit: a valid password returns after its last STA of $03DC, A = $03DC, V clear and C
 // func_8ABF76's; after a code, at the found test's RTS, A = D+$52 and C set by the search)
 static void call_password_entry(const Regs* in, Regs* out) {
@@ -16346,10 +16346,12 @@ const Routine composedRoutines[] = {
   {.name = "password_show", .entry = 0x8ABE2E, .end = 0x8ABF0D, .source = "src/password.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .waitsForInterrupts = true, .maxInsns = 40000000,
    .manyEffects = true, .call = call_password_show},
-  // movies: explore_pw code_infodata
+  // movies: explore_pw code_infodata password_wrong
   {.name = "password_entry", .entry = 0x8AB232, .end = 0x8AB339, .source = "src/password.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .waitsForInterrupts = true, .maxInsns = 40000000,
-   .manyEffects = true, .call = call_password_entry, .holes = {{0x8AB2ED, 0x8AB2FD}, {0x8AB302, 0x8AB31B}}},
+   .manyEffects = true, .call = call_password_entry,
+   // (two-race-45: the wrong password's message runs on password_wrong; nothing typed and EXIT does not)
+   .holes = {{0x8AB2F9, 0x8AB2FD}, {0x8AB302, 0x8AB31B}}},
   // movies: vs_race
   {.name = "vs_screen_loop", .entry = 0x8AA67B, .end = 0x8AA6F6, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .waitsForInterrupts = true, .maxInsns = 400000000,

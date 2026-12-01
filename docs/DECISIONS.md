@@ -6409,6 +6409,32 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## A wrong password: INVALID PASSWORD (two-race-45, 2026-12-01)
+
+**Why.** `password_entry` trapped when the typed text matched no password and no code. Any player who
+mistypes a password reaches that (`$8A:BD6E`).
+
+**From the bytes.** `$8A:B2ED`:
+- `LDA $0D40`; with something typed, `JSR $BD6E`, else `JSR wipe_columns`;
+- then `RTS`.
+
+`$8A:BD6E`-`$BDBC` is incbin:
+- D+`$3C` = `$19`;
+- eight times:
+  - D+`$68` + 1, then `text_print_centered` of `$8A:CD19` ("INVALID PASSWORD"), then 5 frames;
+  - D+`$68` = 0, the line again, then 8 frames;
+- then `wipe_columns`.
+
+**The C.** `password_entry` does that.
+
+**Check.**
+- A new movie, `password_wrong.txt`, built with `tools/password_movie.py` on `code_infodata.txt`'s
+  way to the password screen: ABC typed, then EXIT.
+- On it, the composed row `password_entry` is live 1 of 1 with every flag matching.
+- The row now runs on that movie too (its `movies:` comment), and its hole is narrowed to the
+  nothing-typed side.
+- Then the full gate.
+
 ## The VS race's road rows: a row list's further pairs (two-race-44, 2026-12-01)
 
 **Why.** The four VS road row copies trapped at `$85:C13A` (and its copies) when a row list's first

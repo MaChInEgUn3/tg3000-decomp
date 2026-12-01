@@ -471,9 +471,21 @@ bool password_entry(bool* carry) {
   *carry = true;  // (the code search's: found)
   const uint16_t handler = password_code_find();
   if(handler == 0) {
-    // (never run: no code matched)
-    if(rd8(0x0D40) != 0) tg3000_unported("$8A:BD6E: a wrong password's message");
-    else wipe_columns();
+    // no code matched: with something typed, "INVALID PASSWORD" blinks (two-race-45, $8A:BD6E,
+    // incbin, from its bytes: D+$3C = $19; eight times D+$68 + 1, the line $8A:CD19, 5 frames, D+$68
+    // = 0, the line again, 8 frames; then the columns wiped)
+    if(rd8(0x0D40) != 0) {
+      wr16(DP + 0x3C, 0x0019);
+      for(int i = 8; i != 0; i--) {
+        wr16(DP + 0x68, (uint16_t)(rd16(DP + 0x68) + 1));
+        text_print_centered(0x8ACD19);
+        wait_frames(5);
+        wr16(DP + 0x68, 0);
+        text_print_centered(0x8ACD19);
+        wait_frames(8);
+      }
+    }
+    wipe_columns();
     return false;
   }
   password_code_run(handler);
