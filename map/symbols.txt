@@ -870,6 +870,7 @@ func    8297BE   vs_cars_link        ; VS race: the four cars linked both ways i
 func    83E878   vs_car_parts        ; VS race: the car at D's engine and tyre words from the VS tables -> src/vs.c
 func    828342   race_wrapper_head   ; the race wrapper up to the mode's call: interrupts, a wait, RAM cleared, settings -> src/misc.c
 func    8283BB   race_wrapper_tail   ; the race wrapper after the mode: places kept, a wait, counters cleared, the menus' vectors -> src/misc.c
+func    82878A   race_debug_select   ; the debug track select: INFODATA on, Select in a race (two-race-55) -> src/misc.c
 func    828428   race_load           ; the race setup's first piece, to the $047C test: screen, vectors, track, reset, graphics -> src/misc.c
 func    82856D   race_track_build    ; the race setup's track piece up to its first wait: counters, map, track, objects, HUD markers -> src/misc.c
 func    8285D6   race_track_start    ; the race setup's rest (whole in the C; its row: the head, a wait, vectors, up to the road's first frame) -> src/misc.c

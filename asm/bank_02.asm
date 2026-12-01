@@ -438,7 +438,87 @@ CODE_82877F:
     lda.w #$0001                ; $828783
     jsr.w wait_frames_82        ; $828786
     rts                         ; $828789
-    incbin !baserom:$1078A..$1084B
+race_debug_select:
+    lda.w $047B                 ; $82878A static
+    sta.w $1E94                 ; $82878D static
+CODE_828790:
+    lda.w $00B8                 ; $828790 static
+    bit.w #$0004                ; $828793 static
+    bne CODE_8287A1             ; $828796 static
+    jsr.w race_hud_digits       ; $828798 static
+    lda.w #$0004                ; $82879B static
+    tsb.w $00B8                 ; $82879E static
+CODE_8287A1:
+    lda.w #$0010                ; $8287A1 static
+    trb.w $000E                 ; $8287A4 static
+    beq CODE_8287BA             ; $8287A7 static
+    inc.w $1E94                 ; $8287A9 static
+    lda.w $1E94                 ; $8287AC static
+    cmp.w #$002F                ; $8287AF static
+    bmi CODE_8287BA             ; $8287B2 static
+    lda.w #$0000                ; $8287B4 static
+    sta.w $1E94                 ; $8287B7 static
+CODE_8287BA:
+    lda.w #$0020                ; $8287BA static
+    trb.w $000E                 ; $8287BD static
+    beq CODE_8287CD             ; $8287C0 static
+    dec.w $1E94                 ; $8287C2 static
+    bpl CODE_8287CD             ; $8287C5 static
+    lda.w #$002E                ; $8287C7 static
+    sta.w $1E94                 ; $8287CA static
+CODE_8287CD:
+    lda.w #$0040                ; $8287CD static
+    trb.w $000E                 ; $8287D0 static
+    beq CODE_8287E1             ; $8287D3 static
+    lda.w $1E94                 ; $8287D5 static
+    ora.w #$FF00                ; $8287D8 static
+    ldx.w #$1000                ; $8287DB static
+    jsr.w func_82AD12           ; $8287DE static
+CODE_8287E1:
+    lda.w #$2000                ; $8287E1 static
+    trb.w $000E                 ; $8287E4 static
+    beq CODE_828790             ; $8287E7 static
+    lda.w $1E94                 ; $8287E9 static
+    sta.w $047B                 ; $8287EC static
+    lda.w #$FFFF                ; $8287EF static
+    sta.w $1E94                 ; $8287F2 static
+    stz.w $0148                 ; $8287F5 static
+    lda.w #$FF00                ; $8287F8 static
+    sta.w $0146                 ; $8287FB static
+    lda.w #$FFFF                ; $8287FE static
+    sta.w $03E0                 ; $828801 static
+CODE_828804:
+    lda.w $0146                 ; $828804 static
+    bne CODE_828804             ; $828807 static
+    lda.w #$0003                ; $828809 static
+CODE_82880C:
+    bit.w $00B8                 ; $82880C static
+    bne CODE_82880C             ; $82880F static
+    lda.w #$0001                ; $828811 static
+    jsr.w wait_frames_82        ; $828814 static
+    sei                         ; $828817 static
+    sep.b #$20                  ; $828818 static
+    lda.b #$83                  ; $82881A static
+    sta.w $0007                 ; $82881C static
+    ldx.w #$8B8E                ; $82881F static
+    stx.w $0005                 ; $828822 static
+    ldx.w #$838A                ; $828825 static
+    stx.w $0008                 ; $828828 static
+    rep.b #$20                  ; $82882B static
+    ldx.w #$0000                ; $82882D static
+    ldy.w #$000A                ; $828830 static
+    lda.w #$0100                ; $828833 static
+CODE_828836:
+    sta.w $0446,x               ; $828836 static
+    clc                         ; $828839 static
+    adc.w #$0202                ; $82883A static
+    inx                         ; $82883D static
+    inx                         ; $82883E static
+    dey                         ; $82883F static
+    bne CODE_828836             ; $828840 static
+    lda.w #$0001                ; $828842 static
+    jsr.w wait_frames_82        ; $828845 static
+    jmp.w race_load             ; $828848 static
 race_pause:
     phx                         ; $82884B
     lda.w #$0010                ; $82884C

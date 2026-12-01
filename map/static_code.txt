@@ -182,3 +182,4 @@
 8A:96AD 8A:96C2 m16x16 ; two_player_last_screen: the two-player game's last screen, results_screen with $1B38 set (two-race-52; never run, compared by the fuzz)
 80:B048 80:B096 m16x16 ; shop_item_view_l: the shop's list 10 view (two-race-53; never run: its list never opens, compared by the fuzz)
 82:C123 82:C168 m16x16 ; vs_sprites_view0: the near object's highlight, dead in the VS race (two-race-54; never run)
+82:878A 82:884B m16x16 ; race_debug_select: the debug track select (INFODATA, Select in a race; two-race-55, run by race_debug.txt)

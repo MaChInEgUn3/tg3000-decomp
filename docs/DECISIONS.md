@@ -6409,6 +6409,47 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The debug track select (two-race-55, 2026-12-01)
+
+**Why.** With the INFODATA code on (`$03E2` bit 2), Select in a one-player race jumped to
+`$82:878A`, a trap: a debug track select, incbin until now.
+
+**From its bytes.**
+- `$1E94` starts at the track (`$047B`).
+- In a polling loop:
+  - the HUD's digits, once `$00B8` bit 2 is clear; the NMI clears it, and the loop sets it;
+  - R: the next track. Past `$2E` it wraps to 0.
+  - L: the one before. Below 0 it wraps to `$2E`.
+  - X: shows the number (`func_82AD12`, `$1E94 | $FF00` at `$1000`).
+  - Select takes the track.
+- After Select:
+  - `$047B` = the chosen track, then a fade-out and its wait, the wait on `$00B8` bits 0-1, and one
+    frame;
+  - after SEI, the race's vectors: NMI `$83:838A`, IRQ trampoline `$83:8B8E`;
+  - `$0446-$0458` = `$0100`, `$0302`, ... (+`$0202` each), then one frame.
+- Then `JMP $8428`: race_load, so the race starts again on the chosen track.
+
+**The C.**
+- `race_debug_select`.
+- `race_frame_rest` calls it on Select and returns. `race_mode_one` then loops back to `race_load`
+  (`raceRestart`).
+
+**The polling loop.** The original spins; in C each pass waits on `platform_wait_vblank`. Most of a
+pass is the pad tests, so that is where the NMI lands. The C follows that order: the NMI, then that
+pass's pad tests see the new pads, then the next pass's HUD.
+
+So Select ends the loop before the HUD runs again, and `$00B8` bit 2 stays clear, as in the original.
+With the HUD first, a sample differed on that bit, the run's lag frame at `$82:87BA`.
+
+**The movie.** `race_debug.txt`: `code_infodata`'s way into a race; then Select, L (0 wraps to
+`$2E`), R three times (`$2E` wraps to 0, then 1, 2), X, Select. The race then runs again on track 2.
+
+**Check.**
+- A composed row, `race_debug_select`: entry `$82:878A`, cut at `$82:8428`, the frame wait's flags.
+- On `race_debug`: live 1 of 1, every path (72 of 72).
+- A range in `map/static_code.txt`.
+- Then the full gate.
+
 ## The VS view 0 highlight tail (two-race-54, 2026-12-01)
 
 **Why.** `$82:C123-$C167` in `vs_sprites_view0` was a trap: the near object's highlight. It runs when

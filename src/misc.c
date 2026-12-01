@@ -5819,18 +5819,76 @@ void race_wrapper_head(void) {
 }
 
 // $82:8428, the race wrapper's mode 0: the setup's pieces, then the race loop ($82:8645) until
-// race_frame_rest says the race is over, then its way out.
+// race_frame_rest says the race is over, then its way out. The debug track select (two-race-55)
+// ends with a JMP back to race_load: the race again, on the chosen track.
+static bool raceRestart;
 void race_mode_one(void) {
-  race_load();
-  race_sound();
-  race_track_build();
-  race_track_start();
-  do {
-    race_frame_head();
-    race_frame_wait();
-    race_frame_body();
-  } while(!race_frame_rest());
+  for(;;) {
+    race_load();
+    race_sound();
+    race_track_build();
+    race_track_start();
+    do {
+      race_frame_head();
+      race_frame_wait();
+      race_frame_body();
+    } while(!race_frame_rest());
+    if(!raceRestart) break;
+    raceRestart = false;
+  }
   race_end();
+}
+
+// TG3000_ROUTINE($82:878A) race_debug_select
+// The race left on Select with the INFODATA code on ($03E2 bit 2; two-race-55, from its bytes): a
+// track select. $1E94 starts at the track ($047B); each frame the HUD's digits (once $00B8 bit 2 is
+// clear, which then sets it); R the next track (past $2E: 0), L the one before (below 0: $2E), X
+// shows the number (func_82AD12, $1E94 | $FF00 at $1000); Select takes it: $047B, a fade-out and
+// its wait, the frame's flags' wait, a frame; the race's vectors (NMI $83:838A, IRQ trampoline
+// $83:8B8E), $0446-$0458 = $0100, $0302, ... ; a frame. Then the original JMPs to race_load.
+static bool pad_take(uint16_t bit) {  // LDA #bit; TRB $000E; BEQ
+  const uint16_t p = rd16(0x000E);
+  wr16(0x000E, (uint16_t)(p & ~bit));
+  return (p & bit) != 0;
+}
+static void race_debug_select_hud(void) {  // once a frame: $00B8 bit 2 clear (the NMI clears it)
+  if(!(rd16(0x00B8) & 0x0004)) {
+    race_hud_digits();
+    wr16(0x00B8, (uint16_t)(rd16(0x00B8) | 0x0004));
+  }
+}
+void race_debug_select(void) {
+  wr16(0x1E94, rd16(0x047B));
+  race_debug_select_hud();
+  for(;;) {
+    if(pad_take(0x0010)) {
+      wr16(0x1E94, (uint16_t)(rd16(0x1E94) + 1));
+      if(!((uint16_t)(rd16(0x1E94) - 0x002F) & 0x8000)) wr16(0x1E94, 0);
+    }
+    if(pad_take(0x0020)) {
+      wr16(0x1E94, (uint16_t)(rd16(0x1E94) - 1));
+      if(rd16(0x1E94) & 0x8000) wr16(0x1E94, 0x002E);
+    }
+    if(pad_take(0x0040)) func_82AD12((uint16_t)(rd16(0x1E94) | 0xFF00), 0x1000);
+    if(pad_take(0x2000)) break;
+    race_debug_select_hud();  // the next pass's head
+    // the original polls: the pads and $00B8 change at the NMI, which lands in the pad tests
+    // (most of a pass): that pass's tests see the new pads, the next pass draws the HUD
+    platform_wait_vblank();
+  }
+  wr16(0x047B, rd16(0x1E94));
+  wr16(0x1E94, 0xFFFF);
+  wr16(0x0148, 0);
+  wr16(0x0146, 0xFF00);
+  wr16(0x03E0, 0xFFFF);
+  while(rd16(0x0146) != 0) platform_wait_vblank();
+  while(rd16(0x00B8) & 0x0003) platform_wait_vblank();
+  wait_frames(1);
+  wr8(0x0007, 0x83);  // (after SEI)
+  wr16(0x0005, 0x8B8E);
+  wr16(0x0008, 0x838A);
+  for(uint16_t i = 0; i < 10; i++) wr16((uint16_t)(0x0446 + 2 * i), (uint16_t)(0x0100 + 0x0202 * i));
+  wait_frames(1);
 }
 
 // $82:8342 whole: the mode's routine from the table at $82:8418 (three entries).
@@ -6058,7 +6116,11 @@ bool race_frame_rest(void) {
   if(rd16(0x03E2) & 0x0004) {
     const bool select = (rd16(0x000E) & 0x2000) != 0;
     wr16(0x000E, (uint16_t)(rd16(0x000E) & ~0x2000));
-    if(select) tg3000_unported("$82:878A: the race left on Select");
+    if(select) {  // two-race-55: the debug track select, then the race again (race_mode_one)
+      race_debug_select();
+      raceRestart = true;
+      return true;
+    }
   }
   wr16(0x00BA, 0);
   wr16(0x1E9E, frames);

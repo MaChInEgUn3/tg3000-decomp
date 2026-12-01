@@ -14626,8 +14626,8 @@ const Routine routines[] = {
    .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true,
    .call = call_race_frame_rest, .manyEffects = true,
    .holes = {{0x828689, 0x8286AB}, {0x8286B3, 0x8286BE}, {0x8286C6, 0x8286D1}, {0x8286F4, 0x8286FA}}},
-       // never run: the demo's end, the Start button's pause, the Select button's way out (a trap),
-       // a message (ported, untested)
+       // never run: the demo's end, the Start button's pause, the Select button's way out (two-race-55:
+       // the debug track select, its composed row on race_debug.txt), a message (ported, untested)
   {.name = "race_end", .entry = 0x828776, .end = 0x82878A, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true, .call = call_race_end},
   {.name = "race_sound", .entry = 0x82854B, .end = 0x82856D, .endAt = 0x82856D, .source = "src/misc.c",
@@ -16388,6 +16388,17 @@ static void call_vs_screen_loop(const Regs* in, Regs* out) {
   out->a = 0x0082;
   setNZ16(out, out->a);
 }
+// two-race-55: the debug track select ($82:878A, entered by a branch from race_frame_rest's Select
+// test), up to its JMP to race_load ($82:8428)
+static void call_race_debug_select(const Regs* in, Regs* out) {
+  (void)in;
+  race_debug_select();
+  // its last frame wait's flags (as call_race_end): the counter it started from is one back
+  const uint16_t sum = rd16(FRAME_COUNTER), now = (uint16_t)(sum - 1);
+  out->z = out->c = true;
+  out->n = false;
+  out->v = (~(1u ^ now) & (1u ^ sum) & 0x8000) != 0;
+}
 // Each composed row names the movies it runs on (verify_all.sh reads the "movies:" comment
 // before it).
 const Routine composedRoutines[] = {
@@ -16401,6 +16412,10 @@ const Routine composedRoutines[] = {
    .manyEffects = true, .call = call_password_entry,
    // (two-race-45: the wrong password's message runs on password_wrong; nothing typed and EXIT does not)
    .holes = {{0x8AB2F9, 0x8AB2FD}, {0x8AB302, 0x8AB31B}}},
+  // movies: race_debug
+  {.name = "race_debug_select", .entry = 0x82878A, .end = 0x82884B, .endAt = 0x828428, .source = "src/misc.c",
+   .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
+   .maxInsns = 40000000, .manyEffects = true, .call = call_race_debug_select},
   // movies: vs_race
   {.name = "vs_screen_loop", .entry = 0x8AA67B, .end = 0x8AA6F6, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .waitsForInterrupts = true, .maxInsns = 400000000,
