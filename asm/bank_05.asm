@@ -1647,7 +1647,7 @@ CODE_858FC6:
     sbc.w #$0004                ; $858FD5
     bit.w #$0080                ; $858FD8
     beq CODE_858FE0             ; $858FDB
-    incbin !baserom:$28FDD..$28FE0
+    ora.w #$FF00                ; $858FDD static
 CODE_858FE0:
     sta.b $2E                   ; $858FE0
     sep.b #$20                  ; $858FE2
@@ -1675,14 +1675,21 @@ CODE_858FF1:
     stx.w $00BC                 ; $859016
     lda.w $0486,x               ; $859019
     and.w #$00FF                ; $85901C
-    db $F0,$11 ; beq            ; $85901F
+    beq CODE_859032             ; $85901F
     sta.w $4209                 ; $859021
     lda.w #$93A7                ; $859024
     sta.w $0005                 ; $859027
     lda.w #$0065                ; $85902A
     sta.w $4207                 ; $85902D
     bra CODE_859086             ; $859030
-    incbin !baserom:$29032..$29046
+CODE_859032:
+    lda.w #$9405                ; $859032 static
+    sta.w $0005                 ; $859035 static
+    lda.w #$006C                ; $859038 static
+    sta.w $4209                 ; $85903B static
+    lda.w #$0078                ; $85903E static
+    sta.w $4207                 ; $859041 static
+    bra CODE_859086             ; $859044 static
 CODE_859046:
     cmp.w #$0068                ; $859046
 CODE_859049:
@@ -1721,7 +1728,7 @@ CODE_859086:
     sbc.w #$0074                ; $859095
     bit.w #$0080                ; $859098
     beq CODE_8590A0             ; $85909B
-    incbin !baserom:$2909D..$290A0
+    ora.w #$FF00                ; $85909D static
 CODE_8590A0:
     sta.b $30                   ; $8590A0
     lda.b $30                   ; $8590A2
@@ -1737,12 +1744,15 @@ CODE_8590A8:
     stx.w $00C2                 ; $8590B6
     lda.w $050E,x               ; $8590B9
     and.w #$00FF                ; $8590BC
-    db $F0,$0B ; beq            ; $8590BF
+    beq CODE_8590CC             ; $8590BF
     sta.w $0034                 ; $8590C1
     lda.w #$956B                ; $8590C4
     sta.w $0036                 ; $8590C7
     bra CODE_8590FE             ; $8590CA
-    incbin !baserom:$290CC..$290D4
+CODE_8590CC:
+    lda.w #$0020                ; $8590CC static
+    sta.w $0034                 ; $8590CF static
+    bra CODE_8590FE             ; $8590D2 static
 CODE_8590D4:
     cmp.w #$0068                ; $8590D4
     bpl CODE_8590EF             ; $8590D7

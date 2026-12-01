@@ -1018,14 +1018,14 @@ static void mode1_clock_step(uint16_t tick, uint16_t clock, const char* overflow
 
 // Mode 1's top view band IRQ ($0486/$0596 from $00BE): vs_bands_start's with mode 1's handlers
 // (irq_mode1_band $85:93A7 at dot $65, the split $85:9405). The first band within 4 lines, and
-// a line under 4 or past $83, never ran (traps).
+// a line under 4 or past $83, never ran (two-race-49: from their bytes, as vs_bands_start's).
 static void mode1_bands_start(void) {
   const uint16_t band = rd16(0x00BE);
   wr16(0x00BC, band);
   const uint16_t first = rd8((uint32_t)(0x0486 + band));
   if(first) {
-    const uint16_t top = (uint16_t)(first - 4);
-    if(top & 0x0080) tg3000_unported("$85:8FDD: mode 1's NMI: the top view's first band line under 4 or past $83");
+    uint16_t top = (uint16_t)(first - 4);
+    if(top & 0x0080) top = (uint16_t)(top | 0xFF00);  // (two-race-49, from its bytes; never run: a line under 4, or past $83)
     wr16(0x002E, top);
     race_bg_mode_set(0x09);
     if(top == 0 || (top & 0x8000)) {  // the first band starts now: send its chunk (two-race-1)
@@ -1039,10 +1039,15 @@ static void mode1_bands_start(void) {
       band2 = (uint16_t)(band2 + 1);
       wr16(0x00BC, band2);
       const uint16_t next = rd8((uint32_t)(0x0486 + band2));
-      if(!next) tg3000_unported("$85:9034: mode 1's NMI: the top view's only band started at once (never run)");
-      platform_set_irq_v(next);
-      wr16(0x0005, 0x93A7);  // irq_mode1_band
-      platform_set_irq_h(0x0065);
+      if(next) {
+        platform_set_irq_v(next);
+        wr16(0x0005, 0x93A7);  // irq_mode1_band
+        platform_set_irq_h(0x0065);
+      } else {  // the only band started at once: the split (two-race-49, from its bytes; never run)
+        wr16(0x0005, 0x9405);
+        platform_set_irq_v(0x006C);
+        platform_set_irq_h(0x0078);
+      }
       return;
     }
     if(top < 0x0068) {  // a raster band
@@ -1061,23 +1066,27 @@ static void mode1_bands_start(void) {
 
 // The bottom view's band words $0030-$0036 for the split (the band table $050E from $00C4):
 // vs_band_words' with mode 1's handlers (irq_mode1_band2 $85:956B; none: the split's $85:9405
-// again, line $20). The first band at the split, and a line under $74 or past $F3, never ran.
+// again, line $20). The first band at the split, and a line under $74 or past $F3, never ran
+// (two-race-49: from their bytes, as vs_band_words').
 static void mode1_band_words(void) {
   const uint16_t at = rd16(0x00C4);
   wr16(0x00C2, at);
   const uint16_t v = rd8((uint32_t)(0x050E + at));
   if(v) {
-    const uint16_t d = (uint16_t)(v - 0x0074);
-    if(d & 0x0080) tg3000_unported("$85:909D: mode 1's NMI: the bottom view's first band line under $74 or past $F3");
+    uint16_t d = (uint16_t)(v - 0x0074);
+    if(d & 0x0080) d = (uint16_t)(d | 0xFF00);  // (two-race-49, from its bytes; never run)
     wr16(0x0030, d);
     if(d == 0 || (d & 0x8000)) {  // the first band starts at the split (two-race-1)
       wr8(0x0032, rd8((uint32_t)(0x061E + at)));
       const uint16_t at2 = (uint16_t)(at + 1);
       wr16(0x00C2, at2);
       const uint16_t next = rd8((uint32_t)(0x050E + at2));
-      if(!next) tg3000_unported("$85:90CC: mode 1's NMI: the bottom view's only band at the split (never run)");
-      wr16(0x0034, next);
-      wr16(0x0036, 0x956B);  // irq_mode1_band2
+      if(next) {
+        wr16(0x0034, next);
+        wr16(0x0036, 0x956B);  // irq_mode1_band2
+      } else {
+        wr16(0x0034, 0x0020);  // (two-race-49, from its bytes; never run: $0036 kept)
+      }
       return;
     }
     if(d < 0x0068) {

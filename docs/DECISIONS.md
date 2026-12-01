@@ -6409,6 +6409,28 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's band traps, from their bytes (two-race-49, 2026-12-01)
+
+**Why.** Mode 1's NMI had four traps in how it schedules the raster bands. They were incbin and
+never run. Their bytes are mode 1's copies of the VS NMI's same branches (`vs_bands_start`,
+`vs_band_words`, ported long ago), with mode 1's handlers.
+
+**The four branches.**
+- `$85:8FDD`: the top view's first band line under 4 or past `$83`. `ORA #$FF00`: the line counts as
+  negative, so the band starts now.
+- `$85:9032`: the top view's only band started at once. The split: `$0005 = $9405`, IRQ at line
+  `$6C`, dot `$78`. The BG mode stays `$09`.
+- `$85:909D`: the bottom view's first band line under `$74` or past `$F3`. `ORA #$FF00`.
+- `$85:90CC`: the bottom view's only band at the split. `$0034 = $20`, and `$0036` is kept: unlike
+  the no-band case, this branch does not write it.
+
+**The C.** `mode1_bands_start` and `mode1_band_words` do these, as the VS ones do.
+
+**Map.** Four ranges in `map/static_code.txt`, so the listing decodes them; asm/ still rebuilds the ROM.
+
+**Check.** None of the four is reached by any run, so the check is the full gate: nothing that runs
+changed.
+
 ## The RELAX code (two-race-48, 2026-12-01)
 
 **Why.** Typing RELAX on the password screen trapped: its handler, `$8A:BD9D`, was incbin.

@@ -172,3 +172,7 @@
 82:9657 82:97BE m16x16 ; vs_pause: the VS race's pause (port request AG; never run)
 82:CB39 82:CBB8 m16x16 ; vs_car_shake_sprites: the shaking own car's extra sprites, called from the VS views' +$31 branch ($82:BFB1 and copies; port request AH; never run)
 82:BFB1 82:BFC2 m16x16 ; the VS view 0 own car's +$31 branch (port request AH; never run)
+85:8FDD 85:8FE0 m16x16 ; mode 1's NMI: the top view's first band line under 4 or past $83 (ORA #$FF00, as the VS NMI's; two-race-49; never run)
+85:9032 85:9046 m16x16 ; mode 1's NMI: the top view's only band started at once, the split (two-race-49; never run)
+85:909D 85:90A0 m16x16 ; mode 1's NMI: the bottom view's first band line under $74 or past $F3 (two-race-49; never run)
+85:90CC 85:90D4 m16x16 ; mode 1's NMI: the bottom view's only band at the split, $0034 = $20 (two-race-49; never run)
