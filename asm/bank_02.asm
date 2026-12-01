@@ -6416,7 +6416,34 @@ CODE_82C112:
     stz.w $1E02                 ; $82C11B
     ldx.w $1DF6                 ; $82C11E
     beq CODE_82C168             ; $82C121
-    incbin !baserom:$14123..$14168
+    lda.l $86AE36,x             ; $82C123 static
+    sta.b $14                   ; $82C127 static
+    tax                         ; $82C129 static
+    lda.w #$007F                ; $82C12A static
+    sta.w $1E04                 ; $82C12D static
+    lda.l $7E39EE               ; $82C130 static
+    tax                         ; $82C134 static
+    lda.l $848100,x             ; $82C135 static
+    asl a                       ; $82C139 static
+    adc.b $14                   ; $82C13A static
+    tax                         ; $82C13C static
+    lda.l $860006,x             ; $82C13D static
+    sta.w $1DFE                 ; $82C141 static
+    lda.l $860008,x             ; $82C144 static
+    sta.w $1E02                 ; $82C148 static
+    ldx.b $14                   ; $82C14B static
+    lda.l $860000,x             ; $82C14D static
+    tax                         ; $82C151 static
+    lda.l $7E6591,x             ; $82C152 static
+    clc                         ; $82C156 static
+    adc.w $1DFE                 ; $82C157 static
+    sta.w $1DFE                 ; $82C15A static
+    lda.l $7E45EC               ; $82C15D static
+    asl a                       ; $82C161 static
+    asl a                       ; $82C162 static
+    asl a                       ; $82C163 static
+    asl a                       ; $82C164 static
+    sta.w $1E00                 ; $82C165 static
 CODE_82C168:
     lda.w $0184                 ; $82C168
     sta.w $0186                 ; $82C16B

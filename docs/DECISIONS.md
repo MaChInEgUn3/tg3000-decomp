@@ -6409,6 +6409,28 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The VS view 0 highlight tail (two-race-54, 2026-12-01)
+
+**Why.** `$82:C123-$C167` in `vs_sprites_view0` was a trap: the near object's highlight. It runs when
+`$1DF6` is non-zero.
+
+**Dead in the game.** View 0's head clears `$1DF6` (`$82:BEBE`). The only code that sets it is
+player 1's race sprites (`$82:CEE3`), so in the VS race it stays 0.
+
+**From its bytes.** Player 1's copy (`$82:D1F8`, verified) with two differences:
+- no stop when the table word at `$86:AE36` is 0;
+- the row table at `$84:8100`, not `$8000`.
+
+When the tail runs, the carry at view 0's exit is its last ASL's: bit 12 of `$45EC`. View 0 has no
+bump or bias to set it otherwise.
+
+**The C.** `vs_sprites` does this for view 0.
+
+**Map.** One range in `map/static_code.txt`.
+
+**Check.** The view rows have no fuzz: their sprite list is native, dsp4-0e-2. So the check is the
+full gate: nothing that runs changed.
+
 ## The shop's list 10 view (two-race-53, 2026-12-01)
 
 **Why.** `$80:B048` was a trap: the view the shop's table gives list 10 (entry `$0581`), never run

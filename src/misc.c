@@ -10281,7 +10281,21 @@ done:
   bool c = true;  // the carry at the original's exits
   if(v->first == 0) {
     wr16(0x1E02, 0);
-    if(rd16(0x1DF6) != 0) tg3000_unported("$82:C123-$C167: view 0's highlight tail");
+    // the near object's highlight ($82:C123-$C167; two-race-54, from its bytes; dead in the VS race:
+    // view 0's head clears $1DF6 ($82:BEBE) and no VS code sets it). Player 1's copy ($82:D1F8)
+    // with two differences: no stop on a zero table word, and the row table at $84:8100
+    if(rd16(0x1DF6) != 0) {
+      const uint16_t v = bus_rd16(0x86AE36 + (uint32_t)rd16(0x1DF6));
+      wr16(DP + 0x14, v);
+      wr16(0x1E04, 0x007F);
+      const uint16_t t = bus_rd16(0x848100 + (uint32_t)rd16(0x39EE));
+      const uint32_t idx = (uint16_t)((uint16_t)(t << 1) + v + (t >> 15));  // the ASL's carry
+      wr16(0x1DFE, bus_rd16(0x860006 + idx));
+      wr16(0x1E02, bus_rd16(0x860008 + idx));
+      wr16(0x1DFE, (uint16_t)(rd16(0x6591 + (uint32_t)bus_rd16(0x860000 + (uint32_t)v)) + rd16(0x1DFE)));
+      wr16(0x1E00, (uint16_t)(rd16(0x45EC) << 4));
+      c = (rd16(0x45EC) & 0x1000) != 0;  // the exit's carry: the fourth ASL's (view 0 has no bump or bias)
+    }
   }
   if(v->bump) {
     const uint16_t b = rd16(v->bump);
