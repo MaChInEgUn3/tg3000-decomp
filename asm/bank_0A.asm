@@ -99,7 +99,35 @@ title_screen_show:
     jsr.w mode7_view            ; $8A80F1
     lda.b $5A                   ; $8A80F4
     beq CODE_8A8142             ; $8A80F6
-    incbin !baserom:$500F8..$50142
+    cmp.w #$0002                ; $8A80F8
+    beq CODE_8A812E             ; $8A80FB
+    cmp.w #$0003                ; $8A80FD
+    beq CODE_8A8118             ; $8A8100
+    lda.w #$007E                ; $8A8102
+    sta.b $14                   ; $8A8105
+    ldx.w #$A071                ; $8A8107
+    ldy.w #$3000                ; $8A810A
+    lda.w #$1300                ; $8A810D
+    jsl.l upload_vram_now       ; $8A8110
+    stz.b $5A                   ; $8A8114
+    bra CODE_8A8142             ; $8A8116
+CODE_8A8118:
+    lda.w #$007E                ; $8A8118
+    sta.b $14                   ; $8A811B
+    ldx.w #$BAF2                ; $8A811D
+    ldy.w #$2000                ; $8A8120
+    lda.w #$0280                ; $8A8123
+    jsl.l upload_vram_now       ; $8A8126
+    stz.b $5A                   ; $8A812A
+    bra CODE_8A8142             ; $8A812C
+CODE_8A812E:
+    lda.w #$007E                ; $8A812E
+    sta.b $14                   ; $8A8131
+    ldx.w #$B5D2                ; $8A8133
+    ldy.w #$3000                ; $8A8136
+    lda.w #$0520                ; $8A8139
+    jsl.l upload_vram_now       ; $8A813C
+    stz.b $5A                   ; $8A8140
 CODE_8A8142:
     jsr.w tile_anim_step        ; $8A8142
     lda.w #$0002                ; $8A8145
@@ -195,7 +223,7 @@ title_sprites_place:
     lda.b $62                   ; $8A824B
     cmp.w #$FFFF                ; $8A824D
     beq CODE_8A8253             ; $8A8250
-    rts                         ; $8A8252 static
+    rts                         ; $8A8252
 CODE_8A8253:
     lda.w #$00A4                ; $8A8253
     sta.w $080A                 ; $8A8256
@@ -229,23 +257,23 @@ func_8A8290:
     bne CODE_8A8295             ; $8A8292
     rts                         ; $8A8294
 CODE_8A8295:
-    inc.b $52                   ; $8A8295 static
-    lda.b $52                   ; $8A8297 static
-    and.w #$0007                ; $8A8299 static
-    beq CODE_8A829F             ; $8A829C static
-    rts                         ; $8A829E static
+    inc.b $52                   ; $8A8295
+    lda.b $52                   ; $8A8297
+    and.w #$0007                ; $8A8299
+    beq CODE_8A829F             ; $8A829C
+    rts                         ; $8A829E
 CODE_8A829F:
-    ldx.b $50                   ; $8A829F static
-    lda.l $8A82B4,x             ; $8A82A1 static
-    sta.b $64                   ; $8A82A5 static
-    inx                         ; $8A82A7 static
-    inx                         ; $8A82A8 static
-    cpx.w #$000C                ; $8A82A9 static
-    bne CODE_8A82B1             ; $8A82AC static
-    ldx.w #$0000                ; $8A82AE static
+    ldx.b $50                   ; $8A829F
+    lda.l $8A82B4,x             ; $8A82A1
+    sta.b $64                   ; $8A82A5
+    inx                         ; $8A82A7
+    inx                         ; $8A82A8
+    cpx.w #$000C                ; $8A82A9
+    bne CODE_8A82B1             ; $8A82AC
+    ldx.w #$0000                ; $8A82AE
 CODE_8A82B1:
-    stx.b $50                   ; $8A82B1 static
-    rts                         ; $8A82B3 static
+    stx.b $50                   ; $8A82B1
+    rts                         ; $8A82B3
     incbin !baserom:$502B4..$502C0
 scene_step:
     lda.b $48                   ; $8A82C0
@@ -300,8 +328,8 @@ CODE_8A830B:
     sta.b $44                   ; $8A831F
 CODE_8A8321:
     rts                         ; $8A8321
-    inc.b $58                   ; $8A8322 static
-    rts                         ; $8A8324 static
+    inc.b $58                   ; $8A8322
+    rts                         ; $8A8324
 func_8A8325:
     lda.b $3C                   ; $8A8325
     lsr a                       ; $8A8327
@@ -316,400 +344,396 @@ func_8A8325:
     adc.w #$001B                ; $8A8335
     sta.w $0700                 ; $8A8338
     rts                         ; $8A833B
-    rts                         ; $8A833C static
-    inc.w $0600                 ; $8A833D static
-    lda.w $0600                 ; $8A8340 static
-    cmp.w #$006C                ; $8A8343 static
-    bne CODE_8A834D             ; $8A8346 static
-    lda.w #$0001                ; $8A8348 static
-    sta.b $42                   ; $8A834B static
+    incbin !baserom:$5033C..$5033D
+    inc.w $0600                 ; $8A833D
+    lda.w $0600                 ; $8A8340
+    cmp.w #$006C                ; $8A8343
+    bne CODE_8A834D             ; $8A8346
+    lda.w #$0001                ; $8A8348
+    sta.b $42                   ; $8A834B
 CODE_8A834D:
-    dec.b $46                   ; $8A834D static
-    bne CODE_8A8360             ; $8A834F static
-    lda.w #$0008                ; $8A8351 static
-    sta.b $48                   ; $8A8354 static
-    lda.w #$0000                ; $8A8356 static
-    sta.b $46                   ; $8A8359 static
-    lda.w #$8361                ; $8A835B static
-    sta.b $44                   ; $8A835E static
+    dec.b $46                   ; $8A834D
+    bne CODE_8A8360             ; $8A834F
+    lda.w #$0008                ; $8A8351
+    sta.b $48                   ; $8A8354
+    lda.w #$0000                ; $8A8356
+    sta.b $46                   ; $8A8359
+    lda.w #$8361                ; $8A835B
+    sta.b $44                   ; $8A835E
 CODE_8A8360:
-    rts                         ; $8A8360 static
-    lda.w #$0006                ; $8A8361 static
-    sta.b $48                   ; $8A8364 static
-    ldx.b $46                   ; $8A8366 static
-    lda.l $7E8096,x             ; $8A8368 static
-    sta.w $0800                 ; $8A836C static
-    inx                         ; $8A836F static
-    inx                         ; $8A8370 static
-    cpx.w #$0024                ; $8A8371 static
-    bne CODE_8A8390             ; $8A8374 static
-    stz.w $0500                 ; $8A8376 static
-    lda.w #$0020                ; $8A8379 static
-    sta.b $48                   ; $8A837C static
-    lda.w #$8393                ; $8A837E static
-    sta.b $44                   ; $8A8381 static
-    lda.w #$000E                ; $8A8383 static
-    sta.b $46                   ; $8A8386 static
-    lda.w #$0001                ; $8A8388 static
-    sta.b $5A                   ; $8A838B static
-    inc.b $5C                   ; $8A838D static
-    rts                         ; $8A838F static
+    rts                         ; $8A8360
+    lda.w #$0006                ; $8A8361
+    sta.b $48                   ; $8A8364
+    ldx.b $46                   ; $8A8366
+    lda.l $7E8096,x             ; $8A8368
+    sta.w $0800                 ; $8A836C
+    inx                         ; $8A836F
+    inx                         ; $8A8370
+    cpx.w #$0024                ; $8A8371
+    bne CODE_8A8390             ; $8A8374
+    stz.w $0500                 ; $8A8376
+    lda.w #$0020                ; $8A8379
+    sta.b $48                   ; $8A837C
+    lda.w #$8393                ; $8A837E
+    sta.b $44                   ; $8A8381
+    lda.w #$000E                ; $8A8383
+    sta.b $46                   ; $8A8386
+    lda.w #$0001                ; $8A8388
+    sta.b $5A                   ; $8A838B
+    inc.b $5C                   ; $8A838D
+    rts                         ; $8A838F
 CODE_8A8390:
-    stx.b $46                   ; $8A8390 static
-    rts                         ; $8A8392 static
-    inc.b $4E                   ; $8A8393 static
-    lda.b $4E                   ; $8A8395 static
-    and.w #$0007                ; $8A8397 static
-    beq CODE_8A839D             ; $8A839A static
-    rts                         ; $8A839C static
+    stx.b $46                   ; $8A8390
+    rts                         ; $8A8392
+    inc.b $4E                   ; $8A8393
+    lda.b $4E                   ; $8A8395
+    and.w #$0007                ; $8A8397
+    beq CODE_8A839D             ; $8A839A
+    rts                         ; $8A839C
 CODE_8A839D:
-    inc.b $5C                   ; $8A839D static
-    dec.b $46                   ; $8A839F static
-    bne CODE_8A83B9             ; $8A83A1 static
-    lda.w #$83D6                ; $8A83A3 static
-    sta.b $44                   ; $8A83A6 static
-    lda.w #$005A                ; $8A83A8 static
-    sta.b $46                   ; $8A83AB static
-    stz.b $56                   ; $8A83AD static
-    lda.w #$0002                ; $8A83AF static
-    sta.b $5A                   ; $8A83B2 static
-    stz.b $78                   ; $8A83B4 static
-    jsr.w $83BA                 ; $8A83B6 static
+    inc.b $5C                   ; $8A839D
+    dec.b $46                   ; $8A839F
+    bne CODE_8A83B9             ; $8A83A1
+    lda.w #$83D6                ; $8A83A3
+    sta.b $44                   ; $8A83A6
+    lda.w #$005A                ; $8A83A8
+    sta.b $46                   ; $8A83AB
+    stz.b $56                   ; $8A83AD
+    lda.w #$0002                ; $8A83AF
+    sta.b $5A                   ; $8A83B2
+    stz.b $78                   ; $8A83B4
+    jsr.w $83BA                 ; $8A83B6
 CODE_8A83B9:
-    rts                         ; $8A83B9 static
-    ldy.w #$0000                ; $8A83BA static
-    ldx.b $78                   ; $8A83BD static
+    rts                         ; $8A83B9
+    ldy.w #$0000                ; $8A83BA
+    ldx.b $78                   ; $8A83BD
 CODE_8A83BF:
-    lda.l $7EBDF2,x             ; $8A83BF static
-    sta.w $0812,y               ; $8A83C3 static
-    lda.w #$FFFF                ; $8A83C6 static
-    sta.w $0512,y               ; $8A83C9 static
-    inx                         ; $8A83CC static
-    inx                         ; $8A83CD static
-    iny                         ; $8A83CE static
-    iny                         ; $8A83CF static
-    cpy.w #$0018                ; $8A83D0 static
-    bne CODE_8A83BF             ; $8A83D3 static
-    rts                         ; $8A83D5 static
-    lda.b $38                   ; $8A83D6 static
-    clc                         ; $8A83D8 static
-    adc.b $56                   ; $8A83D9 static
-    sta.b $38                   ; $8A83DB static
-    inc.b $60                   ; $8A83DD static
-    lda.b $60                   ; $8A83DF static
-    and.w #$000F                ; $8A83E1 static
-    bne CODE_8A83E8             ; $8A83E4 static
-    inc.b $56                   ; $8A83E6 static
+    lda.l $7EBDF2,x             ; $8A83BF
+    sta.w $0812,y               ; $8A83C3
+    lda.w #$FFFF                ; $8A83C6
+    sta.w $0512,y               ; $8A83C9
+    inx                         ; $8A83CC
+    inx                         ; $8A83CD
+    iny                         ; $8A83CE
+    iny                         ; $8A83CF
+    cpy.w #$0018                ; $8A83D0
+    bne CODE_8A83BF             ; $8A83D3
+    rts                         ; $8A83D5
+    lda.b $38                   ; $8A83D6
+    clc                         ; $8A83D8
+    adc.b $56                   ; $8A83D9
+    sta.b $38                   ; $8A83DB
+    inc.b $60                   ; $8A83DD
+    lda.b $60                   ; $8A83DF
+    and.w #$000F                ; $8A83E1
+    bne CODE_8A83E8             ; $8A83E4
+    inc.b $56                   ; $8A83E6
 CODE_8A83E8:
-    dec.b $46                   ; $8A83E8 static
-    bne CODE_8A83F8             ; $8A83EA static
-    lda.w #$8412                ; $8A83EC static
-    sta.b $44                   ; $8A83EF static
-    lda.w #$0010                ; $8A83F1 static
-    sta.b $46                   ; $8A83F4 static
-    inc.b $54                   ; $8A83F6 static
+    dec.b $46                   ; $8A83E8
+    bne CODE_8A83F8             ; $8A83EA
+    lda.w #$8412                ; $8A83EC
+    sta.b $44                   ; $8A83EF
+    lda.w #$0010                ; $8A83F1
+    sta.b $46                   ; $8A83F4
+    inc.b $54                   ; $8A83F6
 CODE_8A83F8:
-    lda.b $4C                   ; $8A83F8 static
-    sec                         ; $8A83FA static
-    sbc.w #$FFB7                ; $8A83FB static
-    cmp.w #$0015                ; $8A83FE static
-    bpl CODE_8A8411             ; $8A8401 static
-    asl a                       ; $8A8403 static
-    asl a                       ; $8A8404 static
-    asl a                       ; $8A8405 static
-    sta.b $4E                   ; $8A8406 static
-    asl a                       ; $8A8408 static
-    clc                         ; $8A8409 static
-    adc.b $4E                   ; $8A840A static
-    sta.b $78                   ; $8A840C static
-    jsr.w $83BA                 ; $8A840E static
+    lda.b $4C                   ; $8A83F8
+    sec                         ; $8A83FA
+    sbc.w #$FFB7                ; $8A83FB
+    cmp.w #$0015                ; $8A83FE
+    bpl CODE_8A8411             ; $8A8401
+    asl a                       ; $8A8403
+    asl a                       ; $8A8404
+    asl a                       ; $8A8405
+    sta.b $4E                   ; $8A8406
+    asl a                       ; $8A8408
+    clc                         ; $8A8409
+    adc.b $4E                   ; $8A840A
+    sta.b $78                   ; $8A840C
+    jsr.w $83BA                 ; $8A840E
 CODE_8A8411:
-    rts                         ; $8A8411 static
-    inc.w $0160                 ; $8A8412 static
-    lda.w $0160                 ; $8A8415 static
-    and.w #$0003                ; $8A8418 static
-    bne CODE_8A843C             ; $8A841B static
-    inc.b $74                   ; $8A841D static
-    dec.b $76                   ; $8A841F static
-    dec.b $46                   ; $8A8421 static
-    bne CODE_8A843C             ; $8A8423 static
-    lda.w #$843D                ; $8A8425 static
-    sta.b $44                   ; $8A8428 static
-    lda.w #$0370                ; $8A842A static
-    sta.b $46                   ; $8A842D static
-    lda.w #$0006                ; $8A842F static
-    sta.b $48                   ; $8A8432 static
-    stz.b $56                   ; $8A8434 static
-    stz.w $050A                 ; $8A8436 static
-    stz.w $050C                 ; $8A8439 static
+    rts                         ; $8A8411
+    inc.w $0160                 ; $8A8412
+    lda.w $0160                 ; $8A8415
+    and.w #$0003                ; $8A8418
+    bne CODE_8A843C             ; $8A841B
+    inc.b $74                   ; $8A841D
+    dec.b $76                   ; $8A841F
+    dec.b $46                   ; $8A8421
+    bne CODE_8A843C             ; $8A8423
+    lda.w #$843D                ; $8A8425
+    sta.b $44                   ; $8A8428
+    lda.w #$0370                ; $8A842A
+    sta.b $46                   ; $8A842D
+    lda.w #$0006                ; $8A842F
+    sta.b $48                   ; $8A8432
+    stz.b $56                   ; $8A8434
+    stz.w $050A                 ; $8A8436
+    stz.w $050C                 ; $8A8439
 CODE_8A843C:
-    rts                         ; $8A843C static
-    jsr.w $8524                 ; $8A843D static
-    lda.w #$0002                ; $8A8440 static
-    sta.b $42                   ; $8A8443 static
-    lda.b $3C                   ; $8A8445 static
-    clc                         ; $8A8447 static
-    adc.b $56                   ; $8A8448 static
-    clc                         ; $8A844A static
-    adc.b $56                   ; $8A844B static
-    sta.b $3C                   ; $8A844D static
-    inc.b $60                   ; $8A844F static
-    lda.b $60                   ; $8A8451 static
-    and.w #$0001                ; $8A8453 static
-    bne CODE_8A84A9             ; $8A8456 static
-    lda.b $56                   ; $8A8458 static
-    cmp.w #$0063                ; $8A845A static
-    bne CODE_8A8466             ; $8A845D static
-    lda.w #$0003                ; $8A845F static
-    sta.b $5A                   ; $8A8462 static
-    inc.b $56                   ; $8A8464 static
+    rts                         ; $8A843C
+    jsr.w $8524                 ; $8A843D
+    lda.w #$0002                ; $8A8440
+    sta.b $42                   ; $8A8443
+    lda.b $3C                   ; $8A8445
+    clc                         ; $8A8447
+    adc.b $56                   ; $8A8448
+    clc                         ; $8A844A
+    adc.b $56                   ; $8A844B
+    sta.b $3C                   ; $8A844D
+    inc.b $60                   ; $8A844F
+    lda.b $60                   ; $8A8451
+    and.w #$0001                ; $8A8453
+    bne CODE_8A84A9             ; $8A8456
+    lda.b $56                   ; $8A8458
+    cmp.w #$0063                ; $8A845A
+    bne CODE_8A8466             ; $8A845D
+    lda.w #$0003                ; $8A845F
+    sta.b $5A                   ; $8A8462
+    inc.b $56                   ; $8A8464
 CODE_8A8466:
-    cmp.w #$0064                ; $8A8466 static
-    bmi CODE_8A849F             ; $8A8469 static
-    dec.b $62                   ; $8A846B static
-    lda.b $34                   ; $8A846D static
-    cmp.w #$0100                ; $8A846F static
-    bmi CODE_8A8476             ; $8A8472 static
-    dec.b $62                   ; $8A8474 static
+    cmp.w #$0064                ; $8A8466
+    bmi CODE_8A849F             ; $8A8469
+    dec.b $62                   ; $8A846B
+    lda.b $34                   ; $8A846D
+    cmp.w #$0100                ; $8A846F
+    bmi CODE_8A8476             ; $8A8472
+    dec.b $62                   ; $8A8474
 CODE_8A8476:
-    lda.w #$0001                ; $8A8476 static
-    jsr.w $855A                 ; $8A8479 static
-    lda.l $7E2C01               ; $8A847C static
-    dec a                       ; $8A8480 static
-    dec a                       ; $8A8481 static
-    dec a                       ; $8A8482 static
-    dec a                       ; $8A8483 static
-    sta.l $7E2C01               ; $8A8484 static
-    clc                         ; $8A8488 static
-    adc.w #$0200                ; $8A8489 static
-    sta.l $7E2C04               ; $8A848C static
-    lda.b $34                   ; $8A8490 static
-    cmp.w #$01E0                ; $8A8492 static
-    bpl CODE_8A84A0             ; $8A8495 static
-    clc                         ; $8A8497 static
-    adc.w #$0008                ; $8A8498 static
-    sta.b $34                   ; $8A849B static
-    bra CODE_8A84A0             ; $8A849D static
+    lda.w #$0001                ; $8A8476
+    jsr.w $855A                 ; $8A8479
+    lda.l $7E2C01               ; $8A847C
+    dec a                       ; $8A8480
+    dec a                       ; $8A8481
+    dec a                       ; $8A8482
+    dec a                       ; $8A8483
+    sta.l $7E2C01               ; $8A8484
+    clc                         ; $8A8488
+    adc.w #$0200                ; $8A8489
+    sta.l $7E2C04               ; $8A848C
+    lda.b $34                   ; $8A8490
+    cmp.w #$01E0                ; $8A8492
+    bpl CODE_8A84A0             ; $8A8495
+    clc                         ; $8A8497
+    adc.w #$0008                ; $8A8498
+    sta.b $34                   ; $8A849B
+    bra CODE_8A84A0             ; $8A849D
 CODE_8A849F:
-    nop                         ; $8A849F static
+    nop                         ; $8A849F
 CODE_8A84A0:
-    lda.b $56                   ; $8A84A0 static
-    cmp.w #$00AA                ; $8A84A2 static
-    beq CODE_8A84A9             ; $8A84A5 static
-    inc.b $56                   ; $8A84A7 static
+    lda.b $56                   ; $8A84A0
+    cmp.w #$00AA                ; $8A84A2
+    beq CODE_8A84A9             ; $8A84A5
+    inc.b $56                   ; $8A84A7
 CODE_8A84A9:
-    dec.b $46                   ; $8A84A9 static
-    bne CODE_8A84B8             ; $8A84AB static
-    lda.w #$0046                ; $8A84AD static
-    sta.b $46                   ; $8A84B0 static
-    lda.w #$856D                ; $8A84B2 static
-    sta.b $44                   ; $8A84B5 static
-    rts                         ; $8A84B7 static
+    dec.b $46                   ; $8A84A9
+    bne CODE_8A84B8             ; $8A84AB
+    lda.w #$0046                ; $8A84AD
+    sta.b $46                   ; $8A84B0
+    lda.w #$856D                ; $8A84B2
+    sta.b $44                   ; $8A84B5
+    rts                         ; $8A84B7
 CODE_8A84B8:
-    rts                         ; $8A84B8 static
+    rts                         ; $8A84B8
 objects_scatter_init:
-    ldy.w #$FE84                ; $8A84B9 static
-    ldx.w #$0000                ; $8A84BC static
+    ldy.w #$FE84                ; $8A84B9
+    ldx.w #$0000                ; $8A84BC
 CODE_8A84BF:
-    lda.w #$FFFF                ; $8A84BF static
-    sta.w $0510,x               ; $8A84C2 static
-    sta.w $054C,x               ; $8A84C5 static
-    sta.w $0588,x               ; $8A84C8 static
-    lda.w #$0402                ; $8A84CB static
-    sta.w $0810,x               ; $8A84CE static
-    lda.w #$0403                ; $8A84D1 static
-    sta.w $084C,x               ; $8A84D4 static
-    sta.w $0888,x               ; $8A84D7 static
-    tya                         ; $8A84DA static
-    sta.w $0710,x               ; $8A84DB static
-    sta.w $074C,x               ; $8A84DE static
-    sta.w $0788,x               ; $8A84E1 static
-    jsr.w $8506                 ; $8A84E4 static
-    sta.w $0610,x               ; $8A84E7 static
-    jsr.w $8506                 ; $8A84EA static
-    sta.w $064C,x               ; $8A84ED static
-    jsr.w $8506                 ; $8A84F0 static
-    sta.w $0688,x               ; $8A84F3 static
-    sta.b $88                   ; $8A84F6 static
-    tya                         ; $8A84F8 static
-    clc                         ; $8A84F9 static
-    adc.w #$000F                ; $8A84FA static
-    tay                         ; $8A84FD static
-    inx                         ; $8A84FE static
-    inx                         ; $8A84FF static
-    cpx.w #$0020                ; $8A8500 static
-    bne CODE_8A84BF             ; $8A8503 static
-    rts                         ; $8A8505 static
-    lda.b $12                   ; $8A8506 static
-    bmi CODE_8A851D             ; $8A8508 static
-    lda.b $10                   ; $8A850A static
-    asl a                       ; $8A850C static
-    eor.w #$2B45                ; $8A850D static
-    sta.b $10                   ; $8A8510 static
-    lda.b $12                   ; $8A8512 static
-    rol a                       ; $8A8514 static
-    eor.w #$1D87                ; $8A8515 static
-    sta.b $12                   ; $8A8518 static
-    lda.b $10                   ; $8A851A static
-    rts                         ; $8A851C static
+    lda.w #$FFFF                ; $8A84BF
+    sta.w $0510,x               ; $8A84C2
+    sta.w $054C,x               ; $8A84C5
+    sta.w $0588,x               ; $8A84C8
+    lda.w #$0402                ; $8A84CB
+    sta.w $0810,x               ; $8A84CE
+    lda.w #$0403                ; $8A84D1
+    sta.w $084C,x               ; $8A84D4
+    sta.w $0888,x               ; $8A84D7
+    tya                         ; $8A84DA
+    sta.w $0710,x               ; $8A84DB
+    sta.w $074C,x               ; $8A84DE
+    sta.w $0788,x               ; $8A84E1
+    jsr.w $8506                 ; $8A84E4
+    sta.w $0610,x               ; $8A84E7
+    jsr.w $8506                 ; $8A84EA
+    sta.w $064C,x               ; $8A84ED
+    jsr.w $8506                 ; $8A84F0
+    sta.w $0688,x               ; $8A84F3
+    sta.b $88                   ; $8A84F6
+    tya                         ; $8A84F8
+    clc                         ; $8A84F9
+    adc.w #$000F                ; $8A84FA
+    tay                         ; $8A84FD
+    inx                         ; $8A84FE
+    inx                         ; $8A84FF
+    cpx.w #$0020                ; $8A8500
+    bne CODE_8A84BF             ; $8A8503
+    rts                         ; $8A8505
+    lda.b $12                   ; $8A8506
+    bmi CODE_8A851D             ; $8A8508
+    lda.b $10                   ; $8A850A
+    asl a                       ; $8A850C
+    eor.w #$2B45                ; $8A850D
+    sta.b $10                   ; $8A8510
+    lda.b $12                   ; $8A8512
+    rol a                       ; $8A8514
+    eor.w #$1D87                ; $8A8515
+    sta.b $12                   ; $8A8518
+    lda.b $10                   ; $8A851A
+    rts                         ; $8A851C
 CODE_8A851D:
-    asl.b $10                   ; $8A851D static
-    rol.b $12                   ; $8A851F static
-    lda.b $10                   ; $8A8521 static
-    rts                         ; $8A8523 static
-    ldx.w #$001E                ; $8A8524 static
+    asl.b $10                   ; $8A851D
+    rol.b $12                   ; $8A851F
+    lda.b $10                   ; $8A8521
+    rts                         ; $8A8523
+    ldx.w #$001E                ; $8A8524
 CODE_8A8527:
-    lda.b $8A                   ; $8A8527 static
-    pha                         ; $8A8529 static
-    lda.w $0610,x               ; $8A852A static
-    clc                         ; $8A852D static
-    adc.b $8A                   ; $8A852E static
-    and.w #$00FF                ; $8A8530 static
-    sta.w $0610,x               ; $8A8533 static
-    dec.b $8A                   ; $8A8536 static
-    lda.w $064C,x               ; $8A8538 static
-    clc                         ; $8A853B static
-    adc.b $8A                   ; $8A853C static
-    and.w #$00FF                ; $8A853E static
-    sta.w $064C,x               ; $8A8541 static
-    dec.b $8A                   ; $8A8544 static
-    lda.w $0688,x               ; $8A8546 static
-    clc                         ; $8A8549 static
-    adc.b $8A                   ; $8A854A static
-    and.w #$00FF                ; $8A854C static
-    sta.w $0688,x               ; $8A854F static
-    pla                         ; $8A8552 static
-    sta.b $8A                   ; $8A8553 static
-    dex                         ; $8A8555 static
-    dex                         ; $8A8556 static
-    bpl CODE_8A8527             ; $8A8557 static
-    rts                         ; $8A8559 static
-    sta.b $7E                   ; $8A855A static
-    ldx.w #$00DE                ; $8A855C static
+    lda.b $8A                   ; $8A8527
+    pha                         ; $8A8529
+    lda.w $0610,x               ; $8A852A
+    clc                         ; $8A852D
+    adc.b $8A                   ; $8A852E
+    and.w #$00FF                ; $8A8530
+    sta.w $0610,x               ; $8A8533
+    dec.b $8A                   ; $8A8536
+    lda.w $064C,x               ; $8A8538
+    clc                         ; $8A853B
+    adc.b $8A                   ; $8A853C
+    and.w #$00FF                ; $8A853E
+    sta.w $064C,x               ; $8A8541
+    dec.b $8A                   ; $8A8544
+    lda.w $0688,x               ; $8A8546
+    clc                         ; $8A8549
+    adc.b $8A                   ; $8A854A
+    and.w #$00FF                ; $8A854C
+    sta.w $0688,x               ; $8A854F
+    pla                         ; $8A8552
+    sta.b $8A                   ; $8A8553
+    dex                         ; $8A8555
+    dex                         ; $8A8556
+    bpl CODE_8A8527             ; $8A8557
+    rts                         ; $8A8559
+    sta.b $7E                   ; $8A855A
+    ldx.w #$00DE                ; $8A855C
 CODE_8A855F:
-    lda.w $0710,x               ; $8A855F static
-    clc                         ; $8A8562 static
-    adc.b $7E                   ; $8A8563 static
-    sta.w $0710,x               ; $8A8565 static
-    dex                         ; $8A8568 static
-    dex                         ; $8A8569 static
-    bpl CODE_8A855F             ; $8A856A static
-    rts                         ; $8A856C static
-    jsr.w $8524                 ; $8A856D static
-    lda.b $34                   ; $8A8570 static
-    beq CODE_8A8576             ; $8A8572 static
-    bpl CODE_8A8580             ; $8A8574 static
-CODE_8A8576:
-    stz.b $34                   ; $8A8576 static
-    lda.w #$0001                ; $8A8578 static
-    sta.b $42                   ; $8A857B static
-    jmp.w $8596                 ; $8A857D static
+    lda.w $0710,x               ; $8A855F
+    clc                         ; $8A8562
+    adc.b $7E                   ; $8A8563
+    sta.w $0710,x               ; $8A8565
+    dex                         ; $8A8568
+    dex                         ; $8A8569
+    bpl CODE_8A855F             ; $8A856A
+    rts                         ; $8A856C
+    jsr.w $8524                 ; $8A856D
+    lda.b $34                   ; $8A8570
+    db $F0,$02 ; beq            ; $8A8572
+    bpl CODE_8A8580             ; $8A8574
+    incbin !baserom:$50576..$50580
 CODE_8A8580:
-    lda.b $38                   ; $8A8580 static
-    clc                         ; $8A8582 static
-    adc.w #$0002                ; $8A8583 static
-    sta.b $38                   ; $8A8586 static
-    lda.b $36                   ; $8A8588 static
-    clc                         ; $8A858A static
-    adc.w #$0002                ; $8A858B static
-    sta.b $36                   ; $8A858E static
-    lda.w #$0001                ; $8A8590 static
-    jsr.w $855A                 ; $8A8593 static
-    dec.b $46                   ; $8A8596 static
-    bne CODE_8A85A0             ; $8A8598 static
-    lda.w #$8322                ; $8A859A static
-    sta.b $44                   ; $8A859D static
-    rts                         ; $8A859F static
+    lda.b $38                   ; $8A8580
+    clc                         ; $8A8582
+    adc.w #$0002                ; $8A8583
+    sta.b $38                   ; $8A8586
+    lda.b $36                   ; $8A8588
+    clc                         ; $8A858A
+    adc.w #$0002                ; $8A858B
+    sta.b $36                   ; $8A858E
+    lda.w #$0001                ; $8A8590
+    jsr.w $855A                 ; $8A8593
+    dec.b $46                   ; $8A8596
+    bne CODE_8A85A0             ; $8A8598
+    lda.w #$8322                ; $8A859A
+    sta.b $44                   ; $8A859D
+    rts                         ; $8A859F
 CODE_8A85A0:
-    lda.b $46                   ; $8A85A0 static
-    cmp.w #$0032                ; $8A85A2 static
-    bne CODE_8A85AE             ; $8A85A5 static
-    stz.b $98                   ; $8A85A7 static
-    lda.w #$FFC0                ; $8A85A9 static
-    sta.b $96                   ; $8A85AC static
+    lda.b $46                   ; $8A85A0
+    cmp.w #$0032                ; $8A85A2
+    bne CODE_8A85AE             ; $8A85A5
+    stz.b $98                   ; $8A85A7
+    lda.w #$FFC0                ; $8A85A9
+    sta.b $96                   ; $8A85AC
 CODE_8A85AE:
-    rts                         ; $8A85AE static
+    rts                         ; $8A85AE
 tile_anim_step:
     lda.b $42                   ; $8A85AF
     beq CODE_8A85CB             ; $8A85B1
-    cmp.w #$0001                ; $8A85B3 static
-    beq CODE_8A85D3             ; $8A85B6 static
-    lda.b $40                   ; $8A85B8 static
-    inc a                       ; $8A85BA static
-    and.w #$000F                ; $8A85BB static
-    sta.b $40                   ; $8A85BE static
-    and.w #$0002                ; $8A85C0 static
-    beq CODE_8A85CC             ; $8A85C3 static
-    ldx.w #$0000                ; $8A85C5 static
-    jsr.w anim_tiles_put        ; $8A85C8 static
+    cmp.w #$0001                ; $8A85B3
+    beq CODE_8A85D3             ; $8A85B6
+    lda.b $40                   ; $8A85B8
+    inc a                       ; $8A85BA
+    and.w #$000F                ; $8A85BB
+    sta.b $40                   ; $8A85BE
+    and.w #$0002                ; $8A85C0
+    beq CODE_8A85CC             ; $8A85C3
+    ldx.w #$0000                ; $8A85C5
+    jsr.w anim_tiles_put        ; $8A85C8
 CODE_8A85CB:
     rts                         ; $8A85CB
 CODE_8A85CC:
-    ldx.w #$001E                ; $8A85CC static
-    jsr.w anim_tiles_put        ; $8A85CF static
-    rts                         ; $8A85D2 static
+    ldx.w #$001E                ; $8A85CC
+    jsr.w anim_tiles_put        ; $8A85CF
+    rts                         ; $8A85D2
 CODE_8A85D3:
-    lda.b $40                   ; $8A85D3 static
-    inc a                       ; $8A85D5 static
-    and.w #$0007                ; $8A85D6 static
-    sta.b $40                   ; $8A85D9 static
-    cmp.w #$0001                ; $8A85DB static
-    beq CODE_8A85EB             ; $8A85DE static
-    cmp.w #$0003                ; $8A85E0 static
-    beq CODE_8A85F2             ; $8A85E3 static
-    cmp.w #$0005                ; $8A85E5 static
-    beq CODE_8A85F9             ; $8A85E8 static
-    rts                         ; $8A85EA static
+    lda.b $40                   ; $8A85D3
+    inc a                       ; $8A85D5
+    and.w #$0007                ; $8A85D6
+    sta.b $40                   ; $8A85D9
+    cmp.w #$0001                ; $8A85DB
+    beq CODE_8A85EB             ; $8A85DE
+    cmp.w #$0003                ; $8A85E0
+    beq CODE_8A85F2             ; $8A85E3
+    cmp.w #$0005                ; $8A85E5
+    beq CODE_8A85F9             ; $8A85E8
+    rts                         ; $8A85EA
 CODE_8A85EB:
-    ldx.w #$005A                ; $8A85EB static
-    jsr.w anim_tiles_put        ; $8A85EE static
-    rts                         ; $8A85F1 static
+    ldx.w #$005A                ; $8A85EB
+    jsr.w anim_tiles_put        ; $8A85EE
+    rts                         ; $8A85F1
 CODE_8A85F2:
-    ldx.w #$0078                ; $8A85F2 static
-    jsr.w anim_tiles_put        ; $8A85F5 static
-    rts                         ; $8A85F8 static
+    ldx.w #$0078                ; $8A85F2
+    jsr.w anim_tiles_put        ; $8A85F5
+    rts                         ; $8A85F8
 CODE_8A85F9:
-    ldx.w #$003C                ; $8A85F9 static
-    jsr.w anim_tiles_put        ; $8A85FC static
-    rts                         ; $8A85FF static
+    ldx.w #$003C                ; $8A85F9
+    jsr.w anim_tiles_put        ; $8A85FC
+    rts                         ; $8A85FF
 anim_tiles_put:
-    lda.w #$0496                ; $8A8600 static
-    sta.w $2116                 ; $8A8603 static
-    lda.l $7E8000,x             ; $8A8606 static
-    sta.w $2118                 ; $8A860A static
-    lda.l $7E8002,x             ; $8A860D static
-    sta.w $2118                 ; $8A8611 static
-    lda.l $7E8004,x             ; $8A8614 static
-    sta.w $2118                 ; $8A8618 static
-    lda.l $7E8006,x             ; $8A861B static
-    sta.w $2118                 ; $8A861F static
-    lda.l $7E8008,x             ; $8A8622 static
-    sta.w $2118                 ; $8A8626 static
-    lda.w #$0516                ; $8A8629 static
-    sta.w $2116                 ; $8A862C static
-    lda.l $7E800A,x             ; $8A862F static
-    sta.w $2118                 ; $8A8633 static
-    lda.l $7E800C,x             ; $8A8636 static
-    sta.w $2118                 ; $8A863A static
-    lda.l $7E800E,x             ; $8A863D static
-    sta.w $2118                 ; $8A8641 static
-    lda.l $7E8010,x             ; $8A8644 static
-    sta.w $2118                 ; $8A8648 static
-    lda.l $7E8012,x             ; $8A864B static
-    sta.w $2118                 ; $8A864F static
-    lda.w #$0596                ; $8A8652 static
-    sta.w $2116                 ; $8A8655 static
-    lda.l $7E8014,x             ; $8A8658 static
-    sta.w $2118                 ; $8A865C static
-    lda.l $7E8016,x             ; $8A865F static
-    sta.w $2118                 ; $8A8663 static
-    lda.l $7E8018,x             ; $8A8666 static
-    sta.w $2118                 ; $8A866A static
-    lda.l $7E801A,x             ; $8A866D static
-    sta.w $2118                 ; $8A8671 static
-    lda.l $7E801C,x             ; $8A8674 static
-    sta.w $2118                 ; $8A8678 static
-    rts                         ; $8A867B static
+    lda.w #$0496                ; $8A8600
+    sta.w $2116                 ; $8A8603
+    lda.l $7E8000,x             ; $8A8606
+    sta.w $2118                 ; $8A860A
+    lda.l $7E8002,x             ; $8A860D
+    sta.w $2118                 ; $8A8611
+    lda.l $7E8004,x             ; $8A8614
+    sta.w $2118                 ; $8A8618
+    lda.l $7E8006,x             ; $8A861B
+    sta.w $2118                 ; $8A861F
+    lda.l $7E8008,x             ; $8A8622
+    sta.w $2118                 ; $8A8626
+    lda.w #$0516                ; $8A8629
+    sta.w $2116                 ; $8A862C
+    lda.l $7E800A,x             ; $8A862F
+    sta.w $2118                 ; $8A8633
+    lda.l $7E800C,x             ; $8A8636
+    sta.w $2118                 ; $8A863A
+    lda.l $7E800E,x             ; $8A863D
+    sta.w $2118                 ; $8A8641
+    lda.l $7E8010,x             ; $8A8644
+    sta.w $2118                 ; $8A8648
+    lda.l $7E8012,x             ; $8A864B
+    sta.w $2118                 ; $8A864F
+    lda.w #$0596                ; $8A8652
+    sta.w $2116                 ; $8A8655
+    lda.l $7E8014,x             ; $8A8658
+    sta.w $2118                 ; $8A865C
+    lda.l $7E8016,x             ; $8A865F
+    sta.w $2118                 ; $8A8663
+    lda.l $7E8018,x             ; $8A8666
+    sta.w $2118                 ; $8A866A
+    lda.l $7E801A,x             ; $8A866D
+    sta.w $2118                 ; $8A8671
+    lda.l $7E801C,x             ; $8A8674
+    sta.w $2118                 ; $8A8678
+    rts                         ; $8A867B
 rotation_from_angle:
     lda.b $34                   ; $8A867C
     lsr a                       ; $8A867E
@@ -1035,7 +1059,7 @@ title_scene_load:
 screen_objects_place:
     lda.b $5E                   ; $8A898F
     beq CODE_8A8994             ; $8A8991
-    rts                         ; $8A8993 static
+    rts                         ; $8A8993
 CODE_8A8994:
     lda.b $3C                   ; $8A8994
     pha                         ; $8A8996
@@ -1046,11 +1070,11 @@ CODE_8A8994:
     sta.b $3C                   ; $8A899D
     cmp.w #$0120                ; $8A899F
     bmi CODE_8A89AD             ; $8A89A2
-    pla                         ; $8A89A4 static
-    sta.b $3C                   ; $8A89A5 static
-    inc.b $5E                   ; $8A89A7 static
-    jsr.w objects_scatter_init  ; $8A89A9 static
-    rts                         ; $8A89AC static
+    pla                         ; $8A89A4
+    sta.b $3C                   ; $8A89A5
+    inc.b $5E                   ; $8A89A7
+    jsr.w objects_scatter_init  ; $8A89A9
+    rts                         ; $8A89AC
 CODE_8A89AD:
     lda.b $3C                   ; $8A89AD
     clc                         ; $8A89AF
@@ -7357,4 +7381,1275 @@ money_skip_bonus:
     cld                         ; $8AC377 static
 CODE_8AC378:
     rts                         ; $8AC378
-    incbin !baserom:$54379..$58000
+    incbin !baserom:$54379..$55017
+    cpx.w #$0000                ; $8AD017
+    beq CODE_8AD037             ; $8AD01A
+    incbin !baserom:$5501C..$55037
+CODE_8AD037:
+    lda.w $0008                 ; $8AD037
+    pha                         ; $8AD03A
+    lda.w #$8934                ; $8AD03B
+    sta.w $0008                 ; $8AD03E
+    stz.w $0196                 ; $8AD041
+    stz.w $0198                 ; $8AD044
+    stz.w $019A                 ; $8AD047
+    jsl.l clear_dp_scratch      ; $8AD04A
+    ldx.w #$DBA7                ; $8AD04E
+    lda.w #$008A                ; $8AD051
+    jsl.l video_load_screen_long; $8AD054
+    jsl.l clear_vram            ; $8AD058
+    jsr.w $D6EC                 ; $8AD05C
+    jsl.l func_8A8EEF           ; $8AD05F
+    jsr.w $D7A3                 ; $8AD063
+    jsr.w clear_tilemap_7f      ; $8AD066
+    lda.w #$2800                ; $8AD069
+    sta.w $2116                 ; $8AD06C
+    ldx.w #$0400                ; $8AD06F
+    lda.w #$0000                ; $8AD072
+CODE_8AD075:
+    sta.w $2118                 ; $8AD075
+    dex                         ; $8AD078
+    bne CODE_8AD075             ; $8AD079
+    lda.w #$FCAD                ; $8AD07B
+    sta.w $0008                 ; $8AD07E
+    lda.w #$0F00                ; $8AD081
+    sta.w $0198                 ; $8AD084
+    lda.w #$0080                ; $8AD087
+    sta.w $0196                 ; $8AD08A
+    lda.w #$D644                ; $8AD08D
+    sta.b $44                   ; $8AD090
+    lda.w #$0010                ; $8AD092
+    sta.b $48                   ; $8AD095
+    stz.b $4A                   ; $8AD097
+    lda.w #$1390                ; $8AD099
+    sta.b $3E                   ; $8AD09C
+    lda.w #$0003                ; $8AD09E
+    sta.b $34                   ; $8AD0A1
+    lda.w #$0002                ; $8AD0A3
+    sta.b $36                   ; $8AD0A6
+    lda.w #$0014                ; $8AD0A8
+    sta.b $38                   ; $8AD0AB
+    jsr.w $D161                 ; $8AD0AD
+CODE_8AD0B0:
+    lda.w #$0001                ; $8AD0B0
+    jsl.l $8AD8B9               ; $8AD0B3
+    inc.b $56                   ; $8AD0B7
+    lda.b $56                   ; $8AD0B9
+    and.w #$0001                ; $8AD0BB
+    bne CODE_8AD0C3             ; $8AD0BE
+    jsr.w $D595                 ; $8AD0C0
+CODE_8AD0C3:
+    lda.b $6C                   ; $8AD0C3
+    beq CODE_8AD0B0             ; $8AD0C5
+    pla                         ; $8AD0C7
+    sta.w $0008                 ; $8AD0C8
+    rtl                         ; $8AD0CB
+    jsr.w $D6A0                 ; $8AD0CC
+    jsr.w upload_7f_to_3000     ; $8AD0CF
+    jsr.w $D232                 ; $8AD0D2
+    jsr.w $D12E                 ; $8AD0D5
+    jsl.l oam_from_objects      ; $8AD0D8
+    jsr.w $D89C                 ; $8AD0DC
+    jsr.w $D809                 ; $8AD0DF
+    jsr.w $D63A                 ; $8AD0E2
+    jsr.w $D240                 ; $8AD0E5
+    rtl                         ; $8AD0E8
+    jsr.w $D6BB                 ; $8AD0E9
+    jsr.w upload_7f_to_3000     ; $8AD0EC
+    jsr.w $D232                 ; $8AD0EF
+    jsr.w $D89C                 ; $8AD0F2
+    jsr.w $D809                 ; $8AD0F5
+    jsr.w $D63A                 ; $8AD0F8
+    jsr.w $D46F                 ; $8AD0FB
+    jsl.l oam_from_objects      ; $8AD0FE
+    jsr.w $D240                 ; $8AD102
+    rtl                         ; $8AD105
+    jsr.w $D6D6                 ; $8AD106
+    jsr.w upload_7f_to_3000     ; $8AD109
+    jsr.w $D327                 ; $8AD10C
+    jsr.w $D368                 ; $8AD10F
+    jsr.w $D89C                 ; $8AD112
+    jsr.w $D63A                 ; $8AD115
+    jsl.l oam_from_objects      ; $8AD118
+    jsr.w $D3A9                 ; $8AD11C
+    rtl                         ; $8AD11F
+    lda.l $8103DC               ; $8AD120
+    and.w #$0300                ; $8AD124
+    ldy.w #$0008                ; $8AD127
+    jsr.w $D799                 ; $8AD12A
+    rts                         ; $8AD12D
+    lda.b $74                   ; $8AD12E
+    cmp.w #$0020                ; $8AD130
+    bne CODE_8AD160             ; $8AD133
+    lda.w #$0021                ; $8AD135
+    sta.b $74                   ; $8AD138
+    lda.w #$298C                ; $8AD13A
+    sta.b $70                   ; $8AD13D
+    ldy.w #$0000                ; $8AD13F
+    ldx.w #$0010                ; $8AD142
+CODE_8AD145:
+    lda.b $70                   ; $8AD145
+    sta.w $2116                 ; $8AD147
+    lda.w $F5E6,y               ; $8AD14A
+    ora.w #$0A00                ; $8AD14D
+    sta.w $2118                 ; $8AD150
+    iny                         ; $8AD153
+    iny                         ; $8AD154
+    clc                         ; $8AD155
+    lda.b $70                   ; $8AD156
+    adc.w #$0020                ; $8AD158
+    sta.b $70                   ; $8AD15B
+    dex                         ; $8AD15D
+    bpl CODE_8AD145             ; $8AD15E
+CODE_8AD160:
+    rts                         ; $8AD160
+    jsr.w $D120                 ; $8AD161
+    cmp.w #$0000                ; $8AD164
+    db $F0,$0B ; beq            ; $8AD167
+    cmp.w #$0001                ; $8AD169
+    db $F0,$0C ; beq            ; $8AD16C
+    cmp.w #$0002                ; $8AD16E
+    beq CODE_8AD180             ; $8AD171
+    incbin !baserom:$55173..$55180
+CODE_8AD180:
+    lda.w #$FEC7                ; $8AD180
+    sta.b $52                   ; $8AD183
+    rts                         ; $8AD185
+    jsr.w fade_out_wait         ; $8AD186
+    sep.b #$20                  ; $8AD189
+    lda.b #$15                  ; $8AD18B
+    sta.w $212C                 ; $8AD18D
+    lda.b #$02                  ; $8AD190
+    sta.w $2130                 ; $8AD192
+    lda.b #$30                  ; $8AD195
+    sta.w $2131                 ; $8AD197
+    rep.b #$20                  ; $8AD19A
+    ldx.w #$0000                ; $8AD19C
+CODE_8AD19F:
+    lda.w $F5C6,x               ; $8AD19F
+    sta.w $0D00,x               ; $8AD1A2
+    inx                         ; $8AD1A5
+    inx                         ; $8AD1A6
+    cpx.w #$0020                ; $8AD1A7
+    bne CODE_8AD19F             ; $8AD1AA
+    lda.w #$00C8                ; $8AD1AC
+    sta.b $40                   ; $8AD1AF
+    lda.w #$D260                ; $8AD1B1
+    sta.b $44                   ; $8AD1B4
+    lda.w #$0052                ; $8AD1B6
+    sta.b $5A                   ; $8AD1B9
+    lda.w #$0AA0                ; $8AD1BB
+    sta.b $5C                   ; $8AD1BE
+    lda.w #$8934                ; $8AD1C0
+    sta.w $0008                 ; $8AD1C3
+    lda.w #$0002                ; $8AD1C6
+    jsl.l $8AD8B9               ; $8AD1C9
+    lda.w #$0002                ; $8AD1CD
+    sta.b $36                   ; $8AD1D0
+    lda.w #$0014                ; $8AD1D2
+    sta.b $38                   ; $8AD1D5
+    ldx.w #$F1E8                ; $8AD1D7
+    ldy.w #$4000                ; $8AD1DA
+    lda.w #$008A                ; $8AD1DD
+    jsl.l decompress_to_vram_long; $8AD1E0
+    ldx.w #$FAA9                ; $8AD1E4
+    ldy.w #$1000                ; $8AD1E7
+    lda.w #$0089                ; $8AD1EA
+    jsl.l decompress_to_vram_long; $8AD1ED
+    lda.w #$8A00                ; $8AD1F1
+    ldx.w #$F5A6                ; $8AD1F4
+    ldy.w #$0020                ; $8AD1F7
+    jsl.l upload_cgram_now      ; $8AD1FA
+    ldx.w #$F422                ; $8AD1FE
+    ldy.w #$6000                ; $8AD201
+    lda.w #$009F                ; $8AD204
+    jsl.l decompress_to_vram_long; $8AD207
+    lda.w #$8AF0                ; $8AD20B
+    ldx.w #$F626                ; $8AD20E
+    ldy.w #$0020                ; $8AD211
+    jsl.l upload_cgram_now      ; $8AD214
+    jsr.w $D4AC                 ; $8AD218
+    jsr.w $D454                 ; $8AD21B
+    jsr.w clear_tilemap_7f      ; $8AD21E
+    lda.w #$FCCB                ; $8AD221
+    sta.w $0008                 ; $8AD224
+    lda.w #$0001                ; $8AD227
+    jsl.l $8AD8B9               ; $8AD22A
+    jsr.w fade_in_start         ; $8AD22E
+    rts                         ; $8AD231
+    lda.w #$8120                ; $8AD232
+    ldx.w #$0D00                ; $8AD235
+    ldy.w #$0020                ; $8AD238
+    jsl.l upload_cgram_now      ; $8AD23B
+    rts                         ; $8AD23F
+    inc.b $6E                   ; $8AD240
+    lda.b $6E                   ; $8AD242
+    and.w #$0003                ; $8AD244
+    beq CODE_8AD24A             ; $8AD247
+    rts                         ; $8AD249
+CODE_8AD24A:
+    lda.w $0D1E                 ; $8AD24A
+    pha                         ; $8AD24D
+    ldx.w #$001C                ; $8AD24E
+CODE_8AD251:
+    lda.w $0D00,x               ; $8AD251
+    sta.w $0D02,x               ; $8AD254
+    dex                         ; $8AD257
+    dex                         ; $8AD258
+    bpl CODE_8AD251             ; $8AD259
+    pla                         ; $8AD25B
+    sta.w $0D00                 ; $8AD25C
+    rts                         ; $8AD25F
+    sec                         ; $8AD260
+    lda.b $5C                   ; $8AD261
+    sbc.w #$0008                ; $8AD263
+    sta.b $5C                   ; $8AD266
+    rts                         ; $8AD268
+    jsr.w fade_out_wait         ; $8AD269
+    lda.w #$8934                ; $8AD26C
+    sta.w $0008                 ; $8AD26F
+    lda.w #$0002                ; $8AD272
+    jsl.l $8AD8B9               ; $8AD275
+    jsl.l func_8A8EEF           ; $8AD279
+    ldx.w #$E7F0                ; $8AD27D
+    ldy.w #$4000                ; $8AD280
+    lda.w #$008A                ; $8AD283
+    jsl.l decompress_to_vram_long; $8AD286
+    lda.w #$8A00                ; $8AD28A
+    ldx.w #$F72A                ; $8AD28D
+    ldy.w #$0020                ; $8AD290
+    jsl.l upload_cgram_now      ; $8AD293
+    lda.w #$8A80                ; $8AD297
+    ldx.w #$F72A                ; $8AD29A
+    ldy.w #$0020                ; $8AD29D
+    jsl.l upload_cgram_now      ; $8AD2A0
+    ldx.w #$E7F0                ; $8AD2A4
+    ldy.w #$4000                ; $8AD2A7
+    lda.w #$008A                ; $8AD2AA
+    jsl.l decompress_to_vram_long; $8AD2AD
+    ldx.w #$F3F0                ; $8AD2B1
+    ldy.w #$0040                ; $8AD2B4
+    lda.w #$008A                ; $8AD2B7
+    jsl.l decompress_to_vram_long; $8AD2BA
+    sep.b #$20                  ; $8AD2BE
+    lda.b #$15                  ; $8AD2C0
+    sta.w $212C                 ; $8AD2C2
+    lda.b #$00                  ; $8AD2C5
+    sta.w $212D                 ; $8AD2C7
+    lda.b #$09                  ; $8AD2CA
+    sta.w $2105                 ; $8AD2CC
+    lda.b #$00                  ; $8AD2CF
+    sta.w $2130                 ; $8AD2D1
+    lda.b #$01                  ; $8AD2D4
+    sta.w $2131                 ; $8AD2D6
+    lda.b #$EF                  ; $8AD2D9
+    sta.w $2132                 ; $8AD2DB
+    rep.b #$20                  ; $8AD2DE
+    lda.w #$2000                ; $8AD2E0
+    sta.w $2116                 ; $8AD2E3
+    ldx.w #$0400                ; $8AD2E6
+    lda.w #$0180                ; $8AD2E9
+CODE_8AD2EC:
+    sta.w $2118                 ; $8AD2EC
+    dex                         ; $8AD2EF
+    bne CODE_8AD2EC             ; $8AD2F0
+    lda.w #$01D8                ; $8AD2F2
+    sta.b $60                   ; $8AD2F5
+    lda.w #$0210                ; $8AD2F7
+    sta.b $62                   ; $8AD2FA
+    jsr.w $D3A9                 ; $8AD2FC
+    lda.w #$D436                ; $8AD2FF
+    sta.b $44                   ; $8AD302
+    lda.w #$006C                ; $8AD304
+    sta.b $46                   ; $8AD307
+    lda.w #$0020                ; $8AD309
+    sta.b $40                   ; $8AD30C
+    lda.w #$007C                ; $8AD30E
+    sta.b $88                   ; $8AD311
+    lda.w #$FCE9                ; $8AD313
+    sta.w $0008                 ; $8AD316
+    jsr.w clear_tilemap_7f      ; $8AD319
+    lda.w #$0002                ; $8AD31C
+    jsl.l $8AD8B9               ; $8AD31F
+    jsr.w fade_in_start         ; $8AD323
+    rts                         ; $8AD326
+    lda.b $64                   ; $8AD327
+    pha                         ; $8AD329
+    ldx.w #$0008                ; $8AD32A
+CODE_8AD32D:
+    lda.b $64                   ; $8AD32D
+    sta.w $2116                 ; $8AD32F
+    lda.w #$0000                ; $8AD332
+    sta.w $2118                 ; $8AD335
+    clc                         ; $8AD338
+    lda.b $64                   ; $8AD339
+    adc.w #$0020                ; $8AD33B
+    sta.b $64                   ; $8AD33E
+    dex                         ; $8AD340
+    bne CODE_8AD32D             ; $8AD341
+    ldx.w #$0011                ; $8AD343
+    ldy.w #$0000                ; $8AD346
+CODE_8AD349:
+    lda.b $64                   ; $8AD349
+    sta.w $2116                 ; $8AD34B
+    lda.b ($66),y               ; $8AD34E
+    sta.w $2118                 ; $8AD350
+    tya                         ; $8AD353
+    clc                         ; $8AD354
+    adc.w #$001C                ; $8AD355
+    tay                         ; $8AD358
+    clc                         ; $8AD359
+    lda.b $64                   ; $8AD35A
+    adc.w #$0020                ; $8AD35C
+    sta.b $64                   ; $8AD35F
+    dex                         ; $8AD361
+    bne CODE_8AD349             ; $8AD362
+    pla                         ; $8AD364
+    sta.b $64                   ; $8AD365
+    rts                         ; $8AD367
+    lda.b $68                   ; $8AD368
+    pha                         ; $8AD36A
+    ldx.w #$0008                ; $8AD36B
+CODE_8AD36E:
+    lda.b $68                   ; $8AD36E
+    sta.w $2116                 ; $8AD370
+    lda.w #$0000                ; $8AD373
+    sta.w $2118                 ; $8AD376
+    clc                         ; $8AD379
+    lda.b $68                   ; $8AD37A
+    adc.w #$0020                ; $8AD37C
+    sta.b $68                   ; $8AD37F
+    dex                         ; $8AD381
+    bne CODE_8AD36E             ; $8AD382
+    ldx.w #$0011                ; $8AD384
+    ldy.w #$0000                ; $8AD387
+CODE_8AD38A:
+    lda.b $68                   ; $8AD38A
+    sta.w $2116                 ; $8AD38C
+    lda.b ($6A),y               ; $8AD38F
+    sta.w $2118                 ; $8AD391
+    tya                         ; $8AD394
+    clc                         ; $8AD395
+    adc.w #$001C                ; $8AD396
+    tay                         ; $8AD399
+    clc                         ; $8AD39A
+    lda.b $68                   ; $8AD39B
+    adc.w #$0020                ; $8AD39D
+    sta.b $68                   ; $8AD3A0
+    dex                         ; $8AD3A2
+    bne CODE_8AD38A             ; $8AD3A3
+    pla                         ; $8AD3A5
+    sta.b $68                   ; $8AD3A6
+    rts                         ; $8AD3A8
+    ldx.w #$0018                ; $8AD3A9
+CODE_8AD3AC:
+    lda.w #$0001                ; $8AD3AC
+    sta.w $0502,x               ; $8AD3AF
+    sta.w $051E,x               ; $8AD3B2
+    lda.w #$2004                ; $8AD3B5
+    sta.w $0802,x               ; $8AD3B8
+    lda.w #$6004                ; $8AD3BB
+    sta.w $081E,x               ; $8AD3BE
+    dex                         ; $8AD3C1
+    dex                         ; $8AD3C2
+    bpl CODE_8AD3AC             ; $8AD3C3
+    ldx.w #$001A                ; $8AD3C5
+    lda.b $60                   ; $8AD3C8
+    lsr a                       ; $8AD3CA
+    lsr a                       ; $8AD3CB
+CODE_8AD3CC:
+    sta.w $0602,x               ; $8AD3CC
+    dex                         ; $8AD3CF
+    dex                         ; $8AD3D0
+    bpl CODE_8AD3CC             ; $8AD3D1
+    ldx.w #$0018                ; $8AD3D3
+    lda.b $62                   ; $8AD3D6
+    lsr a                       ; $8AD3D8
+    lsr a                       ; $8AD3D9
+CODE_8AD3DA:
+    sta.w $061E,x               ; $8AD3DA
+    dex                         ; $8AD3DD
+    dex                         ; $8AD3DE
+    bpl CODE_8AD3DA             ; $8AD3DF
+    ldx.w #$0018                ; $8AD3E1
+    lda.w #$0000                ; $8AD3E4
+CODE_8AD3E7:
+    sta.w $0702,x               ; $8AD3E7
+    sta.w $071E,x               ; $8AD3EA
+    clc                         ; $8AD3ED
+    adc.w #$0010                ; $8AD3EE
+    dex                         ; $8AD3F1
+    dex                         ; $8AD3F2
+    bpl CODE_8AD3E7             ; $8AD3F3
+    inx                         ; $8AD3F5
+    inx                         ; $8AD3F6
+    sec                         ; $8AD3F7
+    sbc.w #$0018                ; $8AD3F8
+    sta.w $0702,x               ; $8AD3FB
+    sta.w $071E,x               ; $8AD3FE
+    lda.b $60                   ; $8AD401
+    sec                         ; $8AD403
+    sbc.w #$0100                ; $8AD404
+    lsr a                       ; $8AD407
+    lsr a                       ; $8AD408
+    lsr a                       ; $8AD409
+    lsr a                       ; $8AD40A
+    lsr a                       ; $8AD40B
+    pha                         ; $8AD40C
+    clc                         ; $8AD40D
+    adc.w #$200A                ; $8AD40E
+    sta.b $64                   ; $8AD411
+    pla                         ; $8AD413
+    asl a                       ; $8AD414
+    clc                         ; $8AD415
+    adc.w #$F74A                ; $8AD416
+    sta.b $66                   ; $8AD419
+    lda.b $62                   ; $8AD41B
+    sec                         ; $8AD41D
+    sbc.w #$0210                ; $8AD41E
+    lsr a                       ; $8AD421
+    lsr a                       ; $8AD422
+    lsr a                       ; $8AD423
+    lsr a                       ; $8AD424
+    lsr a                       ; $8AD425
+    pha                         ; $8AD426
+    clc                         ; $8AD427
+    adc.w #$2011                ; $8AD428
+    sta.b $68                   ; $8AD42B
+    pla                         ; $8AD42D
+    asl a                       ; $8AD42E
+    clc                         ; $8AD42F
+    adc.w #$F758                ; $8AD430
+    sta.b $6A                   ; $8AD433
+    rts                         ; $8AD435
+    dec.b $60                   ; $8AD436
+    inc.b $62                   ; $8AD438
+    dec.b $60                   ; $8AD43A
+    inc.b $62                   ; $8AD43C
+    dec.b $88                   ; $8AD43E
+    dec.b $46                   ; $8AD440
+    bne CODE_8AD449             ; $8AD442
+    lda.w #$D44A                ; $8AD444
+    sta.b $44                   ; $8AD447
+CODE_8AD449:
+    rts                         ; $8AD449
+    lda.b $88                   ; $8AD44A
+    and.w #$00FF                ; $8AD44C
+    beq CODE_8AD453             ; $8AD44F
+    dec.b $88                   ; $8AD451
+CODE_8AD453:
+    rts                         ; $8AD453
+    ldy.w #$0018                ; $8AD454
+    ldx.w #$0000                ; $8AD457
+CODE_8AD45A:
+    lda.w #$0001                ; $8AD45A
+    sta.w $0502,x               ; $8AD45D
+    lda.w $F6FA,x               ; $8AD460
+    ora.w #$0F00                ; $8AD463
+    sta.w $0802,x               ; $8AD466
+    inx                         ; $8AD469
+    inx                         ; $8AD46A
+    dey                         ; $8AD46B
+    bne CODE_8AD45A             ; $8AD46C
+    rts                         ; $8AD46E
+    ldy.w #$0008                ; $8AD46F
+    ldx.w #$0000                ; $8AD472
+    lda.b $5A                   ; $8AD475
+CODE_8AD477:
+    sta.w $0602,x               ; $8AD477
+    sta.w $0612,x               ; $8AD47A
+    sta.w $0622,x               ; $8AD47D
+    clc                         ; $8AD480
+    adc.w #$0010                ; $8AD481
+    inx                         ; $8AD484
+    inx                         ; $8AD485
+    dey                         ; $8AD486
+    bne CODE_8AD477             ; $8AD487
+    ldy.w #$0008                ; $8AD489
+    ldx.w #$0000                ; $8AD48C
+CODE_8AD48F:
+    lda.b $5C                   ; $8AD48F
+    lsr a                       ; $8AD491
+    lsr a                       ; $8AD492
+    lsr a                       ; $8AD493
+    lsr a                       ; $8AD494
+    sta.w $0702,x               ; $8AD495
+    clc                         ; $8AD498
+    adc.w #$0010                ; $8AD499
+    sta.w $0712,x               ; $8AD49C
+    clc                         ; $8AD49F
+    adc.w #$0010                ; $8AD4A0
+    sta.w $0722,x               ; $8AD4A3
+    inx                         ; $8AD4A6
+    inx                         ; $8AD4A7
+    dey                         ; $8AD4A8
+    bne CODE_8AD48F             ; $8AD4A9
+    rts                         ; $8AD4AB
+    stz.b $3E                   ; $8AD4AC
+    sep.b #$20                  ; $8AD4AE
+    lda.b #$39                  ; $8AD4B0
+    sta.w $2105                 ; $8AD4B2
+    rep.b #$20                  ; $8AD4B5
+    lda.w #$2800                ; $8AD4B7
+    sta.w $2116                 ; $8AD4BA
+    ldx.w #$0400                ; $8AD4BD
+    lda.w #$0026                ; $8AD4C0
+CODE_8AD4C3:
+    sta.w $2118                 ; $8AD4C3
+    dex                         ; $8AD4C6
+    bne CODE_8AD4C3             ; $8AD4C7
+    lda.w #$2000                ; $8AD4C9
+    sta.w $2116                 ; $8AD4CC
+    ldx.w #$0200                ; $8AD4CF
+    lda.w #$0026                ; $8AD4D2
+CODE_8AD4D5:
+    sta.w $2118                 ; $8AD4D5
+    dex                         ; $8AD4D8
+    bne CODE_8AD4D5             ; $8AD4D9
+    lda.w #$2000                ; $8AD4DB
+    sta.w $2116                 ; $8AD4DE
+    ldy.w #$0010                ; $8AD4E1
+    ldx.w #$0000                ; $8AD4E4
+CODE_8AD4E7:
+    lda.w $F4E6,x               ; $8AD4E7
+    sta.w $2118                 ; $8AD4EA
+    inx                         ; $8AD4ED
+    inx                         ; $8AD4EE
+    dey                         ; $8AD4EF
+    bne CODE_8AD4E7             ; $8AD4F0
+    lda.w #$2020                ; $8AD4F2
+    sta.w $2116                 ; $8AD4F5
+    ldy.w #$0010                ; $8AD4F8
+CODE_8AD4FB:
+    lda.w $F4E6,x               ; $8AD4FB
+    sta.w $2118                 ; $8AD4FE
+    inx                         ; $8AD501
+    inx                         ; $8AD502
+    dey                         ; $8AD503
+    bne CODE_8AD4FB             ; $8AD504
+    lda.w #$2040                ; $8AD506
+    sta.w $2116                 ; $8AD509
+    ldy.w #$0010                ; $8AD50C
+CODE_8AD50F:
+    lda.w $F4E6,x               ; $8AD50F
+    sta.w $2118                 ; $8AD512
+    inx                         ; $8AD515
+    inx                         ; $8AD516
+    dey                         ; $8AD517
+    bne CODE_8AD50F             ; $8AD518
+    lda.w #$2865                ; $8AD51A
+    jsr.w $D52D                 ; $8AD51D
+    lda.w #$28E5                ; $8AD520
+    jsr.w $D52D                 ; $8AD523
+    lda.w #$2965                ; $8AD526
+    jsr.w $D52D                 ; $8AD529
+    rts                         ; $8AD52C
+    sta.b $70                   ; $8AD52D
+    ldx.w #$0000                ; $8AD52F
+    sta.w $2116                 ; $8AD532
+    ldy.w #$0008                ; $8AD535
+CODE_8AD538:
+    lda.w $F5E6,x               ; $8AD538
+    ora.w #$0A00                ; $8AD53B
+    sta.w $2118                 ; $8AD53E
+    inx                         ; $8AD541
+    inx                         ; $8AD542
+    dey                         ; $8AD543
+    bne CODE_8AD538             ; $8AD544
+    lda.b $70                   ; $8AD546
+    clc                         ; $8AD548
+    adc.w #$0020                ; $8AD549
+    sta.w $2116                 ; $8AD54C
+    ldy.w #$0008                ; $8AD54F
+CODE_8AD552:
+    lda.w $F5E6,x               ; $8AD552
+    ora.w #$0A00                ; $8AD555
+    sta.w $2118                 ; $8AD558
+    inx                         ; $8AD55B
+    inx                         ; $8AD55C
+    dey                         ; $8AD55D
+    bne CODE_8AD552             ; $8AD55E
+    lda.b $70                   ; $8AD560
+    clc                         ; $8AD562
+    adc.w #$0040                ; $8AD563
+    sta.w $2116                 ; $8AD566
+    ldy.w #$0008                ; $8AD569
+CODE_8AD56C:
+    lda.w $F5E6,x               ; $8AD56C
+    ora.w #$0A00                ; $8AD56F
+    sta.w $2118                 ; $8AD572
+    inx                         ; $8AD575
+    inx                         ; $8AD576
+    dey                         ; $8AD577
+    bne CODE_8AD56C             ; $8AD578
+    lda.b $70                   ; $8AD57A
+    clc                         ; $8AD57C
+    adc.w #$0060                ; $8AD57D
+    sta.w $2116                 ; $8AD580
+    ldy.w #$0008                ; $8AD583
+CODE_8AD586:
+    lda.w $F5E6,x               ; $8AD586
+    ora.w #$0A00                ; $8AD589
+    sta.w $2118                 ; $8AD58C
+    inx                         ; $8AD58F
+    inx                         ; $8AD590
+    dey                         ; $8AD591
+    bne CODE_8AD586             ; $8AD592
+    rts                         ; $8AD594
+    lda.b $54                   ; $8AD595
+    beq CODE_8AD59C             ; $8AD597
+    dec.b $54                   ; $8AD599
+    rts                         ; $8AD59B
+CODE_8AD59C:
+    ldy.w #$0000                ; $8AD59C
+    lda.b ($52),y               ; $8AD59F
+    inc.b $52                   ; $8AD5A1
+    and.w #$00FF                ; $8AD5A3
+    cmp.w #$005E                ; $8AD5A6
+    beq CODE_8AD5D2             ; $8AD5A9
+    cmp.w #$0023                ; $8AD5AB
+    beq CODE_8AD5C9             ; $8AD5AE
+    cmp.w #$0025                ; $8AD5B0
+    beq CODE_8AD5DD             ; $8AD5B3
+    cmp.w #$0024                ; $8AD5B5
+    beq CODE_8AD5BE             ; $8AD5B8
+    jsr.w $D83F                 ; $8AD5BA
+    rts                         ; $8AD5BD
+CODE_8AD5BE:
+    lda.b ($52),y               ; $8AD5BE
+    sta.b $58                   ; $8AD5C0
+    inc.b $52                   ; $8AD5C2
+    inc.b $52                   ; $8AD5C4
+    jmp.w ($0158)               ; $8AD5C6
+CODE_8AD5C9:
+    jsr.w $D884                 ; $8AD5C9
+    lda.w #$0020                ; $8AD5CC
+    sta.b $54                   ; $8AD5CF
+    rts                         ; $8AD5D1
+CODE_8AD5D2:
+    jsr.w $D884                 ; $8AD5D2
+    lda.w #$0002                ; $8AD5D5
+    sta.b $36                   ; $8AD5D8
+    inc.b $38                   ; $8AD5DA
+    rts                         ; $8AD5DC
+CODE_8AD5DD:
+    jsr.w clear_tilemap_7f      ; $8AD5DD
+    lda.w #$0002                ; $8AD5E0
+    sta.b $36                   ; $8AD5E3
+    lda.w #$0001                ; $8AD5E5
+    sta.b $38                   ; $8AD5E8
+    jsr.w $D884                 ; $8AD5EA
+    rts                         ; $8AD5ED
+    incbin !baserom:$555EE..$555F1
+    jsr.w fade_out_wait         ; $8AD5F1
+    lda.w #$0002                ; $8AD5F4
+    jsl.l $84A4D4               ; $8AD5F7
+    jsr.w $D8C5                 ; $8AD5FB
+    lda.w #$0000                ; $8AD5FE
+    jsl.l $84A4D4               ; $8AD601
+    inc.b $6C                   ; $8AD605
+    rts                         ; $8AD607
+    incbin !baserom:$55608..$5563A
+    lda.b $40                   ; $8AD63A
+    beq CODE_8AD641             ; $8AD63C
+    dec.b $40                   ; $8AD63E
+    rts                         ; $8AD640
+CODE_8AD641:
+    jmp.w ($0144)               ; $8AD641
+    lda.b $3E                   ; $8AD644
+    clc                         ; $8AD646
+    adc.b $48                   ; $8AD647
+    sta.b $3E                   ; $8AD649
+    lda.b $3E                   ; $8AD64B
+    cmp.w #$1B00                ; $8AD64D
+    bmi CODE_8AD67C             ; $8AD650
+    inc.b $4A                   ; $8AD652
+    lda.b $4A                   ; $8AD654
+    and.w #$0007                ; $8AD656
+    bne CODE_8AD67C             ; $8AD659
+    dec.b $48                   ; $8AD65B
+    bne CODE_8AD67C             ; $8AD65D
+    lda.w #$D67D                ; $8AD65F
+    sta.b $44                   ; $8AD662
+    lda.w #$0128                ; $8AD664
+    sta.w $0610                 ; $8AD667
+    lda.w #$00F0                ; $8AD66A
+    sta.w $0710                 ; $8AD66D
+    lda.w #$FFFF                ; $8AD670
+    sta.w $0510                 ; $8AD673
+    lda.w #$0001                ; $8AD676
+    sta.w $0810                 ; $8AD679
+CODE_8AD67C:
+    rts                         ; $8AD67C
+    inc.b $74                   ; $8AD67D
+    lda.w $0610                 ; $8AD67F
+    cmp.w #$0060                ; $8AD682
+    beq CODE_8AD68A             ; $8AD685
+    dec.w $0610                 ; $8AD687
+CODE_8AD68A:
+    inc.b $4A                   ; $8AD68A
+    lda.b $4A                   ; $8AD68C
+    and.w #$0001                ; $8AD68E
+    bne CODE_8AD69E             ; $8AD691
+    lda.w $0710                 ; $8AD693
+    cmp.w #$0064                ; $8AD696
+    beq CODE_8AD69F             ; $8AD699
+    dec.w $0710                 ; $8AD69B
+CODE_8AD69E:
+    rts                         ; $8AD69E
+CODE_8AD69F:
+    rts                         ; $8AD69F
+    lda.b $3E                   ; $8AD6A0
+    lsr a                       ; $8AD6A2
+    lsr a                       ; $8AD6A3
+    lsr a                       ; $8AD6A4
+    lsr a                       ; $8AD6A5
+    sep.b #$20                  ; $8AD6A6
+    sta.w $210D                 ; $8AD6A8
+    xba                         ; $8AD6AB
+    sta.w $210D                 ; $8AD6AC
+    lda.b $5E                   ; $8AD6AF
+    and.b #$1F                  ; $8AD6B1
+    ora.b #$E0                  ; $8AD6B3
+    sta.w $2132                 ; $8AD6B5
+    rep.b #$20                  ; $8AD6B8
+    rts                         ; $8AD6BA
+    lda.b $3E                   ; $8AD6BB
+    lsr a                       ; $8AD6BD
+    lsr a                       ; $8AD6BE
+    lsr a                       ; $8AD6BF
+    lsr a                       ; $8AD6C0
+    sep.b #$20                  ; $8AD6C1
+    sta.w $210D                 ; $8AD6C3
+    xba                         ; $8AD6C6
+    sta.w $210D                 ; $8AD6C7
+    lda.b $5E                   ; $8AD6CA
+    and.b #$1F                  ; $8AD6CC
+    ora.b #$E0                  ; $8AD6CE
+    sta.w $2132                 ; $8AD6D0
+    rep.b #$20                  ; $8AD6D3
+    rts                         ; $8AD6D5
+    sep.b #$20                  ; $8AD6D6
+    stz.w $210D                 ; $8AD6D8
+    stz.w $210D                 ; $8AD6DB
+    lda.b $88                   ; $8AD6DE
+    lsr a                       ; $8AD6E0
+    lsr a                       ; $8AD6E1
+    and.b #$1F                  ; $8AD6E2
+    ora.b #$E0                  ; $8AD6E4
+    sta.w $2132                 ; $8AD6E6
+    rep.b #$20                  ; $8AD6E9
+    rts                         ; $8AD6EB
+    ldx.w #$FEC3                ; $8AD6EC
+    ldy.w #$0000                ; $8AD6EF
+    lda.w #$7F88                ; $8AD6F2
+    jsl.l decompress            ; $8AD6F5
+    ldy.w #$0005                ; $8AD6F9
+    jsr.w $D799                 ; $8AD6FC
+    sta.b $72                   ; $8AD6FF
+    lda.w #$0800                ; $8AD701
+    sta.w $2116                 ; $8AD704
+    ldx.w #$0000                ; $8AD707
+CODE_8AD70A:
+    ldy.w #$0008                ; $8AD70A
+CODE_8AD70D:
+    lda.l $7F0000,x             ; $8AD70D
+    sta.w $2118                 ; $8AD711
+    inx                         ; $8AD714
+    inx                         ; $8AD715
+    dey                         ; $8AD716
+    bne CODE_8AD70D             ; $8AD717
+    txa                         ; $8AD719
+    clc                         ; $8AD71A
+    adc.w #$0010                ; $8AD71B
+    tax                         ; $8AD71E
+    dec.b $72                   ; $8AD71F
+    bne CODE_8AD70A             ; $8AD721
+    ldx.w #$DBFF                ; $8AD723
+    ldy.w #$4000                ; $8AD726
+    lda.w #$008A                ; $8AD729
+    jsl.l decompress_to_vram_long; $8AD72C
+    ldx.w #$F662                ; $8AD730
+    ldy.w #$2000                ; $8AD733
+    lda.w #$008A                ; $8AD736
+    jsl.l decompress_to_vram_long; $8AD739
+    ldx.w #$F422                ; $8AD73D
+    ldy.w #$6000                ; $8AD740
+    lda.w #$009F                ; $8AD743
+    jsl.l decompress_to_vram_long; $8AD746
+    ldx.w #$0000                ; $8AD74A
+CODE_8AD74D:
+    lda.w $F5C6,x               ; $8AD74D
+    sta.w $0D00,x               ; $8AD750
+    inx                         ; $8AD753
+    inx                         ; $8AD754
+    cpx.w #$0020                ; $8AD755
+    bne CODE_8AD74D             ; $8AD758
+    lda.w #$8A00                ; $8AD75A
+    ldx.w #$F586                ; $8AD75D
+    ldy.w #$0020                ; $8AD760
+    jsl.l upload_cgram_now      ; $8AD763
+    lda.w #$8A80                ; $8AD767
+    ldx.w #$F546                ; $8AD76A
+    ldy.w #$0080                ; $8AD76D
+    jsl.l upload_cgram_now      ; $8AD770
+    lda.w #$8A10                ; $8AD774
+    ldx.w #$F646                ; $8AD777
+    ldy.w #$0020                ; $8AD77A
+    jsl.l upload_cgram_now      ; $8AD77D
+    lda.w #$0000                ; $8AD781
+    sta.w $2116                 ; $8AD784
+    ldx.w #$0050                ; $8AD787
+    ldy.w #$0000                ; $8AD78A
+CODE_8AD78D:
+    lda.w $DB47,y               ; $8AD78D
+    sta.w $2118                 ; $8AD790
+    iny                         ; $8AD793
+    iny                         ; $8AD794
+    dex                         ; $8AD795
+    bpl CODE_8AD78D             ; $8AD796
+    rts                         ; $8AD798
+    cpy.w #$0000                ; $8AD799
+    beq CODE_8AD7A2             ; $8AD79C
+CODE_8AD79E:
+    lsr a                       ; $8AD79E
+    dey                         ; $8AD79F
+    bne CODE_8AD79E             ; $8AD7A0
+CODE_8AD7A2:
+    rts                         ; $8AD7A2
+    ldy.w #$0000                ; $8AD7A3
+    ldx.w #$0000                ; $8AD7A6
+CODE_8AD7A9:
+    lda.w #$FFFF                ; $8AD7A9
+    sta.w $0532,x               ; $8AD7AC
+    sta.w $056E,x               ; $8AD7AF
+    sta.w $05AA,x               ; $8AD7B2
+    lda.w #$0000                ; $8AD7B5
+    sta.w $0832,x               ; $8AD7B8
+    sta.w $086E,x               ; $8AD7BB
+    sta.w $08AA,x               ; $8AD7BE
+    tya                         ; $8AD7C1
+    sta.w $0732,x               ; $8AD7C2
+    sta.w $076E,x               ; $8AD7C5
+    sta.w $07AA,x               ; $8AD7C8
+    jsr.w $D7EB                 ; $8AD7CB
+    sta.w $0632,x               ; $8AD7CE
+    jsr.w $D7EB                 ; $8AD7D1
+    sta.w $066E,x               ; $8AD7D4
+    jsr.w $D7EB                 ; $8AD7D7
+    sta.w $06AA,x               ; $8AD7DA
+    tya                         ; $8AD7DD
+    clc                         ; $8AD7DE
+    adc.w #$0007                ; $8AD7DF
+    tay                         ; $8AD7E2
+    inx                         ; $8AD7E3
+    inx                         ; $8AD7E4
+    cpx.w #$003E                ; $8AD7E5
+    bne CODE_8AD7A9             ; $8AD7E8
+    rts                         ; $8AD7EA
+    lda.b $12                   ; $8AD7EB
+    bmi CODE_8AD802             ; $8AD7ED
+    lda.b $10                   ; $8AD7EF
+    asl a                       ; $8AD7F1
+    eor.w #$2B45                ; $8AD7F2
+    sta.b $10                   ; $8AD7F5
+    lda.b $12                   ; $8AD7F7
+    rol a                       ; $8AD7F9
+    eor.w #$1D87                ; $8AD7FA
+    sta.b $12                   ; $8AD7FD
+    lda.b $10                   ; $8AD7FF
+    rts                         ; $8AD801
+CODE_8AD802:
+    asl.b $10                   ; $8AD802
+    rol.b $12                   ; $8AD804
+    lda.b $10                   ; $8AD806
+    rts                         ; $8AD808
+    ldx.w #$003A                ; $8AD809
+CODE_8AD80C:
+    lda.b $34                   ; $8AD80C
+    pha                         ; $8AD80E
+    lda.w $0632,x               ; $8AD80F
+    clc                         ; $8AD812
+    adc.b $34                   ; $8AD813
+    and.w #$00FF                ; $8AD815
+    sta.w $0632,x               ; $8AD818
+    dec.b $34                   ; $8AD81B
+    lda.w $066E,x               ; $8AD81D
+    clc                         ; $8AD820
+    adc.b $34                   ; $8AD821
+    and.w #$00FF                ; $8AD823
+    sta.w $066E,x               ; $8AD826
+    dec.b $34                   ; $8AD829
+    lda.w $06AA,x               ; $8AD82B
+    clc                         ; $8AD82E
+    adc.b $34                   ; $8AD82F
+    and.w #$00FF                ; $8AD831
+    sta.w $06AA,x               ; $8AD834
+    pla                         ; $8AD837
+    sta.b $34                   ; $8AD838
+    dex                         ; $8AD83A
+    dex                         ; $8AD83B
+    bpl CODE_8AD80C             ; $8AD83C
+    rts                         ; $8AD83E
+    php                         ; $8AD83F
+    phy                         ; $8AD840
+    phx                         ; $8AD841
+    rep.b #$20                  ; $8AD842
+    and.w #$00FF                ; $8AD844
+    ldy.b $36                   ; $8AD847
+    sty.b $3A                   ; $8AD849
+    ldy.b $38                   ; $8AD84B
+    sty.b $3C                   ; $8AD84D
+    jsr.w $D873                 ; $8AD84F
+    sec                         ; $8AD852
+    sbc.w #$0020                ; $8AD853
+    asl a                       ; $8AD856
+    tay                         ; $8AD857
+    lda.w $CB31,y               ; $8AD858
+    ora.w #$3100                ; $8AD85B
+    sta.l $7F0000,x             ; $8AD85E
+    inc.b $36                   ; $8AD862
+    stz.b $50                   ; $8AD864
+    lda.w #$0000                ; $8AD866
+    sta.w $0500                 ; $8AD869
+    jsr.w $D884                 ; $8AD86C
+    plx                         ; $8AD86F
+    ply                         ; $8AD870
+    plp                         ; $8AD871
+    rts                         ; $8AD872
+    pha                         ; $8AD873
+    lda.b $3C                   ; $8AD874
+    asl a                       ; $8AD876
+    asl a                       ; $8AD877
+    asl a                       ; $8AD878
+    asl a                       ; $8AD879
+    asl a                       ; $8AD87A
+    asl a                       ; $8AD87B
+    asl.b $3A                   ; $8AD87C
+    clc                         ; $8AD87E
+    adc.b $3A                   ; $8AD87F
+    tax                         ; $8AD881
+    pla                         ; $8AD882
+    rts                         ; $8AD883
+    lda.b $36                   ; $8AD884
+    asl a                       ; $8AD886
+    asl a                       ; $8AD887
+    asl a                       ; $8AD888
+    sta.w $0600                 ; $8AD889
+    lda.b $38                   ; $8AD88C
+    asl a                       ; $8AD88E
+    asl a                       ; $8AD88F
+    asl a                       ; $8AD890
+    dec a                       ; $8AD891
+    sta.w $0700                 ; $8AD892
+    lda.w #$3202                ; $8AD895
+    sta.w $0800                 ; $8AD898
+    rts                         ; $8AD89B
+    inc.b $50                   ; $8AD89C
+    lda.b $50                   ; $8AD89E
+    and.w #$0007                ; $8AD8A0
+    bne CODE_8AD8B8             ; $8AD8A3
+    inc.b $4C                   ; $8AD8A5
+    lda.b $4C                   ; $8AD8A7
+    and.w #$0001                ; $8AD8A9
+    bne CODE_8AD8B5             ; $8AD8AC
+    lda.w #$0000                ; $8AD8AE
+    sta.w $0500                 ; $8AD8B1
+    rts                         ; $8AD8B4
+CODE_8AD8B5:
+    stz.w $0500                 ; $8AD8B5
+CODE_8AD8B8:
+    rts                         ; $8AD8B8
+    clc                         ; $8AD8B9
+    adc.l $810024               ; $8AD8BA
+CODE_8AD8BE:
+    cmp.l $810024               ; $8AD8BE
+    bne CODE_8AD8BE             ; $8AD8C2
+    rtl                         ; $8AD8C4
+    lda.w #$8934                ; $8AD8C5
+    sta.w $0008                 ; $8AD8C8
+    lda.w #$0002                ; $8AD8CB
+    jsl.l $8AD8B9               ; $8AD8CE
+    ldx.w #$DBA7                ; $8AD8D2
+    lda.w #$008A                ; $8AD8D5
+    jsl.l video_load_screen_long; $8AD8D8
+    jsl.l clear_dp_scratch      ; $8AD8DC
+    jsl.l clear_vram            ; $8AD8E0
+    jsl.l func_8A8EEF           ; $8AD8E4
+    jsr.w $DA73                 ; $8AD8E8
+    jsr.w $DAD4                 ; $8AD8EB
+    ldx.w #$C36A                ; $8AD8EE
+    ldy.w #$2000                ; $8AD8F1
+    lda.w #$0094                ; $8AD8F4
+    jsl.l decompress_to_vram_long; $8AD8F7
+    ldx.w #$F367                ; $8AD8FB
+    ldy.w #$1000                ; $8AD8FE
+    lda.w #$0087                ; $8AD901
+    jsl.l decompress_to_vram_long; $8AD904
+    lda.w #$8A00                ; $8AD908
+    ldx.w #$F926                ; $8AD90B
+    ldy.w #$0100                ; $8AD90E
+    jsl.l upload_cgram_now      ; $8AD911
+    ldx.w #$8601                ; $8AD915
+    ldy.w #$0000                ; $8AD918
+    lda.w #$0088                ; $8AD91B
+    jsl.l decompress_to_vram_long; $8AD91E
+    lda.w #$0000                ; $8AD922
+    sta.w $2116                 ; $8AD925
+    ldx.w #$0020                ; $8AD928
+CODE_8AD92B:
+    stz.w $2118                 ; $8AD92B
+    dex                         ; $8AD92E
+    bne CODE_8AD92B             ; $8AD92F
+    lda.w #$1800                ; $8AD931
+    sta.w $2116                 ; $8AD934
+    ldx.w #$0400                ; $8AD937
+    lda.w #$0000                ; $8AD93A
+CODE_8AD93D:
+    sta.w $2118                 ; $8AD93D
+    dex                         ; $8AD940
+    bne CODE_8AD93D             ; $8AD941
+    jsl.l oam_from_objects      ; $8AD943
+    sep.b #$20                  ; $8AD947
+    lda.b #$80                  ; $8AD949
+    sta.w $420C                 ; $8AD94B
+    rep.b #$20                  ; $8AD94E
+    lda.w #$0F00                ; $8AD950
+    sta.w $0198                 ; $8AD953
+    lda.w #$0040                ; $8AD956
+    sta.w $0196                 ; $8AD959
+    lda.w #$FA26                ; $8AD95C
+    sta.b $80                   ; $8AD95F
+    lda.w #$0002                ; $8AD961
+    jsl.l $8AD8B9               ; $8AD964
+    lda.b $84                   ; $8AD968
+    beq CODE_8AD970             ; $8AD96A
+    incbin !baserom:$5596C..$55970
+CODE_8AD970:
+    lda.b $78                   ; $8AD970
+    eor.w #$FFFF                ; $8AD972
+    inc a                       ; $8AD975
+    and.w #$000F                ; $8AD976
+    cmp.w #$000F                ; $8AD979
+    bne CODE_8AD981             ; $8AD97C
+    jsr.w $DB30                 ; $8AD97E
+CODE_8AD981:
+    inc a                       ; $8AD981
+    sep.b #$20                  ; $8AD982
+    sta.w $0D00                 ; $8AD984
+    rep.b #$20                  ; $8AD987
+    lda.b $78                   ; $8AD989
+    dec a                       ; $8AD98B
+    dec a                       ; $8AD98C
+    sep.b #$20                  ; $8AD98D
+    sta.w $2110                 ; $8AD98F
+    xba                         ; $8AD992
+    sta.w $2110                 ; $8AD993
+    rep.b #$20                  ; $8AD996
+    inc.b $78                   ; $8AD998
+    lda.b $78                   ; $8AD99A
+    and.w #$000F                ; $8AD99C
+    beq CODE_8AD9A4             ; $8AD99F
+    jmp.w $D961                 ; $8AD9A1
+CODE_8AD9A4:
+    lda.b $78                   ; $8AD9A4
+    asl a                       ; $8AD9A6
+    asl a                       ; $8AD9A7
+    sec                         ; $8AD9A8
+    sbc.w #$0080                ; $8AD9A9
+    and.w #$03FF                ; $8AD9AC
+    clc                         ; $8AD9AF
+    adc.w #$1800                ; $8AD9B0
+    sta.b $76                   ; $8AD9B3
+    sta.w $2116                 ; $8AD9B5
+    pha                         ; $8AD9B8
+    ldx.w #$0020                ; $8AD9B9
+    lda.w #$0000                ; $8AD9BC
+CODE_8AD9BF:
+    sta.w $2118                 ; $8AD9BF
+    dex                         ; $8AD9C2
+    bne CODE_8AD9BF             ; $8AD9C3
+    pla                         ; $8AD9C5
+    clc                         ; $8AD9C6
+    adc.w #$0020                ; $8AD9C7
+    sta.w $2116                 ; $8AD9CA
+    ldx.w #$0020                ; $8AD9CD
+    lda.w #$0000                ; $8AD9D0
+CODE_8AD9D3:
+    sta.w $2118                 ; $8AD9D3
+    dex                         ; $8AD9D6
+    bne CODE_8AD9D3             ; $8AD9D7
+    jsr.w $D9FD                 ; $8AD9D9
+    ldy.w #$0000                ; $8AD9DC
+    lda.b ($80),y               ; $8AD9DF
+    and.w #$00FF                ; $8AD9E1
+    cmp.w #$00FF                ; $8AD9E4
+    bne CODE_8AD9FA             ; $8AD9E7
+    jsr.w fade_out_wait         ; $8AD9E9
+    lda.w #$8934                ; $8AD9EC
+    sta.w $0008                 ; $8AD9EF
+    sep.b #$20                  ; $8AD9F2
+    stz.w $420C                 ; $8AD9F4
+    rep.b #$20                  ; $8AD9F7
+    rts                         ; $8AD9F9
+CODE_8AD9FA:
+    jmp.w $D961                 ; $8AD9FA
+    lda.w #$0010                ; $8AD9FD
+    sta.b $7A                   ; $8ADA00
+    ldy.w #$0000                ; $8ADA02
+CODE_8ADA05:
+    lda.b ($80),y               ; $8ADA05
+    and.w #$00FF                ; $8ADA07
+    beq CODE_8ADA3D             ; $8ADA0A
+    cmp.w #$0021                ; $8ADA0C
+    bne CODE_8ADA1A             ; $8ADA0F
+    incbin !baserom:$55A11..$55A1A
+CODE_8ADA1A:
+    cmp.w #$002A                ; $8ADA1A
+    bne CODE_8ADA3A             ; $8ADA1D
+    inc.b $80                   ; $8ADA1F
+    lda.b ($80),y               ; $8ADA21
+    and.w #$00FF                ; $8ADA23
+    sec                         ; $8ADA26
+    sbc.w #$0030                ; $8ADA27
+    asl a                       ; $8ADA2A
+    asl a                       ; $8ADA2B
+    asl a                       ; $8ADA2C
+    asl a                       ; $8ADA2D
+    asl a                       ; $8ADA2E
+    asl a                       ; $8ADA2F
+    asl a                       ; $8ADA30
+    asl a                       ; $8ADA31
+    asl a                       ; $8ADA32
+    asl a                       ; $8ADA33
+    sta.b $86                   ; $8ADA34
+    inc.b $80                   ; $8ADA36
+    bra CODE_8ADA05             ; $8ADA38
+CODE_8ADA3A:
+    iny                         ; $8ADA3A
+    bra CODE_8ADA05             ; $8ADA3B
+CODE_8ADA3D:
+    tya                         ; $8ADA3D
+    pha                         ; $8ADA3E
+    and.w #$0001                ; $8ADA3F
+    bne CODE_8ADA4C             ; $8ADA42
+    lda.w #$FFFC                ; $8ADA44
+    sta.w $0D2E                 ; $8ADA47
+    bra CODE_8ADA4F             ; $8ADA4A
+CODE_8ADA4C:
+    stz.w $0D2E                 ; $8ADA4C
+CODE_8ADA4F:
+    pla                         ; $8ADA4F
+    lsr a                       ; $8ADA50
+    sta.b $7E                   ; $8ADA51
+    sec                         ; $8ADA53
+    lda.b $7A                   ; $8ADA54
+    sbc.b $7E                   ; $8ADA56
+    sta.b $7A                   ; $8ADA58
+    clc                         ; $8ADA5A
+    adc.b $76                   ; $8ADA5B
+    sta.b $76                   ; $8ADA5D
+    ldy.w #$0000                ; $8ADA5F
+CODE_8ADA62:
+    lda.b ($80),y               ; $8ADA62
+    and.w #$00FF                ; $8ADA64
+    beq CODE_8ADA70             ; $8ADA67
+    jsr.w $DA9C                 ; $8ADA69
+    inc.b $80                   ; $8ADA6C
+    bra CODE_8ADA62             ; $8ADA6E
+CODE_8ADA70:
+    inc.b $80                   ; $8ADA70
+    rts                         ; $8ADA72
+    sep.b #$20                  ; $8ADA73
+    lda.b #$03                  ; $8ADA75
+    sta.w $2105                 ; $8ADA77
+    lda.b #$00                  ; $8ADA7A
+    sta.w $2133                 ; $8ADA7C
+    lda.b #$10                  ; $8ADA7F
+    sta.w $2107                 ; $8ADA81
+    lda.b #$18                  ; $8ADA84
+    sta.w $2108                 ; $8ADA86
+    lda.b #$02                  ; $8ADA89
+    sta.w $210B                 ; $8ADA8B
+    lda.b #$03                  ; $8ADA8E
+    sta.w $212C                 ; $8ADA90
+    stz.w $212D                 ; $8ADA93
+    stz.w $2131                 ; $8ADA96
+    rep.b #$20                  ; $8ADA99
+    rts                         ; $8ADA9B
+    and.w #$00FF                ; $8ADA9C
+    cmp.w #$0020                ; $8ADA9F
+    beq CODE_8ADAD1             ; $8ADAA2
+    sec                         ; $8ADAA4
+    sbc.w #$0041                ; $8ADAA5
+    asl a                       ; $8ADAA8
+    asl a                       ; $8ADAA9
+    tax                         ; $8ADAAA
+    lda.b $76                   ; $8ADAAB
+    sta.w $2116                 ; $8ADAAD
+    lda.l $81CCD9,x             ; $8ADAB0
+    ora.b $86                   ; $8ADAB4
+    ora.w #$2000                ; $8ADAB6
+    sta.w $2118                 ; $8ADAB9
+    lda.b $76                   ; $8ADABC
+    clc                         ; $8ADABE
+    adc.w #$0020                ; $8ADABF
+    sta.w $2116                 ; $8ADAC2
+    lda.l $81CCDB,x             ; $8ADAC5
+    ora.b $86                   ; $8ADAC9
+    ora.w #$2000                ; $8ADACB
+    sta.w $2118                 ; $8ADACE
+CODE_8ADAD1:
+    inc.b $76                   ; $8ADAD1
+    rts                         ; $8ADAD3
+    jsr.w $DAF1                 ; $8ADAD4
+    sep.b #$10                  ; $8ADAD7
+    ldx.b #$0F                  ; $8ADAD9
+    stx.w $4371                 ; $8ADADB
+    ldx.b #$02                  ; $8ADADE
+    stx.w $4370                 ; $8ADAE0
+    lda.w #$0D00                ; $8ADAE3
+    sta.w $4372                 ; $8ADAE6
+    ldx.b #$81                  ; $8ADAE9
+    stx.w $4374                 ; $8ADAEB
+    rep.b #$10                  ; $8ADAEE
+    rts                         ; $8ADAF0
+    sep.b #$20                  ; $8ADAF1
+    lda.b #$01                  ; $8ADAF3
+    sta.w $0D00                 ; $8ADAF5
+    lda.b #$10                  ; $8ADAF8
+    sta.w $0D03                 ; $8ADAFA
+    sta.w $0D06                 ; $8ADAFD
+    sta.w $0D09                 ; $8ADB00
+    sta.w $0D0C                 ; $8ADB03
+    sta.w $0D0F                 ; $8ADB06
+    sta.w $0D12                 ; $8ADB09
+    sta.w $0D15                 ; $8ADB0C
+    sta.w $0D18                 ; $8ADB0F
+    sta.w $0D1B                 ; $8ADB12
+    sta.w $0D1E                 ; $8ADB15
+    sta.w $0D21                 ; $8ADB18
+    sta.w $0D24                 ; $8ADB1B
+    sta.w $0D27                 ; $8ADB1E
+    sta.w $0D2A                 ; $8ADB21
+    sta.w $0D2D                 ; $8ADB24
+    sta.w $0D30                 ; $8ADB27
+    stz.w $0D33                 ; $8ADB2A
+    rep.b #$20                  ; $8ADB2D
+    rts                         ; $8ADB2F
+    pha                         ; $8ADB30
+    phy                         ; $8ADB31
+    ldy.w #$0010                ; $8ADB32
+    ldx.w #$0000                ; $8ADB35
+CODE_8ADB38:
+    lda.w $0D04,x               ; $8ADB38
+    sta.w $0D01,x               ; $8ADB3B
+    inx                         ; $8ADB3E
+    inx                         ; $8ADB3F
+    inx                         ; $8ADB40
+    dey                         ; $8ADB41
+    bne CODE_8ADB38             ; $8ADB42
+    ply                         ; $8ADB44
+    pla                         ; $8ADB45
+    rts                         ; $8ADB46
+    incbin !baserom:$55B47..$58000

@@ -15,6 +15,8 @@
 // --hashes writes "<frame> <FNV-1a 64 of the 128 KB WRAM> <DSP-4 data writes that frame>"
 // after every frame; DSP-4 traffic means a race is being drawn, which is how the summary
 // line measures how much of a movie is spent racing (a synced TAS races most of the time).
+// --tail N plays N idle frames after the log's end (two-race-57: what the game does once the
+// TAS stops giving input).
 // --offset N plays N idle frames before the log (negative: skips the log's first -N
 // lines). --p2-pad connects a joypad in port 2 (BizHawk's default) instead of nothing.
 // --bizhawk replays what BizHawk 1.9.4's LibsnesCore does while a movie is recorded
@@ -476,7 +478,7 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "usage: %s ROM \"Input Log.txt\" [--firmware FILE] [--frames N] [--hashes FILE] [--dump DIR --every N] [--wram-at N FILE]\n", argv[0]);
     return 2;
   }
-  long maxFrames = -1, every = 0, wramAt = -1, offset = 0;
+  long maxFrames = -1, every = 0, wramAt = -1, offset = 0, tail = 0;
   bool p2pad = false, bizhawk = false;
   std::string coveragePath, mulPath, cataloguePath, cmdlogPath;
   const char* dumpDir = nullptr;
@@ -485,6 +487,7 @@ int main(int argc, char** argv) {
   for(int i = 3; i < argc; i++) {
     if(!std::strcmp(argv[i], "--firmware") && i + 1 < argc) firmwarePath = argv[++i];
     else if(!std::strcmp(argv[i], "--frames") && i + 1 < argc) maxFrames = std::atol(argv[++i]);
+    else if(!std::strcmp(argv[i], "--tail") && i + 1 < argc) tail = std::atol(argv[++i]);  // (two-race-57)
     else if(!std::strcmp(argv[i], "--first-pc") && i + 1 < argc) {
       unsigned bank, adr;
       if(std::sscanf(argv[++i], "%x:%x", &bank, &adr) != 2) { std::fprintf(stderr, "--first-pc wants BB:AAAA\n"); return 1; }
@@ -592,7 +595,12 @@ int main(int argc, char** argv) {
       idle--;
       pad = 0;
     } else {
-      if(!std::fgets(line, sizeof line, log)) break;
+      if(!std::fgets(line, sizeof line, log)) {
+        if(tail <= 0) break;
+        idle = tail;  // two-race-57: --tail N: N idle frames after the log's end
+        tail = 0;
+        continue;
+      }
       if(!parseLine(line, &pad, &reset, &power)) continue;  // LogKey and blank lines
       if(skip > 0) { skip--; continue; }
     }

@@ -1222,7 +1222,7 @@ CODE_808B12:
 top_after_title:
     lda.w $0444                 ; $808B25
     cmp.w #$00FF                ; $808B28
-    db $F0,$32 ; beq            ; $808B2B
+    beq CODE_808B5F             ; $808B2B
     lda.w $0444                 ; $808B2D
     sta.w $047B                 ; $808B30
     ldx.w $0444                 ; $808B33
@@ -1241,7 +1241,15 @@ CODE_808B55:
 CODE_808B59:
     jsr.w champ_begin           ; $808B59
     jmp.w $8AB8                 ; $808B5C
-    incbin !baserom:$B5F..$B79
+CODE_808B5F:
+    jsl.l $80FC82               ; $808B5F
+    lda.w $03DC                 ; $808B63
+    and.w #$0300                ; $808B66
+    cmp.w #$0200                ; $808B69
+    beq CODE_808B78             ; $808B6C
+    incbin !baserom:$B6E..$B78
+CODE_808B78:
+    rts                         ; $808B78
     jsl.l player_in_top5        ; $808B79
     lda.w #$FFFF                ; $808B7D
     sta.l $8103E0               ; $808B80
@@ -14355,4 +14363,66 @@ nmi_target_80FC5F:
     lda.w #$0000                ; $80FC76
     tcd                         ; $80FC79
     jmp.w nmi_tail              ; $80FC7A
-    incbin !baserom:$7C7D..$8000
+    incbin !baserom:$7C7D..$7C82
+    ldx.w #$0000                ; $80FC82
+    sep.b #$20                  ; $80FC85
+    stz.w $420C                 ; $80FC87
+    stz.w $420B                 ; $80FC8A
+    rep.b #$30                  ; $80FC8D
+    phb                         ; $80FC8F
+    pea.w $8A8A                 ; $80FC90
+    plb                         ; $80FC93
+    plb                         ; $80FC94
+    lda.w #$0100                ; $80FC95
+    tcd                         ; $80FC98
+    jsl.l $8AD017               ; $80FC99
+    plb                         ; $80FC9D
+    jsl.l clear_dp_scratch      ; $80FC9E
+    sep.b #$20                  ; $80FCA2
+    stz.w $420C                 ; $80FCA4
+    stz.w $420B                 ; $80FCA7
+    rep.b #$20                  ; $80FCAA
+    rtl                         ; $80FCAC
+    rep.b #$30                  ; $80FCAD
+    lda.w #$0002                ; $80FCAF
+    tsb.w $0026                 ; $80FCB2
+    phb                         ; $80FCB5
+    pea.w $8A8A                 ; $80FCB6
+    plb                         ; $80FCB9
+    plb                         ; $80FCBA
+    lda.w #$0100                ; $80FCBB
+    tcd                         ; $80FCBE
+    jsl.l $8AD0CC               ; $80FCBF
+    plb                         ; $80FCC3
+    lda.w #$0000                ; $80FCC4
+    tcd                         ; $80FCC7
+    jmp.w nmi_tail              ; $80FCC8
+    rep.b #$30                  ; $80FCCB
+    lda.w #$0002                ; $80FCCD
+    tsb.w $0026                 ; $80FCD0
+    phb                         ; $80FCD3
+    pea.w $8A8A                 ; $80FCD4
+    plb                         ; $80FCD7
+    plb                         ; $80FCD8
+    lda.w #$0100                ; $80FCD9
+    tcd                         ; $80FCDC
+    jsl.l $8AD0E9               ; $80FCDD
+    plb                         ; $80FCE1
+    lda.w #$0000                ; $80FCE2
+    tcd                         ; $80FCE5
+    jmp.w nmi_tail              ; $80FCE6
+    rep.b #$30                  ; $80FCE9
+    lda.w #$0002                ; $80FCEB
+    tsb.w $0026                 ; $80FCEE
+    phb                         ; $80FCF1
+    pea.w $8A8A                 ; $80FCF2
+    plb                         ; $80FCF5
+    plb                         ; $80FCF6
+    lda.w #$0100                ; $80FCF7
+    tcd                         ; $80FCFA
+    jsl.l $8AD106               ; $80FCFB
+    plb                         ; $80FCFF
+    lda.w #$0000                ; $80FD00
+    tcd                         ; $80FD03
+    jmp.w nmi_tail              ; $80FD04
+    incbin !baserom:$7D07..$8000

@@ -13,6 +13,7 @@
 // (see coverage.h); RAM-executed addresses go to FILE.ram.
 // --autopilot FROM: from step FROM on, drive the race: hold X (accelerate) and steer with
 // L/R to keep the car's lateral position ($7E:0202, signed) near the road centre.
+// TG3000_AUTOPILOT_DUTY=N: accelerate on N of every 8 racing steps only (two-race-57).
 // Replaces the movie's buttons from that step. --record FILE writes every step's buttons
 // as a movie, so an autopilot run can be replayed without the autopilot.
 // --wram-dump FILE: append the 128 KB WRAM after every step (for finding variables).
@@ -238,6 +239,10 @@ enum { BTN_L_DPAD = 1 << 6, BTN_R_DPAD = 1 << 7, BTN_A = 1 << 8, BTN_X = 1 << 9 
 static unsigned long dsp4WritesAtLastStep;
 static int menuClock;
 
+// two-race-57: TG3000_AUTOPILOT_DUTY=N (1-7) holds accelerate on N of every 8 racing steps, so the
+// car finishes low (a championship lost: the game over screen, $8A:C379)
+static int autopilotDuty = 8, raceClock;
+
 static void autopilot(void) {
   unsigned long writes = dsp4Counts[1][1];
   bool racing = writes != dsp4WritesAtLastStep;
@@ -245,7 +250,7 @@ static void autopilot(void) {
   if(racing) {
     menuClock = 0;
     int16_t lateral = (int16_t)(snes->ram[0x202] | (snes->ram[0x203] << 8));
-    uint16_t mask = BTN_X;
+    uint16_t mask = (raceClock++ % 8) < autopilotDuty ? BTN_X : 0;
     if(lateral > 12) mask |= BTN_L_DPAD;
     else if(lateral < -12) mask |= BTN_R_DPAD;
     setButtons(mask);
@@ -558,6 +563,8 @@ int main(int argc, char** argv) {
       exploreSeed = (uint32_t)strtoul(argv[++i], NULL, 0);
     } else if(strcmp(argv[i], "--autopilot") == 0 && i + 1 < argc) {
       autopilotFrom = atoi(argv[++i]);
+      const char* duty = getenv("TG3000_AUTOPILOT_DUTY");
+      if(duty != NULL && atoi(duty) >= 1 && atoi(duty) <= 8) autopilotDuty = atoi(duty);
     } else if(strcmp(argv[i], "--record") == 0 && i + 1 < argc) {
       record = fopen(argv[++i], "w");
       if(record == NULL) { perror(argv[i]); return 1; }

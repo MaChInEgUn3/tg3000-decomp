@@ -52,7 +52,7 @@ tools/bench/selftest.sh         # determinism + fresh-process save/load + race r
 python3 -I tools/listing.py && tools/build_asm.sh   # asm/ -> exact ROM (SHA-1 + code-from-text proof)
 tools/refbench/fetch.sh && make -C tools/refbench    # TAS reference: bsnes from BizHawk 1.9.4
 tools/fetch_tas.sh                 # the reference TAS into traces/tas/ (not committed)
-build/refbench/refbench TG3000.sfc "traces/tas/unpacked/Input Log.txt" --firmware ext/firmware/dsp4.rom --bizhawk --coverage traces/coverage.bin
+build/refbench/refbench TG3000.sfc "traces/tas/unpacked/Input Log.txt" --firmware ext/firmware/dsp4.rom --bizhawk --tail 30000 --coverage traces/coverage.bin   # --tail: idle frames after the log, into the game's ending (two-race-57)
 build/refbench/refbench TG3000.sfc "traces/tas/unpacked/Input Log.txt" --firmware ext/firmware/dsp4.rom --bizhawk --dsp4-mul /tmp/mul.txt   # src/dsp4.c vs the chip
 build/refbench/refbench TG3000.sfc "traces/tas/unpacked/Input Log.txt" --firmware ext/firmware/dsp4.rom --bizhawk --dsp4-catalogue /tmp/cat.txt   # commands + clean-room shadow
 build/refbench/refbench TG3000.sfc "traces/tas/unpacked/Input Log.txt" --firmware ext/firmware/dsp4.rom --bizhawk --frames 50000 --dsp4-cmdlog 0A /tmp/0a.txt   # one command's runs (in, out); checked against src/dsp4.c

@@ -216,7 +216,15 @@ wait_03e0:
     lda.l $8103E0               ; $84A4CD
     bne wait_03e0               ; $84A4D1
     rtl                         ; $84A4D3
-    incbin !baserom:$224D4..$224ED
+    pha                         ; $84A4D4
+    lda.w #$FFFF                ; $84A4D5
+    sta.l $8103E0               ; $84A4D8
+    jsl.l wait_03e0             ; $84A4DC
+    pla                         ; $84A4E0
+    jsl.l sound_load_menu       ; $84A4E1
+    lda.w #$0001                ; $84A4E5
+    sta.l $8103E0               ; $84A4E8
+    rtl                         ; $84A4EC
 results_init:
     stz.w $0444                 ; $84A4ED
     ldx.w #$85AB                ; $84A4F0

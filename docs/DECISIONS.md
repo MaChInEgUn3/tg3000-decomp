@@ -6409,6 +6409,40 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The TAS reaches the game's ending; it is in the map (two-race-57, 2026-12-01)
+
+**Correction to two-race-46.** two-race-46 said the whole TAS never runs the game's ending (`$8A:D017`).
+That was wrong. The reference runner stopped at the input log's last line (frame 450,994), right after
+the last race. A TAS stops giving input there; the game goes on alone.
+
+**`--tail N`.** refbench (`tools/refbench/refbench.cpp`) now plays N idle frames after the log's end.
+With `--tail 30000 --first-pc 8A:D017`, the ending runs at frame 452,683, 1,689 frames after the log.
+
+**The map.** The whole TAS with `--tail 30000` was run into `traces/coverage.bin`, as WORKFLOW's refbench
+line does. Code bytes go from 114,334 to 118,201, and classified bytes from 86.63% to 89.94%.
+
+Eleven `map/static_code.txt` ranges are now real coverage, so they are gone:
+- `func_8A8290` past its first test;
+- `title_sprites_place`'s RTS;
+- `tile_anim_step` and `anim_tiles_put`;
+- `objects_scatter_init` and the fourth `rng_next`;
+- two pieces of `screen_objects_place`;
+- `attract_state`'s three never-run state ranges.
+
+The code inside verified C drops to 93.52%, because the ending's own code (`$8A:D017` and what it
+calls) is counted now and not ported. It stays a trap. The bench cannot run the TAS, so a row for it
+needs a bench movie that reaches it; that is next.
+
+**The autopilot's throttle.** bench's autopilot takes `TG3000_AUTOPILOT_DUTY=N`: accelerate on N of
+every 8 racing steps. It was tried for the lost championship's screen (`$8A:C379`), but no duty reached
+it:
+- at 2, 4 and 6 the car stalls on lap 1;
+- at 7 it runs out on lap 3, 13th, on a screen that waits for a button the autopilot never presses.
+
+That screen stays a trap; the option stays for a later try.
+
+**Check.** asm/ still rebuilds the ROM. Then the full gate.
+
 ## Mode 1's debug track select (two-race-56, 2026-12-01)
 
 **Why.** With INFODATA on, Select in mode 1 (`mode1_frame_rest2`, `$82:8C9A`: `TRB $000E` and
