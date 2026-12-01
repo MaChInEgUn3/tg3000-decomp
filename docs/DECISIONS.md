@@ -6409,6 +6409,21 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The holes audit again: 7 more holes run; the TAS never reaches the ending (two-race-46, 2026-12-01)
+
+**The holes audit** (`tools/holes_audit.py`, two-race-19's method, over every gate job with
+`DIFFTEST_NO_HOLES=1`) finds 7 hole spans that a compared sample now runs, since the new movies and
+jobs (`race1_demos` to 35500, `two_quit`, `race_quit`, `vs_pause`, `password_wrong`):
+- `mode1_view1_sprites`: 2;
+- `mode1_view2_sprites`: 4;
+- `mode1_road_project_view1`: 1.
+
+They are gone. Then the full gate.
+
+**The game's ending** (`$8A:D017`, a trap). The whole TAS (450,994 frames, on the reference runner
+with the firmware) never runs it. Neither does any bench run. So no trusted run shows the ending,
+and it stays a trap until one does, or until it is ported from the listing alone.
+
 ## A wrong password: INVALID PASSWORD (two-race-45, 2026-12-01)
 
 **Why.** `password_entry` trapped when the typed text matched no password and no code. Any player who

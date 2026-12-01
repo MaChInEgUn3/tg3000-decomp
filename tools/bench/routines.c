@@ -15970,8 +15970,7 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_view1_sprites, .spriteList = true,
    .replays = 32,  // (the raster IRQs land in most samples)
    // (map-fw-8: $1EF2 and $1E66/$1E68 negative never run; the body's holes as object_sprites_stream's)
-   .holes = {{0x82CDAB, 0x82CDB1}, {0x82CD4C, 0x82CD4E}, {0x82CD72, 0x82CD74}, {0x82CED7, 0x82CEDA}, {0x82CDED, 0x82CDF0}, {0x82CE0F, 0x82CE12}, {0x82CE5F, 0x82CE70},
-             {0x82D00B, 0x82D058}}},
+   .holes = {{0x82CDAB, 0x82CDB1}, {0x82CED7, 0x82CEDA}, {0x82CDED, 0x82CDF0}, {0x82CE0F, 0x82CE12}, {0x82CE5F, 0x82CE70}, {0x82D00B, 0x82D058}}},
   {.name = "mode1_view2_sprites", .entry = 0x82D2CC, .end = 0x82D863, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_view2_sprites, .spriteList = true,
    .replays = 32,
@@ -15980,8 +15979,7 @@ const Routine routines[] = {
    // road (as the main road's in the C), the cars' loop back)
    // (two-race-6: the shadow car, $82:D52B-$D562, runs on two_race)
    // (two-race-36: $1EFC negative ($D3B8) and the item ($D5F5) in C from their bytes; no movie runs them)
-   .holes = {{0x82D3B8, 0x82D3BE}, {0x82D4C7, 0x82D4CA}, {0x82D5F5, 0x82D644},
-             {0x82D35C, 0x82D35E}, {0x82D37F, 0x82D381}, {0x82D405, 0x82D408}, {0x82D44F, 0x82D474}}},
+   .holes = {{0x82D3B8, 0x82D3BE}, {0x82D4C7, 0x82D4CA}, {0x82D5F5, 0x82D644}}},
   {.name = "car_sprite_head", .entry = 0x82D267, .end = 0x82D2CC, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x30, .call = call_car_sprite_head, ALL_OUTPUTS, .spriteList = true,
    // dsp4-09q: never run in a gate movie (the scripted fuzz covered them; the row is native)
@@ -16069,9 +16067,7 @@ const Routine routines[] = {
    // never run on demo_mode1 (traps in the C, as road_rows_project's): $020D negative (a sign
    // extension, unchecked), $0242 negative, the edges, the end clamp; $0F, the colour, and its
    // exchanges run on split_infra (two-race-13)
-   .holes = {{0x83D2BE, 0x83D2C1}, {0x83D335, 0x83D342}, {0x83D356, 0x83D35C},
-             {0x83D373, 0x83D379}, {0x83D39D, 0x83D3A4}, {0x83D547, 0x83D5C0},
-             {0x83D5EE, 0x83D5FB}}},
+   .holes = {{0x83D335, 0x83D342}, {0x83D356, 0x83D35C}, {0x83D373, 0x83D379}, {0x83D39D, 0x83D3A4}, {0x83D547, 0x83D5C0}, {0x83D5EE, 0x83D5FB}}},
   {.name = "mode1_road_project_view2", .entry = 0x83CD70, .end = 0x83D1C1, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_project_view2, ALL_OUTPUTS,
    .replays = 8,
