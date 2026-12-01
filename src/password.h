@@ -89,6 +89,8 @@ void password_code_credits(void);
 void password_code_mick4claudia(void);
 void password_code_micksmelanie(void);
 void password_code_infodata(void);
+// $8A:BD9D (two-race-48): the RELAX code: the mosaic, a fade, the menu's sound set.
+void password_code_relax(void);
 
 // $8A:B612: the screen's four lines of text ($8A:C4F6, C515, C534, C553), centred on rows $0D,
 // $10, $13, $16 (D+$68 = 0 first).

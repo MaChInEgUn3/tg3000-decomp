@@ -16342,7 +16342,7 @@ const Routine composedRoutines[] = {
   {.name = "password_show", .entry = 0x8ABE2E, .end = 0x8ABF0D, .source = "src/password.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .waitsForInterrupts = true, .maxInsns = 40000000,
    .manyEffects = true, .call = call_password_show},
-  // movies: explore_pw code_infodata password_wrong
+  // movies: explore_pw code_infodata password_wrong password_relax
   {.name = "password_entry", .entry = 0x8AB232, .end = 0x8AB339, .source = "src/password.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .waitsForInterrupts = true, .maxInsns = 40000000,
    .manyEffects = true, .call = call_password_entry,

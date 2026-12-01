@@ -9,6 +9,7 @@
 #include "video_dma.h"
 #include "util.h"
 #include "text.h"
+#include "sound.h"
 #include "tg3000.h"
 
 #define CURSOR_X 0x0D88
@@ -429,8 +430,32 @@ bool password_entry_check(bool* carry) {
 // the menu with CANCEL PASSWORD.
 bool password_entry_found(void) { return rd16(DP + 0x52) != 0; }
 
+// TG3000_ROUTINE($8A:BD9D) password_code_relax
+// The RELAX code (two-race-48, incbin until now, from its bytes): the screen's mosaic grows back
+// from size 9 to 1 on all four BGs ($2106 = (x << 4) | $0F for x = 8 down to 0, 6 frames before
+// each: the bank $8A wait on the counter's low byte), then off; a fade out; D+$8E = 0, 2 frames;
+// $03E0 = $FFFF and its wait ($8A:BF23); the menu's sound set 1 ($8A:BF0D, sound_load_menu's code);
+// $03E0 = 1, D+$8E + 1, 3 frames and a fade in.
+void password_code_relax(void) {
+  for(int x = 8; x >= 0; x--) {
+    wait_frames(6);
+    video_set_mosaic((uint8_t)(((x & 0x0F) << 4) | 0x0F));
+  }
+  video_set_mosaic(0x00);
+  fade_out_wait();
+  wr16(DP + 0x8E, 0);
+  wait_frames(2);
+  wr16(0x03E0, 0xFFFF);
+  wait_03e0();
+  sound_load_menu(DP, 1);
+  wr16(0x03E0, 0x0001);
+  wr16(DP + 0x8E, (uint16_t)(rd16(DP + 0x8E) + 1));
+  wait_frames(3);
+  fade_in_start();
+}
+
 // The codes' handlers (password_code_find's result, which the original jumps to through
-// D+$82): the star names choose a track; RELAX ($8A:BD9D, a screen effect) is not ported.
+// D+$82): the star names choose a track; RELAX is password_code_relax.
 void password_code_run(uint16_t handler) {
   static const uint16_t stars[12] = {0xBDEC, 0xBDF1, 0xBDF6, 0xBDFB, 0xBE00, 0xBE05,
                                      0xBE0A, 0xBE0F, 0xBE14, 0xBE19, 0xBE1E, 0xBE23};
@@ -445,7 +470,8 @@ void password_code_run(uint16_t handler) {
     case 0xC01D: password_code_mick4claudia(); return;
     case 0xC018: password_code_micksmelanie(); return;
     case 0xC013: password_code_infodata(); return;
-    default: tg3000_unported("$8A:BD9D: the RELAX code's effect"); return;
+    case 0xBD9D: password_code_relax(); return;  // (two-race-48)
+    default: tg3000_unported("$8A:B2FD: a code handler past the codes' table"); return;
   }
 }
 

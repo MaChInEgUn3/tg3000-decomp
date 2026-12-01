@@ -6409,6 +6409,31 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The RELAX code (two-race-48, 2026-12-01)
+
+**Why.** Typing RELAX on the password screen trapped: its handler, `$8A:BD9D`, was incbin.
+
+**From the bytes**, in order:
+- 9 steps: a 6-frame wait, then `$2106 = (x << 4) | $0F` for x = 8 down to 0, the mosaic shrinking
+  on all four BGs. The wait is `wait_frames_long` called with M = 8, so it compares only the frame
+  counter's low byte: exactly 6 frames.
+- `$2106 = 0`, then `fade_out_wait`.
+- D+`$8E` = 0, then 2 frames.
+- `$03E0 = $FFFF`, then the wait for it (`$8A:BF23`, `wait_03e0`'s loop).
+- `$8A:BF0D`: `sound_load_menu`'s code with set 1.
+- `$03E0 = 1`, D+`$8E` + 1, 3 frames, then `fade_in_start`.
+
+**The C.**
+- `password_code_relax` does that.
+- `password_code_run` dispatches `$BD9D` to it. Only a handler past the codes' table still traps.
+
+**Check.**
+- A new movie, `password_relax.txt`: `code_infodata`'s way to the password screen, RELAX typed, then
+  EXIT. The original runs `$8A:BD9D` at step 4481.
+- On it, the composed row `password_entry`, whose sample holds the whole effect and its mosaic
+  writes, is live 1 of 1. It now runs on that movie too.
+- Then the full gate.
+
 ## Port request AI: the NMI that lands inside a race frame (two-race-47, 2026-12-01)
 
 **Why.** In the port, a demo left with a button held never ended. The demo branch of each race
