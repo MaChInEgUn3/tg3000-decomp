@@ -411,6 +411,7 @@ func    80AEBE   shop_item_view_h    ; item view of list 6 (Jump): group, level 
 func    80AE4E   shop_item_view_i    ; item view of list 7 (Attractor): group, two frames -> src/shop.c
 func    80AC37   shop_item_view_j    ; item view of list 8 (Warp): group, frame, gauge, palette -> src/shop.c
 func    80AFE1   shop_item_view_k    ; the shop's list 9 view (Infra-Red): the item's group, the spin's frame ($81:BD80), $47E2 -> src/shop.c
+func    80B048   shop_item_view_l    ; the shop's list 10 view (two-race-53; never run): the item's group, the spin's frame ($81:BDA0) -> src/shop.c
 func    80AF36   shop_level_blocks   ; a row of 2x2 blocks filling with the stage -> src/shop.c
 func    80ACB6   shop_gauge_lines    ; the gauge: four sprites and twelve lines -> src/shop.c
 func    80ADD9   shop_gauge_line     ; one gauge line, its column from the PPU product -> src/shop.c

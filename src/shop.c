@@ -1294,6 +1294,20 @@ void shop_item_view_k(uint16_t dp, uint16_t entry) {
   shop_item_stage_step(dp);  // (its $7FFF stop, $80:B045, is the same bytes as the other views')
 }
 
+// TG3000_ROUTINE($80:B048) shop_item_view_l (list 10; two-race-53, from its bytes)
+// List 9's view with one view group: the spin's frame (D+$40's high byte & $3E, into $81:BDA0;
+// its last 16 frames all $4F6A), no $47E2 group; the spin moves by $80, then the stage steps on.
+// Never run: list 10 never opens.
+void shop_item_view_l(uint16_t dp, uint16_t entry) {
+  wr16(dp + 0x7A, rd16(dp + 0x16));
+  wr16(dp + 0x7C, entry);
+  shop_item_group(dp, rd16(dp + 0x7C), 0, rd16(dp + 0x7A));
+  const uint16_t frame = (uint16_t)((rd16(dp + 0x40) >> 8) & 0x003E);
+  shop_view_group(dp, shop_view_x(dp, 0x50), rom16(0x81BDA0 + (uint32_t)frame));
+  wr16(dp + 0x40, (uint16_t)(rd16(dp + 0x40) + 0x0080));
+  shop_item_stage_step(dp);
+}
+
 // TG3000_ROUTINE($80:A251) shop_item_dispatch_view
 void shop_item_dispatch_view(uint16_t dp) {
   uint16_t entry = shop_item_entry(dp, rd16(dp + 0x4A));
@@ -1310,7 +1324,7 @@ void shop_item_dispatch_view(uint16_t dp) {
   case 0xAE4E: shop_item_view_i(dp, bars); break;
   case 0xAC37: shop_item_view_j(dp, bars); break;
   case 0xAFE1: shop_item_view_k(dp, bars); break;  // list 9 (port request R)
-  case 0xB048: tg3000_unported("$80:B048: the shop's list 10 view (never run: its list never opens)"); break;
+  case 0xB048: shop_item_view_l(dp, bars); break;  // list 10 (two-race-53; never run: it never opens)
   default: break;  // the table holds no other view
   }
 }

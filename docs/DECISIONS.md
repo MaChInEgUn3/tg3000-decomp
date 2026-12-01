@@ -6409,6 +6409,27 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The shop's list 10 view (two-race-53, 2026-12-01)
+
+**Why.** `$80:B048` was a trap: the view the shop's table gives list 10 (entry `$0581`), never run
+because list 10 never opens.
+
+**From its bytes.** It is list 9's view (`shop_item_view_k`) with three differences:
+- the spin's frame is D+`$40`'s high byte `& $3E`, not `& $1E`;
+- the frame table is `$81:BDA0`, not `$BD80`. Its last 16 frames are all `$4F6A`.
+- there is no second group (`$47E2`).
+
+Then the spin moves by `$80`, and the stage steps on, stopping at `$7FFF`.
+
+**The C.** `shop_item_view_l`, which `shop_item_dispatch_view` calls for `$B048`.
+
+**The row.** Fuzz-only (`fuzzUnreached`), as list 9's: list 10's one row, the spin any word.
+
+**Check.**
+- On race1: fuzz 500 of 500, every path (38 of 38).
+- A symbol, and one range in `map/static_code.txt`.
+- Then the full gate.
+
 ## The two-player game's last screen (two-race-52, 2026-12-01)
 
 **Why.** `$8A:96AD`, the two-player game's last screen (after its eighth track, from `$80:FBF8`),

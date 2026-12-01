@@ -5575,7 +5575,46 @@ shop_item_view_k:
     incbin !baserom:$3045..$3047
 CODE_80B047:
     rts                         ; $80B047
-    incbin !baserom:$3048..$3096
+shop_item_view_l:
+    lda.b $16                   ; $80B048 static
+    sta.b $7A                   ; $80B04A static
+    sty.b $7C                   ; $80B04C static
+    ldy.b $7C                   ; $80B04E static
+    lda.w $A892,y               ; $80B050 static
+    tax                         ; $80B053 static
+    lda.b $16                   ; $80B054 static
+    clc                         ; $80B056 static
+    adc.b $E8                   ; $80B057 static
+    sta.b $16                   ; $80B059 static
+    lda.w #$0100                ; $80B05B static
+    sta.b $18                   ; $80B05E static
+    lda.w #$007E                ; $80B060 static
+    jsr.w sprite_group          ; $80B063 static
+    lda.w #$0050                ; $80B066 static
+    sec                         ; $80B069 static
+    sbc.b $7A                   ; $80B06A static
+    clc                         ; $80B06C static
+    adc.b $E8                   ; $80B06D static
+    sta.b $16                   ; $80B06F static
+    lda.b $40                   ; $80B071 static
+    xba                         ; $80B073 static
+    and.w #$003E                ; $80B074 static
+    tax                         ; $80B077 static
+    lda.w $BDA0,x               ; $80B078 static
+    tax                         ; $80B07B static
+    lda.w #$0100                ; $80B07C static
+    sta.b $18                   ; $80B07F static
+    lda.w #$007E                ; $80B081 static
+    jsr.w sprite_group          ; $80B084 static
+    lda.b $40                   ; $80B087 static
+    clc                         ; $80B089 static
+    adc.w #$0080                ; $80B08A static
+    sta.b $40                   ; $80B08D static
+    inc.b $3E                   ; $80B08F static
+    bpl CODE_80B095             ; $80B091 static
+    dec.b $3E                   ; $80B093 static
+CODE_80B095:
+    rts                         ; $80B095 static
 shop_item_text:
     lda.b $48                   ; $80B096
     asl a                       ; $80B098

@@ -10137,6 +10137,13 @@ static void call_shop_item_view_k(const Regs* in, Regs* out) {
   out->c = (uint32_t)o + 0x80 > 0xFFFF;
   out->v = (~(o ^ 0x0080) & (o ^ a) & 0x8000) != 0;
 }
+static void call_shop_item_view_l(const Regs* in, Regs* out) {
+  const uint16_t o = rd16(DP + 0x40), a = (uint16_t)(o + 0x0080);
+  shop_item_view_l(in->d, in->y);
+  setNZ16(out, rd16(DP + 0x3E));
+  out->c = (uint32_t)o + 0x80 > 0xFFFF;
+  out->v = (~(o ^ 0x0080) & (o ^ a) & 0x8000) != 0;
+}
 // shop_level_blocks ends on the CMP #$2D that matched (Z, C set, N clear) after the ADC #6
 // from $27 (V clear); or, all seven full with three left over, at the SBC #3 of D+$7E (not
 // stored): its N/Z/V, C set
@@ -10552,6 +10559,19 @@ static void fuzz_shop_item_view_k(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
   wr16ram(ram, DP + 0x4A, 0);
   wr16ram(ram, DP + 0x4C, 0);
   const uint16_t entry = rom16(0x81A892 + 2 * 9);
+  r->y = rom16(0x81A8A1 + (uint32_t)entry);
+  wr16ram(ram, DP + 0x16, (uint16_t)rnd());
+  wr16ram(ram, DP + 0xC4, (uint16_t)(0x0100 + (rnd() % 0x10) * 0x40));
+  wr16ram(ram, DP + 0x3E, (rnd() & 7) == 0 ? 0x7FFF : (uint16_t)(rnd() % 0x60));
+  wr16ram(ram, DP + 0x40, (uint16_t)rnd());
+}
+// (two-race-53) list 10's one row, as list 9's
+static void fuzz_shop_item_view_l(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  fuzz_shop_bars(r, ram, rnd);
+  wr16ram(ram, DP + 0x48, 10);
+  wr16ram(ram, DP + 0x4A, 0);
+  wr16ram(ram, DP + 0x4C, 0);
+  const uint16_t entry = rom16(0x81A892 + 2 * 10);
   r->y = rom16(0x81A8A1 + (uint32_t)entry);
   wr16ram(ram, DP + 0x16, (uint16_t)rnd());
   wr16ram(ram, DP + 0xC4, (uint16_t)(0x0100 + (rnd() % 0x10) * 0x40));
@@ -15396,6 +15416,9 @@ const Routine routines[] = {
    .fixedD = true, .db = 0x81, .call = call_shop_item_view_h, .fuzz = fuzz_shop_item_view_h},
   {.name = "shop_item_view_i", .entry = 0x80AE4E, .end = 0x80AEBE, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .call = call_shop_item_view_i, .fuzz = fuzz_shop_item_view_i},
+  {.name = "shop_item_view_l", .entry = 0x80B048, .end = 0x80B096, .source = "src/shop.c", .needM16 = true, .needX16 = true,
+   .fixedD = true, .db = 0x81, .call = call_shop_item_view_l, .fuzz = fuzz_shop_item_view_l,
+   .fuzzUnreached = true},  // (two-race-53: list 10 never opens; the fuzz from the declared entry)
   {.name = "shop_item_view_k", .entry = 0x80AFE1, .end = 0x80B048, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .call = call_shop_item_view_k, .fuzz = fuzz_shop_item_view_k,
    .fuzzUnreached = true},  // (port request R: no movie opens list 9; the fuzz from the declared entry)

@@ -34,8 +34,8 @@ all**: the DSP-4 maths, the video and the sound driver become native code.
 | ROM bytes classified (code + data) | **908,389 / 1,048,576 (86.63%)** |
 | Code bytes | 114,334 (`0x1BE9E`) |
 | Data bytes | 794,055 (`0xC1DC7`) |
-| Routine entry points in C, verified by the differential test | **867** |
-| Last full re-verification of every routine | 2026-12-01T08:05:59Z |
+| Routine entry points in C, verified by the differential test | **868** |
+| Last full re-verification of every routine | 2026-12-01T08:44:17Z |
 | Of those, verified at an earlier commit, the code only added to since | 0 (all against this code) |
 | Code bytes inside verified C routines | **109,786 / 114,334 (96.02%)** |
 
