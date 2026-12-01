@@ -6409,6 +6409,30 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The VS race's own car shaking: its extra sprites (two-race-42, port request AH, 2026-11-30)
+
+**Why.** The port, off the bench's path, reached `vs_object_group`'s trap "$82:BFB1 and its copies:
+the own car with its +$31 set". `+$31` is the player record's shake counter: `$0231` for player 1,
+as `shake_step` uses it. Both the branch (`$82:BFB1`-`$BFC1`) and the routine it calls
+(`$82:CB39`-`$CBB7`) were incbin.
+
+**The listing.** `map/static_code.txt` names both ranges, so the listing now decodes them.
+- The branch sends the row's line (`$37EC` + D+`$14`) to the chip, then runs `$CB39` with A = the
+  record's `+$3B`, then goes on to the own car's normal draw.
+- `$CB39` does this:
+  - D+`$36` = that byte × 2, and D+`$38` = `rng_next_long`'s word;
+  - the CPU divider takes that word by 3;
+  - a car object run: `$9000`, the car's `$FAB4`, `$33`, `$33`, `$FABB` twice, D+`$34`, then
+    D+`$39`'s bits 0-1 + the word at `$82:CBB8` + D+`$36` + `$FABB` (its answer read, dead);
+  - its tail: D+`$39`'s bits 2-3 + `$82:CBC6`'s word + `$FABF`, then D+`$3C`;
+  - the parts at `$86:CE44` + 2 × the remainder, through `sprite_parts_stream`.
+
+**The C.** `vs_car_shake_sprites` in `src/misc.c` does that, and the VS views call it for an own car
+with `+$31` set. One trap is left there: view 0's highlight tail.
+
+**Check.** No movie on the bench shakes an own car in a VS race, and the VS sprite rows are native
+(no fuzz). So this follows the bytes and is untested. Then the full gate.
+
 ## Mode 1's second map: a trap on every track with bit 15 at $85:A439 (two-race-41, 2026-11-30)
 
 **Why.** `mode1_track_map_load2` trapped whenever the track's `$85:A439` word was negative. Several

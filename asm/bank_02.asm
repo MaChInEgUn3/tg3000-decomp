@@ -6258,7 +6258,13 @@ CODE_82BF7F:
     bne CODE_82C022             ; $82BFAA
     lda.w $0231                 ; $82BFAC
     beq CODE_82BFC2             ; $82BFAF
-    incbin !baserom:$13FB1..$13FC2
+    ldx.b $14                   ; $82BFB1 static
+    lda.l $7E37EC,x             ; $82BFB3 static
+    sta.w $8000                 ; $82BFB7 static
+    phy                         ; $82BFBA static
+    lda.w $023B                 ; $82BFBB static
+    jsr.w $CB39                 ; $82BFBE static
+    ply                         ; $82BFC1 static
 CODE_82BFC2:
     ldx.b $14                   ; $82BFC2
     lda.l $7E37EC,x             ; $82BFC4
@@ -7480,7 +7486,59 @@ sprite_put_rows_c:
     adc.l $860002,x             ; $82CB31
     tax                         ; $82CB35
     jmp.w sprite_parts_stream   ; $82CB36
-    incbin !baserom:$14B39..$14BD4
+    and.w #$00FF                ; $82CB39 static
+    asl a                       ; $82CB3C static
+    sta.b $36                   ; $82CB3D static
+    jsl.l rng_next_long         ; $82CB3F static
+    sta.b $38                   ; $82CB43 static
+    sta.w $4204                 ; $82CB45 static
+    sep.b #$20                  ; $82CB48 static
+    lda.b #$03                  ; $82CB4A static
+    sta.w $4206                 ; $82CB4C static
+    rep.b #$20                  ; $82CB4F static
+    lda.w #$9000                ; $82CB51 static
+    sta.w $8000                 ; $82CB54 static
+    tyx                         ; $82CB57 static
+    lda.l $7EFAB4,x             ; $82CB58 static
+    sta.w $8000                 ; $82CB5C static
+    lda.w #$0033                ; $82CB5F static
+    sta.w $8000                 ; $82CB62 static
+    sta.w $8000                 ; $82CB65 static
+    lda.l $7EFABB,x             ; $82CB68 static
+    sta.w $8000                 ; $82CB6C static
+    sta.w $8000                 ; $82CB6F static
+    lda.b $34                   ; $82CB72 static
+    sta.w $8000                 ; $82CB74 static
+    lda.b $39                   ; $82CB77 static
+    and.w #$0003                ; $82CB79 static
+    clc                         ; $82CB7C static
+    ldx.b $36                   ; $82CB7D static
+    adc.l $82CBB8,x             ; $82CB7F static
+    tyx                         ; $82CB83 static
+    clc                         ; $82CB84 static
+    adc.l $7EFABB,x             ; $82CB85 static
+    sta.w $8000                 ; $82CB89 static
+    lda.w $8000                 ; $82CB8C static
+    lda.b $39                   ; $82CB8F static
+    lsr a                       ; $82CB91 static
+    lsr a                       ; $82CB92 static
+    and.w #$0003                ; $82CB93 static
+    clc                         ; $82CB96 static
+    ldx.b $36                   ; $82CB97 static
+    adc.l $82CBC6,x             ; $82CB99 static
+    tyx                         ; $82CB9D static
+    clc                         ; $82CB9E static
+    adc.l $7EFABF,x             ; $82CB9F static
+    sta.w $8000                 ; $82CBA3 static
+    lda.b $3C                   ; $82CBA6 static
+    sta.w $8000                 ; $82CBA8 static
+    lda.w $4216                 ; $82CBAB static
+    asl a                       ; $82CBAE static
+    tax                         ; $82CBAF static
+    lda.l $86CE44,x             ; $82CBB0 static
+    tax                         ; $82CBB4 static
+    jmp.w sprite_parts_stream   ; $82CBB5 static
+    incbin !baserom:$14BB8..$14BD4
 object_sprites_stream:
     pea.w $8330                 ; $82CBD4
     plb                         ; $82CBD7

@@ -10076,8 +10076,29 @@ done:  // D7D3: the stream's end (0, $8000)
 // (D+$14 from `first` to D+`end`) and its player's record `rec`. Commands $0E, $05 (views 0 and 2)
 // and $09 go on the tape. Against the one-player's: no mini-map (command $03), no segment jumps,
 // no branch-road rival, a short own-car path, the VS object handlers ($82:7FFE + kind * 2). The
-// carry at the end is the original's. Two never-run paths stay traps: the own car with its
-// record's +$31 set, and view 0's highlight tail ($1DF6, which nothing in the VS race sets).
+// carry at the end is the original's. One never-run path stays a trap: view 0's highlight tail
+// ($1DF6, which nothing in the VS race sets). The own car shaking (+$31) is port request AH's.
+// $82:CB39 (port request AH, incbin until now, decoded through map/static_code.txt): a shaking own
+// car's extra sprites, after its row's line was sent ($82:BFB1 and its copies): D+$36 = its record's
+// +$3B byte * 2, D+$38 = the next random word (rng_next_long), then a car object run ($9000, the
+// car's $FAB4, $33, $33, $FABB twice, D+$34, D+$39's bits 0-1 + the word at $82:CBB8 + D+$36 +
+// $FABB; its answer dead), its tail (D+$39's bits 2-3 + $82:CBC6's word + $FABF, D+$3C) and the
+// parts at $86:CE44 + 2 * (the random word mod 3, the CPU divider)
+static void vs_car_shake_sprites(uint16_t line, uint32_t c, uint16_t shake) {
+  wr16(DP + 0x36, (uint16_t)((shake & 0x00FF) << 1));
+  const uint16_t r = rng_next_long(NULL);
+  wr16(DP + 0x38, r);
+  const uint32_t d36 = rd16(DP + 0x36);
+  const uint16_t b39 = rd16(DP + 0x39);
+  const uint16_t head[9] = {line, 0x9000, rd16(0xFAB4 + c), 0x0033, 0x0033, rd16(0xFABB + c), rd16(0xFABB + c),
+                            rd16(DP + 0x34),
+                            (uint16_t)((b39 & 0x0003) + bus_rd16(0x82CBB8 + d36) + rd16(0xFABB + c))};
+  (void)dsp4_objects_car(head);
+  dsp4_objects_car_tail((uint16_t)(((b39 >> 2) & 0x0003) + bus_rd16(0x82CBC6 + d36) + rd16(0xFABF + c)),
+                        rd16(DP + 0x3C));
+  (void)sprite_parts_stream(bus_rd16(0x86CE44 + 2 * (uint32_t)(r % 3)));
+}
+
 typedef struct {
   uint16_t rec, first, end, car, nearT, farT, buf, bias, limit, bump, clr;
   bool five;  // command $05 after $0E (views 0 and 2)
@@ -10189,7 +10210,8 @@ cars:  // the cars on this row (D+$2C), from the race order at D+$28
       wr16(DP + 0x34, bus_rd16(0x83ACEC + frame));
       bool full;
       if(!(rd16(R + 0x44) & 1) && car == v->car) {  // the player's own car
-        if(rd16(R + 0x31) != 0) tg3000_unported("$82:BFB1 and its copies: the own car with its +$31 set");
+        // port request AH: shaking (+$31 set), its extra sprites first ($82:BFB1 and its copies)
+        if(rd16(R + 0x31) != 0) vs_car_shake_sprites(rd16(0x37EC + r14), c, rd16(R + 0x3B));
         const uint16_t head[9] = {rd16(0x37EC + r14), 0x9000, rd16(0xFAB4 + c), 0x0033, 0x0033, rd16(R + 2), rd16(R + 2),
                                   rd16(DP + 0x34), rd16(R + 2)};
         wr16(DP + 0x2A, dsp4_objects_car(head));
