@@ -6409,6 +6409,30 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The VS race's road-kind scan (two-race-51, 2026-12-01)
+
+**Why.** The last trap in the VS road rows was the road-kind scan: `$85:C28D` in player 1's copy and
+`$85:C639` in player 2's. They were incbin and never run. The VS track's segment list (D+`$9C`, `$84:FFC7`)
+starts at row `$7000`, past the lap's `$4C0` rows, so the player's row is always before it.
+
+**From the bytes** (both copies the same, except the record):
+- From D+`$9C`, every `$14` bytes, while the row is at or past the segment's start: if row − start
+  < `$40`, +`$60` (`$0260` / `$0313`) = the segment's word +2, and stop.
+- Unlike player 1's race scan (`$82:E471`): it uses the row itself, not 2 ahead; it tests < `$40`, not
+  <= `$40`; and it has no kind `$0A` test.
+
+**The C.** `vs_road_rows_one` does this. `VS_HOLE_KIND_SCAN` is now in no view.
+
+**Check.**
+- The rows' fuzz, in half its cases, points D+`$9C` at ROM words in bank `$84` (`$8000` and up): a
+  first start at or below the row, and a later one above it within 16 segments. This compares the
+  scan, which no real run reaches.
+- On `vs_race`: `vs_road_rows_view0` passes, live 278 of 278, fuzz 500 of 500, every path (376 of 376).
+- `vs_road_rows_view1` passes, 262 of 262 and 500 of 500, every path except `$85:C60A` (its second
+  object, which `demo_mode1` runs).
+- `vs_road_rows` passes.
+- The two holes are gone, and two ranges are in `map/static_code.txt`. Then the full gate.
+
 ## mode1_view_scrolls with $1F32 negative (two-race-50, 2026-12-01)
 
 **Why.** `$83:8968` was a trap: the incbin block `mode1_view_scrolls` takes when `$1F32` is negative,

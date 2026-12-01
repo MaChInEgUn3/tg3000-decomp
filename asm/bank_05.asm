@@ -6614,11 +6614,21 @@ CODE_85C278:
     sta.w $023E                 ; $85C27B
     stz.w $0260                 ; $85C27E
     ldx.b $9C                   ; $85C281
+CODE_85C283:
     lda.w $0226                 ; $85C283
     sec                         ; $85C286
     sbc.l $840000,x             ; $85C287
     bcc CODE_85C2A1             ; $85C28B
-    incbin !baserom:$2C28D..$2C2A1
+    cmp.w #$0040                ; $85C28D static
+    bcc CODE_85C29A             ; $85C290 static
+    txa                         ; $85C292 static
+    clc                         ; $85C293 static
+    adc.w #$0014                ; $85C294 static
+    tax                         ; $85C297 static
+    bra CODE_85C283             ; $85C298 static
+CODE_85C29A:
+    lda.l $840002,x             ; $85C29A static
+    sta.w $0260                 ; $85C29E static
 CODE_85C2A1:
     lda.w $0260                 ; $85C2A1
     and.w #$00FF                ; $85C2A4
@@ -7014,11 +7024,21 @@ CODE_85C624:
     sta.w $02F1                 ; $85C627
     stz.w $0313                 ; $85C62A
     ldx.b $9C                   ; $85C62D
+CODE_85C62F:
     lda.w $02D9                 ; $85C62F
     sec                         ; $85C632
     sbc.l $840000,x             ; $85C633
     bcc CODE_85C64D             ; $85C637
-    incbin !baserom:$2C639..$2C64D
+    cmp.w #$0040                ; $85C639 static
+    bcc CODE_85C646             ; $85C63C static
+    txa                         ; $85C63E static
+    clc                         ; $85C63F static
+    adc.w #$0014                ; $85C640 static
+    tax                         ; $85C643 static
+    bra CODE_85C62F             ; $85C644 static
+CODE_85C646:
+    lda.l $840002,x             ; $85C646 static
+    sta.w $0313                 ; $85C64A static
 CODE_85C64D:
     lda.w $0313                 ; $85C64D
     and.w #$00FF                ; $85C650

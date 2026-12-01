@@ -177,3 +177,5 @@
 85:909D 85:90A0 m16x16 ; mode 1's NMI: the bottom view's first band line under $74 or past $F3 (two-race-49; never run)
 85:90CC 85:90D4 m16x16 ; mode 1's NMI: the bottom view's only band at the split, $0034 = $20 (two-race-49; never run)
 83:8968 83:8988 m16x16 ; mode1_view_scrolls: $1F32 negative, both views less an eighth (two-race-50; never run)
+85:C28D 85:C2A1 m16x16 ; vs_road_rows_view0: the road-kind scan past the first segment (two-race-51; never run, compared by the fuzz)
+85:C639 85:C64D m16x16 ; vs_road_rows_view1: the road-kind scan's copy (two-race-51; never run, compared by the fuzz)

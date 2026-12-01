@@ -1488,11 +1488,9 @@ typedef struct {
 } VsRoadView;
 
 static const VsRoadView vs_road_views[4] = {
-  {0x0200, 0x3AEC, 0x01CE, 0x1E1E, 0xA0, 0xA2, 0x007F, 0x0000, 0x45EC, 0, 0, 0x1EF8, 0x1EFA, 0x0142,
-   VS_HOLE_KIND_SCAN},
+  {0x0200, 0x3AEC, 0x01CE, 0x1E1E, 0xA0, 0xA2, 0x007F, 0x0000, 0x45EC, 0, 0, 0x1EF8, 0x1EFA, 0x0142, 0},
   // (map-fw-3: copy 1's second object, $85:C60A JMP $C51F, runs in demo_mode1: copy 0's loop)
-  {0x02B3, 0x406C, 0x01D2, 0x1E20, 0xA4, 0xA6, 0x017F, 0x0800, 0x46C8, 1, 2, 0x1F02, 0x1F04, 0x0144,
-   VS_HOLE_KIND_SCAN},
+  {0x02B3, 0x406C, 0x01D2, 0x1E20, 0xA4, 0xA6, 0x017F, 0x0800, 0x46C8, 1, 2, 0x1F02, 0x1F04, 0x0144, 0},
   {0x0262, 0x3DEC, 0x01D6, 0x1E22, 0xA8, 0x00, 0x027F, 0x1000, 0x47A4, 0, 0, 0, 0, 0, 0},
   {0x0315, 0x436C, 0x01DA, 0x1E24, 0xAC, 0xAE, 0x037F, 0x1800, 0x4880, 1, 1, 0, 0, 0, 0},
 };
@@ -1628,10 +1626,19 @@ static void vs_road_rows_one(const VsRoadView* v) {
     }
     wr16(row, cur);
     wr16(prev, cur);
-    if(v->kindOut) {  // the road kind at the player: only before the first segment
+    if(v->kindOut) {  // the road kind at the player (+$60): the segment it is in
       wr16(rec + 0x60, 0);
-      if(rd16(row) >= bus_rd16(0x840000 + rd16(DP + 0x9C)) && (v->holes & VS_HOLE_KIND_SCAN))
-        tg3000_unported("$85:C28D and its copy: the road-kind scan");
+      // (two-race-51: the scan, $85:C28D and its copy $85:C639, from their bytes; never run: the
+      // row is always before the first segment. Unlike player 1's ($82:E471): the row itself, not
+      // 2 ahead; into < $40, not <= $40; no kind $0A test)
+      for(uint32_t sg = rd16(DP + 0x9C);; sg = (uint16_t)(sg + 0x0014)) {
+        const uint16_t start = bus_rd16(0x840000 + sg);
+        if(rd16(row) < start) break;
+        if((uint16_t)(rd16(row) - start) < 0x0040) {
+          wr16(rec + 0x60, bus_rd16(0x840002 + sg));
+          break;
+        }
+      }
       wr16(v->kindOut, (uint16_t)(rd16(rec + 0x60) & 0x00FF));
     }
   }

@@ -7474,7 +7474,21 @@ static void fuzz_vs_road_rows(Regs* r, uint8_t* ram, uint32_t (*rnd)(void), int 
       while(j < n && vsr_w(ram, 0x5B91 + 5 * j) <= now) j++;  // the natural cursor
     }
     const uint16_t wrapped = now >= laps ? (uint16_t)(now - laps) : now;
-    if(view <= 1 && wrapped >= seg0) continue;
+    if(view <= 1 && (rnd() & 1)) {
+      // two-race-51: the road-kind scan. The VS track's segment list (D+$9C) starts past the lap
+      // ($7000), so the scan never runs; half the cases point D+$9C at bank $84 ROM words whose first
+      // start is at or below the row and some later start (every $14) above it, within 16
+      for(int k = 0; k < 64; k++) {
+        const uint16_t p = (uint16_t)(0x8000 | (rnd() & 0x7FFE));  // ROM ($84:0000-$7FFF is not)
+        if(p > 0xFEC0 || rom16(0x840000 + p) > wrapped) continue;
+        int m = 1;
+        while(m < 16 && rom16(0x840000 + (uint16_t)(p + 0x14 * m)) <= wrapped) m++;
+        if(m == 16) continue;
+        wr16ram(ram, 0x100 + 0x9C, p);
+        break;
+      }
+    }
+    (void)seg0;
     if(!vsr_rows_ok(ram, at, now, laps)) continue;
     wr16ram(ram, R + 0x24, (uint16_t)rnd());
     ram[R + 0x25] = (uint8_t)rnd();
@@ -14626,12 +14640,12 @@ const Routine routines[] = {
   {.name = "vs_road_rows_view0", .entry = 0x85BF78, .end = 0x85C316, .rtl = true, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_vs_road_rows_view0, .fuzz = fuzz_vs_road_rows_view0,
    .fuzzStack = 0x1FF1,
-   .holes = {{0x85C13A, 0x85C14F}, {0x85C28D, 0x85C2A1}}},  // never run: a row list's second pair (two-race-44:
-                                                           // in C, mode 1's verified loop, the same bytes;
-                                                           // no fuzz case reaches it), the road-kind scan
+   .holes = {{0x85C13A, 0x85C14F}}},  // never run: a row list's second pair (two-race-44: in C, mode 1's
+                                       // verified loop, the same bytes; no fuzz case reaches it). The
+                                       // road-kind scan: the fuzz's (two-race-51)
   {.name = "vs_road_rows_view1", .entry = 0x85C316, .end = 0x85C6C2, .rtl = true, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_vs_road_rows_view1, .fuzz = fuzz_vs_road_rows_view1,
-   .fuzzStack = 0x1FF1, .holes = {{0x85C4D8, 0x85C4ED}, {0x85C639, 0x85C64D}}},
+   .fuzzStack = 0x1FF1, .holes = {{0x85C4D8, 0x85C4ED}}},  // (the road-kind scan: the fuzz's, two-race-51)
   {.name = "vs_road_rows_view2", .entry = 0x85C6C2, .end = 0x85CA18, .rtl = true, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_vs_road_rows_view2, .fuzz = fuzz_vs_road_rows_view2,
    .fuzzStack = 0x1FF1, .holes = {{0x85C864, 0x85C879}}},
