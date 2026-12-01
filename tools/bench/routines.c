@@ -14172,6 +14172,101 @@ static void fuzz_ending_rows_shift(Regs* r, uint8_t* ram, uint32_t (*rnd)(void))
   r->a = (uint16_t)rnd();
   for(uint32_t i = 0; i < 0x40; i++) ram[0x0D00 + i] = (uint8_t)rnd();
 }
+// ---- two-race-62: the ending's next pieces (src/ending.c) ----
+static void ending_column_regs(Regs* out, uint16_t saved) {  // $D327/$D368's exit
+  const uint16_t last = (uint16_t)(saved + 25 * 0x20), prev = (uint16_t)(last - 0x20);
+  out->a = saved;
+  setNZ16(out, saved);  // PLA
+  out->x = 0;
+  out->y = 17 * 0x1C;
+  out->c = (uint32_t)prev + 0x20 > 0xFFFF;
+  out->v = (~(prev ^ 0x0020) & (prev ^ last) & 0x8000) != 0;
+}
+static void call_ending_text_column_a(const Regs* in, Regs* out) {
+  (void)in;
+  const uint16_t saved = rd16(DP + 0x64);
+  ending_text_column_a();
+  ending_column_regs(out, saved);
+}
+static void call_ending_text_column_b(const Regs* in, Regs* out) {
+  (void)in;
+  const uint16_t saved = rd16(DP + 0x68);
+  ending_text_column_b();
+  ending_column_regs(out, saved);
+}
+static void fuzz_ending_text_column(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  for(int k = 0; k < 2; k++) {
+    wr16ram(ram, DP + 0x64 + 4 * k, (uint16_t)rnd());
+    wr16ram(ram, DP + 0x66 + 4 * k, (uint16_t)(0x8000 + rnd() % 0x7E00));  // (a ROM pointer, as the game's)
+  }
+}
+static void call_ending_sprites_xy(const Regs* in, Regs* out) {
+  (void)in;
+  ending_sprites_xy();
+  const uint16_t y = (uint16_t)(rd16(DP + 0x5C) >> 4);
+  out->a = (uint16_t)(y + 0x20);
+  out->x = 16;
+  out->y = 0;
+  out->n = false;  // DEY to 0
+  out->z = true;
+  out->c = (uint32_t)(uint16_t)(y + 0x10) + 0x10 > 0xFFFF;
+  out->v = false;
+}
+static void fuzz_ending_sprites_xy(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  wr16ram(ram, DP + 0x5A, (uint16_t)rnd());
+  wr16ram(ram, DP + 0x5C, (uint16_t)rnd());
+}
+static void call_ending_stars_move(const Regs* in, Regs* out) {
+  (void)in;
+  const uint16_t step = rd16(DP + 0x34), old = rd16(0x06AA), add = (uint16_t)(step - 2);
+  ending_stars_move();
+  const uint16_t sum = (uint16_t)(old + add);  // the last ADC, star 0 of the third table
+  out->a = step;  // PLA
+  out->x = 0xFFFE;
+  out->n = true;  // DEX DEX past 0
+  out->z = false;
+  out->c = (uint32_t)old + add > 0xFFFF;
+  out->v = (~(old ^ add) & (old ^ sum) & 0x8000) != 0;
+}
+static void fuzz_ending_stars_move(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  wr16ram(ram, DP + 0x34, (rnd() & 1) ? (uint16_t)(rnd() % 8) : (uint16_t)rnd());
+  for(uint32_t i = 0; i < 0xB4; i += 2) wr16ram(ram, 0x0632 + i, (rnd() & 1) ? (uint16_t)(rnd() & 0xFF) : (uint16_t)rnd());
+}
+static void call_ending_screen_setup(const Regs* in, Regs* out) {
+  ending_screen_setup();
+  out->a = (uint16_t)((in->a & 0xFF00) | 0x03);
+  out->n = false;
+  out->z = false;
+}
+static void call_ending_text_char(const Regs* in, Regs* out) {
+  const uint16_t at = rd16(DP + 0x76);
+  out->x = ending_text_char(in->a, in->x);
+  setNZ16(out, rd16(DP + 0x76));  // INC $76
+  if((in->a & 0x00FF) == 0x0020) {
+    out->a = in->a & 0x00FF;
+    out->c = true;  // CMP #$20 equal
+    return;
+  }
+  out->a = (uint16_t)(bus_rd16(0x81CCDB + (uint32_t)out->x) | rd16(DP + 0x86) | 0x2000);
+  const uint16_t sum = (uint16_t)(at + 0x20);
+  out->c = (uint32_t)at + 0x20 > 0xFFFF;
+  out->v = (~(at ^ 0x0020) & (at ^ sum) & 0x8000) != 0;
+}
+static void fuzz_ending_text_char(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  r->a = (uint16_t)((rnd() & 3) == 0 ? 0x20 | (rnd() & 0xFF00) : rnd());
+  r->x = (uint16_t)rnd();
+  wr16ram(ram, DP + 0x76, (uint16_t)rnd());
+  wr16ram(ram, DP + 0x86, (uint16_t)rnd());
+}
+static void call_ending_rows_init(const Regs* in, Regs* out) {
+  ending_rows_init();
+  out->a = (uint16_t)((in->a & 0xFF00) | 0x10);
+  out->n = false;
+  out->z = false;
+}
 const Routine routines[] = {
   {.name = "rng_next", .entry = 0x8087E9, .end = 0x808807, .source = "src/rng.c",
    .needM16 = true, .call = call_rng_next, ALL_OUTPUTS, .fuzz = fuzz_rng_next},
@@ -15228,6 +15323,28 @@ const Routine routines[] = {
    },  // (two-race-19: $03DC's low nibble set, its $30 test, now in a compared sample)
   {.name = "wait_frames", .entry = 0x808373, .end = 0x80837D, .source = "src/frame.c", .needM16 = true,
    .lowWramDb = true, .waitsForInterrupts = true, .call = call_wait_frames, ALL_OUTPUTS},
+  // ---- two-race-62: the ending's next pieces (src/ending.c), run by ending.txt (job end) ----
+  {.name = "ending_text_column_a", .entry = 0x8AD327, .end = 0x8AD368, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareX = true, .compareY = true,
+   .call = call_ending_text_column_a, .fuzz = fuzz_ending_text_column,
+   .fuzzUnreached = true},  // (not run at the medium level: the fuzz from the declared entry)
+  {.name = "ending_text_column_b", .entry = 0x8AD368, .end = 0x8AD3A9, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareX = true, .compareY = true,
+   .call = call_ending_text_column_b, .fuzz = fuzz_ending_text_column,
+   .fuzzUnreached = true},  // (not run at the medium level: the fuzz from the declared entry)
+  {.name = "ending_sprites_xy", .entry = 0x8AD46F, .end = 0x8AD4AC, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareX = true, .compareY = true,
+   .call = call_ending_sprites_xy, .fuzz = fuzz_ending_sprites_xy},
+  {.name = "ending_stars_move", .entry = 0x8AD809, .end = 0x8AD83F, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareX = true,
+   .call = call_ending_stars_move, .fuzz = fuzz_ending_stars_move},
+  {.name = "ending_screen_setup", .entry = 0x8ADA73, .end = 0x8ADA9C, .source = "src/ending.c", .needM16 = true,
+   .fixedD = true, .db = 0x8A, .compareA = true, .call = call_ending_screen_setup},
+  {.name = "ending_text_char", .entry = 0x8ADA9C, .end = 0x8ADAD4, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareX = true,
+   .call = call_ending_text_char, .fuzz = fuzz_ending_text_char},
+  {.name = "ending_rows_init", .entry = 0x8ADAF1, .end = 0x8ADB30, .source = "src/ending.c", .needM16 = true,
+   .fixedD = true, .db = 0x8A, .compareA = true, .call = call_ending_rows_init},
   // ---- two-race-61: the ending's first pieces (src/ending.c), run by ending.txt (job end) ----
   {.name = "ending_column_draw", .entry = 0x8AD12E, .end = 0x8AD161, .source = "src/ending.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareX = true, .compareY = true,

@@ -14,5 +14,12 @@ uint16_t ending_text_at(void);             // $8A:D873: D+$3A doubled; X = D+$3C
 void ending_text_box(void);                // $8A:D884: the text's box sprite from D+$36 / D+$38
 uint16_t ending_blink(void);               // $8A:D89C: every 8 frames, D+$4C steps; $0500 = 0
 void ending_rows_shift(void);              // $8A:DB30: 16 three-byte rows at $0D01 up by one
+void ending_text_column_a(void);           // $8A:D327: a text column at D+$64 from the pointer D+$66
+void ending_text_column_b(void);           // $8A:D368: the same at D+$68 from D+$6A
+void ending_sprites_xy(void);              // $8A:D46F: the 24 slots' places from D+$5A / D+$5C
+void ending_stars_move(void);              // $8A:D809: three tables of 30 stars moved by D+$34
+void ending_screen_setup(void);            // $8A:DA73: the credits' screen registers
+uint16_t ending_text_char(uint16_t a, uint16_t x);  // $8A:DA9C: one character at D+$76; returns X
+void ending_rows_init(void);               // $8A:DAF1: the row table at $0D00
 
 #endif

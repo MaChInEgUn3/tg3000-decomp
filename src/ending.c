@@ -87,3 +87,95 @@ uint16_t ending_blink(void) {
 void ending_rows_shift(void) {
   for(uint32_t x = 0; x < 3 * 16; x += 3) wr16(0x0D01 + x, rd16(0x0D04 + x));
 }
+
+// $8A:D327 / $8A:D368 (two-race-62): a text column at the VRAM word D+`at` (kept): 8 blank tiles down
+// the column (32 words apart), then 17 tiles from the long pointer DB:D+`ptr`, every $1C bytes.
+static void ending_text_column(uint16_t at, uint16_t ptr) {
+  const uint16_t saved = rd16(DP + at);
+  for(int i = 0; i < 8; i++) {
+    video_write_vram_word(rd16(DP + at), 0);
+    wr16(DP + at, (uint16_t)(rd16(DP + at) + 0x0020));
+  }
+  uint16_t y = 0;
+  for(int i = 0; i < 17; i++) {
+    video_write_vram_word(rd16(DP + at), bus_rd16(0x8A0000 + (uint32_t)rd16(DP + ptr) + y));  // (LDA (dp),Y: DB $8A)
+    y = (uint16_t)(y + 0x001C);
+    wr16(DP + at, (uint16_t)(rd16(DP + at) + 0x0020));
+  }
+  wr16(DP + at, saved);
+}
+// TG3000_ROUTINE($8A:D327) ending_text_column_a
+void ending_text_column_a(void) { ending_text_column(0x64, 0x66); }
+// TG3000_ROUTINE($8A:D368) ending_text_column_b
+void ending_text_column_b(void) { ending_text_column(0x68, 0x6A); }
+
+// TG3000_ROUTINE($8A:D46F) ending_sprites_xy
+// The 24 slots' places, three rows of 8: x = D+$5A, +$10 per slot, the same for the three rows
+// ($0602/$0612/$0622 + 2n); y = D+$5C >> 4 for the first row, +$10 and +$20 for the next two.
+void ending_sprites_xy(void) {
+  uint16_t a = rd16(DP + 0x5A);
+  for(uint32_t x = 0; x < 16; x += 2) {
+    wr16(0x0602 + x, a);
+    wr16(0x0612 + x, a);
+    wr16(0x0622 + x, a);
+    a = (uint16_t)(a + 0x0010);
+  }
+  for(uint32_t x = 0; x < 16; x += 2) {
+    const uint16_t y = (uint16_t)(rd16(DP + 0x5C) >> 4);
+    wr16(0x0702 + x, y);
+    wr16(0x0712 + x, (uint16_t)(y + 0x0010));
+    wr16(0x0722 + x, (uint16_t)(y + 0x0020));
+  }
+}
+
+// TG3000_ROUTINE($8A:D809) ending_stars_move
+// 30 stars in each of three tables ($0632, $066E, $06AA + 2n, from the last), each moved by D+$34,
+// D+$34 - 1 and D+$34 - 2 (a byte: & $FF); D+$34 is the same after.
+void ending_stars_move(void) {
+  for(int32_t x = 0x3A; x >= 0; x -= 2) {
+    const uint16_t step = rd16(DP + 0x34);
+    wr16(0x0632 + (uint32_t)x, (uint16_t)((rd16(0x0632 + (uint32_t)x) + step) & 0x00FF));
+    wr16(0x066E + (uint32_t)x, (uint16_t)((rd16(0x066E + (uint32_t)x) + (uint16_t)(step - 1)) & 0x00FF));
+    wr16(0x06AA + (uint32_t)x, (uint16_t)((rd16(0x06AA + (uint32_t)x) + (uint16_t)(step - 2)) & 0x00FF));
+  }
+}
+
+// TG3000_ROUTINE($8A:DA73) ending_screen_setup
+// The credits' screen: BG mode 3, the screen settings 0, BG1's map at $1000 and BG2's at $1800 (VRAM
+// words), the tiles ($210B = $02: BG1's at $2000, BG2's at 0), BG1 and BG2 on the main screen, nothing
+// on the sub screen, no colour math.
+void ending_screen_setup(void) {
+  video_set_bg_mode(0x03);
+  video_set_screen_init(0x00);
+  video_set_bg_map(1, 0x10);
+  video_set_bg_map(2, 0x18);
+  video_set_bg_tiles(0, 0x02);
+  video_set_main_screen(0x03);
+  video_set_sub_screen(0x00);
+  video_set_color_math(0x00);
+}
+
+// TG3000_ROUTINE($8A:DA9C) ending_text_char
+// One character (A's low byte) of the credits at the VRAM word D+$76, then D+$76 + 1. A space ($20)
+// draws nothing; a letter draws two tiles one above the other, from $81:CCD9 + (c - 'A') * 4 (a
+// 16-bit index: other characters reach below the table), with D+$86 and $2000 (priority). Returns X.
+uint16_t ending_text_char(uint16_t a, uint16_t x) {
+  const uint16_t c = (uint16_t)(a & 0x00FF);
+  if(c != 0x0020) {
+    x = (uint16_t)((uint16_t)(c - 0x0041) << 2);
+    video_write_vram_word(rd16(DP + 0x76), (uint16_t)(bus_rd16(0x81CCD9 + (uint32_t)x) | rd16(DP + 0x86) | 0x2000));
+    video_write_vram_word((uint16_t)(rd16(DP + 0x76) + 0x0020),
+                          (uint16_t)(bus_rd16(0x81CCDB + (uint32_t)x) | rd16(DP + 0x86) | 0x2000));
+  }
+  wr16(DP + 0x76, (uint16_t)(rd16(DP + 0x76) + 1));
+  return x;
+}
+
+// TG3000_ROUTINE($8A:DAF1) ending_rows_init
+// The row table at $0D00 (three bytes a row): $0D00 = 1, sixteen rows' first byte ($0D03 + 3n) = $10,
+// $0D33 = 0.
+void ending_rows_init(void) {
+  wr8(0x0D00, 0x01);
+  for(uint32_t n = 0; n < 16; n++) wr8(0x0D03 + 3 * n, 0x10);
+  wr8(0x0D33, 0x00);
+}

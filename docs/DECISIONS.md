@@ -6409,6 +6409,31 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The ending's next pieces (two-race-62, 2026-12-01)
+
+Seven more of the ending's routines that call nothing, in `src/ending.c`:
+- `ending_text_column_a` / `_b` (`$D327`, `$D368`: one routine on two sets of words): a text column
+  at the VRAM word D+`$64` (or `$68`), which is kept. 8 blank tiles, then 17 from the pointer
+  D+`$66` (`$6A`), DB `$8A`, every `$1C` bytes.
+- `ending_sprites_xy` (`$D46F`): the 24 slots' places in three rows.
+- `ending_stars_move` (`$D809`): three tables of 30 stars, moved by D+`$34`, D+`$34` - 1 and D+`$34` - 2,
+  as bytes.
+- `ending_screen_setup` (`$DA73`): the credits' screen registers.
+- `ending_text_char` (`$DA9C`): one character as two tiles from `$81:CCD9`. Its index is 16 bits,
+  but every byte stays in ROM: `$00`-`$FF` land between `$81:CCD9` and `$82:CCD5`.
+- `ending_rows_init` (`$DAF1`).
+
+**Rows.** They are added to `endrows`.
+
+**Check.** On `ending.txt` (firmware), live and fuzz pass with every path:
+- `ending_sprites_xy` 597 of 597;
+- `ending_stars_move` 956 of 956;
+- `ending_text_char` 171 of 171;
+- `ending_screen_setup` and `ending_rows_init` 1 of 1 each.
+
+The two text columns do not run at the medium level, so they are fuzz-only: 500 of 500, 32 of 32
+paths. Then the full gate.
+
 ## The ending's first pieces in C (two-race-61, 2026-12-01)
 
 **The ending's shape.** `$8A:D017` to `$8A:DB46` is about 1,190 instructions in about 40 routines.
