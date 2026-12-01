@@ -16,8 +16,10 @@
 #    (rounding 0) or after a sprite list with no $0A since (its first word $2121, its second
 #    lines 127/128's sliver budget left, from src/dsp4.c's list driven by the tape's own:
 #    build/bench/dsp4_sprite_native). Runs after a road with no $0A or list since are counted
-#    apart, with the largest difference in a line word. A $0F run, an edge ($8001) or a header whose
-#    words 1 and 2 are not $33 (a nonzero $0242) fails: never seen, not checked.
+#    apart, with the largest difference in a line word. A header whose words 1 and 2 are not $33 (a
+#    nonzero $0242) fails: never seen, not checked. two-race-59: a $0F run (the colour road) is
+#    taken as its $01 (its colour word and exchanges set aside; dsp4_0f.py checks those) and counted
+#    in the same totals, and apart in a line of its own.
 # 3. dsp4-07a: the second road, $07: N random runs as road_rows_project2 builds them (rows it
 #    places itself: lines falling 0-12 a row, offsets and a $0798 addend), on both; and every
 #    $07 run of TAPE, which follows a $01 that drew (the rounding then $8000, as fresh).
@@ -123,6 +125,9 @@ class TapeEnd(Exception):
     pass
 
 
+COLOUR = set()  # two-race-59: the records where a $0F run starts
+
+
 def tape_runs(path):
     t = open(path, 'rb').read()
     n = len(t) // 5
@@ -147,10 +152,12 @@ def tape_runs(path):
               edges = 'list'
               i += 2
               continue
-          if start and val[i] == 0x0F:
-              raise SystemExit('%s: a $0F run at record %d: not checked' % (path, i))
-          if start and val[i] == 0x01:
-              j = i + 2
+          if start and val[i] in (0x01, 0x0F):
+              # two-race-59: $0F, the colour road, is $01 after one word (the colour), with 4
+              # exchanges (two words written, one read: dsp4_colour_blend) between a row's answer
+              # and its lines when its count is not 0 (dsp4-0f-1)
+              colour = val[i] == 0x0F
+              j = i + 4 if colour else i + 2
               words = [w(j + 2 * k) for k in range(15)]
               if (words[1] != 0x33 or words[2] != 0x33) and not os.environ.get('DSP4_ANY_HEADER'):
                   raise SystemExit('%s: a header with words 1, 2 = %X, %X at record %d: not checked' % (path, words[1], words[2], i))
@@ -171,6 +178,8 @@ def tape_runs(path):
                   first = False
                   ans = [w(j + 2 * q) for q in range(5)]
                   j += 10
+                  if colour and ans[4]:
+                      j += 4 * 6
                   lines = [w(j + 2 * q) for q in range(3 * ans[4])]
                   j += 6 * ans[4]
                   expect.append('%04X %04X %04X %04X %d:' % tuple(ans) + ''.join(
@@ -181,6 +190,8 @@ def tape_runs(path):
               pre = ('Q 0 0 ' if edges == 'power' else 'Q 2121 LIST ' if edges == 'list' else
                      'E %X %X %X ' % edges if edges else 'Q 8000 8000 ')
               runs.append((edges is not None, pre + spec(body), ' | '.join(expect), i))
+              if colour:
+                  COLOUR.add(i)
               edges = None
               i = j
               continue
@@ -235,8 +246,9 @@ def tape_runs7(path):
     runs, i = [], 0
     while i < n - 1:
         start = not rd[i] and val[i + 1] == 0 and not rd[i + 1] and (i == 0 or rd[i - 1])
-        if start and val[i] == 0x10:
-            raise SystemExit('%s: a $10 run at record %d: not checked' % (path, i))
+        if start and val[i] == 0x10:  # two-race-59: the colour's $07, checked whole by dsp4_0f.py
+            i += 2
+            continue
         if start and val[i] == 0x07 and pc[i] == 0x85B962:
             j = i + 2
             words = [w(j + 2 * k) for k in range(11)]
@@ -388,6 +400,11 @@ def main():
         print('%s: %d runs after a $0A, differ %d; %d after a road with no $0A since, differ %d, by at most %d' % (
             os.path.basename(tape), len(after), after.count(False), len(before), before.count(False), worst))
         print('%s: %d runs at power-on or after a sprite list (dsp4-01u/01v), differ %d' % (os.path.basename(tape), len(listed), listed.count(False)))
+        col = [(r[0] and r[1].startswith('E'), g.split('#')[-1].split() == r[2].split()) for g, r in zip(got, runs) if r[3] in COLOUR]
+        if col:  # two-race-59
+            print('%s: of those, $0F (the colour road): %d runs after a $0A, differ %d; %d others, differ %d' % (
+                os.path.basename(tape), sum(1 for a, _ in col if a), sum(1 for a, e in col if a and not e),
+                sum(1 for a, _ in col if not a), sum(1 for a, e in col if not a and not e)))
         if os.environ.get('DSP4_DETAIL'):  # two-race-3: each differing listed run, by site and kind
             tb = open(tape, 'rb').read()
             for g, r in zip(got, runs):

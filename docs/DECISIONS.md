@@ -6409,6 +6409,35 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The last track's colour road against the firmware; every row over its race (two-race-59, 2026-12-01)
+
+**Why.** The port ran `ending.txt` on its C DSP-4. Its last race ended 5th where the bench's ends 3rd,
+so it never reached the ending. It asked whether src/dsp4.c differs from the firmware on that track.
+
+**The tape.** A firmware tape of `ending.txt` to step 9300, and `dsp4_compare` on it:
+- every command the C chip has (`$00`, `$03`, `$0A`, `$0B`, `$11`) differs in 0 bytes;
+- the road is `$0F`, the colour road, with colour `$0000`, a night track: 890 runs. The C chip does
+  not route it, which is also why the bench without the firmware goes black there.
+
+**`tools/dsp4_road_check.py`** now reads a `$0F` run as its `$01`: it skips the colour word, and the
+4 exchanges between a row's answer and its lines. It skips `$10` runs, which `dsp4_0f.py` checks
+whole.
+
+On the last track's tape:
+- all 890 `$0F` runs, every row and line, are src/dsp4.c's `$01`: 673 after a `$0A`, 217 at power-on
+  or after a sprite list, 0 differ;
+- `dsp4_0f.py` gives every `$10` run as `$07` (890 of 890) and every blend (32,352 inputs).
+
+So the road is not what drives the port's race apart.
+
+**Every row over the race.** All rows ran over `ending.txt` to step 31700 on the firmware, live only.
+One live sample differs: `race_road_frame` at step 18107, one road line's byte (`$0E20`: `$C0` on
+the original, `$BF` in the C), 1 of 1171. That is the parked 1-in-600 road rounding (display only).
+Every other row that runs passes live. So no C game routine differs on this track either. The
+port's divergence must be on its side (its pacing, or the commands its chip routes).
+
+**Check.** `tools/dsp4_road_check.py` on race1's tape (the gate's) and on the last track's tape.
+
 ## A password encoder, and the ending on the bench (two-race-58, 2026-12-01)
 
 **Why.** The ending (`$8A:D017`) needs a bench movie that reaches it before it can get a compared row.
