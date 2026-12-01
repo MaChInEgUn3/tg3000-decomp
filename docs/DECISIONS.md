@@ -6409,6 +6409,21 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's view 2 road rows: the flat shape (two-race-43, 2026-12-01)
+
+**Why.** two-race-29's plan, step 3. `mode1_road_rows_view2` trapped at `$82:E7B4` on a segment
+whose shape picks the second entry of `JMP ($E7B7,x)`. That entry, `$E7BB`, is incbin. It stores
+`$FF00` in `$41EC`/`$422C` and `$0100` in `$44EC`/`$452C`, then joins at `$E7F9`.
+
+**The C.** It does that. Only an index past the two-entry table still traps.
+
+**Check.**
+- The ROM's segment tables use shape 0 only: a scan of the four tables the game reads, `$84:C1C1`,
+  `$E171`, `$E675` and `$F257`, finds no shape 2 in their segments. So this game's data never takes
+  this path.
+- It follows the bytes, and the row keeps its hole over the table and the handler.
+- Then the full gate.
+
 ## The VS race's own car shaking: its extra sprites (two-race-42, port request AH, 2026-11-30)
 
 **Why.** The port, off the bench's path, reached `vs_object_group`'s trap "$82:BFB1 and its copies:

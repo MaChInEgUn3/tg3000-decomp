@@ -6710,10 +6710,17 @@ void mode1_road_rows_view2(void) {
         at = (uint16_t)(d1e + bus_rd16(0x840006 + seg));
         wr16(0x43EC + y, bus_rd16(0x850000 + at));
         wr16(0x442C + y, bus_rd16(0x850000 + at));
-        // $E7B4: JMP ($E7B7,x), the shape's handler; only $E7CF (the curve's sign) is in the listing
-        if(bus_rd16(0x82E7B7 + (uint32_t)bus_rd16(0x84000A + seg)) != 0xE7CF)
-          tg3000_unported("$82:E7B4: mode 1's road rows (view 2): a flat shape (its handler not in the listing)");
-        if(rd16(0x436C + y) & 0x8000) {  // port request AB: a negative curve ($82:E7D4; the title's mode 1 demo)
+        // $E7B4: JMP ($E7B7,x), the shape's handler: $E7CF (the curve's sign) or (two-race-43, from its
+        // bytes) $E7BB, a flat shape: $41EC/$422C = $FF00 and $44EC/$452C = $0100, then the join
+        const uint16_t shape = bus_rd16(0x82E7B7 + (uint32_t)bus_rd16(0x84000A + seg));
+        if(shape != 0xE7CF && shape != 0xE7BB)
+          tg3000_unported("$82:E7B4: mode 1's road rows (view 2): a shape past its table");
+        if(shape == 0xE7BB) {
+          wr16(0x41EC + y, 0xFF00);
+          wr16(0x422C + y, 0xFF00);
+          wr16(0x44EC + y, 0x0100);
+          wr16(0x452C + y, 0x0100);
+        } else if(rd16(0x436C + y) & 0x8000) {  // port request AB: a negative curve ($82:E7D4; the title's mode 1 demo)
           const uint16_t e = (uint16_t)((rd16(0x436C + y) >> 1) | 0x8000);  // SEC, ROR: its half, signed
           wr16(0x41EC + y, e);
           wr16(0x422C + y, e);
