@@ -245,6 +245,7 @@ void sound_upload_end(void) {
 // DSP-4's data port there are neither inputs nor hardware the C must reproduce)
 void platform_wait_vblank_start(void) {}
 void platform_wait_dsp4_start(void) {}
+void platform_frame_overrun(void) {}  // (port request AI: the original takes its own NMIs here)
 
 // port request D: the two-task screens' tasks are verified as rows (either D); no scheduler here
 void platform_task_split(void (*task)(uint16_t dp)) { (void)task; }

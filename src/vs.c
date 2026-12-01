@@ -1796,6 +1796,7 @@ bool vs_race_frame_body(void) {
       }
     }
   }
+  platform_frame_overrun();  // (port request AI: the NMI that lands inside the frame on the console)
   return rd16(0x0146) == 0 && !(rd16(0x014A) & 0x0F00);
 }
 

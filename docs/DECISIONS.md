@@ -6409,6 +6409,31 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Port request AI: the NMI that lands inside a race frame (two-race-47, 2026-12-01)
+
+**Why.** In the port, a demo left with a button held never ended. The demo branch of each race
+loop's tail (`race_frame_rest`, `mode1_frame_start`, `vs_race_frame_tail`: "any button ends the
+demo") writes `$0146 = $FF80` on every frame. The way-out test (`$0146 == 0` and `$014A`'s bits 8-11
+clear) comes later in the loop.
+
+On the console, a race frame's work spans vertical blanks. So the NMI's tail (`nmi_race_tail`) runs
+between that write and the test. Once the fade reached its target, it clears `$0146`, the test sees
+0, and the demo ends: on the bench, 11 steps into the VS demo's end.
+
+A port that runs interrupts only at its waits never has an NMI there. The test never sees 0, and the
+VS demo ran blank to about frame 29000.
+
+**The C.**
+- A platform hook, `platform_frame_overrun()` (`src/platform.h`), is called right before each of the
+  three way-out tests.
+- A port runs there any NMI its pacing says is due, at least the tail's fade step.
+- The bench's implementation does nothing, because its original takes its own NMIs. So the
+  difftest's C is unchanged.
+
+The game's code is unchanged. The hook only marks where the console's NMI lands inside the frame.
+
+**Check.** The bench's behaviour is unchanged (an empty hook). The full gate.
+
 ## The holes audit again: 7 more holes run; the TAS never reaches the ending (two-race-46, 2026-12-01)
 
 **The holes audit** (`tools/holes_audit.py`, two-race-19's method, over every gate job with

@@ -4674,6 +4674,7 @@ bool mode1_frame_rest_at(uint16_t frames) {
       }
     }
   }
+  platform_frame_overrun();  // (port request AI: the NMI that lands inside the frame on the console)
   return rd16(0x0146) == 0 && !(rd16(0x014A) & 0x0F00);
 }
 
@@ -6063,6 +6064,7 @@ bool race_frame_rest(void) {
       }
     }
   }
+  platform_frame_overrun();  // (port request AI: the NMI that lands inside the frame on the console)
   return rd16(0x0146) == 0 && !(rd16(0x014A) & 0x0F00);
 }
 

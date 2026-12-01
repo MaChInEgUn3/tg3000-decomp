@@ -295,6 +295,16 @@ void platform_wait_dsp4_start(void);
 void platform_task_split(void (*task)(uint16_t dp));
 void platform_task_join(void);
 
+// Port request AI: the race loops' way-out test (race_frame_rest, mode1_frame_rest_at,
+// vs_race_frame_body: $0146 == 0 and $014A's bits 8-11 clear). On the console a race frame's work
+// spans vertical blanks, so the NMI's tail (nmi_race_tail: the fade's step, which clears $0146
+// once $014A reached $0148) has run between the frame tail's write of $0146 and this test. A
+// port that runs interrupts only at its waits runs here any NMI its pacing says is due (at
+// least the tail's fade step); the bench, whose original takes its own NMIs, does nothing.
+// Without it a demo left with a button held never ends: the tail writes $0146 = $FF80 on every
+// frame and the test never sees 0.
+void platform_frame_overrun(void);
+
 // Return after the next interrupt has run. On the console the NMI and IRQ handlers do
 // the frame's work; they are game code too (ported to C like the rest), so a port
 // presents the frame here and then runs the game's NMI code, and runs its IRQ code at
