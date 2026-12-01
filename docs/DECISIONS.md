@@ -6409,6 +6409,27 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## mode1_view_scrolls with $1F32 negative (two-race-50, 2026-12-01)
+
+**Why.** `$83:8968` was a trap: the incbin block `mode1_view_scrolls` takes when `$1F32` is negative,
+never run.
+
+**From its bytes.**
+- `$1536,x` = `$00D5` − (`$00D5` >> 3).
+- `$1546,x` = `$00D8` − (`$00D8` >> 3).
+
+This is the same "less an eighth" that the single-view `func_838989` applies to its first word, here
+for both views.
+
+**The C.** `mode1_view_scrolls` does this.
+
+**Map.** A range in `map/static_code.txt`, so the listing decodes it.
+
+**Check.**
+- The row's fuzz now draws `$1F32` over the whole word, and its hole is gone.
+- On `demo_mode1` (fuzz base at 19470): live 781 of 781, fuzz 500 of 500, every path (57 of 57).
+- Then the full gate.
+
 ## Mode 1's band traps, from their bytes (two-race-49, 2026-12-01)
 
 **Why.** Mode 1's NMI had four traps in how it schedules the raster bands. They were incbin and

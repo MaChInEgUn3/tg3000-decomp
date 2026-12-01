@@ -112,7 +112,8 @@ void vs_view_scrolls(void) {
 // vs_view_scrolls for the race wrapper's mode 1, the two-view race: unless the game is paused
 // ($0026 bit 4), two 24-bit values move by their signed steps ($00D4 by $01CC, $00D7 by $01D0).
 // Their upper words + $3C go to the views' words, indexed by $00E2: the first to $1536 and
-// $1556, the second to $1546 and $1566. ($1F32 negative takes a block that never ran: a trap.)
+// $1556, the second to $1546 and $1566. When $1F32 is negative (never run; two-race-50, from its
+// bytes), $1536 and $1546 get their upper words less an eighth instead, as func_838989's first.
 void mode1_view_scrolls(void) {
   const uint16_t x = rd16(0x00E2);
   if(!(rd16(0x0026) & 0x0010)) {
@@ -124,7 +125,11 @@ void mode1_view_scrolls(void) {
   wr16((uint16_t)(0x1556 + x), first);
   wr16((uint16_t)(0x1546 + x), second);
   wr16((uint16_t)(0x1566 + x), second);
-  if(rd16(0x1F32) & 0x8000) tg3000_unported("$83:8968: mode1_view_scrolls with $1F32 negative");
+  if(rd16(0x1F32) & 0x8000) {  // (two-race-50, from its bytes; never run) as func_838989's, for both
+    const uint16_t a = rd16(0x00D5), b = rd16(0x00D8);
+    wr16((uint16_t)(0x1536 + x), (uint16_t)(a - (a >> 3)));
+    wr16((uint16_t)(0x1546 + x), (uint16_t)(b - (b >> 3)));
+  }
 }
 
 // TG3000_ROUTINE($85:9147) race_cycle_blocks

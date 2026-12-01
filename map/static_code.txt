@@ -176,3 +176,4 @@
 85:9032 85:9046 m16x16 ; mode 1's NMI: the top view's only band started at once, the split (two-race-49; never run)
 85:909D 85:90A0 m16x16 ; mode 1's NMI: the bottom view's first band line under $74 or past $F3 (two-race-49; never run)
 85:90CC 85:90D4 m16x16 ; mode 1's NMI: the bottom view's only band at the split, $0034 = $20 (two-race-49; never run)
+83:8968 83:8988 m16x16 ; mode1_view_scrolls: $1F32 negative, both views less an eighth (two-race-50; never run)

@@ -5630,7 +5630,7 @@ static void fuzz_mode1_view_scrolls(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)
   ram[0x00D6] = (uint8_t)rnd();
   ram[0x00D9] = (uint8_t)rnd();
   wr16ram(ram, 0x00E2, (uint16_t)(rnd() & 0x0E));
-  wr16ram(ram, 0x1F32, (uint16_t)(rnd() & 0x7FFF));  // (negative: the trap)
+  wr16ram(ram, 0x1F32, (uint16_t)rnd());  // (negative: never run live; two-race-50)
 }
 static void fuzz_vs_view_scrolls(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
@@ -14138,8 +14138,8 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .lowWramDb = true, .call = call_vs_view_scrolls, .fuzz = fuzz_vs_view_scrolls},
    // (the first step negative, $83:887C, never ran in the movies: the fuzz runs it)
   {.name = "mode1_view_scrolls", .entry = 0x838909, .end = 0x838989, .source = "src/race_frame.c",
-   .needM16 = true, .needX16 = true, .lowWramDb = true, .call = call_mode1_view_scrolls, .fuzz = fuzz_mode1_view_scrolls,
-   .holes = {{0x838968, 0x838988}}},  // ($1F32 negative: never ran, a trap in the C)
+   .needM16 = true, .needX16 = true, .lowWramDb = true, .call = call_mode1_view_scrolls, .fuzz = fuzz_mode1_view_scrolls},
+   // ($1F32 negative: never run live, compared by the fuzz; two-race-50)
   {.name = "video_load_screen", .entry = 0x8081CC, .end = 0x808373, .source = "src/video_dma.c",
    .call = call_video_load_screen, ALL_OUTPUTS, .fuzz = fuzz_video_load_screen},
   {.name = "video_load_screen_long", .entry = 0x8081C8, .end = 0x8081CC, .rtl = true, .source = "src/video_dma.c",
