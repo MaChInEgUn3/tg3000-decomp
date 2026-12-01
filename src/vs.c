@@ -1489,12 +1489,12 @@ typedef struct {
 
 static const VsRoadView vs_road_views[4] = {
   {0x0200, 0x3AEC, 0x01CE, 0x1E1E, 0xA0, 0xA2, 0x007F, 0x0000, 0x45EC, 0, 0, 0x1EF8, 0x1EFA, 0x0142,
-   VS_HOLE_LIST2 | VS_HOLE_KIND_SCAN},
+   VS_HOLE_KIND_SCAN},
   // (map-fw-3: copy 1's second object, $85:C60A JMP $C51F, runs in demo_mode1: copy 0's loop)
   {0x02B3, 0x406C, 0x01D2, 0x1E20, 0xA4, 0xA6, 0x017F, 0x0800, 0x46C8, 1, 2, 0x1F02, 0x1F04, 0x0144,
-   VS_HOLE_LIST2 | VS_HOLE_KIND_SCAN},
-  {0x0262, 0x3DEC, 0x01D6, 0x1E22, 0xA8, 0x00, 0x027F, 0x1000, 0x47A4, 0, 0, 0, 0, 0, VS_HOLE_LIST2},
-  {0x0315, 0x436C, 0x01DA, 0x1E24, 0xAC, 0xAE, 0x037F, 0x1800, 0x4880, 1, 1, 0, 0, 0, VS_HOLE_LIST2},
+   VS_HOLE_KIND_SCAN},
+  {0x0262, 0x3DEC, 0x01D6, 0x1E22, 0xA8, 0x00, 0x027F, 0x1000, 0x47A4, 0, 0, 0, 0, 0, 0},
+  {0x0315, 0x436C, 0x01DA, 0x1E24, 0xAC, 0xAE, 0x037F, 0x1800, 0x4880, 1, 1, 0, 0, 0, 0},
 };
 
 static uint16_t vs_object_spawn(const VsRoadView* v, uint16_t ox, uint16_t y, uint16_t kind2, bool high) {
@@ -1583,11 +1583,20 @@ static void vs_road_rows_one(const VsRoadView* v) {
       else at = (uint16_t)((a & 0x003F) + bus_rd16(0x840008 + entry));
       wr16(T + 0x200 + y, rd16(0x5391 + at));
       wr16(T + 0x240 + y, rd16(0x5391 + at));
-      const uint32_t list = bus_rd16(0x840004 + entry);
-      if(bus_rd16(0x850002 + list) < rd16(DP + 0x1A) && (v->holes & VS_HOLE_LIST2))
-        tg3000_unported("$85:C13A and its copies: a row list's second pair");
-      wr16(T + 0x100 + y, bus_rd16(0x850000 + list));
-      wr16(T + 0x140 + y, bus_rd16(0x850000 + list));
+      // the list's (value, limit) pairs: the value of the first whose limit reaches the row
+      // (two-race-44: its next pairs, $85:C13A and its copies, mode 1's $82:E6DB bytes: two pairs
+      // a pass, X += 8, the 16-bit X wrapping)
+      uint16_t list = bus_rd16(0x840004 + entry), val;
+      for(uint32_t pass = 0;; pass++) {
+        if(pass == 0x2000) tg3000_unported("$85:C14C: a VS row list with no limit reaching the row (the original never ends)");
+        val = bus_rd16(0x850000 + (uint32_t)list);
+        if(bus_rd16(0x850002 + (uint32_t)list) >= rd16(DP + 0x1A)) break;
+        val = bus_rd16(0x850004 + (uint32_t)list);
+        if(bus_rd16(0x850006 + (uint32_t)list) >= rd16(DP + 0x1A)) break;
+        list = (uint16_t)(list + 8);
+      }
+      wr16(T + 0x100 + y, val);
+      wr16(T + 0x140 + y, val);
       wr16(DP + 0x16, (uint16_t)(rd16(DP + 0x16) + 1));
       if(rd16(DP + 0x16) == rd16(0x019A)) {
         wr16(DP + 0x16, 0);

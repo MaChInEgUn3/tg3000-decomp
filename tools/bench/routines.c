@@ -14626,8 +14626,9 @@ const Routine routines[] = {
   {.name = "vs_road_rows_view0", .entry = 0x85BF78, .end = 0x85C316, .rtl = true, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_vs_road_rows_view0, .fuzz = fuzz_vs_road_rows_view0,
    .fuzzStack = 0x1FF1,
-   .holes = {{0x85C13A, 0x85C14F}, {0x85C28D, 0x85C2A1}}},  // never run: a row list's second pair, the
-                                                           // road-kind scan (traps in the C)
+   .holes = {{0x85C13A, 0x85C14F}, {0x85C28D, 0x85C2A1}}},  // never run: a row list's second pair (two-race-44:
+                                                           // in C, mode 1's verified loop, the same bytes;
+                                                           // no fuzz case reaches it), the road-kind scan
   {.name = "vs_road_rows_view1", .entry = 0x85C316, .end = 0x85C6C2, .rtl = true, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_vs_road_rows_view1, .fuzz = fuzz_vs_road_rows_view1,
    .fuzzStack = 0x1FF1, .holes = {{0x85C4D8, 0x85C4ED}, {0x85C639, 0x85C64D}}},

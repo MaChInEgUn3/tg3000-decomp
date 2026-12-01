@@ -6409,6 +6409,25 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The VS race's road rows: a row list's further pairs (two-race-44, 2026-12-01)
+
+**Why.** The four VS road row copies trapped at `$85:C13A` (and its copies) when a row list's first
+pair's limit fell short of the row. The traps left in the C were counted after two-race-43: 60 in
+all. For the lap's wrap and the tilt, that list holds no live trap: no view sets those flags since
+an earlier fix. The second pair was still flagged in all four views.
+
+**From the bytes.** `$85:C125`-`$C15A` is byte for byte mode 1's `$82:E6C9` loop (two-race-16): two
+(value, limit) pairs a pass, X += 8, then back.
+
+**The C.** `vs_road_rows_one` uses the same search as `mode1_road_rows_view2`. No view carries the
+`VS_HOLE_LIST2` flag any more.
+
+**Check.**
+- On `vs_race`, all four rows pass every live sample and fuzz 500 of 500.
+- The fuzz never reaches the second pair: the movie's track has none. So the rows keep their holes
+  over it, and the loop's proof is mode 1's, fuzzed to paths 548 of 548 (two-race-16).
+- Then the full gate.
+
 ## Mode 1's view 2 road rows: the flat shape (two-race-43, 2026-12-01)
 
 **Why.** two-race-29's plan, step 3. `mode1_road_rows_view2` trapped at `$82:E7B4` on a segment
