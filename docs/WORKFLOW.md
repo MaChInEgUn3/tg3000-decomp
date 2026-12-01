@@ -42,6 +42,8 @@ make -C tools/bench probe && python3 -I tools/dsp4_09_pairs.py /tmp/fw.tape 53  
 python3 -I tools/dsp4_0f.py /tmp/fw60k.tape   # mode 1's $0F/$10 off a firmware tape: grammar, src/dsp4.c's $01/$07 on them, the exchanges
 build/bench/bench TG3000.sfc 19500 --movie tools/bench/movies/demo_mode1.txt --dsp4-firmware ext/firmware/dsp4.rom --first-pc 82:89B5   # mode 1 (the title demo left alone), where an instruction first runs
 build/bench/bench TG3000.sfc 6500 --movie tools/bench/movies/two_players.txt --pc-count 80:C2BB /tmp/p.txt   # each time an instruction runs: step, frame, D
+python3 -I tools/password_encode.py track=0x2E parts=3   # a password the game accepts (two-race-58): track, money, parts, mode
+build/bench/bench TG3000.sfc 60000 --movie tools/bench/movies/ending.txt --dsp4-firmware ext/firmware/dsp4.rom --first-pc 8A:D017   # the game's ending (step 31632)
 python3 -I tools/menu_passes_check.py   # the championship menu's pace in the C against the original's (port request Y)
 python3 -I tools/holes_census.py   # the rows' holes that real play runs (traces/coverage.bin) and no gate movie does
 python3 -I tools/holes_audit.py D   # the holes a compared sample runs, from every gate job's logs run with DIFFTEST_NO_HOLES=1 DIFFTEST_ALL_PATHS=1 (its docstring: how)

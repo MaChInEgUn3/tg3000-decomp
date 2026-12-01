@@ -6409,6 +6409,42 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## A password encoder, and the ending on the bench (two-race-58, 2026-12-01)
+
+**Why.** The ending (`$8A:D017`) needs a bench movie that reaches it before it can get a compared row.
+Two tries with the autopilot failed:
+- the star name KRAZ (`infra_race.txt`) starts the last system, but with a stock car the autopilot
+  finishes 20th of 20, and the game goes back to the title;
+- the lost-championship try (two-race-57) also failed.
+
+**`tools/password_encode.py`.** It makes a password the game accepts from the values it restores. The
+model is the decode in `src/password.c`, which is verified against the original:
+- `password_decode` shifts each letter's index (alphabet `$8A:BC5F`) into a 256-bit number, 5 bits a
+  letter, low bit first, from the last data letter down;
+- the last two letters are the 10-bit sum of the number's low word after each bit;
+- `password_unpack` takes the fields of `$8A:CF61` from the last one, each XORed with the word at
+  `$8A:BC3D` + its width.
+
+The tool checks itself by decoding the password back. It restores the track (`$0444`), money, the five
+parts levels and the mode.
+
+On the bench:
+- `27223D6R2H89B16R3KS` (track `$2E`, the last; parts at level 3) is accepted: after EXIT the game goes
+  to the NAME / CONTROL / SPEED / RACE menu.
+- Level 7 parts leave the car at 0 MPH, so 3 is used.
+
+**`ending.txt`.** It runs with `--dsp4-firmware`; the last track runs only on the firmware, the native
+chip's run goes black after its load.
+- `race1.txt`'s way to the password screen, then that password;
+- the autopilot (`--autopilot 6100 --record`) through the last race, which it finishes well enough
+  for the standings;
+- no input from step 31600.
+
+The original runs the ending at step 31632. It is still running at step 60000.
+
+**Next.** Port the ending, about 1,190 instructions from `$8A:D017` to `$8A:DB46`, with this movie
+for its rows.
+
 ## The TAS reaches the game's ending; it is in the map (two-race-57, 2026-12-01)
 
 **Correction to two-race-46.** two-race-46 said the whole TAS never runs the game's ending (`$8A:D017`).
