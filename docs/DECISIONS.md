@@ -6409,6 +6409,41 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The two-player game's last screen (two-race-52, 2026-12-01)
+
+**Why.** `$8A:96AD`, the two-player game's last screen (after its eighth track, from `$80:FBF8`),
+was a trap. It was incbin and never run: no movie plays a two-player game to its end.
+
+**From its bytes.**
+- `LDA #$00FF; TSB $1B38`. `results_screen` clears that byte (TRB); this screen sets it.
+- Then its own `text_map_clear`, `variant_offsets_add` and `results_text`.
+- Then `JMP $94D5`, into `results_screen`'s code, to its RTL.
+- With `$1B38` set, `text_buffer_screen` takes its never-run branch (the text at `$C238`), which the C
+  already had.
+- `$80:FBF8` then turns HDMA off (`results_screen_run_close`'s code).
+
+**The C.**
+- `two_player_last_screen` and its row's piece `two_player_last_screen_load`.
+- `results_screen_load` shares its rest with them.
+- `two_player_final` in `src/boot.c` calls them.
+
+**The row.** `two_player_last_screen` is fuzz-only (`fuzzUnreached`): `$1B38` at random, the same
+cut as `results_screen` (`endAt $8A:95EB`), and `alsoIn` `$8A:94D5-$95EB`.
+
+**The harness (difftest.c).** Its V and C at the cut differed: they come from `text_print_centered`'s
+data. The code after the cut writes all four flags before any read (`LDA #1`, then
+`wait_frames_long`'s `CLC; ADC`). Live rows learn that by watching (harness-17's straight rule), but
+a fuzz-only row has no live sample. So now:
+- a fuzz-only row's fuzz case that ended at its `endAt` runs the original on, under the same watch,
+  until the flags are resolved;
+- rows without `endAt` (`shop_item_view_k`, `mode1_road_shift_apply2`) are unchanged.
+
+**Check.**
+- On race1 300 of 300, every flag straight-dead.
+- The other two fuzz-only rows pass as before.
+- One range in `map/static_code.txt` and a symbol.
+- Then the full gate.
+
 ## The VS race's road-kind scan (two-race-51, 2026-12-01)
 
 **Why.** The last trap in the VS road rows was the road-kind scan: `$85:C28D` in player 1's copy and

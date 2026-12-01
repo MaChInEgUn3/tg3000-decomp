@@ -181,10 +181,11 @@ static void championship(void) {
   }
 }
 
-// $80:FBF8 (never run): the two-player game's last screen ($8A:96AD), then HDMA off.
+// $80:FBF8 (never run): the two-player game's last screen ($8A:96AD, two-race-52), then HDMA off
+// (results_screen_run_close's code: $420C and $420B = 0).
 static void two_player_final(void) {
-  tg3000_unported("$8A:96AD: the two-player game's last screen");
-  video_hdma_enable(0x00);
+  two_player_last_screen();
+  results_screen_run_close();
 }
 
 // $80:8B79-$80:8BC4: the two-player game: races (and their results) up to track 7, then its last

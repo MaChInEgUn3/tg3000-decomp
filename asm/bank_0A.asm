@@ -2267,7 +2267,13 @@ CODE_8A9686:
     lda.w #$0000                ; $8A96A5
     tcd                         ; $8A96A8
     jml.l $80FC18               ; $8A96A9
-    incbin !baserom:$516AD..$516C2
+two_player_last_screen:
+    lda.w #$00FF                ; $8A96AD static
+    tsb.w $1B38                 ; $8A96B0 static
+    jsl.l text_map_clear        ; $8A96B3 static
+    jsl.l variant_offsets_add   ; $8A96B7 static
+    jsl.l results_text          ; $8A96BB static
+    jmp.w $94D5                 ; $8A96BF static
 func_8A96C2:
     inc.b $40                   ; $8A96C2
     lda.b $40                   ; $8A96C4

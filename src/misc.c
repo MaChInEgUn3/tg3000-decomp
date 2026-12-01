@@ -2556,8 +2556,30 @@ void results_screen(void) {
 
 // (the part up to the first wait: no TG3000_ROUTINE of its own, its row is results_screen's
 // entry with endAt $8A:95EB)
+static void results_screen_load_rest(void);
 void results_screen_load(void) {
   wr16(0x1B38, (uint16_t)(rd16(0x1B38) & ~0x00FF));
+  results_screen_load_rest();
+}
+
+// TG3000_ROUTINE($8A:96AD) two_player_last_screen (long)
+// The two-player game's last screen (two-race-52, from its bytes; never run: no movie plays the
+// two-player game's eight tracks): results_screen with $1B38's low byte set ($FF: TSB) instead
+// of cleared; its own text_map_clear, variant_offsets_add and results_text, then JMP $94D5, into
+// results_screen's code (to its RTL).
+void two_player_last_screen(void) {
+  wr16(0x1B38, (uint16_t)(rd16(0x1B38) | 0x00FF));
+  results_screen_load_rest();
+  results_screen_show();
+}
+
+// two-player-load: two_player_last_screen's part up to the first wait (its row's endAt $8A:95EB)
+void two_player_last_screen_load(void) {
+  wr16(0x1B38, (uint16_t)(rd16(0x1B38) | 0x00FF));
+  results_screen_load_rest();
+}
+
+static void results_screen_load_rest(void) {
   text_map_clear();
   variant_offsets_add();
   results_text();

@@ -1333,6 +1333,9 @@ void results_text(void);
 void results_screen(void);
 // Its two parts: the load (up to the first wait), and the frames from that wait on ($8A:95EB).
 void results_screen_load(void);
+// $8A:96AD (two-race-52): the two-player game's last screen: results_screen with $1B38's low byte set.
+void two_player_last_screen(void);
+void two_player_last_screen_load(void);  // (its part up to the first wait, for its row)
 void results_screen_show(void);
 
 // $80:8119: the saved data checked at boot ($03E2 = 0). The $78 bytes at $7E:FA3D summed

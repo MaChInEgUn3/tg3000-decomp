@@ -8116,6 +8116,18 @@ static void call_results_screen_show(const Regs* in, Regs* out) {
   out->z = true;
   out->c = true;
 }
+// two-race-52: two_player_last_screen's part up to the first wait (results_screen's outputs); the
+// fuzz from the declared entry: $1B38 at random
+static void call_two_player_last_screen(const Regs* in, Regs* out) {
+  (void)in;
+  two_player_last_screen_load();
+  out->a = 0x1801; out->x = 0; out->y = 0x3000;
+  out->n = out->z = false;  // (upload_vram_now's last LDA #$01)
+}
+static void fuzz_two_player_last_screen(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  wr16ram(ram, 0x1B38, (uint16_t)rnd());
+}
 static void call_results_screen(const Regs* in, Regs* out) {
   (void)in;
   results_screen_load();
@@ -14298,6 +14310,10 @@ const Routine routines[] = {
    .call = call_nmi_menu_frame, .fuzz = fuzz_nmi_menu_frame},  // up to the two tasks' stack switch
   // the results screen, cut at its first wait: the load, then the show (one path no movie runs:
   // $1B37 bit 15 with the fade not at full)
+  {.name = "two_player_last_screen", .entry = 0x8A96AD, .end = 0x8A96C2, .endAt = 0x8A95EB, .rtl = true,
+   .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true,
+   .compareX = true, .compareY = true, .alsoIn = {{0x8A94D5, 0x8A95EB}}, .call = call_two_player_last_screen,
+   .fuzz = fuzz_two_player_last_screen, .fuzzUnreached = true},  // (two-race-52: never run; the fuzz)
   {.name = "results_screen", .entry = 0x8A94C3, .end = 0x8A95EB, .endAt = 0x8A95EB, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareX = true, .compareY = true,
    .call = call_results_screen},

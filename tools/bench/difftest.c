@@ -2229,7 +2229,12 @@ static void finishSample(int k, const Cpu* cpu) {
     }
   }
   Watch* w = &watches[idx];
-  if(!fuzzing && !w->active) {  // watch which flags the caller goes on to read
+  // two-race-52: a fuzz-only row (fuzzUnreached) that ended at its endAt: no live sample ever
+  // watches the code after the cut, so its fuzz cases do (that code is the same every time;
+  // harness-17's straight rule); the fuzz loop runs the original on until the watch resolves
+  const bool fuzzStraight = fuzzing && !replaying && table[idx].fuzzUnreached && table[idx].endAt != 0 &&
+                            insnPc == norm(table[idx].endAt);
+  if((!fuzzing || fuzzStraight) && !w->active) {  // watch which flags the caller goes on to read
     watchStart(idx);
     s->watched++;
   }
@@ -2819,6 +2824,9 @@ void difftest_fuzz(int iterations) {
         cpu_runOpcode(cpu);  // the bench's trace hook calls difftest_on_insn
       }
       if(depth > 0) { s->abandoned++; depth = 0; irqOwner = -1; }
+      // two-race-52: the code after a fuzz-only row's cut, until its flags are resolved
+      for(int n = 0; n < WATCH_CAP_HANDLER && watches[i].active; n++) cpu_runOpcode(cpu);
+      if(watches[i].active) resolveFlags(i, FN | FV | FZ | FC, true);
     }
   }
   fuzzing = false;
