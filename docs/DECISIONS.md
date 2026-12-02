@@ -6409,6 +6409,31 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Track 28 on the bench's own chip: a trap that was not real (two-race-79, 2026-12-02)
+
+**What looked like a stop.** Every row run over race_subrat.txt on the bench's own chip (no
+firmware) hit the C's trap `$81:879A` ("the window command with the two roads' lines unequal").
+`road_rows_project2` also failed live at step 7454, and its `$1EF2`-negative tail (`$85:BBFC`, a hole)
+ran at 7495.
+
+**What it was.**
+- `$81:879A` is only where each row starts in the original's window loop; the C's trap uses that
+  address as its label. The original running it says nothing about unequal lines.
+- Track 28 has the colour road: `$0F` at `$85:B539` and `$10` at `$85:B95D` on the tape. On the
+  bench's own chip, 2 window answers are marked "not modelled": rows with lines `$0A00` and `$5050`,
+  corrupted values (printed by a temporary trace, since removed).
+- So the original runs off its course there, and the C fed with those values hits the guard.
+- The gate already runs colour-road movies on the firmware (infra_race, split_infra, split_subrat).
+
+**On the firmware** (race_subrat, and a 12,000-step SUBRAT race recorded on it):
+- `road_rows_project2` passes 57 of 57 live samples over 124 entries.
+- All 123 window runs (3,577 rows, every one with equal lines) and 124 road runs agree with
+  `src/dsp4.c` (`dsp4_road_check.py 0 TAPE`).
+- `$85:BBFC` never runs, so its hole stays.
+
+**So:** no C change, and no stop for a port on track 28. Job `rsub` stays as it is (it checks only
+`race_load`, which runs before the race).
+
 ## The other cars' graphics: two holes closed with the star name SUBRAT (two-race-78, 2026-12-02)
 
 **Why.** `race_load` (`$82:84A8`-`$84C8`) and `mode1_load` (`$82:8A19`-`$8A28`) had holes over the cars'
