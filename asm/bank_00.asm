@@ -10283,16 +10283,16 @@ CODE_80D991:
     sta.b $14                   ; $80D99C
     cmp.w #$0100                ; $80D99E
     bpl CODE_80D9BC             ; $80D9A1
-    cmp.w #$FFD0                ; $80D9A3 static
-    bmi CODE_80D9BC             ; $80D9A6 static
-    lda.w #$0098                ; $80D9A8 static
-    sta.b $16                   ; $80D9AB static
-    lda.w #$0800                ; $80D9AD static
-    sta.b $18                   ; $80D9B0 static
-    lda.w #$C2F2                ; $80D9B2 static
-    tax                         ; $80D9B5 static
-    lda.w #$0081                ; $80D9B6 static
-    jsr.w sprite_group          ; $80D9B9 static
+    cmp.w #$FFD0                ; $80D9A3
+    bmi CODE_80D9BC             ; $80D9A6
+    lda.w #$0098                ; $80D9A8
+    sta.b $16                   ; $80D9AB
+    lda.w #$0800                ; $80D9AD
+    sta.b $18                   ; $80D9B0
+    lda.w #$C2F2                ; $80D9B2
+    tax                         ; $80D9B5
+    lda.w #$0081                ; $80D9B6
+    jsr.w sprite_group          ; $80D9B9
 CODE_80D9BC:
     ldy.w $0174                 ; $80D9BC
     ldx.w #$0000                ; $80D9BF

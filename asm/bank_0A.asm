@@ -7373,10 +7373,10 @@ CODE_8AC336:
     and.w #$00FF                ; $8AC33A
     cmp.w $0444                 ; $8AC33D
     beq CODE_8AC34A             ; $8AC340
-    bpl CODE_8AC34A             ; $8AC342 static
-    inx                         ; $8AC344 static
-    jsr.w money_skip_bonus      ; $8AC345 static
-    bra CODE_8AC336             ; $8AC348 static
+    bpl CODE_8AC34A             ; $8AC342
+    inx                         ; $8AC344
+    jsr.w money_skip_bonus      ; $8AC345
+    bra CODE_8AC336             ; $8AC348
 CODE_8AC34A:
     lda.l $8ACB01,x             ; $8AC34A
     and.w #$00FF                ; $8AC34E

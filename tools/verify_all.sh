@@ -132,6 +132,9 @@ job vsp "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/mo
 # two-race-33: race1 to the first race, then Start and L and R: race_pause's quit ($82:88D8); its rows only
 job end "$rom" "$endframes" --movie tools/bench/movies/ending.txt --dsp4-firmware "$firmware" \
   --difftest-only "$endrows" --difftest "$tmp/end.txt" --fuzz 500  # (two-race-61: the ending, on the firmware)
+job endh "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/ending_hard.txt)" \
+  --movie tools/bench/movies/ending_hard.txt --dsp4-firmware "$firmware" --difftest-only ending_scene2,nmi_target_80FCE9 \
+  --difftest "$tmp/endh.txt" --fuzz 0  # (two-race-76: the hard level's ending)
 job lost "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/race_lost.txt)" \
   --movie tools/bench/movies/race_lost.txt --difftest-only qualify_failed_screen --difftest "$tmp/lost.txt" --fuzz 0  # (two-race-69)
 job cred "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/credits.txt)" \
@@ -261,11 +264,11 @@ while [ $k -lt $buyshards ]; do tail -n +2 "$tmp/buy$k.txt" >> "$tmp/buy.txt"; k
 head -n 1 "$tmp/pw0.txt" > "$tmp/pw.txt"
 k=0
 while [ $k -lt $pwshards ]; do tail -n +2 "$tmp/pw$k.txt" >> "$tmp/pw.txt"; k=$((k + 1)); done
-python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" $compfiles
+python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" "$tmp/endh.txt" $compfiles
 # harness-24: a row a slice's waiting row hid entries from (and with no hard failure) runs
 # again alone over that movie, its line replacing the slice's; then the movies merge again
 python3 -I tools/rerun_hidden.py "$tmp" "$rom"
-python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" $compfiles
+python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" "$tmp/endh.txt" $compfiles
 # the verdict: a routine the merge failed (its per-movie lines show why)
 failed=$(awk '!/^#/ && $8 == "failed" {print $2}' map/verified.txt)
 if [ -n "$failed" ]; then

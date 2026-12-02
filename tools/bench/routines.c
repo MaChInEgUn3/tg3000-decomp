@@ -15635,7 +15635,7 @@ const Routine routines[] = {
    .call = call_ending_scene1},
   {.name = "ending_scene2", .entry = 0x8AD269, .end = 0x8AD327, .source = "src/ending.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .waitsForInterrupts = true, .maxInsns = 40000000, .manyEffects = true,
-   .call = call_ending_scene2},  // (the hard level's: no bench run reaches it)
+   .call = call_ending_scene2},  // (the hard level's: ending_hard.txt, job endh, two-race-76)
   {.name = "ending_graphics_load", .entry = 0x8AD6EC, .end = 0x8AD799, .source = "src/ending.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .manyEffects = true, .call = call_ending_graphics_load,
    .fuzz = fuzz_ending_graphics_load},
@@ -15655,8 +15655,9 @@ const Routine routines[] = {
    .alsoIn = {{0x808934, 0x80894E}}},
   {.name = "nmi_target_80FCE9", .entry = 0x80FCE9, .end = 0x80FD07, .rti = true, .rtiFrame = 9, .source = "src/frame.c",
    .needM16 = true, .needX16 = true, .manyEffects = true, .call = call_nmi_target_80FCE9, ALL_OUTPUTS,
-   .alsoIn = {{0x808934, 0x80894E}}},  // (the hard level's: no run reaches it; a fuzz-only NMI row fuzzes in every
-                                       // job, and nmi_tail's sound bytes differ on another movie's base state)
+   .alsoIn = {{0x808934, 0x80894E}}},  // (the hard level's: ending_hard.txt, job endh, two-race-76; no fuzz: a
+                                       // fuzz-only NMI row fuzzed in every job, and nmi_tail's sound bytes differed
+                                       // on another movie's base state)
   // ---- two-race-64: the ending's routines that call the others (src/ending.c), job end ----
   {.name = "ending_difficulty", .entry = 0x8AD120, .end = 0x8AD12E, .source = "src/ending.c", .needM16 = true,
    .needX16 = true, .compareA = true, .compareY = true, .call = call_ending_difficulty, .fuzz = fuzz_ending_difficulty},

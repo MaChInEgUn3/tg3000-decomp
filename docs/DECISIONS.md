@@ -6409,6 +6409,25 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The hard level's ending (two-race-76, 2026-12-02)
+
+**Why.** The ending's second scene (`ending_scene2`, `$8A:D269`) and its NMI (`nmi_target_80FCE9`) were
+ported from their bytes in two-race-66/68. They run only at the hard level, which no movie played.
+
+**The movie, `ending_hard.txt`.** ending.txt's recipe at the hard level: the password `track=0x2E parts=5
+mode=0x200`, then the autopilot through the last race, with the firmware. The autopilot wins it.
+- The ending runs at step 27394.
+- The second scene runs at 29726, its NMI from 29762 to 30149.
+- The credits run at 30150, and the ending returns at 33662.
+
+**Check.**
+- `ending_scene2`: 1 of 1, every path (67 of 67).
+- `nmi_target_80FCE9`: 151 of 151, every path (14 of 14).
+- The other 43 ending rows have no live mismatch on the movie.
+- A new gate job, `endh` (on the firmware), in `verify_all.sh`.
+- The movie's coverage is in the map.
+- Then the full gate, since `routines.c` changed by more than additions.
+
 ## Two unreached rows reached: the shop's list 7 and the password's DEL (two-race-75, 2026-12-02)
 
 **Why.** Six rows had no gate movie (544 bytes):
