@@ -10501,6 +10501,8 @@ static void call_shop_item_view_f(const Regs* in, Regs* out) { (void)out; shop_i
 // the ring: no register outputs (its view reloads them); its pieces: A = 0, X = the frame
 // x 6, Y = slot + 4 (N/Z of the INY), C and V of the y position's ADC
 static void call_shop_ring(const Regs* in, Regs* out) { (void)in; (void)out; shop_ring(in->d); }
+static void call_shop_ring4(const Regs* in, Regs* out) { (void)in; (void)out; shop_ring4(in->d); }  // (two-race-73)
+static void call_shop_item_view_f2(const Regs* in, Regs* out) { (void)out; shop_item_view_f2(in->d, in->y); }
 static void ringPieceOut(const Regs* in, Regs* out, uint32_t table, uint16_t slot) {
   uint16_t x = (uint16_t)(((in->a >> 8) & 0x000F) * 6);
   out->a = 0;
@@ -10712,6 +10714,11 @@ static void fuzz_shop_item_icon_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void
 }
 static void fuzz_shop_item_view_f(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   fuzz_shop_item_view_of(r, ram, rnd, 0xA333);
+  wr16ram(ram, DP + 0x40, (uint16_t)rnd());
+  for(uint32_t a = 0x4D0A; a < 0x4DCA; a++) ram[a] = (uint8_t)rnd();
+}
+static void fuzz_shop_item_view_f2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {  // (two-race-73)
+  fuzz_shop_item_view_of(r, ram, rnd, 0xA39B);
   wr16ram(ram, DP + 0x40, (uint16_t)rnd());
   for(uint32_t a = 0x4D0A; a < 0x4DCA; a++) ram[a] = (uint8_t)rnd();
 }
@@ -15974,6 +15981,10 @@ const Routine routines[] = {
    .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_table_062a_fill, ALL_OUTPUTS, .fuzz = fuzz_table_062a_fill},
   {.name = "shop_item_view_f", .entry = 0x80A333, .end = 0x80A39B, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .call = call_shop_item_view_f, .fuzz = fuzz_shop_item_view_f},
+  {.name = "shop_item_view_f2", .entry = 0x80A39B, .end = 0x80A403, .source = "src/shop.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x81, .call = call_shop_item_view_f2, .fuzz = fuzz_shop_item_view_f2},  // (two-race-73)
+  {.name = "shop_ring4", .entry = 0x80A5F0, .end = 0x80A69F, .source = "src/shop.c", .needM16 = true, .needX16 = true,
+   .lowWramDb = true, .fixedD = true, .call = call_shop_ring4, .fuzz = fuzz_shop_ring},  // (two-race-73)
   {.name = "shop_ring", .entry = 0x80A579, .end = 0x80A5F0, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .lowWramDb = true, .fixedD = true, .call = call_shop_ring, .fuzz = fuzz_shop_ring},
   {.name = "shop_ring_piece_front", .entry = 0x80A69F, .end = 0x80A6DB, .source = "src/shop.c", .needM16 = true,

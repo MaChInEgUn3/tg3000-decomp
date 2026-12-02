@@ -66,6 +66,7 @@ endframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/e
 lostframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/race_lost.txt)  # (two-race-69)
 credframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/credits.txt)  # (two-race-70)
 rstframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/reset.txt)  # (two-race-71)
+ringframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/shop_ring.txt)  # (two-race-73)
 r1dbase=$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' tools/bench/movies/race1_demos.txt)
 menuframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_menu.txt)
 optframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_options.txt)
@@ -96,7 +97,7 @@ movieargs() { if [ "$1" = vs_race ]; then echo "--dsp4-firmware $firmware --fuzz
 moviefuzz() { echo 500; }
 covfile() { echo "build/cache/$1-$(cat "tools/bench/movies/$1.txt" tools/bench/patches/*.patch tools/bench/bench.c | sha1sum | cut -c1-16).cov"; }
 covpids=""
-for m in "autopilot_60k:60000" "explore_shop:$shopframes" "explore_buy:$buyframes" "explore_pw:$pwframes" "code_infodata:$infoframes" "shop_infrared:$irframes" "two_players:$twoframes" "infra_race:$irraceframes" "two_race:$twoshopframes" "split_infra:$splitframes" "explore_menu:$menuframes" "explore_options:$optframes" "vs_race:$vsframes" "demo_race:$demoframes" "demo_mode1:$mode1frames" "race1_demos:$r1dframes" "ending:$endframes" "race_lost:$lostframes" "credits:$credframes" "reset:$rstframes"; do
+for m in "autopilot_60k:60000" "explore_shop:$shopframes" "explore_buy:$buyframes" "explore_pw:$pwframes" "code_infodata:$infoframes" "shop_infrared:$irframes" "two_players:$twoframes" "infra_race:$irraceframes" "two_race:$twoshopframes" "split_infra:$splitframes" "explore_menu:$menuframes" "explore_options:$optframes" "vs_race:$vsframes" "demo_race:$demoframes" "demo_mode1:$mode1frames" "race1_demos:$r1dframes" "ending:$endframes" "race_lost:$lostframes" "credits:$credframes" "reset:$rstframes" "shop_ring:$ringframes"; do
   movie=${m%%:*}; cov=$(covfile "$movie")
   if [ ! -f "$cov" ]; then  # made again, side by side
     rm -f build/cache/"$movie"-*.cov
@@ -120,7 +121,7 @@ sys.exit(1)
 PY
 }
 runs=""
-for m in "main:autopilot_60k:60000" "shop:explore_shop:$shopframes" "buy:explore_buy:$buyframes" "pw:explore_pw:$pwframes" "info:code_infodata:$infoframes" "infra:shop_infrared:$irframes" "two:two_players:$twoframes" "irace:infra_race:$irraceframes" "tshop:two_race:$twoshopframes" "sinfra:split_infra:$splitframes" "menu:explore_menu:$menuframes" "opt:explore_options:$optframes" "vs:vs_race:$vsframes" "demo:demo_race:$demoframes" "mode1:demo_mode1:$mode1frames" "r1d:race1_demos:$r1dframes" "end:ending:$endframes" "lost:race_lost:$lostframes" "cred:credits:$credframes" "rst:reset:$rstframes"; do
+for m in "main:autopilot_60k:60000" "shop:explore_shop:$shopframes" "buy:explore_buy:$buyframes" "pw:explore_pw:$pwframes" "info:code_infodata:$infoframes" "infra:shop_infrared:$irframes" "two:two_players:$twoframes" "irace:infra_race:$irraceframes" "tshop:two_race:$twoshopframes" "sinfra:split_infra:$splitframes" "menu:explore_menu:$menuframes" "opt:explore_options:$optframes" "vs:vs_race:$vsframes" "demo:demo_race:$demoframes" "mode1:demo_mode1:$mode1frames" "r1d:race1_demos:$r1dframes" "end:ending:$endframes" "lost:race_lost:$lostframes" "cred:credits:$credframes" "rst:reset:$rstframes" "ring:shop_ring:$ringframes"; do
   k=${m%%:*}; rest=${m#*:}; movie=${rest%%:*}; frames=${rest#*:}
   if reaches "$movie"; then runs="$runs $k:$movie:$frames"; else echo "verify_new: $movie skipped (no named row's entry runs there)"; fi
 done

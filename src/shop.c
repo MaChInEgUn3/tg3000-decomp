@@ -1072,13 +1072,14 @@ uint16_t shop_ring_piece_front(uint16_t dp, uint16_t angle, uint16_t slot) { ret
 // TG3000_ROUTINE($80:A6DB) shop_ring_piece_back
 uint16_t shop_ring_piece_back(uint16_t dp, uint16_t angle, uint16_t slot) { return shop_ring_piece(dp, 0x4D6A, angle, slot); }
 
-// TG3000_ROUTINE($80:A579) shop_ring
-void shop_ring(uint16_t dp) {
+// The ring of `pieces` pieces (front and back in turn, $400 of angle apart): the ones behind (bit
+// $0800 of their angle), the centre, the ones in front; then D+$40 moves by `spin`.
+static void shop_ring_of(uint16_t dp, uint16_t pieces, uint16_t spin) {
   wr16(dp + 0x1A, (uint16_t)(0x5E - rd16(dp + 0x7A) + rd16(dp + 0xE8)));
   wr16(dp + 0x18, (uint16_t)(rd16(dp + 0x14) + 0x2B));
   uint16_t y = rd16(dp + 0x74);
   for(int behind = 1; behind >= 0; behind--) {
-    for(uint16_t n = 0; n < 2; n++) {
+    for(uint16_t n = 0; n < pieces; n++) {
       uint16_t angle = (uint16_t)(rd16(dp + 0x40) + n * 0x0400);
       if(((angle & 0x0800) != 0) != behind) continue;
       y = (n & 1) ? shop_ring_piece_back(dp, angle, y) : shop_ring_piece_front(dp, angle, y);
@@ -1096,7 +1097,28 @@ void shop_ring(uint16_t dp) {
     }
   }
   wr16(dp + 0x74, y);
-  wr16(dp + 0x40, (uint16_t)(rd16(dp + 0x40) + 0x0080));
+  wr16(dp + 0x40, (uint16_t)(rd16(dp + 0x40) + spin));
+}
+
+// TG3000_ROUTINE($80:A579) shop_ring
+void shop_ring(uint16_t dp) { shop_ring_of(dp, 2, 0x0080); }
+
+// TG3000_ROUTINE($80:A5F0) shop_ring4
+// (two-race-73, from its bytes; shop_ring.txt runs it) The ring of four pieces, turning half as fast.
+void shop_ring4(uint16_t dp) { shop_ring_of(dp, 4, 0x0040); }
+
+// TG3000_ROUTINE($80:A39B) shop_item_view_f2
+// (two-race-73) The Engine list's row 5: view f with the four-piece ring.
+void shop_item_view_f2(uint16_t dp, uint16_t entry) {
+  wr16(dp + 0x7A, rd16(dp + 0x16));
+  wr16(dp + 0x7C, entry);
+  shop_ring4(dp);
+  shop_item_group(dp, rd16(dp + 0x7C), 0, rd16(dp + 0x7A));
+  wr16(dp + 0x84, 0x2338);
+  shop_bar_segments(dp);
+  shop_item_group(dp, rd16(dp + 0x7C), 6, (uint16_t)(0x30 - rd16(dp + 0x7A)));
+  shop_item_group(dp, rd16(dp + 0x7C), 2, (uint16_t)(0x30 - rd16(dp + 0x7A)));
+  shop_item_stage_step(dp);
 }
 
 // TG3000_ROUTINE($80:A333) shop_item_view_f
@@ -1315,6 +1337,7 @@ void shop_item_dispatch_view(uint16_t dp) {
   switch(rom16(0x81A897 + (uint32_t)entry)) {
   case 0xA2CB: shop_item_view_a(dp, bars); break;
   case 0xA333: shop_item_view_f(dp, bars); break;
+  case 0xA39B: shop_item_view_f2(dp, bars); break;  // the Engine list's row 5 (two-race-73)
   case 0xA717: shop_item_view_d(dp, bars); break;
   case 0xA831: shop_item_view_b(dp, bars); break;
   case 0xAA15: shop_item_view_c(dp, bars); break;
@@ -1325,7 +1348,7 @@ void shop_item_dispatch_view(uint16_t dp) {
   case 0xAC37: shop_item_view_j(dp, bars); break;
   case 0xAFE1: shop_item_view_k(dp, bars); break;  // list 9 (port request R)
   case 0xB048: shop_item_view_l(dp, bars); break;  // list 10 (two-race-53; never run: it never opens)
-  default: break;  // the table holds no other view
+  default: break;  // the table holds no other view (two-race-73: $A39B was missing; checked over every list)
   }
 }
 

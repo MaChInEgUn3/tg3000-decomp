@@ -246,6 +246,8 @@ uint16_t shop_ring_piece_back(uint16_t dp, uint16_t angle, uint16_t slot);
 // sprite (tile $2526) at D+$14 + $2B, row $5E - D+$7A + D+$E8; the pieces with bit 11
 // set first (behind), the others after; then D+$40 += $80.
 void shop_ring(uint16_t dp);
+void shop_ring4(uint16_t dp);                          // $80:A5F0: the four-piece ring (two-race-73)
+void shop_item_view_f2(uint16_t dp, uint16_t entry);   // $80:A39B: view f with it (the Engine list's row 5)
 
 // The views of lists 6-8 (only the item dispatch reaches them):
 // - shop_item_view_h ($80:AEBE, list 6): a group, the level blocks (shop_level_blocks,

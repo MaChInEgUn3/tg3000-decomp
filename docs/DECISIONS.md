@@ -6409,6 +6409,37 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The shop's spinning rings: a view the C skipped (two-race-73, 2026-12-02)
+
+**Why.** The biggest code still outside a verified row was `shop_ring` (`$80:A579`) with its view
+`shop_item_view_f` (`$80:A333`). Both were ported, but no gate movie reached them.
+
+**Where they run.** The Engine list's rows 4 and 5 (`$81:A897` + the entry). Their views are `$A333` and
+`$A39B`; every other list uses other views. Those two engines are offered only on later tracks.
+
+**The movie, `shop_ring.txt`.** The password `track=40 parts=3 mode=0x300 money=0x1000`, then the shop:
+Engine, A, Right ×5. Row 4's view runs from step 12586, row 5's from 13086.
+
+**A bug it found.** `shop_item_dispatch_view` had no case for `$A39B`: its `default` did nothing ("the
+table holds no other view"). So the C drew nothing for row 5, and three verified rows failed live on
+the movie from step 13087: `shop_item_dispatch_view`, `shop_item_frame_view` and `shop_item_down`.
+
+**The fix, from the bytes.**
+- `$80:A39B` (`shop_item_view_f2`) is view f with `$80:A5F0` in place of `shop_ring`.
+- `$80:A5F0` (`shop_ring4`) is the same ring with four pieces (front and back in turn, `$400` of angle
+  apart) and a spin of `$40`, not `$80`.
+- `shop_ring` and `shop_ring4` share `shop_ring_of(dp, pieces, spin)`.
+- A check of every list's view words finds no other missing view.
+
+**Check.**
+- On `shop_ring.txt`, all live and with 500 fuzz cases each:
+  - `shop_item_view_f2` 226 of 226 and `shop_ring4` 226 of 226, every path;
+  - `shop_item_view_f`, `shop_ring` and the two ring pieces, every path;
+  - `shop_item_dispatch_view` and `shop_item_frame_view` now 785 of 785 and 737 of 737.
+- A new gate job, `ring`, runs them (`verify_all.sh`, `verify_new.sh`).
+- The movie's coverage is in the map.
+- Then the full gate, since `src/shop.c` changed by more than additions.
+
 ## Port request AL: the launch scenes and the level-6 shop, with a VRAM DMA log (2026-12-02)
 
 **The request.** The port's testers hit two screens the port could not draw.
