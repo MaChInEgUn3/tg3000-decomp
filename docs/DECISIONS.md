@@ -6471,6 +6471,11 @@ once at the load from `$7F:6460`, `$7F:6660` and `$7F:6860`.
 - A new game's first launch, the port's tester's case (`launch_newgame.txt`, autopilot_60k cut at step
   16673): `$0444` = 0, `$0446` = `$0308`, handler `$8C5B`. Its NMI runs from 16673 to 18360 and the climb
   from 17400 to 18279. The port had `$0444` = 1 and `$0446` = `$0100` there, so the port differs.
+- A new game's second launch (`launch_1.txt`, autopilot_60k cut at step 29403, after race 2):
+  `$0444` = `$1536` = 1, `$0446` = `$0106`, handler `$8C72` (step 29418). Its NMI runs from 29403 to 31088
+  and the climb from 30128 to 31007. The original's new game goes: race 1 (from 7903), `$B97B` with `$0444`
+  = 0, the launch (16673, `$0444` = 0), the menu with `$0444` = 1, race 2 (17385), the launch (29403,
+  `$0444` = 1). This is the port's tester's launch.
 - Password tracks 2, 3 and 4 launch onto themselves; race_win left to the autopilot launches onto
   0, then 2, then 3.
 - All three use handler `$8C5B`. The port's `$0444` = 1 (`$8C72`) and 6 (`$8C89`), and a track without the
