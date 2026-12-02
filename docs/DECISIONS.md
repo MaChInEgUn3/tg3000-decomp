@@ -6409,6 +6409,40 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Track 17's minimap, and the hard level's track sequence (two-race-80, 2026-12-02)
+
+**Why.** `minimap_car` had a hole at `$82:D8D1`-`$D8EC`, run only by the TAS. The branch is taken
+when the word at `$82:DC68` + `$047B` (the track) is negative. Within the real tracks that is
+tracks 17 and 27.
+
+**Reaching track 17.**
+- The TAS first runs the branch at frame 161,785: a one-player race on track 17 at the hard level
+  (WRAM snapshot).
+- A password for track 17 races 18 (27 races 29).
+- At the easy level, track 16's password races 18, then 20, then 23.
+- At the hard level, `track=16 parts=5 mode=0x200` races 16, then 17 (from step 17820). So the
+  sequence depends on the difficulty, as `track_next`'s variants say.
+- The star names map one step lower than two-race-78 assumed: MERAK 0, ZOSMAR 3, SARIN 7,
+  ALDERAM 11, KAJAM 15, LESATH 20, MIRAM 24, SUBRAT 28, ...
+- A star name's car has no upgrades; ALDERAM's run stopped after one race.
+
+**The movie, `race_track17.txt`** (on the firmware, 20000 steps): `$82:D8D1` runs from step 18078.
+
+**`minimap_car`.**
+- 3,295 of 3,295 live samples pass.
+- The hole now covers only the D+`$14`-positive side (`$82:D8DE`-`$D8EC`). That side runs from step
+  24386, past the 4,000 live samples a row takes.
+- A new gate job, `t17`.
+
+**Found on the way (open, with two-race-39).**
+- Every row over the movie on the firmware: one live failure, `road_rows_stream` at step 10161
+  (track 16). Two bytes of the window table at `$3170` differ: the chip's `FF`, the C's `00`.
+- The movie's firmware tape against `src/dsp4.c` (`dsp4_road_check.py 0 TAPE`):
+  - 20 of 4,943 window runs (`$08`) differ;
+  - 3 of 4,945 second-road runs (`$07`) differ;
+  - all 4,945 road runs agree.
+- These are more real cases for the window model's far-off edges. Job `t17` runs only `minimap_car`.
+
 ## Track 28 on the bench's own chip: a trap that was not real (two-race-79, 2026-12-02)
 
 **What looked like a stop.** Every row run over race_subrat.txt on the bench's own chip (no

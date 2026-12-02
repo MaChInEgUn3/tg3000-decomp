@@ -106,7 +106,6 @@
 83:ED7F 83:ED82 m16x16 ; player_car_frame: never run
 83:EDD3 83:EDD6 m16x16 ; player_car_frame: never run
 83:F3E2 83:F3E6 m16x16 ; player_car_frame: never run
-83:F3EC 83:F3F0 m16x16 ; player_car_frame: never run
 83:F3F9 83:F3FD m16x16 ; player_car_frame: never run
 82:CC7F 82:CC81 m16x16 ; object_sprites_stream: never run
 82:CCB8 82:CCBE m16x16 ; object_sprites_stream: never run

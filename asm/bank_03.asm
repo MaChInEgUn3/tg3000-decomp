@@ -5725,8 +5725,8 @@ CODE_83F3E6:
     ror a                       ; $83F3E7
     cmp.b $06                   ; $83F3E8
     bpl CODE_83F423             ; $83F3EA
-    sta.b $06                   ; $83F3EC static
-    bra CODE_83F423             ; $83F3EE static
+    sta.b $06                   ; $83F3EC
+    bra CODE_83F423             ; $83F3EE
 CODE_83F3F0:
     lda.b $9E                   ; $83F3F0
     bmi CODE_83F3FD             ; $83F3F2

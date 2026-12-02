@@ -16581,8 +16581,8 @@ const Routine routines[] = {
    .needX16 = true, .db = 0x83, .call = call_car_track_step, .fuzz = fuzz_car_track_step},
   {.name = "minimap_car", .entry = 0x82D8C6, .end = 0x82D934, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x30, .call = call_minimap_car, .spriteList = true,
-   // dsp4-09q: never run in a gate movie (the scripted fuzz covered them; the row is native)
-   .holes = {{0x82D8D1, 0x82D8EC}}},
+   .holes = {{0x82D8DE, 0x82D8EC}}},  // (two-race-80: the track flag at $82:DC68 negative runs in race_track17.txt;
+                                      // its D+$14 positive side from step 24386, past the 4,000 live samples)
   {.name = "player_segment_step", .entry = 0x82F2B3, .end = 0x82F374, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_player_segment_step, .fuzz = fuzz_player_segment_step},
   {.name = "player2_segment_step", .entry = 0x82FA4F, .end = 0x82FB10, .source = "src/misc.c", .needM16 = true,
