@@ -6409,6 +6409,30 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The one-player road edge: where the TAS runs it, and why no movie does (two-race-77, 2026-12-02)
+
+**Why.** Every row a gate movie can reach is reached now. The two left unreached
+(`shop_item_icon_10`, `shop_part_level_b`) belong to list 10, which never opens. So the next
+target was the biggest hole real play runs and no gate movie does (`tools/holes_census.py`):
+`road_rows_project`'s road edge, `$85:B75D`-`$B7D6` (DSP-4 `$8001`, two-race-12), 44 instruction
+starts.
+
+**Measured.**
+- The TAS first runs it at frame 69,839 (`refbench --first-pc 85:B75D`).
+- A WRAM snapshot there (`refbench --wram-at`, kept in the scratchpad) shows a one-player race:
+  `$0008` = `$83CE`, track `$0444` = `$047B` = 7, the hard level (`$03DC` = `$0210`), parts
+  03 04 00 00 03.
+- Two of its `$3D6A` row words are negative, rows 0 and 32. The edge is sent for a negative row
+  word.
+
+**Not reproduced.**
+- A password to track 7 (`parts=5`), easy or hard, raced by the autopilot: `road_rows_project` runs
+  4,608 times and the edge never does. Mid-race only row 0's word is negative.
+- So the edge needs a spot or a line on the track that the autopilot's driving does not produce.
+- A movie made from the TAS's inputs is not an option: the TAS is not ours to commit.
+- The hole stays. A port that reaches the edge runs two-race-12's model; 52 of 55 measured
+  edges agree with the firmware.
+
 ## The hard level's ending (two-race-76, 2026-12-02)
 
 **Why.** The ending's second scene (`ending_scene2`, `$8A:D269`) and its NMI (`nmi_target_80FCE9`) were
