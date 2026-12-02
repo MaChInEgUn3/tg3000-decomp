@@ -14504,6 +14504,14 @@ static void call_ending_credits(const Regs* in, Regs* out) {
   out->c = true;    // the CMP #$FF that found the text's end (fade_out_wait keeps C)
 }
 static void call_ending_text_step(const Regs* in, Regs* out) { (void)in; (void)out; ending_text_step(); }
+// two-race-69: the championship lost ($8A:C379): its RTS after the hook back (PLA: N and Z)
+static void call_qualify_failed_screen(const Regs* in, Regs* out) {
+  (void)in;
+  const uint16_t hook = rd16(0x0008);
+  qualify_failed_screen();
+  out->a = hook;
+  setNZ16(out, hook);
+}
 const Routine routines[] = {
   {.name = "rng_next", .entry = 0x8087E9, .end = 0x808807, .source = "src/rng.c",
    .needM16 = true, .call = call_rng_next, ALL_OUTPUTS, .fuzz = fuzz_rng_next},
@@ -15560,6 +15568,9 @@ const Routine routines[] = {
    },  // (two-race-19: $03DC's low nibble set, its $30 test, now in a compared sample)
   {.name = "wait_frames", .entry = 0x808373, .end = 0x80837D, .source = "src/frame.c", .needM16 = true,
    .lowWramDb = true, .waitsForInterrupts = true, .call = call_wait_frames, ALL_OUTPUTS},
+  {.name = "qualify_failed_screen", .entry = 0x8AC379, .end = 0x8AC421, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .waitsForInterrupts = true, .maxInsns = 40000000, .manyEffects = true,
+   .call = call_qualify_failed_screen},  // (two-race-69: race_lost.txt, job lost)
   // ---- two-race-67: the ending's credits and text script (src/ending.c), job end ----
   {.name = "ending_credits", .entry = 0x8AD8C5, .end = 0x8AD9FD, .source = "src/ending.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .waitsForInterrupts = true, .maxInsns = 400000000, .manyEffects = true,

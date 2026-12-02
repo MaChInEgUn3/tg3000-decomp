@@ -3082,13 +3082,13 @@ CODE_8A9CC6:
 CODE_8A9CC9:
     lda.w $0D00,x               ; $8A9CC9
     beq CODE_8A9CF3             ; $8A9CCC
-    inx                         ; $8A9CCE static
-    inx                         ; $8A9CCF static
-    cpx.w #$000A                ; $8A9CD0 static
-    bne CODE_8A9CC9             ; $8A9CD3 static
-    jsr.w clear_041c            ; $8A9CD5 static
-    sec                         ; $8A9CD8 static
-    rtl                         ; $8A9CD9 static
+    inx                         ; $8A9CCE
+    inx                         ; $8A9CCF
+    cpx.w #$000A                ; $8A9CD0
+    bne CODE_8A9CC9             ; $8A9CD3
+    jsr.w clear_041c            ; $8A9CD5
+    sec                         ; $8A9CD8
+    rtl                         ; $8A9CD9
 CODE_8A9CDA:
     ldx.w #$0000                ; $8A9CDA
 CODE_8A9CDD:
@@ -3153,13 +3153,15 @@ CODE_8A9E5F:
     cpx.w #$0002                ; $8A9E6C
     beq CODE_8A9E7A             ; $8A9E6F
     cpx.w #$0003                ; $8A9E71
-    db $F0,$08 ; beq            ; $8A9E74
+    beq CODE_8A9E7E             ; $8A9E74
     jsr.w password_show_open    ; $8A9E76
     rtl                         ; $8A9E79
 CODE_8A9E7A:
     jsr.w title_card_show       ; $8A9E7A
     rtl                         ; $8A9E7D
-    incbin !baserom:$51E7E..$51E82
+CODE_8A9E7E:
+    jsr.w $C379                 ; $8A9E7E
+    rtl                         ; $8A9E81
 options_screen_open:
     lda.w $0008                 ; $8A9E82
     pha                         ; $8A9E85
@@ -7317,21 +7319,21 @@ track_snap:
     cmp.w #$0200                ; $8AC2EA
     beq CODE_8AC333             ; $8AC2ED
 CODE_8AC2EF:
-    ldx.w #$0000                ; $8AC2EF static
+    ldx.w #$0000                ; $8AC2EF
 CODE_8AC2F2:
-    lda.l $8ACAC4,x             ; $8AC2F2 static
-    and.w #$00FF                ; $8AC2F6 static
-    cmp.w $0444                 ; $8AC2F9 static
-    beq CODE_8AC306             ; $8AC2FC static
-    bpl CODE_8AC306             ; $8AC2FE static
-    inx                         ; $8AC300 static
-    jsr.w money_skip_bonus      ; $8AC301 static
-    bra CODE_8AC2F2             ; $8AC304 static
+    lda.l $8ACAC4,x             ; $8AC2F2
+    and.w #$00FF                ; $8AC2F6
+    cmp.w $0444                 ; $8AC2F9
+    beq CODE_8AC306             ; $8AC2FC
+    bpl CODE_8AC306             ; $8AC2FE
+    inx                         ; $8AC300
+    jsr.w money_skip_bonus      ; $8AC301
+    bra CODE_8AC2F2             ; $8AC304
 CODE_8AC306:
-    lda.l $8ACAC4,x             ; $8AC306 static
-    and.w #$00FF                ; $8AC30A static
-    sta.w $0444                 ; $8AC30D static
-    rtl                         ; $8AC310 static
+    lda.l $8ACAC4,x             ; $8AC306
+    and.w #$00FF                ; $8AC30A
+    sta.w $0444                 ; $8AC30D
+    rtl                         ; $8AC310
 CODE_8AC311:
     ldx.w #$0000                ; $8AC311
 CODE_8AC314:
@@ -7381,7 +7383,72 @@ money_skip_bonus:
     cld                         ; $8AC377 static
 CODE_8AC378:
     rts                         ; $8AC378
-    incbin !baserom:$54379..$55017
+    lda.w $0008                 ; $8AC379
+    pha                         ; $8AC37C
+    stz.w $0196                 ; $8AC37D
+    stz.w $0198                 ; $8AC380
+    stz.w $019A                 ; $8AC383
+    jsl.l clear_dp_scratch      ; $8AC386
+    stz.b $8E                   ; $8AC38A
+    ldx.w #$C4B0                ; $8AC38C
+    lda.w #$008A                ; $8AC38F
+    jsl.l video_load_screen_long; $8AC392
+    jsl.l clear_vram            ; $8AC396
+    jsr.w func_8ABA55           ; $8AC39A
+    jsr.w func_8AB994           ; $8AC39D
+    jsl.l func_8A8EEF           ; $8AC3A0
+    jsr.w clear_tilemap_7f      ; $8AC3A4
+    lda.w #$FC5F                ; $8AC3A7
+    sta.w $0008                 ; $8AC3AA
+    inc.b $8E                   ; $8AC3AD
+    ldx.w #$0000                ; $8AC3AF
+    ldy.w #$001F                ; $8AC3B2
+    stx.b $3E                   ; $8AC3B5
+    sty.b $40                   ; $8AC3B7
+    lda.w #$000E                ; $8AC3B9
+    sta.b $3C                   ; $8AC3BC
+    stz.b $68                   ; $8AC3BE
+    lda.w #$0001                ; $8AC3C0
+    sta.b $86                   ; $8AC3C3
+    rep.b #$20                  ; $8AC3C5
+    lda.w #$C421                ; $8AC3C7
+    jsr.w text_print_centered   ; $8AC3CA
+    inc.b $3C                   ; $8AC3CD
+    inc.b $3C                   ; $8AC3CF
+    inc.b $3C                   ; $8AC3D1
+    lda.w #$C433                ; $8AC3D3
+    jsr.w text_print_centered   ; $8AC3D6
+    lda.w #$0008                ; $8AC3D9
+    jsl.l wait_frames_long      ; $8AC3DC
+    lda.w #$0F00                ; $8AC3E0
+    sta.w $0198                 ; $8AC3E3
+    lda.w #$0080                ; $8AC3E6
+    sta.w $0196                 ; $8AC3E9
+CODE_8AC3EC:
+    lda.w #$C0C0                ; $8AC3EC
+    trb.w $000E                 ; $8AC3EF
+    bne CODE_8AC40E             ; $8AC3F2
+    lda.w #$C0C0                ; $8AC3F4
+    trb.w $0012                 ; $8AC3F7
+    bne CODE_8AC40E             ; $8AC3FA
+    lda.w #$C0C0                ; $8AC3FC
+    trb.w $0016                 ; $8AC3FF
+    bne CODE_8AC40E             ; $8AC402
+    lda.w #$C0C0                ; $8AC404
+    trb.w $001A                 ; $8AC407
+    bne CODE_8AC40E             ; $8AC40A
+    bra CODE_8AC3EC             ; $8AC40C
+CODE_8AC40E:
+    stz.w $0198                 ; $8AC40E
+    lda.w #$FFC0                ; $8AC411
+    sta.w $0196                 ; $8AC414
+CODE_8AC417:
+    lda.w $019A                 ; $8AC417
+    bne CODE_8AC417             ; $8AC41A
+    pla                         ; $8AC41C
+    sta.w $0008                 ; $8AC41D
+    rts                         ; $8AC420
+    incbin !baserom:$54421..$55017
     cpx.w #$0000                ; $8AD017
     beq CODE_8AD037             ; $8AD01A
     incbin !baserom:$5501C..$55037

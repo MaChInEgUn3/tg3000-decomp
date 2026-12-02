@@ -30,13 +30,13 @@ a matemática do DSP-4, o vídeo e o driver de som viram código nativo.
 
 | Métrica | Atual |
 |---|---:|
-| Bytes da ROM classificados (código + dados) | **943,114 / 1,048,576 (89.94%)** |
-| Bytes de código | 118,201 (`0x1CDB9`) |
-| Bytes de dados | 824,913 (`0xC9651`) |
-| Pontos de entrada de rotinas em C, aprovados no teste diferencial | **910** |
-| Última reverificação completa de todas as rotinas | 2026-12-02T10:23:49Z |
+| Bytes da ROM classificados (código + dados) | **943,449 / 1,048,576 (89.97%)** |
+| Bytes de código | 118,483 (`0x1CED3`) |
+| Bytes de dados | 824,966 (`0xC9686`) |
+| Pontos de entrada de rotinas em C, aprovados no teste diferencial | **911** |
+| Última reverificação completa de todas as rotinas | 2026-12-02T11:52:40Z |
 | Destes, aprovados num commit anterior, com o código só acrescido desde então | 0 (todos contra este código) |
-| Bytes de código dentro de rotinas em C aprovadas | **112,941 / 118,201 (95.55%)** |
+| Bytes de código dentro de rotinas em C aprovadas | **113,200 / 118,483 (95.54%)** |
 
 _Gerado por `tools/progress.py` a partir de `map/` e `src/`._
 

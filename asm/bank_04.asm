@@ -13,8 +13,8 @@ result_slot_step_at:
     lda.l $85D55F,x             ; $84A32B
     bra CODE_84A33B             ; $84A32F
 CODE_84A331:
-    lda.l $85D501,x             ; $84A331 static
-    bra CODE_84A33B             ; $84A335 static
+    lda.l $85D501,x             ; $84A331
+    bra CODE_84A33B             ; $84A335
 CODE_84A337:
     lda.l $85D530,x             ; $84A337
 CODE_84A33B:
@@ -38,9 +38,9 @@ result_tally_at:
     ldy.w #$0044                ; $84A35F
     bra CODE_84A374             ; $84A362
 CODE_84A364:
-    lda.l $85D501,x             ; $84A364 static
-    ldy.w #$0000                ; $84A368 static
-    bra CODE_84A374             ; $84A36B static
+    lda.l $85D501,x             ; $84A364
+    ldy.w #$0000                ; $84A368
+    bra CODE_84A374             ; $84A36B
 CODE_84A36D:
     lda.l $85D530,x             ; $84A36D
     ldy.w #$001C                ; $84A371
@@ -137,20 +137,20 @@ track_next:
     cmp.w #$0200                ; $84A428
     beq CODE_84A469             ; $84A42B
 CODE_84A42D:
-    ldx.w #$0000                ; $84A42D static
+    ldx.w #$0000                ; $84A42D
 CODE_84A430:
-    lda.l $8ACAC4,x             ; $84A430 static
-    and.w #$00FF                ; $84A434 static
-    cmp.w $0444                 ; $84A437 static
-    beq CODE_84A43F             ; $84A43A static
-    inx                         ; $84A43C static
-    bra CODE_84A430             ; $84A43D static
+    lda.l $8ACAC4,x             ; $84A430
+    and.w #$00FF                ; $84A434
+    cmp.w $0444                 ; $84A437
+    beq CODE_84A43F             ; $84A43A
+    inx                         ; $84A43C
+    bra CODE_84A430             ; $84A43D
 CODE_84A43F:
-    inx                         ; $84A43F static
-    lda.l $8ACAC4,x             ; $84A440 static
-    and.w #$00FF                ; $84A444 static
-    sta.w $0444                 ; $84A447 static
-    rtl                         ; $84A44A static
+    inx                         ; $84A43F
+    lda.l $8ACAC4,x             ; $84A440
+    and.w #$00FF                ; $84A444
+    sta.w $0444                 ; $84A447
+    rtl                         ; $84A44A
 CODE_84A44B:
     ldx.w #$0000                ; $84A44B
 CODE_84A44E:

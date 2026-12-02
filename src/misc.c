@@ -12900,11 +12900,59 @@ void options_screen(void) {
   wr16(0x0008, handler);
 }
 
+// TG3000_ROUTINE($8A:C379) qualify_failed_screen
+// The championship lost (top_after_title: not in the first five at a system's end; options_screens
+// with X = 3; two-race-69, race_lost.txt runs it): the NMI's hook kept; the screen ($8A:C4B0), the
+// direct page and VRAM cleared, the text's tiles and the text map; the NMI to $80:FC5F; "FAILED TO
+// QUALIFY" and, three rows down, "FOR NEXT SYSTEM" centred from row $0E; 8 frames; a fade-in; then A, B,
+// X or Y newly pressed on any pad (each pad's bits cleared in turn, TRB; the original polls); a
+// fade-out to its end; the hook back.
+void qualify_failed_screen(void) {
+  const uint16_t hook = rd16(0x0008);
+  wr16(0x0196, 0);
+  wr16(0x0198, 0);
+  wr16(0x019A, 0);
+  clear_dp_scratch();
+  wr16(DP + 0x8E, 0);
+  video_load_screen_long(0x8AC4B0);
+  clear_vram();
+  func_8ABA55(DP);
+  (void)func_8AB994(DP);
+  func_8A8EEF();
+  clear_tilemap_7f();
+  wr16(0x0008, 0xFC5F);
+  wr16(DP + 0x8E, (uint16_t)(rd16(DP + 0x8E) + 1));
+  wr16(DP + 0x3E, 0x0000);
+  wr16(DP + 0x40, 0x001F);
+  wr16(DP + 0x3C, 0x000E);
+  wr16(DP + 0x68, 0);
+  wr16(DP + 0x86, 0x0001);
+  text_print_centered(0x8AC421);
+  wr16(DP + 0x3C, (uint16_t)(rd16(DP + 0x3C) + 3));
+  text_print_centered(0x8AC433);
+  (void)wait_frames(8);
+  wr16(0x0198, 0x0F00);
+  wr16(0x0196, 0x0080);
+  static const uint16_t pads[4] = {0x000E, 0x0012, 0x0016, 0x001A};
+  for(bool pressed = false; !pressed;) {
+    for(int i = 0; i < 4 && !pressed; i++) {
+      const uint16_t p = rd16(pads[i]);
+      wr16(pads[i], (uint16_t)(p & ~0xC0C0));
+      pressed = (p & 0xC0C0) != 0;
+    }
+    if(!pressed) platform_wait_vblank();
+  }
+  wr16(0x0198, 0);
+  wr16(0x0196, 0xFFC0);
+  while(rd16(0x019A) != 0) platform_wait_vblank();
+  wr16(0x0008, hook);
+}
+
 // The long entry ($8A:9E5B).
 void options_screens(uint16_t x) {
   options_state_clear();
   if(x == 0) options_screen();
   else if(x == 2) title_card_show();
-  else if(x == 3) tg3000_unported("$8A:C379");
+  else if(x == 3) qualify_failed_screen();  // (two-race-69)
   else password_show();
 }

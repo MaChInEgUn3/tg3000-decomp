@@ -1235,7 +1235,8 @@ top_after_title:
     bne CODE_808B55             ; $808B48
     jsl.l player_in_top5        ; $808B4A
     bcc CODE_808B55             ; $808B4E
-    incbin !baserom:$B50..$B55
+    jsl.l $80FC1B               ; $808B50
+    rts                         ; $808B54
 CODE_808B55:
     jsl.l $80FC25               ; $808B55
 CODE_808B59:
@@ -1408,13 +1409,16 @@ shop_screen_list_setup:
     ldx.w $0444                 ; $808D30
     lda.w $03DC                 ; $808D33
     and.w #$0300                ; $808D36
-    db $F0,$0E ; beq            ; $808D39
+    beq CODE_808D49             ; $808D39
     cmp.w #$0100                ; $808D3B
     beq CODE_808D52             ; $808D3E
     lda.l $85D55F,x             ; $808D40
     ldy.w #$0044                ; $808D44
     bra CODE_808D59             ; $808D47
-    incbin !baserom:$D49..$D52
+CODE_808D49:
+    lda.l $85D501,x             ; $808D49
+    ldy.w #$0000                ; $808D4D
+    bra CODE_808D59             ; $808D50
 CODE_808D52:
     lda.l $85D530,x             ; $808D52
     ldy.w #$001C                ; $808D56
@@ -14316,7 +14320,8 @@ results_screen_run_close:
 nmi_target_80FC14:
     jml.l $8A968E               ; $80FC14
     jmp.w nmi_tail              ; $80FC18
-    incbin !baserom:$7C1B..$7C20
+    ldx.w #$0003                ; $80FC1B
+    bra options_entry_head      ; $80FC1E
     ldx.w #$0002                ; $80FC20
     bra options_entry_head      ; $80FC23
     ldx.w #$0001                ; $80FC25

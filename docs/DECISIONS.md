@@ -6409,6 +6409,37 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The championship lost: "FAILED TO QUALIFY FOR NEXT SYSTEM" (two-race-69, 2026-12-02)
+
+**Why.** `$8A:C379` (`options_screens` with X = 3) was a trap. It is the screen `top_after_title`
+shows when the player is not in the first five at a system's end. No movie reached it: the
+autopilot places well, and the throttle tries of two-race-57 stalled or ran out of fuel.
+
+**The movie, `race_lost.txt`.**
+- The password `C7223FR16H89B6R13VR` (`password_encode.py track=2 parts=0`): system 1's last
+  track, every part at level 0, the easy level. Its 4 laps are short enough for the fuel.
+- The autopilot at a throttle of 7 of 8 (`TG3000_AUTOPILOT_DUTY=7`). With parts 0 and full
+  throttle it still wins.
+- The screen runs from step 20413 to 20675, ended by the autopilot's A.
+
+**The map.** The movie ran into `traces/coverage.bin`, and code bytes go from 118,201 to 118,483. Five
+`map/static_code.txt` ranges that had been ported from bytes and never run are now real coverage,
+so they are gone:
+- `result_slot_step`'s and `result_tally`'s variant 0 tables;
+- `track_next`'s and `track_snap`'s variants 0 and `$300`;
+- `player_in_top5`'s not-found end.
+
+**`qualify_failed_screen` (`src/misc.c`), from its bytes:**
+- the hook kept; the screen `$8A:C4B0`; the direct page and VRAM cleared; the text's tiles;
+- the NMI to `$80:FC5F`;
+- "FAILED TO QUALIFY" and, three rows down, "FOR NEXT SYSTEM", centred from row `$0E`;
+- 8 frames, a fade-in, then A, B, X or Y on any pad; a fade-out to its end; the hook back.
+
+**Check.**
+- A waiting row: 1 of 1 live, every path (62 of 62), all four flags.
+- A new gate job, `lost`, runs it (`verify_all.sh`, `verify_new.sh`).
+- Then the full gate.
+
 ## The game's ending in C; its trap is gone (two-race-68, 2026-12-02)
 
 **`ending_run` (`$8A:D017`).** Its one caller is `$80:FC82` (`game_ending`), with X = 0:

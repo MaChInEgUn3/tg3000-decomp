@@ -1881,6 +1881,7 @@ uint16_t options_screen_open(void);
 void options_screen_setup(void);
 bool options_screen_tick(void);
 void options_screen(void);
+void qualify_failed_screen(void);  // $8A:C379 (two-race-69): FAILED TO QUALIFY FOR NEXT SYSTEM
 void options_screens(uint16_t x);
 
 #endif
