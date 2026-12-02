@@ -2167,7 +2167,12 @@ shop_buy_list7:
     dec a                       ; $809404
     cmp.b $4A                   ; $809405
     bne CODE_80941C             ; $809407
-    incbin !baserom:$1409..$141C
+    jsl.l func_80E4C5           ; $809409
+    ldx.w #$B535                ; $80940D
+    lda.w #$0080                ; $809410
+    jsr.w func_80B58D           ; $809413
+    jsr.w shop_item_show_icon   ; $809416
+    jmp.w $94DA                 ; $809419
 CODE_80941C:
     jsr.w shop_money_take       ; $80941C
     lda.w $0399,x               ; $80941F
@@ -5397,7 +5402,7 @@ shop_item_view_i:
     adc.w #$0040                ; $80AEAA
     cmp.w #$0F00                ; $80AEAD
     bcc CODE_80AEB5             ; $80AEB0
-    sbc.w #$0F00                ; $80AEB2 static
+    sbc.w #$0F00                ; $80AEB2
 CODE_80AEB5:
     sta.b $40                   ; $80AEB5
     inc.b $3E                   ; $80AEB7

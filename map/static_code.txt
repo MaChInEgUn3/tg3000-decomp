@@ -25,7 +25,6 @@
 80:AC34 80:AC36 m16x16 ; shop_item_view_g: the stop at $7FFF ($80:AC32 BPL): as shop_item_view_a's
 80:A398 80:A39A m16x16 ; shop_item_view_f: the stop at $7FFF ($80:A396 BPL): as shop_item_view_a's
 80:AF33 80:AF35 m16x16 ; shop_item_view_h: the stop at $7FFF ($80:AF31 BPL)
-80:AEB2 80:AEB5 m16x16 ; shop_item_view_i: SBC #$0F00, the spin's wrap ($80:AEB0 BCC)
 80:AEBB 80:AEBD m16x16 ; shop_item_view_i: the stop at $7FFF ($80:AEB9 BPL)
 80:ACB3 80:ACB5 m16x16 ; shop_item_view_j: the stop at $7FFF ($80:ACB1 BPL)
 80:ACD6 80:ACD9 m16x16 ; shop_gauge_lines: ORA #$FF00 for a column past 255 ($80:ACD4 BEQ)
@@ -122,9 +121,7 @@
 80:99B6 80:99CB m16x16 ; shop_money_after_price's second loop (all four high digits settled): executed by its difftest fuzz, matched by src/shop.c
 80:9750 80:9832 m16x16 ; shop_buy_list10, list 10's buying handler: its one pointer is the table word at $81:AE20 (list 10, row 0); in no run. The same code as lists 6-9's (src/shop.c shop_buy_upgrade)
 8A:B58E 8A:B596 m16x16 ; password_cursor_right on the row of three ($8A:B58C BNE): executed by its difftest fuzz, matched by src/password.c
-8A:A4AF 8A:A4BE m16x16 ; func_8AA4AF ($01FB = $12): called only on paths no movie takes (the password full, or empty on DEL): executed by the password typing rows' difftest fuzz, matched by src/misc.c
 8A:B41A 8A:B420 m8x16 ; password_type_char with the text full ($8A:B40A BEQ): executed by its difftest fuzz, matched by src/password.c
-8A:B420 8A:B43D m16x16 ; password_delete (DEL; no movie presses it): executed by password_press_last_column's difftest fuzz (its own row is unreached, so it has none), matched by src/password.c
 8A:B3DE 8A:B3DF m16x16 ; password_press_a past the grid (its CLC before the RTS): executed by its difftest fuzz, matched by src/password.c
 8A:C35D 8A:C378 m16x16 ; money_skip_bonus with $03DC bit 12 (the skip bonus): executed by its difftest fuzz, matched by src/misc.c
 80:9F38 80:9F3C m16x16 ; shop_part_level_b, list 10's level getter (the $80:9EEA table's entry 10): executed by shop_level_marks' difftest fuzz (list 10), matched by src/shop.c

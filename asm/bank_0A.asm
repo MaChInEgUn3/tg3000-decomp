@@ -3881,13 +3881,13 @@ func_8AA49E:
     pla                         ; $8AA4AD
     rts                         ; $8AA4AE
 func_8AA4AF:
-    sep.b #$20                  ; $8AA4AF static
-    lda.b #$12                  ; $8AA4B1 static
-    sta.b $FB                   ; $8AA4B3 static
-    rep.b #$20                  ; $8AA4B5 static
-    lda.w #$0A8C                ; $8AA4B7 static
-    sta.w $0D7E                 ; $8AA4BA static
-    rts                         ; $8AA4BD static
+    sep.b #$20                  ; $8AA4AF
+    lda.b #$12                  ; $8AA4B1
+    sta.b $FB                   ; $8AA4B3
+    rep.b #$20                  ; $8AA4B5
+    lda.w #$0A8C                ; $8AA4B7
+    sta.w $0D7E                 ; $8AA4BA
+    rts                         ; $8AA4BD
 func_8AA4BE:
     sta.b $4A                   ; $8AA4BE
     ldy.w #$0000                ; $8AA4C0
@@ -5531,9 +5531,13 @@ password_entry_check:
     incbin !baserom:$532ED..$532FD
 password_entry_found:
     lda.b $52                   ; $8AB2FD
-    db $D0,$01 ; bne            ; $8AB2FF
+    bne CODE_8AB302             ; $8AB2FF
     rts                         ; $8AB301
-    incbin !baserom:$53302..$5331B
+CODE_8AB302:
+    jsr.w password_screen_close ; $8AB302
+    lda.w #$CC45                ; $8AB305
+    jsr.w menu_submenu_open     ; $8AB308
+    incbin !baserom:$5330B..$5331B
 CODE_8AB31B:
     lda.w #$79FF                ; $8AB31B
     trb.w $03DC                 ; $8AB31E
@@ -5681,21 +5685,21 @@ CODE_8AB41A:
     rep.b #$20                  ; $8AB41D static
     rts                         ; $8AB41F static
 password_delete:
-    lda.b $80                   ; $8AB420 static
-    beq CODE_8AB439             ; $8AB422 static
-    dec.b $80                   ; $8AB424 static
-    lda.b $80                   ; $8AB426 static
-    tay                         ; $8AB428 static
-    sep.b #$20                  ; $8AB429 static
-    lda.b #$00                  ; $8AB42B static
-    sta.w $0D40,y               ; $8AB42D static
-    rep.b #$20                  ; $8AB430 static
-    jsr.w password_text_draw    ; $8AB432 static
-    jsr.w func_8AA48D           ; $8AB435 static
-    rts                         ; $8AB438 static
+    lda.b $80                   ; $8AB420
+    beq CODE_8AB439             ; $8AB422
+    dec.b $80                   ; $8AB424
+    lda.b $80                   ; $8AB426
+    tay                         ; $8AB428
+    sep.b #$20                  ; $8AB429
+    lda.b #$00                  ; $8AB42B
+    sta.w $0D40,y               ; $8AB42D
+    rep.b #$20                  ; $8AB430
+    jsr.w password_text_draw    ; $8AB432
+    jsr.w func_8AA48D           ; $8AB435
+    rts                         ; $8AB438
 CODE_8AB439:
-    jsr.w func_8AA4AF           ; $8AB439 static
-    rts                         ; $8AB43C static
+    jsr.w func_8AA4AF           ; $8AB439
+    rts                         ; $8AB43C
 password_text_draw:
     lda.w #$0002                ; $8AB43D
     sta.b $3A                   ; $8AB440
@@ -5759,7 +5763,7 @@ password_press_last_column:
     cmp.w #$0094                ; $8AB4AF
     beq CODE_8AB4CD             ; $8AB4B2
     cmp.w #$007C                ; $8AB4B4
-    db $F0,$0F ; beq            ; $8AB4B7
+    beq CODE_8AB4C8             ; $8AB4B7
     cmp.w #$0064                ; $8AB4B9
     beq CODE_8AB4C0             ; $8AB4BC
 CODE_8AB4BE:
@@ -5770,7 +5774,10 @@ CODE_8AB4C0:
     jsr.w password_type_char    ; $8AB4C3
     clc                         ; $8AB4C6
     rts                         ; $8AB4C7
-    incbin !baserom:$534C8..$534CD
+CODE_8AB4C8:
+    jsr.w password_delete       ; $8AB4C8
+    clc                         ; $8AB4CB
+    rts                         ; $8AB4CC
 CODE_8AB4CD:
     jsr.w func_8AA49E           ; $8AB4CD
     sec                         ; $8AB4D0
@@ -6778,7 +6785,13 @@ CODE_8ABD5A:
 CODE_8ABD6C:
     clc                         ; $8ABD6C
     rts                         ; $8ABD6D
-    incbin !baserom:$53D6E..$53E2E
+    incbin !baserom:$53D6E..$53E23
+    lda.w #$002A                ; $8ABE23
+    bra password_code_track     ; $8ABE26
+password_code_track:
+    sta.w $0444                 ; $8ABE28
+    inc.b $52                   ; $8ABE2B
+    rts                         ; $8ABE2D
 password_show_open:
     lda.w $0008                 ; $8ABE2E
     pha                         ; $8ABE31

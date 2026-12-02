@@ -6409,6 +6409,29 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Two unreached rows reached: the shop's list 7 and the password's DEL (two-race-75, 2026-12-02)
+
+**Why.** Six rows had no gate movie (544 bytes):
+- `shop_buy_list7` and `password_delete`, which this unit reaches;
+- the hard ending's second scene and its NMI (`ending_scene2`, `nmi_target_80FCE9`);
+- `shop_item_icon_10` (list 10 never opens);
+- `shop_part_level_b`.
+
+**The movies.**
+- **`shop_list7.txt`.** shop_ring.txt's password and way into the shop, then Down ×7, A, Right, A, B.
+  `shop_buy_list7` (`$80:93FC`) buys from step 12866.
+- **`password_del.txt`.** `"<KRAQ<Z"`: DEL on the empty text, K R A Q, DEL, Z, EXIT. `password_delete`
+  (`$8A:B420`) runs on both its paths, and the star name KRAZ is accepted (`$8A:BE28`, the star names'
+  tail, at step 5017; until now it ran in no movie).
+
+**The movie tool.** `tools/password_movie.py` has DEL as `<` (column 12 of the second row, with the same
+glide wait as EXIT and SPACE). Other codes' movies come out unchanged.
+
+**Check.**
+- Live: `shop_buy_list7` 3 of 3, every path (49 of 49); `password_delete` 2 of 2, 14 of 14.
+- Two new gate jobs, `l7` and `pdel`.
+- `verify_new.sh` on the two rows (no row or C changed).
+
 ## Rows for routines in C that had none (two-race-74, 2026-12-02)
 
 **Why.** 46 `TG3000_ROUTINE`s in `src/` have no difftest row and no "folded" note. Most are aliases (shared

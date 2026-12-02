@@ -5,7 +5,7 @@
 
 PREFIX: a movie that reaches the password screen with the cursor on A (race1.txt up to its
 Championship menu, then Down x4 and A: docs/DECISIONS.md "A password movie"). TEXT: the
-password, from the game's alphabet. START: the first step to type at.
+password, from the game's alphabet ("<" is DEL, " " SPACE). START: the first step to type at.
 
 The grid: A-L and SPACE, M-X and DEL, Y Z 0-9 and EXIT, then . ? ! (a row of three). A tap
 is held 6 steps, one every 16. The last row is reached from its own columns and left
@@ -17,6 +17,7 @@ ROWS = ["ABCDEFGHIJKL", "MNOPQRSTUVWX", "YZ0123456789", ".?!"]
 POS = {c: (r, k) for r, line in enumerate(ROWS) for k, c in enumerate(line)}
 POS["EXIT"] = (2, 12)
 POS[" "] = (0, 12)  # SPACE, after L (two-race-70: the code DISPLAY CREDITS)
+POS["<"] = (1, 12)  # DEL, after X: "<" deletes the last letter (two-race-75)
 STEP, HOLD, EXIT_WAIT = 16, 6, 60
 
 
@@ -46,7 +47,7 @@ def taps(text, frame):
         else:
             vertical()
             horizontal()
-        if ch in ("EXIT", " "):  # (the cursor glides to the wide keys in column 12: SPACE too, two-race-70)
+        if ch in ("EXIT", " ", "<"):  # (the cursor glides to the wide keys in column 12: SPACE, DEL too)
             frame += EXIT_WAIT
         out.append((frame, "A"))
         frame += STEP

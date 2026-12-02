@@ -1,5 +1,5 @@
 # entry name source fnv1a64(source+routines.c+difftest.c+platform_bench.c) live fuzz paths status live-flags  -- written by the bench (--difftest)
-# full run: 2026-12-02T17:05:43Z (tools/verify_all.sh)
+# full run: 2026-12-02T17:54:20Z (tools/verify_all.sh)
 8087E9 rng_next src/rng.c 152e33f03661e50f 4000 500 16/16 verified live-flags:- replayed:0
 8A988C rng_next_8a src/rng.c 152e33f03661e50f 2091 500 16/16 verified live-flags:- replayed:0
 8083FC vram_queue_push src/vram_queue.c ea1378a25fea91e0 40 500 15/15 verified live-flags:NVZC replayed:0
@@ -14,7 +14,7 @@
 8AB5E2 password_cursor_up src/password.c becffb61a96de00b 9 500 7/7 verified live-flags:NVZC replayed:0
 8AB5F2 password_cursor_down src/password.c becffb61a96de00b 11 500 13/13 verified live-flags:NVZC replayed:0
 8AB403 password_type_char src/password.c becffb61a96de00b 19 500 13/13 verified live-flags:NVZC replayed:0
-8AB420 password_delete src/password.c becffb61a96de00b 0 0 0/14 unreached live-flags:NVZC replayed:0
+8AB420 password_delete src/password.c becffb61a96de00b 2 0 14/14 verified live-flags:NVZC replayed:0
 8AB43D password_text_draw src/password.c becffb61a96de00b 20 500 27/27 verified live-flags:NVZC replayed:0
 8AB47C password_no_vowel src/password.c becffb61a96de00b 35 500 21/21 verified live-flags:NVZC replayed:0
 8AB4A4 password_press_last_column src/password.c becffb61a96de00b 20 500 22/22 verified live-flags:NVZC replayed:0
@@ -519,7 +519,7 @@
 809039 shop_buy_dispatch src/shop.c f93a74a63ffa16a0 134 500 16/16 verified live-flags:- replayed:0
 80966E shop_buy_list9 src/shop.c f93a74a63ffa16a0 1 0 49/49 verified live-flags:NVZC replayed:0
 80931A shop_buy_list8 src/shop.c f93a74a63ffa16a0 2 0 55/55 verified live-flags:NVZC replayed:0
-8093FC shop_buy_list7 src/shop.c f93a74a63ffa16a0 0 0 0/49 unreached live-flags:NVZC replayed:0
+8093FC shop_buy_list7 src/shop.c f93a74a63ffa16a0 3 0 49/49 verified live-flags:NVZC replayed:0
 8094DE shop_buy_list6 src/shop.c f93a74a63ffa16a0 3 0 55/55 verified live-flags:NVZC replayed:0
 80925C shop_buy_list4 src/shop.c f93a74a63ffa16a0 32 0 67/67 verified live-flags:NVZC replayed:0
 80930A shop_buy_colour src/shop.c f93a74a63ffa16a0 75 500 7/7 verified live-flags:- replayed:0
