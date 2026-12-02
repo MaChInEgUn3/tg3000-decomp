@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "frame.h"
 
+#include "ending.h"
+
 #include "misc.h"
 #include "shop.h"
 #include "video_dma.h"
@@ -158,6 +160,27 @@ void nmi_target_80FBD1(void) {
 void nmi_target_80FC14(void) {
   wr16(0x0026, (uint16_t)(rd16(0x0026) | 0x0002));
   func_8A987F();
+  nmi_tail();
+}
+
+// The ending's three NMI targets (two-race-65): $0026 |= 2, then the scene's per-frame work in bank
+// $8A (D = $0100, DB $8A), then the common tail.
+// TG3000_ROUTINE($80:FCAD) nmi_target_80FCAD
+void nmi_target_80FCAD(void) {
+  wr16(0x0026, (uint16_t)(rd16(0x0026) | 0x0002));
+  ending_frame_a();
+  nmi_tail();
+}
+// TG3000_ROUTINE($80:FCCB) nmi_target_80FCCB
+void nmi_target_80FCCB(void) {
+  wr16(0x0026, (uint16_t)(rd16(0x0026) | 0x0002));
+  ending_frame_b();
+  nmi_tail();
+}
+// TG3000_ROUTINE($80:FCE9) nmi_target_80FCE9
+void nmi_target_80FCE9(void) {
+  wr16(0x0026, (uint16_t)(rd16(0x0026) | 0x0002));
+  ending_frame_c();
   nmi_tail();
 }
 

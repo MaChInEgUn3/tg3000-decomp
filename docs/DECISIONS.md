@@ -6409,6 +6409,34 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The ending's per-frame work and its NMI targets (two-race-65, 2026-12-02)
+
+**The three NMI targets.** The ending points the NMI hook (`$0008`) at one of three targets, one per
+scene: `$80:FCAD`, `$80:FCCB` and `$80:FCE9`. Each sets `$0026` bit 1, sets D = `$0100` and DB =
+`$8A`, calls its scene's per-frame work, and jumps to `nmi_tail`. In C they are
+`nmi_target_80FCAD/CB/E9` in `src/frame.c`. As with the other targets, the port dispatches on `$0008`.
+
+**The per-frame work, in `src/ending.c`,** is made of routines already verified:
+- `ending_frame_a` (`$8A:D0CC`): the scroll, the text map up, the palette, the column, the sprites,
+  the blink, the stars, the state, the rows;
+- `ending_frame_b` (`$8A:D0E9`): the same with the ship's sprites placed;
+- `ending_frame_c` (`$8A:D106`): the scroll cleared, the text columns, the blink, the state, the
+  sprites, the ship's setup.
+
+**Check.**
+- On `ending.txt` (firmware), every path:
+  - `ending_frame_a` and `nmi_target_80FCAD`: 380 of 380 live;
+  - `ending_frame_b` and `nmi_target_80FCCB`: 597 of 597 live.
+- The third scene runs only at the hard level, so its two rows are fuzz-only, 300 of 300 with every
+  path. The fuzz uses the text columns' ROM pointers and a state the machine has.
+  - `ending_frame_c`'s exit is `ending_ship_setup`'s.
+  - `nmi_target_80FCE9` has no fuzz. A fuzz-only row fuzzes in every gate job, from that job's last
+    state. On one movie's state, `nmi_tail`'s sound bytes (`$0463`) took a path the fuzz did not set up,
+    and all 500 cases failed. Its row stays unreached until a hard-level run reaches it. It is three
+    lines, the same as the two verified targets.
+
+Then the full gate.
+
 ## The ending's routines that call the others (two-race-64, 2026-12-02)
 
 Seven more, in `src/ending.c`:

@@ -32,5 +32,8 @@ void ending_stars_init(void);              // $8A:D7A3: the three star tables, x
 void ending_text_put(uint16_t a);          // $8A:D83F: a character into the text map at $7F:0000
 uint16_t ending_text_line(uint16_t x);     // $8A:D9FD: a credits line from D+$80, centred; returns X
 void ending_hdma_setup(void);              // $8A:DAD4: the row table and HDMA channel 7 on it
+void ending_frame_a(void);                 // $8A:D0CC: the first scene's per-frame work (NMI $80:FCAD)
+void ending_frame_b(void);                 // $8A:D0E9: the second's (NMI $80:FCCB)
+void ending_frame_c(void);                 // $8A:D106: the third's (NMI $80:FCE9)
 
 #endif

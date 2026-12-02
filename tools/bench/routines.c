@@ -14434,6 +14434,31 @@ static void call_ending_hdma_setup(const Regs* in, Regs* out) {
   out->n = true;  // LDX #$81 (8-bit)
   out->z = false;
 }
+// ---- two-race-65: the ending's per-frame work and its NMI targets ----
+static void call_ending_frame_a(const Regs* in, Regs* out) { (void)in; (void)out; ending_frame_a(); }
+static void call_ending_frame_b(const Regs* in, Regs* out) { (void)in; (void)out; ending_frame_b(); }
+static void call_ending_frame_c(const Regs* in, Regs* out) {
+  (void)in;
+  ending_frame_c();
+  // its exit is ending_ship_setup's (the last call): A the last sum and its flags, X = 0
+  const uint16_t u = (uint16_t)((uint16_t)(rd16(DP + 0x62) - 0x0210) >> 5), add = (uint16_t)(u << 1);
+  out->a = rd16(DP + 0x6A);
+  out->x = 0;
+  setNZ16(out, out->a);
+  out->c = (uint32_t)add + 0xF758 > 0xFFFF;
+  out->v = (~(add ^ 0xF758) & (add ^ out->a) & 0x8000) != 0;
+}
+// the third scene's per-frame work (not run at the medium level): its text columns' ROM pointers, a
+// state the machine has, the fade and the ship's places
+static void fuzz_ending_frame_c(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  fuzz_ending_text_column(r, ram, rnd);
+  fuzz_ending_state_step(r, ram, rnd);
+  wr16ram(ram, DP + 0x60, (uint16_t)(0x0100 + rnd() % 0x200));
+  wr16ram(ram, DP + 0x62, (uint16_t)(0x0210 + rnd() % 0x200));
+}
+static void call_nmi_target_80FCAD(const Regs* in, Regs* out) { nmi_target_80FCAD(); restoreNmiFrame(in, out); }
+static void call_nmi_target_80FCCB(const Regs* in, Regs* out) { nmi_target_80FCCB(); restoreNmiFrame(in, out); }
+static void call_nmi_target_80FCE9(const Regs* in, Regs* out) { nmi_target_80FCE9(); restoreNmiFrame(in, out); }
 const Routine routines[] = {
   {.name = "rng_next", .entry = 0x8087E9, .end = 0x808807, .source = "src/rng.c",
    .needM16 = true, .call = call_rng_next, ALL_OUTPUTS, .fuzz = fuzz_rng_next},
@@ -15490,6 +15515,24 @@ const Routine routines[] = {
    },  // (two-race-19: $03DC's low nibble set, its $30 test, now in a compared sample)
   {.name = "wait_frames", .entry = 0x808373, .end = 0x80837D, .source = "src/frame.c", .needM16 = true,
    .lowWramDb = true, .waitsForInterrupts = true, .call = call_wait_frames, ALL_OUTPUTS},
+  // ---- two-race-65: the ending's per-frame work and its NMI targets, job end ----
+  {.name = "ending_frame_a", .entry = 0x8AD0CC, .end = 0x8AD0E9, .rtl = true, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .manyEffects = true, .call = call_ending_frame_a},
+  {.name = "ending_frame_b", .entry = 0x8AD0E9, .end = 0x8AD106, .rtl = true, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .manyEffects = true, .call = call_ending_frame_b},
+  {.name = "ending_frame_c", .entry = 0x8AD106, .end = 0x8AD120, .rtl = true, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .manyEffects = true, .call = call_ending_frame_c,
+   .fuzz = fuzz_ending_frame_c, .fuzzUnreached = true},  // (the hard level's third scene: the fuzz)
+  {.name = "nmi_target_80FCAD", .entry = 0x80FCAD, .end = 0x80FCCB, .rti = true, .rtiFrame = 9, .source = "src/frame.c",
+   .needM16 = true, .needX16 = true, .manyEffects = true, .call = call_nmi_target_80FCAD, ALL_OUTPUTS,
+   .alsoIn = {{0x808934, 0x80894E}}},
+  {.name = "nmi_target_80FCCB", .entry = 0x80FCCB, .end = 0x80FCE9, .rti = true, .rtiFrame = 9, .source = "src/frame.c",
+   .needM16 = true, .needX16 = true, .manyEffects = true, .call = call_nmi_target_80FCCB, ALL_OUTPUTS,
+   .alsoIn = {{0x808934, 0x80894E}}},
+  {.name = "nmi_target_80FCE9", .entry = 0x80FCE9, .end = 0x80FD07, .rti = true, .rtiFrame = 9, .source = "src/frame.c",
+   .needM16 = true, .needX16 = true, .manyEffects = true, .call = call_nmi_target_80FCE9, ALL_OUTPUTS,
+   .alsoIn = {{0x808934, 0x80894E}}},  // (the hard level's: no run reaches it; a fuzz-only NMI row fuzzes in every
+                                       // job, and nmi_tail's sound bytes differ on another movie's base state)
   // ---- two-race-64: the ending's routines that call the others (src/ending.c), job end ----
   {.name = "ending_difficulty", .entry = 0x8AD120, .end = 0x8AD12E, .source = "src/ending.c", .needM16 = true,
    .needX16 = true, .compareA = true, .compareY = true, .call = call_ending_difficulty, .fuzz = fuzz_ending_difficulty},

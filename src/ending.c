@@ -8,6 +8,7 @@
 
 #include "platform.h"
 #include "rng.h"
+#include "sprites.h"
 #include "video_dma.h"
 #include "util.h"
 #include "tg3000.h"
@@ -408,4 +409,42 @@ uint16_t ending_text_line(uint16_t x) {
 void ending_hdma_setup(void) {
   ending_rows_init();
   dma_hdma_setup(7, 0x02, 0x0F, 0x810D00);
+}
+
+// The ending's per-frame work, called from its NMI targets ($80:FCAD, $80:FCCB, $80:FCE9; D = $0100,
+// DB $8A). The first scene's, the second's (the ship's sprites placed), the third's (the text columns).
+// TG3000_ROUTINE($8A:D0CC) ending_frame_a (long)
+void ending_frame_a(void) {
+  ending_bg1_scroll();
+  upload_7f_to_3000();
+  ending_palette_upload();
+  ending_column_draw();
+  (void)oam_from_objects();
+  (void)ending_blink();
+  ending_stars_move();
+  ending_state_step();
+  (void)ending_rows_rotate();
+}
+// TG3000_ROUTINE($8A:D0E9) ending_frame_b (long)
+void ending_frame_b(void) {
+  ending_bg1_scroll();  // ($8A:D6BB: the same bytes as $8A:D6A0)
+  upload_7f_to_3000();
+  ending_palette_upload();
+  (void)ending_blink();
+  ending_stars_move();
+  ending_state_step();
+  ending_sprites_xy();
+  (void)oam_from_objects();
+  (void)ending_rows_rotate();
+}
+// TG3000_ROUTINE($8A:D106) ending_frame_c (long)
+void ending_frame_c(void) {
+  ending_bg1_scroll_clear();
+  upload_7f_to_3000();
+  ending_text_column_a();
+  ending_text_column_b();
+  (void)ending_blink();
+  ending_state_step();
+  (void)oam_from_objects();
+  (void)ending_ship_setup();
 }

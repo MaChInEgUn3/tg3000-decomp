@@ -45,6 +45,9 @@ void nmi_tail(void);
 void nmi_target_80FBD1(void);
 // $80:FC5F: set bit 1 of $0026, func_8AA050 (with D = $0100, DB = $8A), then the tail.
 void nmi_target_80FC5F(void);
+void nmi_target_80FCAD(void);  // the ending's NMI targets (two-race-65): $8A:D0CC, $D0E9, $D106
+void nmi_target_80FCCB(void);
+void nmi_target_80FCE9(void);
 // $80:FC14: the results screen's NMI target ($0026 |= 2, func_8A987F, nmi_tail).
 void nmi_target_80FC14(void);
 // $80:E28C: the split screen. $017A (the split's height) shrinks by 4 to 0; the HDMA
