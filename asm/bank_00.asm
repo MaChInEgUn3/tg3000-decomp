@@ -1134,7 +1134,12 @@ CODE_808A37:
     lda.w #$8000                ; $808A37
     trb.w $03DC                 ; $808A3A
     beq CODE_808A53             ; $808A3D
-    incbin !baserom:$A3F..$A53
+    lda.w #$0002                ; $808A3F
+    jsl.l $84A4D4               ; $808A42
+    jsl.l $80FC7D               ; $808A46
+    lda.w #$0000                ; $808A4A
+    jsl.l $84A4D4               ; $808A4D
+    bra CODE_808A1F             ; $808A51
 CODE_808A53:
     lda.w #$4000                ; $808A53
     trb.w $03DC                 ; $808A56
@@ -14368,8 +14373,10 @@ nmi_target_80FC5F:
     lda.w #$0000                ; $80FC76
     tcd                         ; $80FC79
     jmp.w nmi_tail              ; $80FC7A
-    incbin !baserom:$7C7D..$7C82
+    ldx.w #$0001                ; $80FC7D
+    bra CODE_80FC85             ; $80FC80
     ldx.w #$0000                ; $80FC82
+CODE_80FC85:
     sep.b #$20                  ; $80FC85
     stz.w $420C                 ; $80FC87
     stz.w $420B                 ; $80FC8A

@@ -42,7 +42,9 @@ void top_volumes(void);
 // $80:8A2B: after the options' main menu: the results reset unless $03DC & $5000, its bits 15
 // (a trap when set) and 14 cleared, bit 13 (a trap), $047D's low byte cleared. Returns whether
 // the game is the two-player one ($03DC & $0F == 2).
-bool top_after_options(void);  // true: the title's demo race
+enum { TOP_OPT_GAME, TOP_OPT_DEMO, TOP_OPT_CREDITS };
+int top_after_options(void);  // TOP_OPT_*: a game, the title's demo race, or the credits (then the top again)
+void game_credits(void);      // $80:FC7D: the credits alone (the ending with X = 1)
 void top_demo_head(void);
 bool top_pick_mode(void);  // true: the two-player game
 // $80:8A9B: the results counters and slots stepped for each track before $0444.

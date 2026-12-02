@@ -453,9 +453,10 @@ void ending_frame_c(void) {
   (void)ending_ship_setup();
 }
 
-// $84:A4D4 (two-race-66, from its bytes; no row of its own here): a sound set loaded with the
-// $03E0 handshake: $03E0 = $FFFF and its wait, the set (sound_load_menu), $03E0 = 1.
-static void ending_sound(uint16_t set) {
+// TG3000_ROUTINE($84:A4D4) sound_load_waiting
+// (two-race-66, from its bytes) A sound set loaded with the $03E0 handshake: $03E0 = $FFFF and its
+// wait, the set (sound_load_menu), $03E0 = 1. (The ending's and the top loop's credits.)
+void sound_load_waiting(uint16_t set) {
   wr16(0x03E0, 0xFFFF);
   (void)wait_03e0();
   sound_load_menu(DP, set);
@@ -648,9 +649,9 @@ void ending_wait_button(void) {
 // 0, D+$6C + 1 (ending the ending's loop).
 static void ending_credits_end(void) {
   fade_out_wait();
-  ending_sound(2);
+  sound_load_waiting(2);
   ending_credits();
-  ending_sound(0);
+  sound_load_waiting(0);
   wr16(DP + 0x6C, (uint16_t)(rd16(DP + 0x6C) + 1));
 }
 
@@ -716,9 +717,9 @@ void ending_run(uint16_t x) {
     wr16(0x0196, 0);
     wr16(0x0198, 0);
     wr16(0x019A, 0);
-    ending_sound(2);
+    sound_load_waiting(2);
     ending_credits();
-    ending_sound(0);
+    sound_load_waiting(0);
     return;
   }
   const uint16_t hook = rd16(0x0008);

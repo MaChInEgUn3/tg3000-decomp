@@ -75,15 +75,21 @@ void top_volumes(void) {
 }
 
 // TG3000_ROUTINE($80:8A2B) top_after_options
-// After the options' main menu, up to the test of bit 13 of $03DC: true when it is set (the title
-// screen, left alone, asks for its demo race; $80:8A61), false otherwise ($80:8A71).
-bool top_after_options(void) {
+// After the options' main menu, up to the test of bit 13 of $03DC: TOP_OPT_DEMO when it is set (the
+// title screen, left alone, asks for its demo race; $80:8A61), else TOP_OPT_GAME ($80:8A71); with bit
+// 15 set (DISPLAY CREDITS), the credits first and TOP_OPT_CREDITS (the top again).
+int top_after_options(void) {
   if(!(rd16(0x03DC) & 0x5000)) results_init();
   const uint16_t v = rd16(0x03DC);
   wr16(0x03DC, (uint16_t)(v & ~0x8000));
-  if(v & 0x8000) tg3000_unported("$80:8A3F: the top loop's bit 15 of $03DC");
+  if(v & 0x8000) {  // $80:8A3F (two-race-70, from its bytes; the code DISPLAY CREDITS sets it): the credits
+    sound_load_waiting(2);
+    game_credits();
+    sound_load_waiting(0);
+    return TOP_OPT_CREDITS;  // (BRA $8A1F: the top again)
+  }
   wr16(0x03DC, (uint16_t)(rd16(0x03DC) & ~0x4000));
-  return (rd16(0x03DC) & 0x2000) != 0;
+  return (rd16(0x03DC) & 0x2000) ? TOP_OPT_DEMO : TOP_OPT_GAME;
 }
 
 // TG3000_ROUTINE($80:8A61) top_demo_head
@@ -132,13 +138,17 @@ bool top_after_ticker(void) {
 
 // TG3000_ROUTINE($80:8B25) top_after_title
 // $80:FC82: the game's ending (two-race-68; ending.txt runs it): HDMA off, the ending ($8A:D017 with
-// X = 0, D = $0100, DB $8A), the direct page cleared ($8A:8001), HDMA off.
-static void game_ending(void) {
+// X = 0, D = $0100, DB $8A), the direct page cleared ($8A:8001), HDMA off. $80:FC7D is the same with
+// X = 1 (game_credits): the credits alone.
+static void game_ending_x(uint16_t x) {
   video_hdma_enable(0x00);
-  ending_run(0);
+  ending_run(x);
   clear_dp_scratch();
   video_hdma_enable(0x00);
 }
+static void game_ending(void) { game_ending_x(0); }
+// TG3000_ROUTINE($80:FC7D) game_credits (long)
+void game_credits(void) { game_ending_x(1); }
 
 int top_after_title(void) {
   if(rd16(0x0444) == 0x00FF) {  // $80:8B5F (never run): the last track done
@@ -226,7 +236,9 @@ void game_main(void) {
     results_init();
     options_entry(0);
     save_data_seal();
-    if(top_after_options()) {  // $80:8A61: the title's demo race, then the top again
+    const int next = top_after_options();
+    if(next == TOP_OPT_CREDITS) continue;  // (the credits, then the top again)
+    if(next == TOP_OPT_DEMO) {  // $80:8A61: the title's demo race, then the top again
       top_demo_head();
       demo_track_pick();
       race_wrapper();

@@ -16,6 +16,7 @@ import sys
 ROWS = ["ABCDEFGHIJKL", "MNOPQRSTUVWX", "YZ0123456789", ".?!"]
 POS = {c: (r, k) for r, line in enumerate(ROWS) for k, c in enumerate(line)}
 POS["EXIT"] = (2, 12)
+POS[" "] = (0, 12)  # SPACE, after L (two-race-70: the code DISPLAY CREDITS)
 STEP, HOLD, EXIT_WAIT = 16, 6, 60
 
 
@@ -45,7 +46,7 @@ def taps(text, frame):
         else:
             vertical()
             horizontal()
-        if ch == "EXIT":
+        if ch in ("EXIT", " "):  # (the cursor glides to the wide keys in column 12: SPACE too, two-race-70)
             frame += EXIT_WAIT
         out.append((frame, "A"))
         frame += STEP

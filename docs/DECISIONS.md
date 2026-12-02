@@ -6409,6 +6409,40 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The code DISPLAY CREDITS: the credits alone (two-race-70, 2026-12-02)
+
+**Why.** `$80:8A3F` (`top_after_options` with `$03DC` bit 15 set) was a trap. The password code
+DISPLAY CREDITS (handler `$8A:C004`) sets that bit. Typing CREDITS alone is not the code, and
+neither is DISPLAYCREDITS: the code has a space.
+
+**`tools/password_movie.py`.** SPACE is now on the grid at column 12 of the first row (as EXIT is on
+the third). The cursor glides to those wide keys, so SPACE's A also waits 60 steps. Other codes'
+movies come out unchanged (INFODATA, RELAX and KRAZ were checked).
+
+**The movie, `credits.txt`.** race1.txt's way to the password screen, the code, EXIT.
+- The handler runs at step 5375.
+- The credits run from step 5458; the top loop is back at step 9185.
+- Run it for 9400 steps, no firmware.
+
+**The C, from the bytes.**
+- `$80:8A3F`: `sound_load_waiting(2)`, then `game_credits` (`$80:FC7D`), then `sound_load_waiting(0)`, then
+  BRA `$8A1F` (the top again).
+- `game_credits` is the ending with X = 1 (`ending_run`'s credits-only path, ported in two-race-68).
+- `sound_load_waiting` is `$84:A4D4`, the `$03E0` handshake, now public (it was `ending_sound`, static in
+  `src/ending.c`).
+- `top_after_options` returns one of three: a game, the title's demo race, or the credits (then
+  `game_main` loops). Its row keeps the bit-15 hole: the path leaves the row's extent by BRA `$8A1F`.
+
+**The map.** The movie ran into `traces/coverage.bin`. Four `map/static_code.txt` ranges, the password
+screen's SPACE and DEL paths (verified until now only by their difftest fuzz), are real coverage now
+and are gone.
+
+**Check.**
+- `game_credits`: 1 of 1 live, both paths. `sound_load_waiting`: 2 of 2, all 9 paths. All four flags on both.
+- A new gate job, `cred`, runs them (`verify_all.sh`, `verify_new.sh`).
+- `sound_load_waiting` joins the ending job's rows too.
+- Then the full gate.
+
 ## The championship lost: "FAILED TO QUALIFY FOR NEXT SYSTEM" (two-race-69, 2026-12-02)
 
 **Why.** `$8A:C379` (`options_screens` with X = 3) was a trap. It is the screen `top_after_title`

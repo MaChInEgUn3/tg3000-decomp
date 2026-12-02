@@ -43,5 +43,6 @@ void ending_credits(void);                 // $8A:D8C5: the scrolling credits, t
 void ending_text_step(void);               // $8A:D595: the text script, a character a call
 void ending_wait_button(void);             // $8A:D608: wait for A, B, X or Y on any pad (D+$40 held at $20)
 void ending_run(uint16_t x);               // $8A:D017: the game's ending (X = 0; X != 0: the credits only)
+void sound_load_waiting(uint16_t set);     // $84:A4D4: a sound set with the $03E0 handshake
 
 #endif

@@ -5360,7 +5360,7 @@ static void call_options_entry_tail(const Regs* in, Regs* out) {
 static void call_top_volumes(const Regs* in, Regs* out) { (void)in; (void)out; top_volumes(); }
 static void call_top_after_options(const Regs* in, Regs* out) {
   (void)in;
-  out->atEnd2 = !top_after_options();  // its BIT #$2000: clear goes on to $80:8A71
+  out->atEnd2 = top_after_options() == TOP_OPT_GAME;  // its BIT #$2000: clear goes on to $80:8A71
   out->a = rd16(0x03DC);
   out->n = (out->a & 0x8000) != 0;  // its LDA $03DC (BIT # sets Z alone)
   out->z = (out->a & 0x2000) == 0;
@@ -14512,6 +14512,20 @@ static void call_qualify_failed_screen(const Regs* in, Regs* out) {
   out->a = hook;
   setNZ16(out, hook);
 }
+// two-race-70: the credits alone ($80:FC7D, from top_after_options with $03DC bit 15) and the sound
+// sets' handshake ($84:A4D4)
+static void call_game_credits(const Regs* in, Regs* out) {
+  (void)in;
+  game_credits();
+  out->n = true;  // clear_dp_scratch's last DEX, past 0
+  out->z = false;
+}
+static void call_sound_load_waiting(const Regs* in, Regs* out) {
+  sound_load_waiting(in->a);
+  out->a = 0x0001;  // its last LDA #1
+  out->n = out->z = false;
+  out->c = true;    // sound_load_menu's
+}
 const Routine routines[] = {
   {.name = "rng_next", .entry = 0x8087E9, .end = 0x808807, .source = "src/rng.c",
    .needM16 = true, .call = call_rng_next, ALL_OUTPUTS, .fuzz = fuzz_rng_next},
@@ -14708,7 +14722,8 @@ const Routine routines[] = {
    .call = call_top_volumes},
   {.name = "top_after_options", .entry = 0x808A2B, .end = 0x808A61, .endAt = 0x808A61, .endAt2 = 0x808A71,
    .source = "src/boot.c", .needM16 = true, .needX16 = true, .call = call_top_after_options,
-   .holes = {{0x808A3F, 0x808A53}}},  // never run: bit 15 of $03DC (a trap)
+   .holes = {{0x808A3F, 0x808A53}}},  // bit 15 of $03DC (DISPLAY CREDITS): the credits, then BRA $8A1F out of
+                                       // the extent (two-race-70: credits.txt runs it; game_credits' row)
   {.name = "top_demo_head", .entry = 0x808A61, .end = 0x808A67, .endAt = 0x808A67, .source = "src/boot.c",
    .needM16 = true, .needX16 = true, .call = call_top_demo_head},
   {.name = "top_pick_mode", .entry = 0x808A71, .end = 0x808A82, .endAt = 0x808A82, .endAt2 = 0x808A87,
@@ -15568,6 +15583,12 @@ const Routine routines[] = {
    },  // (two-race-19: $03DC's low nibble set, its $30 test, now in a compared sample)
   {.name = "wait_frames", .entry = 0x808373, .end = 0x80837D, .source = "src/frame.c", .needM16 = true,
    .lowWramDb = true, .waitsForInterrupts = true, .call = call_wait_frames, ALL_OUTPUTS},
+  {.name = "game_credits", .entry = 0x80FC7D, .end = 0x80FC82, .rtl = true, .source = "src/boot.c", .needM16 = true,
+   .needX16 = true, .waitsForInterrupts = true, .maxInsns = 400000000, .manyEffects = true,
+   .alsoIn = {{0x80FC85, 0x80FCAD}}, .call = call_game_credits},  // (two-race-70: credits.txt, job cred)
+  {.name = "sound_load_waiting", .entry = 0x84A4D4, .end = 0x84A4ED, .rtl = true, .source = "src/ending.c",
+   .needM16 = true, .needX16 = true, .waitsForInterrupts = true, .maxInsns = 40000000, .manyEffects = true,
+   .call = call_sound_load_waiting},
   {.name = "qualify_failed_screen", .entry = 0x8AC379, .end = 0x8AC421, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .waitsForInterrupts = true, .maxInsns = 40000000, .manyEffects = true,
    .call = call_qualify_failed_screen},  // (two-race-69: race_lost.txt, job lost)

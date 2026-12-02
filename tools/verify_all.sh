@@ -45,7 +45,7 @@ mode1base=$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' tools/bench/movies/
 r1dframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/race1_demos.txt)  # (two-race-16)
 endframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/ending.txt)  # (two-race-61)
 # two-race-61: the rows only ending.txt reaches (the game's ending, src/ending.c)
-endrows=ending_column_draw,ending_sprites_place,ending_bg1_scroll,ending_bg1_scroll_2,ending_bg1_scroll_clear,ending_shift_right,rng_next_8a_3,ending_text_at,ending_text_box,ending_blink,wait_frames_long_2,ending_rows_shift,ending_text_column_a,ending_text_column_b,ending_sprites_xy,ending_stars_move,ending_screen_setup,ending_text_char,ending_rows_init,ending_rows_rotate,ending_ship_setup,ending_block_draw,ending_state_step,ending_difficulty,ending_palette_upload,ending_scene2_setup,ending_stars_init,ending_text_put,ending_text_line,ending_hdma_setup,ending_frame_a,ending_frame_b,ending_frame_c,nmi_target_80FCAD,nmi_target_80FCCB,nmi_target_80FCE9,ending_script_choose,ending_scene1,ending_scene2,ending_graphics_load,ending_credits,ending_text_step
+endrows=ending_column_draw,ending_sprites_place,ending_bg1_scroll,ending_bg1_scroll_2,ending_bg1_scroll_clear,ending_shift_right,rng_next_8a_3,ending_text_at,ending_text_box,ending_blink,wait_frames_long_2,ending_rows_shift,ending_text_column_a,ending_text_column_b,ending_sprites_xy,ending_stars_move,ending_screen_setup,ending_text_char,ending_rows_init,ending_rows_rotate,ending_ship_setup,ending_block_draw,ending_state_step,ending_difficulty,ending_palette_upload,ending_scene2_setup,ending_stars_init,ending_text_put,ending_text_line,ending_hdma_setup,ending_frame_a,ending_frame_b,ending_frame_c,nmi_target_80FCAD,nmi_target_80FCCB,nmi_target_80FCE9,ending_script_choose,ending_scene1,ending_scene2,ending_graphics_load,ending_credits,ending_text_step,sound_load_waiting
 r1dbase=$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' tools/bench/movies/race1_demos.txt)
 tqframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/two_quit.txt)  # (two-race-32)
 menuframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_menu.txt)
@@ -134,6 +134,8 @@ job end "$rom" "$endframes" --movie tools/bench/movies/ending.txt --dsp4-firmwar
   --difftest-only "$endrows" --difftest "$tmp/end.txt" --fuzz 500  # (two-race-61: the ending, on the firmware)
 job lost "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/race_lost.txt)" \
   --movie tools/bench/movies/race_lost.txt --difftest-only qualify_failed_screen --difftest "$tmp/lost.txt" --fuzz 0  # (two-race-69)
+job cred "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/credits.txt)" \
+  --movie tools/bench/movies/credits.txt --difftest-only game_credits,sound_load_waiting --difftest "$tmp/cred.txt" --fuzz 0  # (two-race-70)
 job rquit "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/race_quit.txt)" \
   --movie tools/bench/movies/race_quit.txt --difftest-only race_pause,race_frame_rest,race_end --difftest "$tmp/rquit.txt" --fuzz 0
 # the VS race's movie (verify-vs): the firmware DSP-4; its last state is a race, which is no
@@ -246,11 +248,11 @@ while [ $k -lt $buyshards ]; do tail -n +2 "$tmp/buy$k.txt" >> "$tmp/buy.txt"; k
 head -n 1 "$tmp/pw0.txt" > "$tmp/pw.txt"
 k=0
 while [ $k -lt $pwshards ]; do tail -n +2 "$tmp/pw$k.txt" >> "$tmp/pw.txt"; k=$((k + 1)); done
-python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" $compfiles
+python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" $compfiles
 # harness-24: a row a slice's waiting row hid entries from (and with no hard failure) runs
 # again alone over that movie, its line replacing the slice's; then the movies merge again
 python3 -I tools/rerun_hidden.py "$tmp" "$rom"
-python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" $compfiles
+python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" $compfiles
 # the verdict: a routine the merge failed (its per-movie lines show why)
 failed=$(awk '!/^#/ && $8 == "failed" {print $2}' map/verified.txt)
 if [ -n "$failed" ]; then

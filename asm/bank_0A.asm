@@ -5642,9 +5642,9 @@ CODE_8AB3DE:
 CODE_8AB3DF:
     rts                         ; $8AB3DF
 CODE_8AB3E0:
-    pla                         ; $8AB3E0 static
-    clc                         ; $8AB3E1 static
-    rts                         ; $8AB3E2 static
+    pla                         ; $8AB3E0
+    clc                         ; $8AB3E1
+    rts                         ; $8AB3E2
 CODE_8AB3E3:
     lda.w $C572,y               ; $8AB3E3
     jsr.w password_type_char    ; $8AB3E6
@@ -5758,22 +5758,19 @@ password_press_last_column:
     lda.w $0D68                 ; $8AB4AC
     cmp.w #$0094                ; $8AB4AF
     beq CODE_8AB4CD             ; $8AB4B2
-    cmp.w #$007C                ; $8AB4B4 static
-    beq CODE_8AB4C8             ; $8AB4B7 static
-    cmp.w #$0064                ; $8AB4B9 static
-    beq CODE_8AB4C0             ; $8AB4BC static
+    cmp.w #$007C                ; $8AB4B4
+    db $F0,$0F ; beq            ; $8AB4B7
+    cmp.w #$0064                ; $8AB4B9
+    beq CODE_8AB4C0             ; $8AB4BC
 CODE_8AB4BE:
     clc                         ; $8AB4BE
     rts                         ; $8AB4BF
 CODE_8AB4C0:
-    lda.w #$0020                ; $8AB4C0 static
-    jsr.w password_type_char    ; $8AB4C3 static
-    clc                         ; $8AB4C6 static
-    rts                         ; $8AB4C7 static
-CODE_8AB4C8:
-    jsr.w password_delete       ; $8AB4C8 static
-    clc                         ; $8AB4CB static
-    rts                         ; $8AB4CC static
+    lda.w #$0020                ; $8AB4C0
+    jsr.w password_type_char    ; $8AB4C3
+    clc                         ; $8AB4C6
+    rts                         ; $8AB4C7
+    incbin !baserom:$534C8..$534CD
 CODE_8AB4CD:
     jsr.w func_8AA49E           ; $8AB4CD
     sec                         ; $8AB4D0
@@ -5901,12 +5898,12 @@ password_cursor_left:
 CODE_8AB5D3:
     rts                         ; $8AB5D3
 CODE_8AB5D4:
-    sec                         ; $8AB5D4 static
-    sbc.w #$0028                ; $8AB5D5 static
-    sta.w $0D88                 ; $8AB5D8 static
-    lda.w #$0006                ; $8AB5DB static
-    sta.w $0D78                 ; $8AB5DE static
-    rts                         ; $8AB5E1 static
+    sec                         ; $8AB5D4
+    sbc.w #$0028                ; $8AB5D5
+    sta.w $0D88                 ; $8AB5D8
+    lda.w #$0006                ; $8AB5DB
+    sta.w $0D78                 ; $8AB5DE
+    rts                         ; $8AB5E1
 password_cursor_up:
     lda.w $0D90                 ; $8AB5E2
     cmp.w #$0064                ; $8AB5E5
@@ -6989,7 +6986,13 @@ CODE_8ABFFC:
     dey                         ; $8AC000
     bne CODE_8ABFFC             ; $8AC001
     rts                         ; $8AC003
-    incbin !baserom:$54004..$54013
+password_code_credits:
+    lda.w #$FFFF                ; $8AC004
+    sta.b $6C                   ; $8AC007
+    lda.w $03DC                 ; $8AC009
+    ora.w #$8000                ; $8AC00C
+    sta.w $03DC                 ; $8AC00F
+    rts                         ; $8AC012
 password_code_infodata:
     lda.w #$0004                ; $8AC013
     bra CODE_8AC020             ; $8AC016
@@ -7451,7 +7454,15 @@ CODE_8AC417:
     incbin !baserom:$54421..$55017
     cpx.w #$0000                ; $8AD017
     beq CODE_8AD037             ; $8AD01A
-    incbin !baserom:$5501C..$55037
+    stz.w $0196                 ; $8AD01C
+    stz.w $0198                 ; $8AD01F
+    stz.w $019A                 ; $8AD022
+    lda.w #$0002                ; $8AD025
+    jsl.l $84A4D4               ; $8AD028
+    jsr.w $D8C5                 ; $8AD02C
+    lda.w #$0000                ; $8AD02F
+    jsl.l $84A4D4               ; $8AD032
+    rtl                         ; $8AD036
 CODE_8AD037:
     lda.w $0008                 ; $8AD037
     pha                         ; $8AD03A
