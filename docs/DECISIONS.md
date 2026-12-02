@@ -6409,6 +6409,44 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Port request AL: the launch scenes and the level-6 shop, with a VRAM DMA log (2026-12-02)
+
+**The request.** The port's testers hit two screens the port could not draw.
+
+**The shop's picture from `$7F:2AC4`.** The tester's save had every part at level 6, from a password;
+the shop never sells past 5.
+- The first part's icon (`shop_item_icon_1`) takes its upload's offset and size from 4-byte rows at
+  `$81:BC16`/`$81:BC18`, one per level.
+- Rows 0-5 are the part's pictures. Level 6 reads past them: offset + `$900` = `$2AC4`, size `$22AE`.
+- The NMI sends that one queued upload in pieces of `$0C00`, the 3072 the port saw (`--vram-dma`):
+  - `$7F:2AC4` to VRAM `$4000` at step 10830;
+  - `$7F:36C4` to `$4600` at 10832;
+  - `$7F:42C4` (`$0AAE`) to `$4C00` at 10834.
+- Movie `shop_parts6.txt`: the password `track=0 parts=6 mode=0x300` and the shop's Engine list.
+- The money and `$03DC` bit 4 from the tester's save are not password fields.
+
+**The launch after a race.** title_screen's NMI `$80:FBD1`; its horizon is `track_tiles_preview`, sent
+once at the load from `$7F:6460`, `$7F:6660` and `$7F:6860`.
+- At the launch, `$0444` = `$1536` is the next race's index, not the raced one. Measured from save
+  states:
+  - password track 0 (race_win) gives 0;
+  - track 1 gives 2;
+  - tracks 5, 6 and 7 give 8.
+- Left alone, each launch climbs (`$8A:843D`, 880 frames) and ends by itself.
+- Movies:
+  - `launch_0.txt` (from step 12819);
+  - `launch_2.txt` (from 15617);
+  - `launch_8.txt` (from 16185).
+- All three use handler `$8C5B`. The port's `$0444` = 1 (`$8C72`) and 6 (`$8C89`), and a track without the
+  horizon bit (by the table: `$1536` = 20, 24, 27, 30, 36, 41, 42, ...), are not reached by these
+  passwords. Track 19 had no launch within 21,000 steps.
+
+**The bench: `--vram-dma FILE`.** It logs each general DMA to VRAM as the `$420B` write starts it: the
+step, the PC, the channel, the source, the size, the VRAM word address. It is an addition only.
+
+**Check.** The movies replay their recorded steps: the launches' first and last `$FBD1` frames, and
+the shop's three uploads.
+
 ## A 50 Hz console: mode 1's DMA budget (two-race-72, 2026-12-02)
 
 **Why.** `$85:8B54` was a trap. Mode 1's full NMI tests `$213F` bit 4, which is set on a 50 Hz (PAL)

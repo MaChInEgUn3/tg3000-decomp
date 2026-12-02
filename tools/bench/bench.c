@@ -314,7 +314,23 @@ static void benchTrace(Cpu* cpu) {
   if(apuOn) apu_on_insn(cpu);
 }
 
+// --vram-dma FILE (port request AL): every general DMA to VRAM ($2118/$2119), as the $420B write
+// starts it: the step, the PC, the channel, the source, the size, the VRAM word address, the
+// increment register. (The bench's own picture is not involved.)
+static FILE* vramDmaLog;
+static int vramDmaStep;
+static void vramDmaNote(uint8_t mask) {
+  for(int c = 0; c < 8; c++) {
+    if(!(mask & (1 << c))) continue;
+    const DmaChannel* ch = &snes->dma->channel[c];
+    if(ch->fromB || (ch->bAdr != 0x18 && ch->bAdr != 0x19)) continue;
+    fprintf(vramDmaLog, "%d %02X:%04X ch%d src %02X:%04X%s size %04X vram %04X b%02X\n", vramDmaStep, snes->cpu->k,
+            snes->cpu->pc, c, ch->aBank, ch->aAdr, ch->fixed ? " fixed" : "", ch->size, snes->ppu->vramPointer, ch->bAdr);
+  }
+}
+
 static void benchAccess(uint32_t adr, uint8_t val, bool write) {
+  if(vramDmaLog != NULL && write && (adr & 0x40FFFF) == 0x420B && val) vramDmaNote(val);
   if(censusOn) census_on_access(adr, write);
   if(difftestOn) difftest_on_access(adr, val, write);
   if(hdmaOn) hdma_on_access(adr, val, write);
@@ -605,6 +621,9 @@ int main(int argc, char** argv) {
       saveStatePath = argv[++i];
     } else if(strcmp(argv[i], "--coverage") == 0 && i + 1 < argc) {
       coveragePath = argv[++i];
+    } else if(strcmp(argv[i], "--vram-dma") == 0 && i + 1 < argc) {
+      vramDmaLog = fopen(argv[++i], "w");
+      if(vramDmaLog == NULL) { perror(argv[i]); return 1; }
     } else if(strcmp(argv[i], "--pal") == 0) {
       palConsole = true;
     } else if(strcmp(argv[i], "--state-test") == 0 && i + 1 < argc) {
@@ -647,6 +666,7 @@ int main(int argc, char** argv) {
   if(apuPath != NULL) { apu_start(snes); apuOn = true; }
   if(coverageOn || difftestOn || censusOn || hdmaOn || apuOn || firstPcOn || countFile != NULL) cpu_traceHook = benchTrace;
   if(difftestOn || censusOn || hdmaOn || apuOn) snes_cpuAccessHook = benchAccess;
+  if(vramDmaLog != NULL) snes_cpuAccessHook = benchAccess;  // (port request AL)
   if(loadStatePath != NULL) {
     int stSize = 0;
     uint8_t* st = readFile(loadStatePath, &stSize);
@@ -663,6 +683,7 @@ int main(int argc, char** argv) {
   int resetsSeen = 0;
   for(int i = 0; i < frames; i++) {
     firstPcStep = i;
+    vramDmaStep = i;
     applyMovie(i);
     if(benchResetFailed) { fprintf(stderr, "RESET at step %d refused: the DSP-4 is mid-command\n", i); return 3; }
     if(benchResets != resetsSeen) { resetsSeen = benchResets; lastRecorded = 0xFFFF; }  // (the pads after it, again)
