@@ -1121,7 +1121,7 @@ static void mode1_item_upload(uint16_t pick, uint16_t vram) {
 //
 // (drafted by a delegated agent.) Mode 1's (the two-view race's) full NMI frame (mode 1's NMI
 // $85:8AF2 dispatches here through $0008), then its tail. nmi_race_full's, for two views:
-// - The DMA budget ($00FC) is $0E00 (a 50 Hz console takes a path that never ran: a trap).
+// - The DMA budget ($00FC) is $0E00, $2600 on a 50 Hz console ($213F bit 4; two-race-72: --pal).
 // - The top view's request ($00B8 bit 0; $00B4 flips): the race's transfers and copies, without
 //   the second window word ($7E:4CD3); $1F24 non-negative never ran (a trap, where the race sends
 //   a transfer from the table at $86:C8AC).
@@ -1138,8 +1138,7 @@ static void mode1_item_upload(uint16_t pick, uint16_t vram) {
 //   bit 3); the top view's band IRQ and the bottom view's band words (as the VS race's);
 //   every fourth frame race_cycle_blocks. The sound request ($047C bit 15 clear) never ran.
 void nmi_mode1_full(void) {
-  if(video_is_pal()) tg3000_unported("$85:8B54: mode 1's NMI on a 50 Hz console ($213F bit 4 set)");
-  wr16(RACE_DMA_BUDGET, 0x0E00);
+  wr16(RACE_DMA_BUDGET, video_is_pal() ? 0x2600 : 0x0E00);  // $85:8B54: a 50 Hz console's (two-race-72)
   uint16_t req = rd16(0x00B8);
   wr16(0x00B8, (uint16_t)(req & ~0x0001));
   if(req & 0x0001) {  // the top view's

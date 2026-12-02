@@ -33,6 +33,7 @@
 // (player 1). Buttons: B Y s(elect) S(tart) U D L R A X l r, or "." for none.
 // "<frame> 2:<buttons>" sets the second pad instead (two-race-1), held likewise; without such
 // lines the second pad is never pressed.
+// --pal: a 50 Hz console (the core's PAL timing: 312 lines a frame, $213F bit 4 set; two-race-72).
 // "<frame> RESET" presses the console's reset button before that frame (two-race-71): a soft reset
 // (WRAM kept, as on the console), the pads released; refused while the DSP-4 is mid-command.
 // Lines starting with '#' are comments.
@@ -225,6 +226,7 @@ static void setButtons(uint16_t mask) {
 }
 
 static bool difftestOn;
+static bool palConsole;  // --pal (two-race-72)
 static bool benchResetFailed;
 static int benchResets;  // resets so far (the recorder writes the buttons again after one)
 static FILE* benchRecord;  // --record (the reset is written to it)
@@ -603,6 +605,8 @@ int main(int argc, char** argv) {
       saveStatePath = argv[++i];
     } else if(strcmp(argv[i], "--coverage") == 0 && i + 1 < argc) {
       coveragePath = argv[++i];
+    } else if(strcmp(argv[i], "--pal") == 0) {
+      palConsole = true;
     } else if(strcmp(argv[i], "--state-test") == 0 && i + 1 < argc) {
       stateTest = atoi(argv[++i]);
     } else if(strcmp(argv[i], "--movie") == 0 && i + 1 < argc) {
@@ -627,6 +631,7 @@ int main(int argc, char** argv) {
   // drawing is most of the emulation's time (bench-5)
   snes->ppu->skipRender = dumpDir == NULL && !render;
   if(!snes_loadRom(snes, rom, size)) { fprintf(stderr, "ROM did not load\n"); return 1; }
+  if(palConsole) snes->palTiming = true;  // --pal (two-race-72): a 50 Hz console, $213F bit 4 set
   if(dsp4FirmwarePath != NULL) {
     const int got = dsp4_bridge_firmware(dsp4FirmwarePath);
     if(got == 0) { fprintf(stderr, "--dsp4-firmware: this bench was built without bsnes (tools/refbench/fetch.sh)\n"); return 1; }

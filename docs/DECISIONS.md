@@ -6409,6 +6409,30 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## A 50 Hz console: mode 1's DMA budget (two-race-72, 2026-12-02)
+
+**Why.** `$85:8B54` was a trap. Mode 1's full NMI tests `$213F` bit 4, which is set on a 50 Hz (PAL)
+console. Only one other place in the game reads `$213F`: the sound message at `$86:E017`, already in
+C (`video_is_pal`, the `$02` flag).
+
+**The bytes.** The path is `LDX #$2600`: the DMA budget (`$00FC`) is `$2600` on a 50 Hz console and
+`$0E00` otherwise. The C is one line in `nmi_mode1_full`.
+
+**The bench: `--pal`.**
+- It sets the core's PAL timing after the ROM loads (the core takes the region from the ROM's header).
+- That timing is 312 lines a frame, the APU's 50 Hz clock, and `$213F` bit 4.
+- `demo_mode1.txt` (the title's mode 1 demo, on the firmware) still reaches mode 1 at 50 Hz, near
+  step 17051, and `$85:8B54` runs 2,465 times.
+
+**Check.**
+- Every row over that run (`--pal --fuzz 0`): every live sample of every row matches. Among them,
+  `nmi_mode1_full` 843 of 843 and `sound_send_message` 4000 of 4000 (all 60 paths). The only
+  failures are paths one movie does not reach.
+- `nmi_mode1_full` loses its 50 Hz hole.
+- A new gate job, `pal` (`verify_all.sh`; `verify_new.sh` keeps those rows' last results), runs
+  `nmi_mode1_full` and `sound_send_message`.
+- Then the full gate, since `bench.c` and `routines.c` changed by more than additions.
+
 ## The console's reset button: the top loop without the title card (two-race-71, 2026-12-02)
 
 **Why.** `$80:8A04` was a trap ("the top loop without the title card"). The top loop tests the word at

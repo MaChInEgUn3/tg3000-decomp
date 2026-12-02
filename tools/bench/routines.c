@@ -14790,11 +14790,12 @@ const Routine routines[] = {
   {.name = "nmi_mode1_full", .entry = 0x858B49, .end = 0x859147, .rti = true, .rtiFrame = 9, .source = "src/race_frame.c",
   .needM16 = true, .needX16 = true, .call = call_nmi_mode1_full, ALL_OUTPUTS, .alsoIn = {{0x858B05, 0x858B49}},
   .fuzz = fuzz_nmi_mode1_full,
-  // never run (traps in the C): 50 Hz, the $86:C8AC transfers, a bank $93 palette, the clocks'
+  // never run (traps in the C): the $86:C8AC transfers, a bank $93 palette, the clocks'
   // two-step hour, the views' first-line sign, a first band started at once with no band after it
   // (two-race-1: "first band now" and the sound request run on two_race)
   // (two-race-1: the bottom view's item request runs on two_race; the top view's, the same bytes, not yet)
-  .holes = {{0x858B54, 0x858B57}, {0x858C1E, 0x858C4A},
+  // (two-race-72: 50 Hz, $85:8B54, runs in job pal: demo_mode1 with --pal)
+  .holes = {{0x858C1E, 0x858C4A},
             {0x858F8A, 0x858F8E}, {0x858FC1, 0x858FC5}, {0x858FDD, 0x858FE0}, {0x859032, 0x859046},
             {0x85909D, 0x8590A0}, {0x8590CC, 0x8590D4}}},
   {.name = "nmi_mode1_tail", .entry = 0x858B05, .end = 0x858B49, .rti = true, .rtiFrame = 9, .source = "src/frame.c",
