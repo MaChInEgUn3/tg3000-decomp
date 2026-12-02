@@ -15,9 +15,20 @@ Projeto de engenharia reversa do jogo de SNES **Top Gear 3000** (EUA, 1995):
 um disassembly do código 65816, todo anotado, que remonta a ROM byte a byte, e a lógica do jogo
 reescrita em **C legível e portável**, com cada rotina comprovada contra o original.
 
-Os ports nativos (Linux, Windows e, quem sabe um dia, Mega Drive) vão ficar num
-repositório separado que usa o C daqui. **Os ports não vão ter nada de emulador**:
-a matemática do DSP-4, o vídeo e o driver de som viram código nativo.
+O port nativo fica num repositório próprio,
+[TopGear3000-Recompiled](https://github.com/MaChInEgUn3/TopGear3000-Recompiled) (GPL-3.0-or-later),
+feito sobre o C daqui. **Ele não tem nada de emulador**: roda o jogo inteiro a partir de
+`game_main` neste C, sem 65816 e sem o chip DSP-4; o vídeo e o driver de som são código do
+próprio port.
+
+**O DSP-4** (o chip de matemática do cartucho) também é C nativo: todo comando que o jogo
+manda está modelado em `src/dsp4.c`, medido contra o firmware real do chip só pelas saídas, e
+por isso um port não precisa do `dsp4.rom`. Os limites conhecidos estão em `src/dsp4.h` e em
+`docs/DECISIONS.md`:
+- algumas respostas que dependem do histórico do chip (umas linhas de sprite, o primeiro
+  arredondamento da estrada antes de qualquer `$0A`);
+- as janelas da estrada quando uma borda fica muito longe da pista, ainda em aberto (algumas
+  passagens em milhares diferem numa linha de janela).
 
 > [!IMPORTANT]
 > Este repositório **não contém nenhum dado do jogo**. Você precisa da sua própria ROM,
@@ -45,9 +56,9 @@ _Gerado por `tools/progress.py` a partir de `map/` e `src/`._
 | Fase | Estado |
 |---|---|
 | 1. Bancada: rodar a ROM original sem tela, como referência | ✅ liga, desenha, DSP-4 encaixado, determinística |
-| 2. Mapa: classificar cada byte da ROM como código ou dado, a partir de traces | ⏳ em andamento (menus + várias corridas no piloto automático) |
+| 2. Mapa: classificar cada byte da ROM como código ou dado, a partir de traces | ⏳ em andamento: os filmes cobrem os menus e as opções, o campeonato no piloto automático, a loja e as compras, senhas e códigos, as corridas de dois jogadores, VS e tela dividida, as demonstrações da abertura, os finais em todos os níveis, o campeonato perdido, o reset do console e um console de 50 Hz |
 | 3. Listagem: disassembly gerado, com nomes, que remonta byte a byte | ✅ remonta a ROM exata; cresce junto com o mapa |
-| 4. C: portar as rotinas, cada uma aprovada no teste diferencial | ⏳ em andamento: a maior parte do código, rotina por rotina (números acima); as peças ainda não rodam juntas só em C |
+| 4. C: portar as rotinas, cada uma aprovada no teste diferencial | ⏳ em andamento: a maior parte do código, rotina por rotina (números acima). O C já roda o jogo inteiro sozinho, no port nativo |
 
 ## Como a fidelidade é comprovada
 
