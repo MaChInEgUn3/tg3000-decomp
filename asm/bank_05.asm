@@ -3090,7 +3090,10 @@ mode1_track_map_load2:
     ldx.w $047B                 ; $859DAD
     lda.l $85A439,x             ; $859DB0
     bpl CODE_859DD1             ; $859DB4
-    incbin !baserom:$29DB6..$29DD1
+    lda.w $03CB                 ; $859DB6
+    and.w #$00FF                ; $859DB9
+    beq CODE_859DD1             ; $859DBC
+    incbin !baserom:$29DBE..$29DD1
 CODE_859DD1:
     ldx.w #$95E3                ; $859DD1
     ldy.w #$7C73                ; $859DD4
@@ -5863,13 +5866,13 @@ CODE_85BBF4:
     ldy.w #$0000                ; $85BBF4
     lda.w $1EF2                 ; $85BBF7
     bpl CODE_85BC09             ; $85BBFA
-    clc                         ; $85BBFC static
-    adc.w #$00DC                ; $85BBFD static
-    cmp.w #$0004                ; $85BC00 static
-    bpl CODE_85BC08             ; $85BC03 static
-    lda.w #$0004                ; $85BC05 static
+    clc                         ; $85BBFC
+    adc.w #$00DC                ; $85BBFD
+    cmp.w #$0004                ; $85BC00
+    bpl CODE_85BC08             ; $85BC03
+    lda.w #$0004                ; $85BC05
 CODE_85BC08:
-    tay                         ; $85BC08 static
+    tay                         ; $85BC08
 CODE_85BC09:
     tya                         ; $85BC09
     sta.l $7E4D49,x             ; $85BC0A
@@ -5949,7 +5952,7 @@ CODE_85BCAB:
     lda.l $7E4CFE,x             ; $85BCB2
     and.w #$00FF                ; $85BCB6
     bne CODE_85BCBE             ; $85BCB9
-    lda.w #$00DC                ; $85BCBB static
+    lda.w #$00DC                ; $85BCBB
 CODE_85BCBE:
     sec                         ; $85BCBE
     sbc.w #$0004                ; $85BCBF
@@ -6108,7 +6111,7 @@ CODE_85BDE8:
     lda.l $7E4D4A,x             ; $85BDEF
     and.w #$00FF                ; $85BDF3
     bne CODE_85BDFB             ; $85BDF6
-    lda.w #$00DC                ; $85BDF8 static
+    lda.w #$00DC                ; $85BDF8
 CODE_85BDFB:
     sec                         ; $85BDFB
     sbc.w #$0004                ; $85BDFC

@@ -6409,6 +6409,38 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other cars' graphics: two holes closed with the star name SUBRAT (two-race-78, 2026-12-02)
+
+**Why.** `race_load` (`$82:84A8`-`$84C8`) and `mode1_load` (`$82:8A19`-`$8A28`) had holes over the cars'
+graphics chosen by `$01E4`. It is `track_settings_load`'s word from `$83:9583` by track, or `$83:95F1`
+with Infra-Red. Real play runs both holes; no gate movie did.
+
+**The values.**
+- Negative (`$8000`) on most tracks.
+- 0 on tracks 6, 26, 27, 28, 44 and 46 (`$0008` with Infra-Red).
+- `$737B` on 20, 24, 30, 36, 41 and 42.
+
+**Two dead ends.**
+- A password's track is normalised. Track 6 raced on track 8, as the launch probes found (1 gives
+  2; 5, 6 and 7 give 8).
+- A password also goes straight into a 1 PLAYER FULL game, so 1 PLAYER SPLIT cannot be picked after it.
+
+**The star names do neither.** They only set the track and leave the top menu, as KRAZ does in
+split_infra.txt. SUBRAT sets track `$1C` (28), whose `$01E4` is 0 without Infra-Red.
+
+**The movies.** split_infra.txt's first 4100 steps, SUBRAT, EXIT, then the autopilot (recorded):
+- **`race_subrat.txt`**: 1 PLAYER FULL. `race_load` runs at 7211, its `$01E4` = 0 path (`$82:84AA`) at 7251.
+- **`split_subrat.txt`** (on the firmware): 1 PLAYER SPLIT. `mode1_load` runs at 7211, `$82:8A19` at 7230.
+- The positive path already ran: `race_load`'s in infra_race.txt (step 9815), `mode1_load`'s in
+  split_infra.txt.
+
+**Check.**
+- Both loads are interrupted single entries, compared by their replays (`--fuzz 10`). Each compares
+  clean.
+- Pooled with the other movies, every path runs. Both holes are gone.
+- Two new gate jobs, `rsub` and `msub`.
+- Then the full gate, since `routines.c` changed by more than additions.
+
 ## The one-player road edge: where the TAS runs it, and why no movie does (two-race-77, 2026-12-02)
 
 **Why.** Every row a gate movie can reach is reached now. The two left unreached

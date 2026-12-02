@@ -688,7 +688,11 @@ mode1_load:
     lda.w $01E4                 ; $828A12
     bmi CODE_828A37             ; $828A15
     bne CODE_828A28             ; $828A17
-    incbin !baserom:$10A19..$10A28
+    ldx.w #$9093                ; $828A19
+    ldy.w #$0000                ; $828A1C
+    lda.w #$009C                ; $828A1F
+    jsl.l decompress_to_vram_long; $828A22
+    bra CODE_828A44             ; $828A26
 CODE_828A28:
     ldx.w #$A04F                ; $828A28
     ldy.w #$0000                ; $828A2B

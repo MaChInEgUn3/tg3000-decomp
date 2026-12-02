@@ -420,22 +420,22 @@ CODE_838949:
     sta.w $1566,x               ; $838960
     lda.w $1F32                 ; $838963
     bpl CODE_838988             ; $838966
-    lda.w $00D5                 ; $838968 static
-    lsr a                       ; $83896B static
-    lsr a                       ; $83896C static
-    lsr a                       ; $83896D static
-    eor.w #$FFFF                ; $83896E static
-    sec                         ; $838971 static
-    adc.w $00D5                 ; $838972 static
-    sta.w $1536,x               ; $838975 static
-    lda.w $00D8                 ; $838978 static
-    lsr a                       ; $83897B static
-    lsr a                       ; $83897C static
-    lsr a                       ; $83897D static
-    eor.w #$FFFF                ; $83897E static
-    sec                         ; $838981 static
-    adc.w $00D8                 ; $838982 static
-    sta.w $1546,x               ; $838985 static
+    lda.w $00D5                 ; $838968
+    lsr a                       ; $83896B
+    lsr a                       ; $83896C
+    lsr a                       ; $83896D
+    eor.w #$FFFF                ; $83896E
+    sec                         ; $838971
+    adc.w $00D5                 ; $838972
+    sta.w $1536,x               ; $838975
+    lda.w $00D8                 ; $838978
+    lsr a                       ; $83897B
+    lsr a                       ; $83897C
+    lsr a                       ; $83897D
+    eor.w #$FFFF                ; $83897E
+    sec                         ; $838981
+    adc.w $00D8                 ; $838982
+    sta.w $1546,x               ; $838985
 CODE_838988:
     rts                         ; $838988
 func_838989:

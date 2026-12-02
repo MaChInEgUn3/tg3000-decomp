@@ -15100,7 +15100,7 @@ const Routine routines[] = {
    .call = call_race_wrapper_tail},
   {.name = "race_load", .entry = 0x828428, .end = 0x82854B, .endAt = 0x82854B, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .call = call_race_load, .manyEffects = true,
-   .holes = {{0x8284A8, 0x8284C8}}},  // the other two cars' graphics ($01E4 0 or positive: never in the movies)
+   },  // the other two cars' graphics: $01E4 = 0 in race_subrat.txt, positive in infra_race.txt (two-race-78)
   {.name = "race_track_build", .entry = 0x82856D, .end = 0x8285D6, .endAt = 0x8285D6, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .call = call_race_track_build,
    .manyEffects = true, .dsp4Tape = true, .replays = 32},
@@ -16510,9 +16510,9 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .call = call_mode1_load, .manyEffects = true,
    .replays = 8, .nmiAckRead = true,  // (map-fw-30: its first LDA $4210, the value unused)
    .endAt2 = 0x828ADE,  // two-race-1: outside the demo, at mode1_sound
-   // ($01E4 0 or positive, the other cars' graphics: never in the movies, as race_load's hole;
+   // (the other cars' graphics: $01E4 = 0 in split_subrat.txt, two-race-78; positive in split_infra.txt;
    // $82:8ADE-$8AFB is mode1_sound's row)
-   .holes = {{0x828A19, 0x828A28}, {0x828ADE, 0x828AFB}}},  // ($8A19: $01E4 = 0, in C from its bytes; no movie)
+   .holes = {{0x828ADE, 0x828AFB}}},
   {.name = "mode1_sound", .entry = 0x828ADE, .end = 0x828AFB, .endAt = 0x828AFB, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true,
    .maxInsns = 200000000, .manyEffects = true, .call = call_mode1_sound, .alsoIn = {{0x84A487, 0x84A4A3}}},

@@ -1,7 +1,8 @@
 ; bank $80 (file offset $000000)
 org $808000
 
-    incbin !baserom:$0..$2
+CODE_808000:
+    bra CODE_808000             ; $808000
 game_boot_head:
     clc                         ; $808002
     xce                         ; $808003

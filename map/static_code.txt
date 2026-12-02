@@ -4,12 +4,10 @@
 # "static" in rom_map.txt; the listing disassembles it. CPU addresses ($80-$FF mirror).
 8A:8B9D 8A:8BB6 m16x16 ; the set-bit path of mode7_view ($8A:8B82 BNE +$19): executed by its difftest fuzz, matched by src/scale.c
 85:BC6C 85:BCAB m16x16 ; scroll_tables_build: the band for a negative $0242 ($85:BC6A BPL skips it): executed by its difftest fuzz, matched by src/scroll_tables.c
-85:BCBB 85:BCBE m16x16 ; scroll_tables_build: a zero height byte counts as $DC: same
 85:BCC4 85:BCC7 m16x16 ; scroll_tables_build: a negative height becomes 0: same
 85:BCFD 85:BD00 m16x16 ; scroll_tables_build: a negative $0237 + $B0 becomes 0: same
 85:BD2A 85:BD2D m16x16 ; scroll_tables_build: a negative $0237 + $70 becomes 0: same
 85:BDA9 85:BDE8 m16x16 ; scroll_tables_build, second table: the band for a negative $1EF2: same
-85:BDF8 85:BDFB m16x16 ; scroll_tables_build, second table: zero height byte: same
 85:BE01 85:BE04 m16x16 ; scroll_tables_build, second table: negative height: same
 85:BE3A 85:BE3D m16x16 ; scroll_tables_build, second table: negative $0237 + $B0: same
 85:BE67 85:BE6A m16x16 ; scroll_tables_build, second table: negative $0237 + $70: same
@@ -34,7 +32,6 @@
 80:9892 80:98AE m16x16 ; shop_item_icon_settle: the icon's other colours below step 8 ($80:9890 BCS)
 80:98B5 80:98B6 m16x16 ; shop_item_icon_settle: INC A, holding at $8007 ($80:98B3 BNE)
 80:D6D4 80:D6D7 m16x16 ; steer_state_init: LDA #$0100, the cap ($80:D6D2 BCC)
-8A:9F68 8A:9F6F m16x16 ; flag_03dc_from_52: LDA #$1000, TSB $03DC, RTS when D+$52 is not 0 ($8A:9F66 BEQ)
 82:B1D9 82:B1E3 m16x16 ; text_centred_line: a byte with bit 7 set sets the palette ($82:B1D7 BEQ)
 82:B1FC 82:B201 m16x16 ; text_centred_line: '.' is tile $25 ($82:B1FA BNE)
 8A:9AC3 8A:9AC9 m16x16 ; variant_lines: D+$56 = 4 with variant 2 (never run)
@@ -103,7 +100,6 @@
 85:B990 85:B996 m16x16 ; road_rows_project2: never run
 85:B9AD 85:B9B3 m16x16 ; road_rows_project2: never run
 85:B9D0 85:B9D7 m16x16 ; road_rows_project2: never run
-85:BBFC 85:BC09 m16x16 ; road_rows_project2: never run
 83:EC57 83:EC68 m16x16 ; player_car_frame: never run
 83:EC92 83:EC9D m16x16 ; player_car_frame: never run
 83:ECAA 83:ECF6 m16x16 ; player_car_frame: never run
@@ -121,7 +117,6 @@
 8A:B58E 8A:B596 m16x16 ; password_cursor_right on the row of three ($8A:B58C BNE): executed by its difftest fuzz, matched by src/password.c
 8A:B41A 8A:B420 m8x16 ; password_type_char with the text full ($8A:B40A BEQ): executed by its difftest fuzz, matched by src/password.c
 8A:B3DE 8A:B3DF m16x16 ; password_press_a past the grid (its CLC before the RTS): executed by its difftest fuzz, matched by src/password.c
-8A:C35D 8A:C378 m16x16 ; money_skip_bonus with $03DC bit 12 (the skip bonus): executed by its difftest fuzz, matched by src/misc.c
 80:9F38 80:9F3C m16x16 ; shop_part_level_b, list 10's level getter (the $80:9EEA table's entry 10): executed by shop_level_marks' difftest fuzz (list 10), matched by src/shop.c
 80:A1A3 80:A1E4 m16x16 ; shop_item_icon_10, list 10's icon handler: executed by the dispatches' difftest fuzz (list 10), matched by src/shop.c
 8A:A531 8A:A53C m16x16 ; vs_players_mask: a pad absent ($8A:A511 BCC): executed by its difftest fuzz, matched by src/misc.c
@@ -150,7 +145,6 @@
 85:9032 85:9046 m16x16 ; mode 1's NMI: the top view's only band started at once, the split (two-race-49; never run)
 85:909D 85:90A0 m16x16 ; mode 1's NMI: the bottom view's first band line under $74 or past $F3 (two-race-49; never run)
 85:90CC 85:90D4 m16x16 ; mode 1's NMI: the bottom view's only band at the split, $0034 = $20 (two-race-49; never run)
-83:8968 83:8988 m16x16 ; mode1_view_scrolls: $1F32 negative, both views less an eighth (two-race-50; never run)
 85:C28D 85:C2A1 m16x16 ; vs_road_rows_view0: the road-kind scan past the first segment (two-race-51; never run, compared by the fuzz)
 85:C639 85:C64D m16x16 ; vs_road_rows_view1: the road-kind scan's copy (two-race-51; never run, compared by the fuzz)
 8A:96AD 8A:96C2 m16x16 ; two_player_last_screen: the two-player game's last screen, results_screen with $1B38 set (two-race-52; never run, compared by the fuzz)

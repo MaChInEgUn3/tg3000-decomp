@@ -3255,9 +3255,9 @@ CODE_8A9F5A:
 flag_03dc_from_52:
     lda.b $52                   ; $8A9F64
     beq CODE_8A9F6F             ; $8A9F66
-    lda.w #$1000                ; $8A9F68 static
-    tsb.w $03DC                 ; $8A9F6B static
-    rts                         ; $8A9F6E static
+    lda.w #$1000                ; $8A9F68
+    tsb.w $03DC                 ; $8A9F6B
+    rts                         ; $8A9F6E
 CODE_8A9F6F:
     lda.w #$1000                ; $8A9F6F
     trb.w $03DC                 ; $8A9F72
@@ -5367,7 +5367,12 @@ CODE_8AB163:
     bne CODE_8AB163             ; $8AB165
 CODE_8AB167:
     rts                         ; $8AB167
-    incbin !baserom:$53168..$53174
+    sep.b #$20                  ; $8AB168
+    lda.b #$11                  ; $8AB16A
+    sta.w $03DC                 ; $8AB16C
+    rep.b #$20                  ; $8AB16F
+    inc.b $6C                   ; $8AB171
+    rts                         ; $8AB173
 menu_action_rookie:
     sep.b #$20                  ; $8AB174
     lda.b #$10                  ; $8AB176
@@ -5443,10 +5448,12 @@ wait_one_frame:
     jsr.w password_entry_open   ; $8AB222
 menu_password_back:
     lda.w $0D7C                 ; $8AB225
-    db $F0,$04 ; beq            ; $8AB228
+    beq CODE_8AB22E             ; $8AB228
     jsr.w password_screen_close ; $8AB22A
     rts                         ; $8AB22D
-    incbin !baserom:$5322E..$53232
+CODE_8AB22E:
+    jsr.w wipe_columns          ; $8AB22E
+    rts                         ; $8AB231
 password_entry_open:
     stz.b $52                   ; $8AB232
     jsr.w hdma_window_tables_init; $8AB234
@@ -5537,7 +5544,8 @@ CODE_8AB302:
     jsr.w password_screen_close ; $8AB302
     lda.w #$CC45                ; $8AB305
     jsr.w menu_submenu_open     ; $8AB308
-    incbin !baserom:$5330B..$5331B
+    rts                         ; $8AB30B
+    incbin !baserom:$5330C..$5331B
 CODE_8AB31B:
     lda.w #$79FF                ; $8AB31B
     trb.w $03DC                 ; $8AB31E
@@ -6785,7 +6793,10 @@ CODE_8ABD5A:
 CODE_8ABD6C:
     clc                         ; $8ABD6C
     rts                         ; $8ABD6D
-    incbin !baserom:$53D6E..$53E23
+    incbin !baserom:$53D6E..$53E0F
+    lda.w #$001C                ; $8ABE0F
+    bra password_code_track     ; $8ABE12
+    incbin !baserom:$53E14..$53E23
     lda.w #$002A                ; $8ABE23
     bra password_code_track     ; $8ABE26
 password_code_track:
@@ -7386,17 +7397,17 @@ money_skip_bonus:
     lda.w $03DC                 ; $8AC355
     bit.w #$1000                ; $8AC358
     beq CODE_8AC378             ; $8AC35B
-    sed                         ; $8AC35D static
-    lda.w $038E                 ; $8AC35E static
-    clc                         ; $8AC361 static
-    adc.w #$5000                ; $8AC362 static
-    sta.w $038E                 ; $8AC365 static
-    sta.w $03BD                 ; $8AC368 static
-    lda.w $0390                 ; $8AC36B static
-    adc.w #$0007                ; $8AC36E static
-    sta.w $0390                 ; $8AC371 static
-    sta.w $03BF                 ; $8AC374 static
-    cld                         ; $8AC377 static
+    sed                         ; $8AC35D
+    lda.w $038E                 ; $8AC35E
+    clc                         ; $8AC361
+    adc.w #$5000                ; $8AC362
+    sta.w $038E                 ; $8AC365
+    sta.w $03BD                 ; $8AC368
+    lda.w $0390                 ; $8AC36B
+    adc.w #$0007                ; $8AC36E
+    sta.w $0390                 ; $8AC371
+    sta.w $03BF                 ; $8AC374
+    cld                         ; $8AC377
 CODE_8AC378:
     rts                         ; $8AC378
     lda.w $0008                 ; $8AC379

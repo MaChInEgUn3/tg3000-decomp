@@ -290,4 +290,6 @@ CODE_84A585:
     and.w #$0007                ; $84A589
     sta.w $047B                 ; $84A58C
     rtl                         ; $84A58F
-    incbin !baserom:$22590..$28000
+    incbin !baserom:$22590..$26CE1
+    brk.b #$00                  ; $84ECE1
+    incbin !baserom:$26CE3..$28000
