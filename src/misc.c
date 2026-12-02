@@ -5408,12 +5408,12 @@ static uint16_t save_data_sum(uint32_t at) {
 // TG3000_ROUTINE($80:8119) save_data_check
 bool save_data_check(void) {
   wr16(0x03E2, 0);
-  if(save_data_sum(0xFA3C) == rd16(0xFA3B)) {  // never run: the stored copy restored
+  if(save_data_sum(0xFA3C) == rd16(0xFA3B)) {  // the stored copy restored (after a reset: reset.txt, two-race-71)
     for(uint32_t i = 0; i < 0x7A; i++) wr8(0x0368 + i, rd8(0xFA3D + i));
     wr16(0x045A, (uint16_t)(rd16(0x045A) & ~0x00FF));
     return false;
   }
-  if(save_data_sum(0x0367) == rd16(0x0366)) {  // never run
+  if(save_data_sum(0x0367) == rd16(0x0366)) {  // never run (the copy is sealed with it)
     wr16(0x045A, (uint16_t)(rd16(0x045A) & ~0x00FF));
     return false;
   }

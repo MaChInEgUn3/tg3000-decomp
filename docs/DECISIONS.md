@@ -6409,6 +6409,48 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The console's reset button: the top loop without the title card (two-race-71, 2026-12-02)
+
+**Why.** `$80:8A04` was a trap ("the top loop without the title card"). The top loop tests the word at
+`$0459`, whose top bit is `$045A`'s. No instruction stores to `$0459`. `save_data_check` (`$80:8119`)
+sets `$045A` to `$FF` only when the saved data kept in WRAM fails its checksum: the data at `$0366`,
+and its copy at `$7E:FA3B` (written by `save_data_seal` every time it seals).
+
+On a power-on that check fails, so the game shows the title card and then the intro. After a press
+of the console's reset button WRAM is kept, the copy is whole, and the bit is clear. `$80:8A04` then
+runs only the sound set (`sound_load_set` with 0) and the volumes (the same bytes as `top_volumes`,
+`$80:89EB`). It goes straight on to the top loop: no title card, no intro.
+
+**The bench: a movie line `<step> RESET`.**
+- The core's soft reset, `snes_reset(snes, false)`: WRAM and the cartridge's SRAM kept.
+- The bench keeps its own frame counter, so dumps, hashes and the DSP-4 counts go on numbering.
+- Both pads are released.
+- A reset while the DSP-4 is mid-command is refused (exit 3). The bench does not model the chip's
+  reset line.
+- The reset is applied in the movie's line order, so a button line after it at the same step still holds.
+- `--record` writes the reset and the pads after it.
+- The difftest abandons every open sample at the reset and drops the interrupt recording and the flag
+  watches (`difftest_reset`).
+
+**The movie, `reset.txt`.**
+- race1.txt's first 1500 steps (the title card and the intro), then RESET.
+- `save_data_check` takes the copy's exit (`$80:8140`, measured). `$80:8A04` runs at step 1550 and the
+  top menu follows.
+- Two runs give the same per-frame WRAM hashes.
+- Every row run over it compares clean: the only failures are paths a 2400-step movie without fuzz
+  does not reach.
+
+**The C.** `game_main` keeps the test's result (`powerOn`), runs `options_entry(2)` and `intro_screen()`
+only on a power-on, and the sound set and the volumes on both paths.
+
+**The map.** The copy's exit, `$80:813F-8155`, ran for real, so it is no longer a static range.
+
+**Check.**
+- A row over the volumes' second copy (`top_volumes_reset`, `$80:8A0B`): 1 of 1, all 8 paths.
+- A new gate job, `rst` (`top_volumes_reset`, `save_data_check`), in `verify_all.sh` and `verify_new.sh`.
+- `WORKFLOW.md` gives the movie line.
+- Then the full gate, since `bench.c` and `difftest.c` changed.
+
 ## The code DISPLAY CREDITS: the credits alone (two-race-70, 2026-12-02)
 
 **Why.** `$80:8A3F` (`top_after_options` with `$03DC` bit 15 set) was a trap. The password code

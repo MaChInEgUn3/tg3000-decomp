@@ -61,7 +61,8 @@ build/refbench/refbench TG3000.sfc "traces/tas/unpacked/Input Log.txt" --firmwar
 build/refbench/refbench TG3000.sfc "traces/tas/unpacked/Input Log.txt" --firmware ext/firmware/dsp4.rom --bizhawk --frames 20000 --dsp4-tape /tmp/t.bin 0 && python3 -I tools/dsp4_tape.py /tmp/t.bin   # every DSP-4 data byte in order; the $09 streams measured
 ```
 
-Movies drive the first pad; a line `<step> 2:<buttons>` drives the second (two-race-1).
+Movies drive the first pad; a line `<step> 2:<buttons>` drives the second (two-race-1), and
+`<step> RESET` presses the console's reset button (two-race-71: WRAM kept; `reset.txt`).
 `build/bench/bench TG3000.sfc 16000 --movie tools/bench/movies/two_race.txt --dsp4-firmware ext/firmware/dsp4.rom --coverage traces/coverage.bin` adds the two-player race to the map.
 `tools/bench/movies/race1_demos.txt` (two-race-16) is race1 left alone into the title's demos, to mode 1 on its second track (gate job `r1d`, on the firmware).
 Frame dumps are game assets: write them outside the repo (they are also ignored).

@@ -123,16 +123,16 @@ CODE_808122:
     eor.w #$7645                ; $808136
     cmp.l $7EFA3B               ; $808139
     bne CODE_808155             ; $80813D
-    phb                         ; $80813F static
-    ldx.w #$FA3D                ; $808140 static
-    ldy.w #$0368                ; $808143 static
-    lda.w #$0079                ; $808146 static
-    mvn $81,$7E                 ; $808149 static
-    plb                         ; $80814C static
-    lda.w #$00FF                ; $80814D static
-    trb.w $045A                 ; $808150 static
-    clc                         ; $808153 static
-    rts                         ; $808154 static
+    phb                         ; $80813F
+    ldx.w #$FA3D                ; $808140
+    ldy.w #$0368                ; $808143
+    lda.w #$0079                ; $808146
+    mvn $81,$7E                 ; $808149
+    plb                         ; $80814C
+    lda.w #$00FF                ; $80814D
+    trb.w $045A                 ; $808150
+    clc                         ; $808153
+    rts                         ; $808154
 CODE_808155:
     ldx.w #$0078                ; $808155
     stz.w $0114                 ; $808158
@@ -1105,7 +1105,7 @@ oam_finish_near:
     jsl.l oam_finish            ; $8089D6
     rts                         ; $8089DA
     lda.w $0459                 ; $8089DB
-    db $10,$24 ; bpl            ; $8089DE
+    bpl CODE_808A04             ; $8089DE
     jsl.l $80FC20               ; $8089E0
     lda.w #$0000                ; $8089E4
     jsl.l sound_load_set        ; $8089E7
@@ -1120,7 +1120,17 @@ top_volumes:
     rep.b #$20                  ; $8089FD
     jsr.w intro_screen          ; $8089FF
     bra CODE_808A1F             ; $808A02
-    incbin !baserom:$A04..$A1F
+CODE_808A04:
+    lda.w #$0000                ; $808A04
+    jsl.l sound_load_set        ; $808A07
+    sep.b #$20                  ; $808A0B
+    lda.b #$01                  ; $808A0D
+    sta.w $045F                 ; $808A0F
+    lda.b #$7F                  ; $808A12
+    sta.w $045D                 ; $808A14
+    sta.w $045C                 ; $808A17
+    sta.w $045E                 ; $808A1A
+    rep.b #$20                  ; $808A1D
 CODE_808A1F:
     jsl.l results_init          ; $808A1F
     jsl.l $80FC2A               ; $808A23

@@ -14720,6 +14720,8 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .call = call_options_entry_tail},
   {.name = "top_volumes", .entry = 0x8089EB, .end = 0x8089FF, .endAt = 0x8089FF, .source = "src/boot.c",
    .call = call_top_volumes},
+  {.name = "top_volumes_reset", .entry = 0x808A0B, .end = 0x808A1F, .endAt = 0x808A1F, .source = "src/boot.c",
+   .call = call_top_volumes},  // the same bytes after a reset ($80:8A04, two-race-71: reset.txt, job rst)
   {.name = "top_after_options", .entry = 0x808A2B, .end = 0x808A61, .endAt = 0x808A61, .endAt2 = 0x808A71,
    .source = "src/boot.c", .needM16 = true, .needX16 = true, .call = call_top_after_options,
    .holes = {{0x808A3F, 0x808A53}}},  // bit 15 of $03DC (DISPLAY CREDITS): the credits, then BRA $8A1F out of

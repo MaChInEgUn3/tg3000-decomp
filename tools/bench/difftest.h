@@ -172,6 +172,7 @@ void difftest_shard(int k, int n);
 void difftest_on_insn(Cpu* cpu);              // from the CPU trace hook
 void difftest_on_access(uint32_t adr, uint8_t val, bool write);  // from the CPU access hook
 void difftest_fuzz(int iterations);          // at the end of a run
+void difftest_reset(void);                   // two-race-71: the console's reset: open samples abandoned
 void difftest_set_step(int step);           // two-race-22: the movie's step now (a live failure names it)
 void difftest_fuzz_base_snapshot(void);      // map-fw-31: the fuzz cases' base, taken now (--fuzz-base-at)
 bool difftest_report(const char* resultsPath);  // prints a summary; false if any routine failed

@@ -227,11 +227,15 @@ static void two_player_game(void) {
 
 void game_main(void) {
   game_boot();
-  if(!(rd16(0x0459) & 0x8000)) tg3000_unported("$80:8A04: the top loop without the title card");
-  options_entry(2);
+  // $80:89DB: $045A's top bit (the word at $0459) set by save_data_check when the saved data in
+  // WRAM ($0366, and its copy at $7E:FA3B) failed its checksum: a power-on. Then the title card
+  // and the intro. Clear after a reset (WRAM kept, two-race-71): $80:8A04, the sound set and the
+  // volumes alone, straight to the options' main menu.
+  const bool powerOn = (rd16(0x0459) & 0x8000) != 0;
+  if(powerOn) options_entry(2);
   sound_load_set(DP, 0);
   top_volumes();
-  intro_screen();
+  if(powerOn) intro_screen();
   for(;;) {  // $80:8A1F
     results_init();
     options_entry(0);

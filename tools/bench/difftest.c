@@ -2475,6 +2475,18 @@ static void checkEntries(Cpu* cpu, uint32_t pc, bool inHandler) {
   }
 }
 
+// two-race-71: the console's reset (a movie's RESET line): every open sample is abandoned (none
+// returns), the interrupt recording and the flag watches dropped.
+void difftest_reset(void) {
+  for(int j = depth - 1; j >= 0; j--) stats[samples[j].idx].abandoned++;
+  depth = 0;
+  irqOwner = -1;
+  irqActive = irqOverflow = irqForeign = false;
+  foreignSince = 0;
+  if(watches != NULL) for(int i = 0; i < tableCount; i++) watches[i].active = false;
+  activeWatchCount = 0;
+}
+
 void difftest_on_insn(Cpu* cpu) {
   uint32_t pc = norm(((uint32_t)cpu->k << 16) | cpu->pc);
   insnPc = pc;

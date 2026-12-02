@@ -33,6 +33,8 @@
 // (player 1). Buttons: B Y s(elect) S(tart) U D L R A X l r, or "." for none.
 // "<frame> 2:<buttons>" sets the second pad instead (two-race-1), held likewise; without such
 // lines the second pad is never pressed.
+// "<frame> RESET" presses the console's reset button before that frame (two-race-71): a soft reset
+// (WRAM kept, as on the console), the pads released; refused while the DSP-4 is mid-command.
 // Lines starting with '#' are comments.
 #include <stdio.h>
 #include <stdlib.h>
@@ -203,6 +205,7 @@ static bool loadMovie(const char* path) {
     int pad = 1;
     char* from = buttons;
     if(from[0] == '2' && from[1] == ':') { pad = 2; from += 2; }  // the second pad (two-race-1)
+    if(strcmp(buttons, "RESET") == 0) { pad = 0; from = ""; }  // the reset button (two-race-71)
     for(char* c = from; *c; c++) {
       const char* p = strchr(buttonChars, *c);
       if(p != NULL && *c != '\0') mask |= 1 << (p - buttonChars);
@@ -221,9 +224,32 @@ static void setButtons(uint16_t mask) {
   for(int b = 0; b < 12; b++) snes_setButtonState(snes, 1, b, (mask >> b) & 1);
 }
 
+static bool difftestOn;
+static bool benchResetFailed;
+static int benchResets;  // resets so far (the recorder writes the buttons again after one)
+static FILE* benchRecord;  // --record (the reset is written to it)
+// two-race-71: the console's reset. The core's soft reset keeps WRAM (and the cartridge's SRAM);
+// the bench keeps its own frame counter (dumps, hashes, the DSP-4 counts go on numbering).
+static void benchReset(void) {
+  if(dsp4_bridge_busy()) { benchResetFailed = true; return; }
+  const uint32_t frames = snes->frames;
+  snes_reset(snes, false);
+  snes->frames = frames;
+  dsp4Prev = 0;
+  setButtons(0);
+  for(int b = 0; b < 12; b++) snes_setButtonState(snes, 2, b, false);
+  if(difftestOn) difftest_reset();
+  benchResets++;
+}
+
 static void applyMovie(int frame) {
   for(int i = 0; i < movieLen; i++) {
     if(movie[i].frame != frame) continue;
+    if(movie[i].pad == 0) {  // in the file's order: a button line after it at the same step still holds
+      benchReset();
+      if(benchRecord != NULL) fprintf(benchRecord, "%d RESET\n", frame);
+      continue;
+    }
     if(movie[i].pad == 2) {
       for(int b = 0; b < 12; b++) snes_setButtonState(snes, 2, b, (movie[i].buttons >> b) & 1);
     } else setButtons(movie[i].buttons);
@@ -262,7 +288,7 @@ static void autopilot(void) {
   setButtons(down ? (1 << 5) : a ? BTN_A : 0);
 }
 
-static bool coverageOn, difftestOn, censusOn, hdmaOn, apuOn;
+static bool coverageOn, censusOn, hdmaOn, apuOn;
 // --first-pc BB:AAAA (map-fw-2): print the step and video frame where that instruction first runs
 static uint32_t firstPc;
 static bool firstPcOn, firstPcSeen;
@@ -566,7 +592,7 @@ int main(int argc, char** argv) {
       const char* duty = getenv("TG3000_AUTOPILOT_DUTY");
       if(duty != NULL && atoi(duty) >= 1 && atoi(duty) <= 8) autopilotDuty = atoi(duty);
     } else if(strcmp(argv[i], "--record") == 0 && i + 1 < argc) {
-      record = fopen(argv[++i], "w");
+      record = benchRecord = fopen(argv[++i], "w");
       if(record == NULL) { perror(argv[i]); return 1; }
     } else if(strcmp(argv[i], "--wram-dump") == 0 && i + 1 < argc) {
       wramDump = fopen(argv[++i], "wb");
@@ -629,9 +655,12 @@ int main(int argc, char** argv) {
     fprintf(stderr, "DSP-4: replaying the firmware tape %s (%ld bytes)\n", dsp4TapePath, n);
   }
   uint16_t lastRecorded = 0;
+  int resetsSeen = 0;
   for(int i = 0; i < frames; i++) {
     firstPcStep = i;
     applyMovie(i);
+    if(benchResetFailed) { fprintf(stderr, "RESET at step %d refused: the DSP-4 is mid-command\n", i); return 3; }
+    if(benchResets != resetsSeen) { resetsSeen = benchResets; lastRecorded = 0xFFFF; }  // (the pads after it, again)
     if(autopilotFrom >= 0 && i >= autopilotFrom) autopilot();
     recordStep(record, i, &lastRecorded);
     if(difftestOn) difftest_set_step(i);  // (two-race-22: a live failure names its step)
