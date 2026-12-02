@@ -6409,6 +6409,23 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Port request AJ: mode 1's HUD markers noted (2026-12-02)
+
+`mode1_hud_markers` wrote both players' markers through `hud_markers_at` without the port's HUD-run
+notes. The one-player `hud_markers_put` makes them (port request T). It now notes, before each
+player's writes:
+- `HUD_RUN_MARKERS` at the run's first word;
+- `HUD_RUN_BADGE` when the badge byte is set.
+
+The addresses are mode 1's own first words, from its code (two-race-31):
+- player 1: markers at `$7C57`, badge at `$7D85` (the one-player badge is at `$7F45`);
+- player 2: markers at `$7E17`, badge at `$7F45`.
+
+The port tells the players apart by these addresses. The bench's note is empty, so nothing compared
+changes.
+
+**Check.** The full gate. The note only adds calls.
+
 ## The ending's credits and its text script (two-race-67, 2026-12-02)
 
 **`ending_credits` (`$8A:D8C5`).**

@@ -4282,7 +4282,12 @@ void mode1_hud_markers(void) {
   // the markers: hud_markers_put's for both players (two-race-31: its code byte for byte on mode 1's
   // places; a set marker or a badge never ran, the bytes are incbin): player 1's at $7C57 (its
   // badge at $7D85), player 2's at $7E17 from $03C7 (its badge $03D6 at $7F45)
+  // (port request AJ: the runs noted for the port, as hud_markers_put's, at mode 1's own first words)
+  video_note_hud_run(HUD_RUN_MARKERS, 0x7C57);
+  if(rd8(0x03A7) != 0) video_note_hud_run(HUD_RUN_BADGE, 0x7D85);
   hud_markers_at(0x7C57, 0x0398, 0x03A7, 0x7D85);
+  video_note_hud_run(HUD_RUN_MARKERS, 0x7E17);
+  if(rd8(0x03D6) != 0) video_note_hud_run(HUD_RUN_BADGE, 0x7F45);
   hud_markers_at(0x7E17, 0x03C7, 0x03D6, 0x7F45);
 }
 
