@@ -14494,6 +14494,16 @@ static void fuzz_ending_graphics_load(Regs* r, uint8_t* ram, uint32_t (*rnd)(voi
   (void)r;
   wr16ram(ram, DP + 0x72, (uint16_t)rnd());
 }
+// ---- two-race-67: the ending's credits and text script ----
+static void call_ending_credits(const Regs* in, Regs* out) {
+  (void)in;
+  ending_credits();
+  out->a = 0x8934;  // (LDA #$8934; the 8-bit STZ $420C after it moves no flag)
+  out->n = true;
+  out->z = false;
+  out->c = true;    // the CMP #$FF that found the text's end (fade_out_wait keeps C)
+}
+static void call_ending_text_step(const Regs* in, Regs* out) { (void)in; (void)out; ending_text_step(); }
 const Routine routines[] = {
   {.name = "rng_next", .entry = 0x8087E9, .end = 0x808807, .source = "src/rng.c",
    .needM16 = true, .call = call_rng_next, ALL_OUTPUTS, .fuzz = fuzz_rng_next},
@@ -15550,6 +15560,16 @@ const Routine routines[] = {
    },  // (two-race-19: $03DC's low nibble set, its $30 test, now in a compared sample)
   {.name = "wait_frames", .entry = 0x808373, .end = 0x80837D, .source = "src/frame.c", .needM16 = true,
    .lowWramDb = true, .waitsForInterrupts = true, .call = call_wait_frames, ALL_OUTPUTS},
+  // ---- two-race-67: the ending's credits and text script (src/ending.c), job end ----
+  {.name = "ending_credits", .entry = 0x8AD8C5, .end = 0x8AD9FD, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .waitsForInterrupts = true, .maxInsns = 400000000, .manyEffects = true,
+   .call = call_ending_credits,
+   .holes = {{0x8AD96C, 0x8AD970}}},  // never run: the text's "!" pause (DEC $84; BRA)
+  {.name = "ending_text_step", .entry = 0x8AD595, .end = 0x8AD5EE, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .waitsForInterrupts = true, .maxInsns = 400000000, .manyEffects = true,
+   .alsoIn = {{0x8AD5F1, 0x8AD608}}, .call = call_ending_text_step,
+   .holes = {{0x8AD5BE, 0x8AD5C9}}},  // its $ dispatch: runs twice in ending.txt, but a compared sample of it would
+                                       // own the interrupts the scene and credits rows' own samples need
   // ---- two-race-66: the ending's script choice, scenes and graphics (src/ending.c), job end ----
   {.name = "ending_script_choose", .entry = 0x8AD161, .end = 0x8AD186, .source = "src/ending.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareY = true,

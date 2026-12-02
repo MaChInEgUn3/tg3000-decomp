@@ -39,5 +39,7 @@ void ending_script_choose(void);           // $8A:D161: the text script (D+$52) 
 void ending_scene1(void);                  // $8A:D186: the first scene (the script's $ to $D186)
 void ending_scene2(void);                  // $8A:D269: the second scene (the hard level's)
 void ending_graphics_load(void);           // $8A:D6EC: the ending's graphics, palettes and tilemap
+void ending_credits(void);                 // $8A:D8C5: the scrolling credits, to the text's $FF
+void ending_text_step(void);               // $8A:D595: the text script, a character a call
 
 #endif

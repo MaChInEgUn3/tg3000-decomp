@@ -6409,7 +6409,41 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
-## A race won: the ticker's zoom-in (port request AJ, 2026-12-02)
+## The ending's credits and its text script (two-race-67, 2026-12-02)
+
+**`ending_credits` (`$8A:D8C5`).**
+- The screen, the font and the palette, the text map cleared, HDMA channel 7, a fade-in.
+- Then every 2 frames BG2 scrolls one line (D+`$78`), and the row table's first byte follows it.
+- Every 16 lines, two rows ahead are cleared and the next credits line is drawn
+  (`ending_text_line`).
+- It stops at a line whose first byte is `$FF`: a fade-out, the NMI back to `nmi_tail`, HDMA off.
+- D+`$84`, the text's `!`, pauses the scroll that many frames. That branch was incbin
+  (`DEC $84; BRA`) and never runs.
+
+**`ending_text_step` (`$8A:D595`).** The text script, one character per call, after a pause of
+D+`$54`:
+- `^` starts a new line, `#` pauses `$20` calls, `%` clears the text map;
+- `$` and a word jumps to that word. The jumps are `$D186` (`ending_scene1`), `$D269`
+  (`ending_scene2`) and `$D5F1`, the credits' end: a fade-out, sound set 2 through `$84:A4D4`'s
+  handshake (`ending_sound`), the credits, sound set 0, then D+`$6C` set, which ends the ending's
+  loop.
+- `$D5EE` calls `$D608` first, which is incbin and never runs, so it is a trap. So is any other
+  word.
+
+**Check.** On `ending.txt` (firmware), both are waiting rows:
+- `ending_credits`: 1 of 1 live, 119 of 121 paths (the `!` pause is not run);
+- `ending_text_step`: 414 of 414 live, no flag live. Its `$` path runs twice, but no compared
+  sample took it.
+
+**Holes.** The merge needs every instruction start visited, so the first gate failed both rows.
+- **The credits' `!` pause** is never run, so it is a hole.
+- **The script's `$` dispatch** (`$D5BE`-`$D5C8`, five instructions) is also a hole. A compared
+  sample of it would own the interrupts that the scene and credits rows need for their own samples.
+  The code it reaches is verified there.
+
+Then the full gate again.
+
+## A race won: the ticker's zoom-in (port request AK, 2026-12-02)
 
 **Why.** A tester won a race in 1st place, and the port stopped on the ticker's zoom-in
 (`ticker_screen_show`'s view 0, `$03A8 = 0`), which no movie reached: the autopilot's races end 2nd or

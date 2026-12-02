@@ -455,7 +455,7 @@ void ending_frame_c(void) {
 
 // $84:A4D4 (two-race-66, from its bytes; no row of its own here): a sound set loaded with the
 // $03E0 handshake: $03E0 = $FFFF and its wait, the set (sound_load_menu), $03E0 = 1.
-__attribute__((unused)) static void ending_sound(uint16_t set) {  // (the credits' next unit)
+static void ending_sound(uint16_t set) {
   wr16(0x03E0, 0xFFFF);
   (void)wait_03e0();
   sound_load_menu(DP, set);
@@ -569,4 +569,115 @@ void ending_graphics_load(void) {
   upload_cgram_now(0x80, 0x8A, 0xF546, 0x0080);
   upload_cgram_now(0x10, 0x8A, 0xF646, 0x0020);
   for(uint32_t y = 0; y <= 2 * 0x50; y += 2) video_write_vram_word((uint16_t)(y >> 1), rom16(0x8ADB47 + y));
+}
+
+// TG3000_ROUTINE($8A:D8C5) ending_credits
+// The credits: the NMI to nmi_tail for 2 frames; the screen ($8A:DBA7), the direct page and VRAM
+// cleared, func_8A8EEF; the screen's registers (ending_screen_setup) and its HDMA (ending_hdma_setup);
+// the font ($94:C36A to VRAM $2000, $87:F367 to $1000), $100 bytes of palette ($8A:F926), $88:8601 to
+// VRAM 0; VRAM 0-$1F and the text map $1800-$1BFF cleared; the sprites; HDMA channel 7 on; a fade-in
+// ($0198 = $0F00, $0196 = $40); the text from $8A:FA26 (D+$80). Then every 2 frames BG2 scrolls one
+// line (D+$78; the row table's first byte follows it, rotated every 16 lines), and every 16 lines two
+// rows ahead are cleared and the next line drawn (ending_text_line), until a line's first byte is
+// $FF; D+$84 (the text's "!") pauses the scroll that many frames. Then a fade-out, the NMI back to
+// nmi_tail and HDMA off.
+void ending_credits(void) {
+  wr16(0x0008, 0x8934);
+  (void)wait_frames(2);
+  video_load_screen_long(0x8ADBA7);
+  clear_dp_scratch();
+  clear_vram();
+  func_8A8EEF();
+  ending_screen_setup();
+  ending_hdma_setup();
+  (void)decompress_to_vram(DP, 0x94, 0xC36A, 0x2000);
+  (void)decompress_to_vram(DP, 0x87, 0xF367, 0x1000);
+  upload_cgram_now(0x00, 0x8A, 0xF926, 0x0100);
+  (void)decompress_to_vram(DP, 0x88, 0x8601, 0x0000);
+  for(uint16_t i = 0; i < 0x20; i++) video_write_vram_word(i, 0);
+  for(uint16_t i = 0; i < 0x0400; i++) video_write_vram_word((uint16_t)(0x1800 + i), 0);
+  (void)oam_from_objects();
+  video_hdma_enable(0x80);
+  wr16(0x0198, 0x0F00);
+  wr16(0x0196, 0x0040);
+  wr16(DP + 0x80, 0xFA26);
+  for(;;) {
+    (void)wait_frames(2);
+    if(rd16(DP + 0x84) != 0) {  // (the text's "!": never run)
+      wr16(DP + 0x84, (uint16_t)(rd16(DP + 0x84) - 1));
+      continue;
+    }
+    uint16_t a = (uint16_t)(((uint16_t)~rd16(DP + 0x78) + 1) & 0x000F);
+    if(a == 0x000F) ending_rows_shift();
+    a = (uint16_t)(a + 1);
+    wr8(0x0D00, (uint8_t)a);
+    video_set_bg2_vofs((uint16_t)(rd16(DP + 0x78) - 2));
+    wr16(DP + 0x78, (uint16_t)(rd16(DP + 0x78) + 1));
+    if(rd16(DP + 0x78) & 0x000F) continue;
+    const uint16_t at = (uint16_t)((((uint16_t)(rd16(DP + 0x78) << 2) - 0x0080) & 0x03FF) + 0x1800);
+    wr16(DP + 0x76, at);
+    for(uint16_t i = 0; i < 0x20; i++) video_write_vram_word((uint16_t)(at + i), 0);
+    for(uint16_t i = 0; i < 0x20; i++) video_write_vram_word((uint16_t)(at + 0x20 + i), 0);
+    (void)ending_text_line(0);
+    if(bus_rd8(0x8A0000 + (uint32_t)rd16(DP + 0x80)) == 0xFF) break;
+  }
+  fade_out_wait();
+  wr16(0x0008, 0x8934);
+  video_hdma_enable(0x00);
+}
+
+// $8A:D5F1 (the script's $ to it): the credits' end: a fade-out, sound set 2, the credits, sound set
+// 0, D+$6C + 1 (ending the ending's loop).
+static void ending_credits_end(void) {
+  fade_out_wait();
+  ending_sound(2);
+  ending_credits();
+  ending_sound(0);
+  wr16(DP + 0x6C, (uint16_t)(rd16(DP + 0x6C) + 1));
+}
+
+// TG3000_ROUTINE($8A:D595) ending_text_step
+// The text script (bank $8A, from D+$52), a character a call (the ending's loop calls it every other
+// frame), after a pause of D+$54 calls. "^": a new line (column 2, the next row); "#": a pause of $20;
+// "%": the text map cleared, back to (2, 1); "$" and a word: a jump to that word, the script's
+// commands ($D186 the first scene, $D269 the second, $D5F1 the credits' end; $D5EE, which calls the
+// never-run $D608 first, is a trap); any other character is written (ending_text_put). The box sprite
+// follows the position (ending_text_box).
+void ending_text_step(void) {
+  if(rd16(DP + 0x54) != 0) {
+    wr16(DP + 0x54, (uint16_t)(rd16(DP + 0x54) - 1));
+    return;
+  }
+  const uint16_t c = bus_rd8(0x8A0000 + (uint32_t)rd16(DP + 0x52));
+  wr16(DP + 0x52, (uint16_t)(rd16(DP + 0x52) + 1));
+  switch(c) {
+  case 0x5E:  // ^
+    ending_text_box();
+    wr16(DP + 0x36, 0x0002);
+    wr16(DP + 0x38, (uint16_t)(rd16(DP + 0x38) + 1));
+    return;
+  case 0x23:  // #
+    ending_text_box();
+    wr16(DP + 0x54, 0x0020);
+    return;
+  case 0x25:  // %
+    clear_tilemap_7f();
+    wr16(DP + 0x36, 0x0002);
+    wr16(DP + 0x38, 0x0001);
+    ending_text_box();
+    return;
+  case 0x24: {  // $
+    wr16(DP + 0x58, bus_rd16(0x8A0000 + (uint32_t)rd16(DP + 0x52)));
+    wr16(DP + 0x52, (uint16_t)(rd16(DP + 0x52) + 2));
+    switch(rd16(DP + 0x58)) {
+    case 0xD186: ending_scene1(); return;
+    case 0xD269: ending_scene2(); return;
+    case 0xD5F1: ending_credits_end(); return;
+    default: tg3000_unported("$8A:D5C6: the ending's script, a jump to $D5EE ($D608, never run) or past its commands"); return;
+    }
+  }
+  default:
+    ending_text_put(c);
+    return;
+  }
 }
