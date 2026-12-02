@@ -6409,6 +6409,30 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Rows for routines in C that had none (two-race-74, 2026-12-02)
+
+**Why.** 46 `TG3000_ROUTINE`s in `src/` have no difftest row and no "folded" note. Most are aliases (shared
+entries, byte copies), never run (static), or the sound driver's protocol (the platform's by design).
+Three run in gate movies and now have rows:
+- **`shop_buy_list5`** (`$80:95C0`, the Boost list). The movies only ever showed owned parts, so it had no
+  row. The new movie `shop_boost.txt` buys one: shop_ring's password, Down ×5 to Boost, A, Right, A, B;
+  it buys at step 12366. explore_shop.txt runs the money-short path. A hole covers the level byte's
+  bit 7 (`$80:95EA-95FD`, an incbin, never run).
+- **`password_code_credits`** (`$8A:C004`, two-race-70's code), on credits.txt.
+- **`vs_players_done`** (`$8A:A570`, `INC $6C`), on vs_race.txt.
+
+**Left without a row, and why:**
+- `objects_scatter_init` (`$8A:84B9`) ran only in the reference TAS.
+- `mode1_road_frame` (`$85:BED1`) runs once a race start, always interrupted. Its parts have rows.
+- `vs_pause` and `text_line_centered` are static (never run).
+- `password_code_relax`'s entry is not an instruction start the movies reach.
+
+**Check.**
+- Live: `shop_buy_list5` 4 of 4 (`shop_boost.txt`), 19 of 19 (explore_shop); `password_code_credits` 1 of 1;
+  `vs_players_done` 1 of 1. All pass.
+- A new gate job, `boost`; `password_code_credits` joins job `cred`.
+- The full gate: `shop_buy_list5` waits for interrupts, so `verify_new.sh` refuses it.
+
 ## The shop's spinning rings: a view the C skipped (two-race-73, 2026-12-02)
 
 **Why.** The biggest code still outside a verified row was `shop_ring` (`$80:A579`) with its view

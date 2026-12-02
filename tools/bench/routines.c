@@ -14533,6 +14533,20 @@ static void call_sound_load_waiting(const Regs* in, Regs* out) {
   out->n = out->z = false;
   out->c = true;    // sound_load_menu's
 }
+// two-race-74: routines in C that had no row
+static void call_shop_buy_list5(const Regs* in, Regs* out) { call_shop_buy(in, out, 4, 0x00B4, false, true); }
+static void call_password_code_credits(const Regs* in, Regs* out) {  // $8A:C004: $6C = $FFFF, $03DC |= $8000
+  (void)in;
+  password_code_credits();
+  out->a = rd16(0x03DC);
+  out->n = true;
+  out->z = false;
+}
+static void call_vs_players_done(const Regs* in, Regs* out) {  // $8A:A570: INC $6C
+  (void)in;
+  vs_players_done();
+  setNZ16(out, rd16(DP + 0x6C));
+}
 const Routine routines[] = {
   {.name = "rng_next", .entry = 0x8087E9, .end = 0x808807, .source = "src/rng.c",
    .needM16 = true, .call = call_rng_next, ALL_OUTPUTS, .fuzz = fuzz_rng_next},
@@ -16703,6 +16717,14 @@ const Routine routines[] = {
    .call = call_object_sprite_shadowed, .spriteList = true,
    // dsp4-09q: never run in a gate movie (the scripted fuzz covered them; the row is native)
    .holes = {{0x82DA9F, 0x82DAA0}}},
+  {.name = "shop_buy_list5", .entry = 0x8095C0, .end = 0x80966E, .source = "src/shop.c", .needM16 = true, .needX16 = true,
+   .fixedD = true, .db = 0x81, .waitsForInterrupts = true, .maxInsns = 40000000, .call = call_shop_buy_list5,
+   .holes = {{0x8095EA, 0x8095FD}}},  // (two-race-74: shop_boost.txt buys, explore_shop.txt is short; the level byte's
+                                      // bit 7 set never runs: an incbin)
+  {.name = "password_code_credits", .entry = 0x8AC004, .end = 0x8AC013, .source = "src/password.c", .needM16 = true,
+   .fixedD = true, .call = call_password_code_credits},  // (two-race-74: credits.txt)
+  {.name = "vs_players_done", .entry = 0x8AA570, .end = 0x8AA573, .source = "src/misc.c", .needM16 = true,
+   .fixedD = true, .call = call_vs_players_done},  // (two-race-74)
   {.name = "mode1_road_frame_view1", .entry = 0x85BF1C, .end = 0x85BF4A, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_road_frame_view1, ALL_OUTPUTS, .replays = 8},
   {.name = "mode1_road_frame_view2", .entry = 0x85BF4A, .end = 0x85BF78, .rtl = true, .source = "src/misc.c",
