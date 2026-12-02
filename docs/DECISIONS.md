@@ -6409,6 +6409,39 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The ending's routines that call the others (two-race-64, 2026-12-02)
+
+Seven more, in `src/ending.c`:
+- `ending_difficulty` (`$D120`): `$03DC` bits 8-9 through `ending_shift_right`;
+- `ending_palette_upload` (`$D232`): `$0D00`'s 32 bytes to CGRAM `$20`;
+- `ending_scene2_setup` (`$D4AC`): two tilemap fills, three rows from `$8A:F4E6`, three blocks;
+- `ending_stars_init` (`$D7A3`): the three star tables, x from `rng_next`;
+- `ending_text_put` (`$D83F`): one character into `$7F:0000` at the text position; X, Y and P kept;
+- `ending_text_line` (`$D9FD`): one credits line from D+`$80`, centred on 32 columns. `*` and a digit
+  set the palette. `!` sets D+`$84` = `$40`; that branch was incbin and never runs.
+- `ending_hdma_setup` (`$DAD4`): the row table, and HDMA channel 7 on it into `$210F`.
+
+**Three things the rows found.**
+- **A real bug in `ending_text_line`.** Its `(dp),Y` reads carry into bank `$8B`, and below `$8000`
+  that bank is WRAM. `rom8` read only ROM, so the C now reads them with `bus_rd8`. The fuzz found it
+  (9 of 500); the game never reaches it.
+- **The fuzz's long strings** pass 512 hardware effects, so the row has `manyEffects`. Its C and V
+  are live: the adapter follows the centring's ADC, then each letter's ADC or space's CMP.
+- **`ending_scene2_setup`'s 1680 VRAM words** also need `manyEffects`. Its only live entry is
+  interrupted, so it has a fuzz to compare it clean. One mistake on the way was mine: its adapter
+  took the last block's exit registers by calling `call_ending_block_draw`, which drew the block
+  again (32 effects too many). The registers are now a helper, `ending_block_regs`, that draws
+  nothing.
+
+**Check.** On `ending.txt` (firmware), with every path:
+- `ending_palette_upload` 956 of 956 live;
+- `ending_text_put` 91 of 91 live;
+- `ending_text_line` 56 of 56 live, fuzz 500;
+- `ending_scene2_setup` fuzz 500 of 500;
+- the others 1 of 1 live and their fuzz.
+
+Then the full gate.
+
 ## The ending's state machine (two-race-63, 2026-12-01)
 
 **`ending_state_step` (`$8A:D63A`).** One step a frame. While D+`$40` counts down, it waits. Then it

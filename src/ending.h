@@ -25,5 +25,12 @@ uint16_t ending_rows_rotate(void);         // $8A:D240: every 4th frame, the 16 
 uint16_t ending_ship_setup(void);          // $8A:D3A9: the ship's sprite rows and text columns' places
 void ending_block_draw(uint16_t at);       // $8A:D52D: 4 x 8 tiles at the VRAM word `at`
 void ending_state_step(void);              // $8A:D63A: a pause (D+$40) or the state's handler (D+$44)
+uint16_t ending_difficulty(void);          // $8A:D120: $03DC bits 8-9 as 0-2
+void ending_palette_upload(void);          // $8A:D232: $0D00's 32 bytes to CGRAM $20
+void ending_scene2_setup(void);            // $8A:D4AC: the second scene's tilemaps and blocks
+void ending_stars_init(void);              // $8A:D7A3: the three star tables, x from rng_next
+void ending_text_put(uint16_t a);          // $8A:D83F: a character into the text map at $7F:0000
+uint16_t ending_text_line(uint16_t x);     // $8A:D9FD: a credits line from D+$80, centred; returns X
+void ending_hdma_setup(void);              // $8A:DAD4: the row table and HDMA channel 7 on it
 
 #endif

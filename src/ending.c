@@ -4,7 +4,11 @@
 // call nothing. The ending itself is still a trap (src/boot.c, game_ending).
 #include "ending.h"
 
+#include <stddef.h>
+
 #include "platform.h"
+#include "rng.h"
+#include "video_dma.h"
 #include "util.h"
 #include "tg3000.h"
 
@@ -292,4 +296,116 @@ void ending_state_step(void) {
     tg3000_unported("$8A:D641: the ending's state, a handler past the five it has");
     return;
   }
+}
+
+// TG3000_ROUTINE($8A:D120) ending_difficulty
+// The difficulty ($03DC bits 8-9) as 0-2 (through ending_shift_right, Y = 8).
+uint16_t ending_difficulty(void) { return ending_shift_right((uint16_t)(rd16(0x03DC) & 0x0300), 8); }
+
+// TG3000_ROUTINE($8A:D232) ending_palette_upload
+// The 32 bytes at $0D00 (bank $81: low WRAM) to CGRAM from colour $20.
+void ending_palette_upload(void) { upload_cgram_now(0x20, 0x81, 0x0D00, 0x0020); }
+
+// TG3000_ROUTINE($8A:D4AC) ending_scene2_setup
+// The second scene: D+$3E = 0, BG mode $39; VRAM $2800 ($400 words) and $2000 ($200) filled with
+// $0026; three rows of 16 tiles from $8A:F4E6 at $2000, $2020 and $2040; then three blocks
+// (ending_block_draw) at $2865, $28E5 and $2965.
+void ending_scene2_setup(void) {
+  wr16(DP + 0x3E, 0);
+  video_set_bg_mode(0x39);
+  for(uint16_t i = 0; i < 0x0400; i++) video_write_vram_word((uint16_t)(0x2800 + i), 0x0026);
+  for(uint16_t i = 0; i < 0x0200; i++) video_write_vram_word((uint16_t)(0x2000 + i), 0x0026);
+  uint32_t x = 0;
+  for(uint16_t row = 0; row < 3; row++)
+    for(uint16_t i = 0; i < 16; i++, x += 2) video_write_vram_word((uint16_t)(0x2000 + 0x20 * row + i), rom16(0x8AF4E6 + x));
+  ending_block_draw(0x2865);
+  ending_block_draw(0x28E5);
+  ending_block_draw(0x2965);
+}
+
+// TG3000_ROUTINE($8A:D7A3) ending_stars_init
+// The 31 stars of each of the three tables ($0632, $066E, $06AA + 2n): hidden ($0532 + .. = $FFFF),
+// tile 0 ($0832 + ..), y = 7n ($0732 + ..), x from rng_next (D+$10), one draw per table in turn.
+void ending_stars_init(void) {
+  uint16_t y = 0;
+  for(uint32_t x = 0; x != 0x3E; x += 2) {
+    wr16(0x0532 + x, 0xFFFF);
+    wr16(0x056E + x, 0xFFFF);
+    wr16(0x05AA + x, 0xFFFF);
+    wr16(0x0832 + x, 0);
+    wr16(0x086E + x, 0);
+    wr16(0x08AA + x, 0);
+    wr16(0x0732 + x, y);
+    wr16(0x076E + x, y);
+    wr16(0x07AA + x, y);
+    wr16(0x0632 + x, rng_next(DP + 0x10, NULL));
+    wr16(0x066E + x, rng_next(DP + 0x10, NULL));
+    wr16(0x06AA + x, rng_next(DP + 0x10, NULL));
+    y = (uint16_t)(y + 7);
+  }
+}
+
+// TG3000_ROUTINE($8A:D83F) ending_text_put
+// One character (A's low byte) into the text map at $7F:0000: at the text position (D+$36, D+$38,
+// through ending_text_at), the tile $8A:CB31's word (c - $20) with $3100; then the position steps
+// right, D+$50 = 0, $0500 = 0, and the box sprite follows (ending_text_box). X, Y and P are kept.
+void ending_text_put(uint16_t a) {
+  const uint16_t c = (uint16_t)(a & 0x00FF);
+  wr16(DP + 0x3A, rd16(DP + 0x36));
+  wr16(DP + 0x3C, rd16(DP + 0x38));
+  const uint16_t x = ending_text_at();
+  const uint16_t y = (uint16_t)((uint16_t)(c - 0x0020) << 1);
+  wr16(0x10000 + (uint32_t)x, (uint16_t)(rom16(0x8ACB31 + (uint32_t)y) | 0x3100));
+  wr16(DP + 0x36, (uint16_t)(rd16(DP + 0x36) + 1));
+  wr16(DP + 0x50, 0);
+  wr16(0x0500, 0);
+  ending_text_box();
+}
+
+// TG3000_ROUTINE($8A:D9FD) ending_text_line
+// One line of the credits from the text pointer D+$80 (bank $8A), centred on 32 columns from D+$76:
+// its letters are counted, "*" and a digit set the palette (D+$86 = digit << 10) and "!" sets D+$84 =
+// $40 (never run); both move the pointer on past them. Odd lengths set $0D2E = 0, even $FFFC (a half
+// column). D+$7A = 16 - length / 2 moves D+$76 on; then each letter is drawn (ending_text_char) and
+// the pointer ends past the line's 0. Returns X (the last letter's).
+uint16_t ending_text_line(uint16_t x) {
+  wr16(DP + 0x7A, 0x0010);
+  uint16_t y = 0;
+  for(;;) {
+    const uint16_t c = bus_rd8(0x8A0000 + (uint32_t)rd16(DP + 0x80) + y);  // (past $FFFF: bank $8B)
+    if(c == 0) break;
+    if(c == 0x0021) {  // (never run)
+      wr16(DP + 0x84, 0x0040);
+      wr16(DP + 0x80, (uint16_t)(rd16(DP + 0x80) + 1));
+      continue;
+    }
+    if(c == 0x002A) {
+      wr16(DP + 0x80, (uint16_t)(rd16(DP + 0x80) + 1));
+      const uint16_t d = bus_rd8(0x8A0000 + (uint32_t)rd16(DP + 0x80) + y);
+      wr16(DP + 0x86, (uint16_t)((uint16_t)(d - 0x0030) << 10));
+      wr16(DP + 0x80, (uint16_t)(rd16(DP + 0x80) + 1));
+      continue;
+    }
+    y++;
+  }
+  wr16(0x0D2E, (y & 1) ? 0x0000 : 0xFFFC);
+  wr16(DP + 0x7E, (uint16_t)(y >> 1));
+  wr16(DP + 0x7A, (uint16_t)(rd16(DP + 0x7A) - rd16(DP + 0x7E)));
+  wr16(DP + 0x76, (uint16_t)(rd16(DP + 0x7A) + rd16(DP + 0x76)));
+  for(;;) {
+    const uint16_t c = bus_rd8(0x8A0000 + (uint32_t)rd16(DP + 0x80));
+    if(c == 0) break;
+    x = ending_text_char(c, x);
+    wr16(DP + 0x80, (uint16_t)(rd16(DP + 0x80) + 1));
+  }
+  wr16(DP + 0x80, (uint16_t)(rd16(DP + 0x80) + 1));
+  return x;
+}
+
+// TG3000_ROUTINE($8A:DAD4) ending_hdma_setup
+// The row table (ending_rows_init), then HDMA channel 7 on it: mode 2 (a word, written twice) into
+// $210F (BG2's horizontal scroll), from $81:0D00.
+void ending_hdma_setup(void) {
+  ending_rows_init();
+  dma_hdma_setup(7, 0x02, 0x0F, 0x810D00);
 }
