@@ -6409,6 +6409,23 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## A race won: the ticker's zoom-in (port request AJ, 2026-12-02)
+
+**Why.** A tester won a race in 1st place, and the port stopped on the ticker's zoom-in
+(`ticker_screen_show`'s view 0, `$03A8 = 0`), which no movie reached: the autopilot's races end 2nd or
+lower.
+
+**`race_win.txt`.**
+- `race1.txt`'s way to the password screen, then `B7223C16TH89BR163WQ`
+  (`password_encode.py track=0 parts=5`: the first track, every part at level 5, the easy level).
+- Then the autopilot. The race starts at step 6762 and the player wins it: 1st of 20 on the last lap
+  at step 11701.
+- The ticker starts at step 12012, with `$0008 = $B97B`. Its zoom-in loop (`$80:E785`) runs from step
+  12013 to 12635.
+
+**Check.** Every row over the movie, live only: no live sample differs. `ticker_screen_show`'s one
+sample, which runs the zoom-in, passes. The movie is not a gate job; the port asked for the movie.
+
 ## The ending's script choice, scenes and graphics (two-race-66, 2026-12-02)
 
 Four more, in `src/ending.c`:
