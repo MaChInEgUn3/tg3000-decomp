@@ -8040,7 +8040,7 @@ CODE_8AD5DD:
     sta.b $38                   ; $8AD5E8
     jsr.w $D884                 ; $8AD5EA
     rts                         ; $8AD5ED
-    incbin !baserom:$555EE..$555F1
+    jsr.w $D608                 ; $8AD5EE static
     jsr.w fade_out_wait         ; $8AD5F1
     lda.w #$0002                ; $8AD5F4
     jsl.l $84A4D4               ; $8AD5F7
@@ -8049,7 +8049,25 @@ CODE_8AD5DD:
     jsl.l $84A4D4               ; $8AD601
     inc.b $6C                   ; $8AD605
     rts                         ; $8AD607
-    incbin !baserom:$55608..$5563A
+CODE_8AD608:
+    lda.w #$C0C0                ; $8AD608 static
+    trb.w $000E                 ; $8AD60B static
+    bne CODE_8AD62F             ; $8AD60E static
+    lda.w #$C0C0                ; $8AD610 static
+    trb.w $0012                 ; $8AD613 static
+    bne CODE_8AD62F             ; $8AD616 static
+    lda.w #$C0C0                ; $8AD618 static
+    trb.w $0016                 ; $8AD61B static
+    bne CODE_8AD62F             ; $8AD61E static
+    lda.w #$C0C0                ; $8AD620 static
+    trb.w $001A                 ; $8AD623 static
+    bne CODE_8AD62F             ; $8AD626 static
+    lda.w #$0020                ; $8AD628 static
+    sta.b $40                   ; $8AD62B static
+    bra CODE_8AD608             ; $8AD62D static
+CODE_8AD62F:
+    rts                         ; $8AD62F static
+    incbin !baserom:$55630..$5563A
     lda.b $40                   ; $8AD63A
     beq CODE_8AD641             ; $8AD63C
     dec.b $40                   ; $8AD63E

@@ -6409,6 +6409,42 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The game's ending in C; its trap is gone (two-race-68, 2026-12-02)
+
+**`ending_run` (`$8A:D017`).** Its one caller is `$80:FC82` (`game_ending`), with X = 0:
+- the NMI hook kept, the screen and VRAM cleared;
+- the graphics (`ending_graphics_load`), the stars (`ending_stars_init`), VRAM `$2800`-`$2BFF`
+  cleared;
+- the NMI to `$80:FCAD`, a fade-in, the first scene's state, the script by the difficulty;
+- then a frame at a time, the script one character every other frame, until the credits' end sets
+  D+`$6C`;
+- the hook back.
+
+X != 0 (`$8A:D01C`, from its bytes, never run) plays only the credits, between sound sets 2 and 0.
+
+**`game_ending`** (`src/boot.c`, `$80:FC82`) now does: HDMA off, `ending_run(0)`,
+`clear_dp_scratch` (`$8A:8001`), HDMA off. **The trap `$8A:D017` is gone.**
+
+**`$8A:D608`, `ending_wait_button`.** Porting the whole ending found it. The easy and medium scripts'
+`$` jumps to `$D5EE`, which calls `$D608` before the credits' end. `$D608` waits for A, B, X or Y
+newly pressed on any pad, and while none is it holds the state machine paused (D+`$40` = `$20`).
+- It was incbin because the TAS plays the hard level (`$D5F1`).
+- It is in C from its bytes, and the script's dispatch has `$D5EE`.
+- Two ranges are in `map/static_code.txt`.
+
+**Not compared as a whole.** The composed row ran on `ending.txt` and its one sample is lagged.
+Clearing all of VRAM by DMA (`clear_vram`, whose RTL is `$8A:8E18`) takes more than a frame on the
+console, so an NMI lands there and the original runs one pass fewer of a frame loop (harness-15). A
+port that runs in step with the frame has no such lag.
+
+A lagged failing sample counts only when a clean pass exists, and the ending runs once in one movie.
+So the row cannot pass, and it is not kept.
+
+Every routine the ending calls is verified (two-race-61 to 67), and `ending_wait_button` runs inside
+them on `ending.txt`. `ending_run` itself is the glue between them, from its bytes.
+
+**Check.** The full gate. The rows of every piece run in job `end`.
+
 ## Port request AJ: mode 1's HUD markers noted (2026-12-02)
 
 `mode1_hud_markers` wrote both players' markers through `hud_markers_at` without the port's HUD-run

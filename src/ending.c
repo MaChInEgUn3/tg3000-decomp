@@ -626,6 +626,24 @@ void ending_credits(void) {
   video_hdma_enable(0x00);
 }
 
+// TG3000_ROUTINE($8A:D608) ending_wait_button
+// (two-race-68, from its bytes: the easy and medium scripts run it; the TAS's hard one does not) Wait
+// for A, B, X or Y newly pressed on any of the four pads ($C0C0 of $000E, $0012, $0016, $001A, each
+// tested in turn and its bits cleared, TRB); while none is, the state machine stays paused (D+$40 =
+// $20). The original polls; the pads change at the NMI.
+void ending_wait_button(void) {
+  static const uint16_t pads[4] = {0x000E, 0x0012, 0x0016, 0x001A};
+  for(;;) {
+    for(int i = 0; i < 4; i++) {
+      const uint16_t p = rd16(pads[i]);
+      wr16(pads[i], (uint16_t)(p & ~0xC0C0));
+      if(p & 0xC0C0) return;
+    }
+    wr16(DP + 0x40, 0x0020);
+    platform_wait_vblank();
+  }
+}
+
 // $8A:D5F1 (the script's $ to it): the credits' end: a fade-out, sound set 2, the credits, sound set
 // 0, D+$6C + 1 (ending the ending's loop).
 static void ending_credits_end(void) {
@@ -640,8 +658,8 @@ static void ending_credits_end(void) {
 // The text script (bank $8A, from D+$52), a character a call (the ending's loop calls it every other
 // frame), after a pause of D+$54 calls. "^": a new line (column 2, the next row); "#": a pause of $20;
 // "%": the text map cleared, back to (2, 1); "$" and a word: a jump to that word, the script's
-// commands ($D186 the first scene, $D269 the second, $D5F1 the credits' end; $D5EE, which calls the
-// never-run $D608 first, is a trap); any other character is written (ending_text_put). The box sprite
+// commands ($D186 the first scene, $D269 the second, $D5F1 the credits' end, $D5EE the same after a
+// button, ending_wait_button); any other character is written (ending_text_put). The box sprite
 // follows the position (ending_text_box).
 void ending_text_step(void) {
   if(rd16(DP + 0x54) != 0) {
@@ -672,12 +690,65 @@ void ending_text_step(void) {
     switch(rd16(DP + 0x58)) {
     case 0xD186: ending_scene1(); return;
     case 0xD269: ending_scene2(); return;
+    case 0xD5EE: ending_wait_button(); ending_credits_end(); return;  // (the easy and medium scripts': a button first)
     case 0xD5F1: ending_credits_end(); return;
-    default: tg3000_unported("$8A:D5C6: the ending's script, a jump to $D5EE ($D608, never run) or past its commands"); return;
+    default: tg3000_unported("$8A:D5C6: the ending's script, a jump past its commands"); return;
     }
   }
   default:
     ending_text_put(c);
     return;
   }
+}
+
+// TG3000_ROUTINE($8A:D017) ending_run (long)
+// The game's ending (from $80:FC82, after the last track of the last system; D = $0100, DB $8A).
+// X = 0 (the only caller's): the NMI's hook kept; the screen ($8A:DBA7), the direct page and VRAM
+// cleared; the graphics (ending_graphics_load), func_8A8EEF, the stars (ending_stars_init), the text
+// map and VRAM $2800-$2BFF cleared; the NMI to $80:FCAD (ending_frame_a); a fade-in; the first
+// scene's state ($D644: the scroll from $1390 by $10) and text at (2, $14); the script by the
+// difficulty. Then a frame at a time (D+$56 counts them), the script a character every other frame,
+// until it sets D+$6C (the credits' end); the NMI's hook back.
+// X != 0 ($8A:D01C, from its bytes; never run): the fade words cleared, then only the credits between
+// sound sets 2 and 0.
+void ending_run(uint16_t x) {
+  if(x != 0) {
+    wr16(0x0196, 0);
+    wr16(0x0198, 0);
+    wr16(0x019A, 0);
+    ending_sound(2);
+    ending_credits();
+    ending_sound(0);
+    return;
+  }
+  const uint16_t hook = rd16(0x0008);
+  wr16(0x0008, 0x8934);
+  wr16(0x0196, 0);
+  wr16(0x0198, 0);
+  wr16(0x019A, 0);
+  clear_dp_scratch();
+  video_load_screen_long(0x8ADBA7);
+  clear_vram();
+  ending_graphics_load();
+  func_8A8EEF();
+  ending_stars_init();
+  clear_tilemap_7f();
+  for(uint16_t i = 0; i < 0x0400; i++) video_write_vram_word((uint16_t)(0x2800 + i), 0);
+  wr16(0x0008, 0xFCAD);
+  wr16(0x0198, 0x0F00);
+  wr16(0x0196, 0x0080);
+  wr16(DP + 0x44, 0xD644);
+  wr16(DP + 0x48, 0x0010);
+  wr16(DP + 0x4A, 0);
+  wr16(DP + 0x3E, 0x1390);
+  wr16(DP + 0x34, 0x0003);
+  wr16(DP + 0x36, 0x0002);
+  wr16(DP + 0x38, 0x0014);
+  ending_script_choose();
+  do {
+    (void)wait_frames(1);
+    wr16(DP + 0x56, (uint16_t)(rd16(DP + 0x56) + 1));
+    if(!(rd16(DP + 0x56) & 0x0001)) ending_text_step();
+  } while(rd16(DP + 0x6C) == 0);
+  wr16(0x0008, hook);
 }

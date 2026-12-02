@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "boot.h"
 
+#include "ending.h"
+
 #include <string.h>
 
 #include "frame.h"
@@ -129,10 +131,13 @@ bool top_after_ticker(void) {
 }
 
 // TG3000_ROUTINE($80:8B25) top_after_title
-// $80:FC82 (never run): the game's ending, between HDMA off and on again ($8A:D017, then $8A:8001).
+// $80:FC82: the game's ending (two-race-68; ending.txt runs it): HDMA off, the ending ($8A:D017 with
+// X = 0, D = $0100, DB $8A), the direct page cleared ($8A:8001), HDMA off.
 static void game_ending(void) {
   video_hdma_enable(0x00);
-  tg3000_unported("$8A:D017: the game's ending");
+  ending_run(0);
+  clear_dp_scratch();
+  video_hdma_enable(0x00);
 }
 
 int top_after_title(void) {

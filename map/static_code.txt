@@ -173,3 +173,5 @@
 82:C123 82:C168 m16x16 ; vs_sprites_view0: the near object's highlight, dead in the VS race (two-race-54; never run)
 82:878A 82:884B m16x16 ; race_debug_select: the debug track select (INFODATA, Select in a race; two-race-55, run by race_debug.txt)
 82:8D78 82:8E33 m16x16 ; mode1_debug_select: mode 1's debug track select (two-race-56, run by race_debug_m1.txt)
+8A:D5EE 8A:D5F1 m16x16 ; ending_text_step: the script's $D5EE command, JSR $D608 then the credits' end (two-race-68: the easy and medium scripts; run by ending.txt)
+8A:D608 8A:D630 m16x16 ; ending_wait_button: wait for A, B, X or Y on any pad (two-race-68: run by ending.txt)

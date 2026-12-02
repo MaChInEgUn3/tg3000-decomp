@@ -41,5 +41,7 @@ void ending_scene2(void);                  // $8A:D269: the second scene (the ha
 void ending_graphics_load(void);           // $8A:D6EC: the ending's graphics, palettes and tilemap
 void ending_credits(void);                 // $8A:D8C5: the scrolling credits, to the text's $FF
 void ending_text_step(void);               // $8A:D595: the text script, a character a call
+void ending_wait_button(void);             // $8A:D608: wait for A, B, X or Y on any pad (D+$40 held at $20)
+void ending_run(uint16_t x);               // $8A:D017: the game's ending (X = 0; X != 0: the credits only)
 
 #endif
