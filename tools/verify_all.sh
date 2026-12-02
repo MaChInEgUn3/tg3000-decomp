@@ -45,7 +45,7 @@ mode1base=$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' tools/bench/movies/
 r1dframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/race1_demos.txt)  # (two-race-16)
 endframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/ending.txt)  # (two-race-61)
 # two-race-61: the rows only ending.txt reaches (the game's ending, src/ending.c)
-endrows=ending_column_draw,ending_sprites_place,ending_bg1_scroll,ending_bg1_scroll_2,ending_bg1_scroll_clear,ending_shift_right,rng_next_8a_3,ending_text_at,ending_text_box,ending_blink,wait_frames_long_2,ending_rows_shift,ending_text_column_a,ending_text_column_b,ending_sprites_xy,ending_stars_move,ending_screen_setup,ending_text_char,ending_rows_init
+endrows=ending_column_draw,ending_sprites_place,ending_bg1_scroll,ending_bg1_scroll_2,ending_bg1_scroll_clear,ending_shift_right,rng_next_8a_3,ending_text_at,ending_text_box,ending_blink,wait_frames_long_2,ending_rows_shift,ending_text_column_a,ending_text_column_b,ending_sprites_xy,ending_stars_move,ending_screen_setup,ending_text_char,ending_rows_init,ending_rows_rotate,ending_ship_setup,ending_block_draw,ending_state_step
 r1dbase=$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' tools/bench/movies/race1_demos.txt)
 tqframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/two_quit.txt)  # (two-race-32)
 menuframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_menu.txt)

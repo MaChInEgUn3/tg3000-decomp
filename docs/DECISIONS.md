@@ -6409,6 +6409,36 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The ending's state machine (two-race-63, 2026-12-01)
+
+**`ending_state_step` (`$8A:D63A`).** One step a frame. While D+`$40` counts down, it waits. Then it
+jumps through D+`$44` (`JMP ($0144)`) to the state's handler. The ending's code holds five:
+- `$D644`: the scene scrolls. Past `$1B00` it slows, and when the speed reaches 0 the next state is
+  `$D67D`, with sprite 4 placed;
+- `$D67D`: sprite 4 glides into place;
+- `$D260`, which sits inside `$D240`'s code: D+`$5C` - 8;
+- `$D436` and `$D44A`, which sit inside `$D3A9`'s code: the ship's two rows move apart, then D+`$88`
+  fades.
+
+The C is one switch on D+`$44`. Any other value is a trap. The row's `alsoIn` covers the three
+handlers that sit in other routines' ranges.
+
+**With it, in `src/ending.c`:**
+- `ending_rows_rotate` (`$D240`): every 4th frame, the 16 words at `$0D00` rotate;
+- `ending_ship_setup` (`$D3A9`): the ship's sprite rows, and the text columns' places and pointers;
+- `ending_block_draw` (`$D52D`): 4 x 8 tiles.
+
+**Check.** On `ending.txt` (firmware):
+- `ending_rows_rotate` 956 of 956 live, fuzz 500, every path;
+- `ending_block_draw` 3 of 3 live, fuzz 500, every path;
+- `ending_state_step` 956 of 956 live, fuzz 500. No flag is live over 956 watched returns.
+- `ending_state_step`'s fuzz now covers `$D644`'s last step (into `$D67D`), which the medium level
+  never reaches: 44 of 44 paths.
+
+`ending_ship_setup` runs only at the hard level, so it is fuzz-only: 500 of 500, 77 of 77 paths.
+
+Then the full gate.
+
 ## The ending's next pieces (two-race-62, 2026-12-01)
 
 Seven more of the ending's routines that call nothing, in `src/ending.c`:

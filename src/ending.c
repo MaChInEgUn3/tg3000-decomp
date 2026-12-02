@@ -5,6 +5,7 @@
 #include "ending.h"
 
 #include "platform.h"
+#include "util.h"
 #include "tg3000.h"
 
 // TG3000_ROUTINE($8A:D12E) ending_column_draw
@@ -178,4 +179,117 @@ void ending_rows_init(void) {
   wr8(0x0D00, 0x01);
   for(uint32_t n = 0; n < 16; n++) wr8(0x0D03 + 3 * n, 0x10);
   wr8(0x0D33, 0x00);
+}
+
+// TG3000_ROUTINE($8A:D240) ending_rows_rotate
+// Every fourth frame (D+$6E counts them): the 16 words at $0D00 move up one ($0D1E, the last, comes
+// round to $0D00). Returns A as the original leaves it.
+uint16_t ending_rows_rotate(void) {
+  wr16(DP + 0x6E, (uint16_t)(rd16(DP + 0x6E) + 1));
+  const uint16_t q = (uint16_t)(rd16(DP + 0x6E) & 0x0003);
+  if(q != 0) return q;
+  const uint16_t last = rd16(0x0D1E);
+  for(int32_t x = 0x1C; x >= 0; x -= 2) wr16(0x0D02 + (uint32_t)x, rd16(0x0D00 + (uint32_t)x));
+  wr16(0x0D00, last);
+  return last;
+}
+
+// TG3000_ROUTINE($8A:D3A9) ending_ship_setup
+// The two sprite rows of 14 and 13 slots ($0502 and $051E + 2n): visible, tiles $2004 and $6004 (the
+// second flipped); x = D+$60 >> 2 and D+$62 >> 2; y from 0 by $10, the first slot of each $B8. Then the
+// two text columns' places from D+$60 and D+$62 (>> 5 after - $100 and - $210): VRAM words D+$64 =
+// $200A + t, D+$68 = $2011 + u, and their text pointers D+$66 = $F74A + 2t, D+$6A = $F758 + 2u.
+// Returns A (the last sum) for the caller's flags.
+uint16_t ending_ship_setup(void) {
+  for(int32_t x = 0x18; x >= 0; x -= 2) {
+    wr16(0x0502 + (uint32_t)x, 0x0001);
+    wr16(0x051E + (uint32_t)x, 0x0001);
+    wr16(0x0802 + (uint32_t)x, 0x2004);
+    wr16(0x081E + (uint32_t)x, 0x6004);
+  }
+  const uint16_t xa = (uint16_t)(rd16(DP + 0x60) >> 2);
+  for(int32_t x = 0x1A; x >= 0; x -= 2) wr16(0x0602 + (uint32_t)x, xa);
+  const uint16_t xb = (uint16_t)(rd16(DP + 0x62) >> 2);
+  for(int32_t x = 0x18; x >= 0; x -= 2) wr16(0x061E + (uint32_t)x, xb);
+  uint16_t y = 0;
+  for(int32_t x = 0x18; x >= 0; x -= 2) {
+    wr16(0x0702 + (uint32_t)x, y);
+    wr16(0x071E + (uint32_t)x, y);
+    y = (uint16_t)(y + 0x0010);
+  }
+  wr16(0x0702, (uint16_t)(y - 0x0018));
+  wr16(0x071E, (uint16_t)(y - 0x0018));
+  const uint16_t t = (uint16_t)((uint16_t)(rd16(DP + 0x60) - 0x0100) >> 5);
+  wr16(DP + 0x64, (uint16_t)(t + 0x200A));
+  wr16(DP + 0x66, (uint16_t)((uint16_t)(t << 1) + 0xF74A));
+  const uint16_t u = (uint16_t)((uint16_t)(rd16(DP + 0x62) - 0x0210) >> 5);
+  wr16(DP + 0x68, (uint16_t)(u + 0x2011));
+  wr16(DP + 0x6A, (uint16_t)((uint16_t)(u << 1) + 0xF758));
+  return rd16(DP + 0x6A);
+}
+
+// TG3000_ROUTINE($8A:D52D) ending_block_draw
+// A block of 4 rows of 8 tiles at the VRAM word `at` (kept in D+$70), rows 32 words apart, the tiles
+// $8A:F5E6's 32 words in order with $0A00.
+void ending_block_draw(uint16_t at) {
+  wr16(DP + 0x70, at);
+  uint32_t x = 0;
+  for(uint16_t row = 0; row < 4; row++)
+    for(uint16_t i = 0; i < 8; i++, x += 2)
+      video_write_vram_word((uint16_t)(at + 0x20 * row + i), (uint16_t)(rom16(0x8AF5E6 + x) | 0x0A00));
+}
+
+// TG3000_ROUTINE($8A:D63A) ending_state_step
+// The ending's state, one step a frame: a pause while D+$40 counts down, else the state's handler
+// (JMP (D+$44)). The handlers are the ending's, in its own code:
+// - $D644: the scene scrolls (D+$3E + D+$48); past $1B00, every 8th frame D+$48 slows by 1, and at 0
+//   the next state, $D67D, with sprite 4 placed at ($128, $F0), hidden, tile 1;
+// - $D67D: D+$74 counts; sprite 4 glides to x $60 and, every other frame, to y $64;
+// - $D260 (in $8A:D240's code): D+$5C - 8;
+// - $D436 (in $8A:D3A9's): the two ship rows apart by 2 (D+$60 - 2, D+$62 + 2), D+$88 - 1; after
+//   D+$46 frames, $D44A;
+// - $D44A: D+$88's low byte down to 0.
+void ending_state_step(void) {
+  if(rd16(DP + 0x40) != 0) {
+    wr16(DP + 0x40, (uint16_t)(rd16(DP + 0x40) - 1));
+    return;
+  }
+  switch(rd16(DP + 0x44)) {
+  case 0xD644:
+    wr16(DP + 0x3E, (uint16_t)(rd16(DP + 0x3E) + rd16(DP + 0x48)));
+    if((uint16_t)(rd16(DP + 0x3E) - 0x1B00) & 0x8000) return;  // (CMP, BMI)
+    wr16(DP + 0x4A, (uint16_t)(rd16(DP + 0x4A) + 1));
+    if(rd16(DP + 0x4A) & 0x0007) return;
+    wr16(DP + 0x48, (uint16_t)(rd16(DP + 0x48) - 1));
+    if(rd16(DP + 0x48) != 0) return;
+    wr16(DP + 0x44, 0xD67D);
+    wr16(0x0610, 0x0128);
+    wr16(0x0710, 0x00F0);
+    wr16(0x0510, 0xFFFF);
+    wr16(0x0810, 0x0001);
+    return;
+  case 0xD67D:
+    wr16(DP + 0x74, (uint16_t)(rd16(DP + 0x74) + 1));
+    if(rd16(0x0610) != 0x0060) wr16(0x0610, (uint16_t)(rd16(0x0610) - 1));
+    wr16(DP + 0x4A, (uint16_t)(rd16(DP + 0x4A) + 1));
+    if(rd16(DP + 0x4A) & 0x0001) return;
+    if(rd16(0x0710) != 0x0064) wr16(0x0710, (uint16_t)(rd16(0x0710) - 1));
+    return;
+  case 0xD260:
+    wr16(DP + 0x5C, (uint16_t)(rd16(DP + 0x5C) - 8));
+    return;
+  case 0xD436:
+    wr16(DP + 0x60, (uint16_t)(rd16(DP + 0x60) - 2));
+    wr16(DP + 0x62, (uint16_t)(rd16(DP + 0x62) + 2));
+    wr16(DP + 0x88, (uint16_t)(rd16(DP + 0x88) - 1));
+    wr16(DP + 0x46, (uint16_t)(rd16(DP + 0x46) - 1));
+    if(rd16(DP + 0x46) == 0) wr16(DP + 0x44, 0xD44A);
+    return;
+  case 0xD44A:
+    if(rd16(DP + 0x88) & 0x00FF) wr16(DP + 0x88, (uint16_t)(rd16(DP + 0x88) - 1));
+    return;
+  default:
+    tg3000_unported("$8A:D641: the ending's state, a handler past the five it has");
+    return;
+  }
 }

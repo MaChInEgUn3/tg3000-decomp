@@ -14267,6 +14267,71 @@ static void call_ending_rows_init(const Regs* in, Regs* out) {
   out->n = false;
   out->z = false;
 }
+// ---- two-race-63: the ending's state machine and its pieces (src/ending.c) ----
+static void call_ending_rows_rotate(const Regs* in, Regs* out) {
+  (void)in;
+  const bool turn = ((rd16(DP + 0x6E) + 1) & 3) == 0;
+  out->a = ending_rows_rotate();
+  if(!turn) {
+    out->n = false;
+    out->z = false;  // AND #3, BNE taken
+    return;
+  }
+  out->x = 0xFFFE;
+  setNZ16(out, out->a);  // PLA
+}
+static void fuzz_ending_rows_rotate(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  wr16ram(ram, DP + 0x6E, (uint16_t)rnd());
+  for(uint32_t i = 0; i < 0x20; i++) ram[0x0D00 + i] = (uint8_t)rnd();
+}
+static void call_ending_ship_setup(const Regs* in, Regs* out) {
+  (void)in;
+  const uint16_t u = (uint16_t)((uint16_t)(rd16(DP + 0x62) - 0x0210) >> 5), add = (uint16_t)(u << 1);
+  out->a = ending_ship_setup();
+  out->x = 0;
+  setNZ16(out, out->a);
+  out->c = (uint32_t)add + 0xF758 > 0xFFFF;
+  out->v = (~(add ^ 0xF758) & (add ^ out->a) & 0x8000) != 0;
+}
+static void fuzz_ending_ship_setup(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  wr16ram(ram, DP + 0x60, (rnd() & 1) ? (uint16_t)(0x0100 + rnd() % 0x200) : (uint16_t)rnd());
+  wr16ram(ram, DP + 0x62, (rnd() & 1) ? (uint16_t)(0x0210 + rnd() % 0x200) : (uint16_t)rnd());
+}
+static void call_ending_block_draw(const Regs* in, Regs* out) {
+  ending_block_draw(in->a);
+  out->a = (uint16_t)(rom16(0x8AF5E6 + 62) | 0x0A00);
+  out->x = 64;
+  out->y = 0;
+  out->n = false;
+  out->z = true;  // DEY to 0
+  const uint16_t sum = (uint16_t)(in->a + 0x60);
+  out->c = (uint32_t)in->a + 0x60 > 0xFFFF;
+  out->v = (~(in->a ^ 0x0060) & (in->a ^ sum) & 0x8000) != 0;
+}
+static void fuzz_ending_block_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)ram;
+  r->a = (uint16_t)rnd();
+}
+static void call_ending_state_step(const Regs* in, Regs* out) { (void)in; (void)out; ending_state_step(); }
+static void fuzz_ending_state_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  static const uint16_t states[5] = {0xD644, 0xD67D, 0xD260, 0xD436, 0xD44A};
+  wr16ram(ram, DP + 0x40, (rnd() & 3) ? 0 : (uint16_t)rnd());
+  wr16ram(ram, DP + 0x44, states[rnd() % 5]);
+  static const uint16_t words[] = {0x3E, 0x46, 0x48, 0x4A, 0x5C, 0x60, 0x62, 0x74, 0x88};
+  for(unsigned i = 0; i < sizeof words / sizeof words[0]; i++)
+    wr16ram(ram, DP + words[i], (rnd() & 1) ? (uint16_t)(rnd() % 16) : (uint16_t)rnd());
+  wr16ram(ram, DP + 0x3E, (rnd() & 1) ? (uint16_t)(0x1AF0 + rnd() % 0x20) : (uint16_t)rnd());
+  wr16ram(ram, 0x0610, (rnd() & 1) ? 0x0060 : (uint16_t)rnd());
+  wr16ram(ram, 0x0710, (rnd() & 1) ? 0x0064 : (uint16_t)rnd());
+  if(rnd() & 1) {  // $D644's last step: past $1B00, the eighth frame, D+$48 at 1 (then $D67D)
+    wr16ram(ram, DP + 0x3E, (uint16_t)(0x1B00 + rnd() % 0x100));
+    wr16ram(ram, DP + 0x48, (rnd() & 1) ? 1 : (uint16_t)(rnd() % 4));
+    wr16ram(ram, DP + 0x4A, (uint16_t)((rnd() & 0xFFF8) | 7));
+  }
+}
 const Routine routines[] = {
   {.name = "rng_next", .entry = 0x8087E9, .end = 0x808807, .source = "src/rng.c",
    .needM16 = true, .call = call_rng_next, ALL_OUTPUTS, .fuzz = fuzz_rng_next},
@@ -15323,6 +15388,20 @@ const Routine routines[] = {
    },  // (two-race-19: $03DC's low nibble set, its $30 test, now in a compared sample)
   {.name = "wait_frames", .entry = 0x808373, .end = 0x80837D, .source = "src/frame.c", .needM16 = true,
    .lowWramDb = true, .waitsForInterrupts = true, .call = call_wait_frames, ALL_OUTPUTS},
+  // ---- two-race-63: the ending's state machine and pieces (src/ending.c), run by ending.txt (job end) ----
+  {.name = "ending_rows_rotate", .entry = 0x8AD240, .end = 0x8AD260, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareX = true,
+   .call = call_ending_rows_rotate, .fuzz = fuzz_ending_rows_rotate},
+  {.name = "ending_ship_setup", .entry = 0x8AD3A9, .end = 0x8AD436, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareX = true,
+   .call = call_ending_ship_setup, .fuzz = fuzz_ending_ship_setup,
+   .fuzzUnreached = true},  // (not run at the medium level: the fuzz from the declared entry)
+  {.name = "ending_block_draw", .entry = 0x8AD52D, .end = 0x8AD595, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareX = true, .compareY = true,
+   .call = call_ending_block_draw, .fuzz = fuzz_ending_block_draw},
+  {.name = "ending_state_step", .entry = 0x8AD63A, .end = 0x8AD6A0, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_ending_state_step, .fuzz = fuzz_ending_state_step,
+   .alsoIn = {{0x8AD260, 0x8AD269}, {0x8AD436, 0x8AD454}}},  // (its handlers $D260, $D436 and $D44A)
   // ---- two-race-62: the ending's next pieces (src/ending.c), run by ending.txt (job end) ----
   {.name = "ending_text_column_a", .entry = 0x8AD327, .end = 0x8AD368, .source = "src/ending.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareX = true, .compareY = true,

@@ -21,5 +21,9 @@ void ending_stars_move(void);              // $8A:D809: three tables of 30 stars
 void ending_screen_setup(void);            // $8A:DA73: the credits' screen registers
 uint16_t ending_text_char(uint16_t a, uint16_t x);  // $8A:DA9C: one character at D+$76; returns X
 void ending_rows_init(void);               // $8A:DAF1: the row table at $0D00
+uint16_t ending_rows_rotate(void);         // $8A:D240: every 4th frame, the 16 words at $0D00 rotate
+uint16_t ending_ship_setup(void);          // $8A:D3A9: the ship's sprite rows and text columns' places
+void ending_block_draw(uint16_t at);       // $8A:D52D: 4 x 8 tiles at the VRAM word `at`
+void ending_state_step(void);              // $8A:D63A: a pause (D+$40) or the state's handler (D+$44)
 
 #endif
