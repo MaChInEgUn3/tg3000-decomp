@@ -35,5 +35,9 @@ void ending_hdma_setup(void);              // $8A:DAD4: the row table and HDMA c
 void ending_frame_a(void);                 // $8A:D0CC: the first scene's per-frame work (NMI $80:FCAD)
 void ending_frame_b(void);                 // $8A:D0E9: the second's (NMI $80:FCCB)
 void ending_frame_c(void);                 // $8A:D106: the third's (NMI $80:FCE9)
+void ending_script_choose(void);           // $8A:D161: the text script (D+$52) by the difficulty
+void ending_scene1(void);                  // $8A:D186: the first scene (the script's $ to $D186)
+void ending_scene2(void);                  // $8A:D269: the second scene (the hard level's)
+void ending_graphics_load(void);           // $8A:D6EC: the ending's graphics, palettes and tilemap
 
 #endif

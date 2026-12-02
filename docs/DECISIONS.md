@@ -6409,6 +6409,31 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The ending's script choice, scenes and graphics (two-race-66, 2026-12-02)
+
+Four more, in `src/ending.c`:
+- **`ending_script_choose` (`$D161`):** the text script (D+`$52`) by the difficulty. 0 is `$FC75`,
+  1 is `$FD69`, 2 is `$FEC7`, and 3 leaves it.
+  - 0 and 1 were incbin, since the TAS plays the hard level; the medium movie runs 1.
+- **`ending_scene1` (`$D186`):** the first scene. The script's `$` command jumps here.
+- **`ending_scene2` (`$D269`):** the second scene, which only the hard level runs. Its row is
+  unreached.
+- **`ending_graphics_load` (`$D6EC`):** the graphics, palettes and first tilemap words.
+
+**The script's `$` command (`JMP ($0158)`)** has four targets: `$D186`, `$D269`, `$D5F1` (the credits'
+end) and `$D5EE`. `$D5EE` calls `$D608`, which is incbin and never run. The script reader (`$D595`)
+and the credits (`$D8C5`) come next, with `$84:A4D4`'s sound handshake (`ending_sound`, already
+written, unused for now).
+
+**Check.** On `ending.txt` (firmware), every path:
+- `ending_script_choose`: 1 of 1 live, fuzz 500. Its carry is always set: each path's last CMP has A
+  at or above it.
+- `ending_scene1`: 1 of 1 live; its exit is `fade_in_start`'s.
+- `ending_graphics_load`: fuzz 500. Its one live entry is interrupted. Its exit is N set, Z clear,
+  C from the palette copy's CPX, V from the decompress.
+
+Then the full gate.
+
 ## The ending's per-frame work and its NMI targets (two-race-65, 2026-12-02)
 
 **The three NMI targets.** The ending points the NMI hook (`$0008`) at one of three targets, one per

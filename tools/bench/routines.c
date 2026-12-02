@@ -14459,6 +14459,41 @@ static void fuzz_ending_frame_c(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 static void call_nmi_target_80FCAD(const Regs* in, Regs* out) { nmi_target_80FCAD(); restoreNmiFrame(in, out); }
 static void call_nmi_target_80FCCB(const Regs* in, Regs* out) { nmi_target_80FCCB(); restoreNmiFrame(in, out); }
 static void call_nmi_target_80FCE9(const Regs* in, Regs* out) { nmi_target_80FCE9(); restoreNmiFrame(in, out); }
+// ---- two-race-66: the ending's script choice, scenes and graphics ----
+static void call_ending_script_choose(const Regs* in, Regs* out) {
+  (void)in;
+  const uint16_t d = (uint16_t)((rd16(0x03DC) & 0x0300) >> 8);
+  ending_script_choose();
+  out->a = d < 3 ? rd16(DP + 0x52) : d;  // (LDA #script; STA; or the last CMP's A)
+  out->y = 0;
+  if(d < 3) setNZ16(out, out->a);
+  else { out->n = false; out->z = false; }
+  out->c = true;  // every path's last CMP (#0, #1 or #2) has A at or above it
+}
+static void call_ending_scene1(const Regs* in, Regs* out) {
+  (void)in;
+  ending_scene1();
+  out->a = 0x0080;  // (fade_in_start's exit)
+  out->n = out->z = false;
+}
+static void call_ending_scene2(const Regs* in, Regs* out) {
+  (void)in;
+  ending_scene2();
+  out->a = 0x0080;
+  out->n = out->z = false;
+}
+static void call_ending_graphics_load(const Regs* in, Regs* out) {
+  (void)in;
+  ending_graphics_load();
+  out->n = true;   // the last DEX past 0 (BPL falls through)
+  out->z = false;
+  out->c = true;   // the palette copy's CPX #$20 (nothing after it moves C)
+  out->v = false;  // decompress_to_vram's (nothing after it moves V)
+}
+static void fuzz_ending_graphics_load(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {  // (its one live entry is interrupted)
+  (void)r;
+  wr16ram(ram, DP + 0x72, (uint16_t)rnd());
+}
 const Routine routines[] = {
   {.name = "rng_next", .entry = 0x8087E9, .end = 0x808807, .source = "src/rng.c",
    .needM16 = true, .call = call_rng_next, ALL_OUTPUTS, .fuzz = fuzz_rng_next},
@@ -15515,6 +15550,19 @@ const Routine routines[] = {
    },  // (two-race-19: $03DC's low nibble set, its $30 test, now in a compared sample)
   {.name = "wait_frames", .entry = 0x808373, .end = 0x80837D, .source = "src/frame.c", .needM16 = true,
    .lowWramDb = true, .waitsForInterrupts = true, .call = call_wait_frames, ALL_OUTPUTS},
+  // ---- two-race-66: the ending's script choice, scenes and graphics (src/ending.c), job end ----
+  {.name = "ending_script_choose", .entry = 0x8AD161, .end = 0x8AD186, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareY = true,
+   .call = call_ending_script_choose, .fuzz = fuzz_ending_difficulty},
+  {.name = "ending_scene1", .entry = 0x8AD186, .end = 0x8AD232, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .waitsForInterrupts = true, .maxInsns = 40000000, .manyEffects = true,
+   .call = call_ending_scene1},
+  {.name = "ending_scene2", .entry = 0x8AD269, .end = 0x8AD327, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .waitsForInterrupts = true, .maxInsns = 40000000, .manyEffects = true,
+   .call = call_ending_scene2},  // (the hard level's: no bench run reaches it)
+  {.name = "ending_graphics_load", .entry = 0x8AD6EC, .end = 0x8AD799, .source = "src/ending.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .manyEffects = true, .call = call_ending_graphics_load,
+   .fuzz = fuzz_ending_graphics_load},
   // ---- two-race-65: the ending's per-frame work and its NMI targets, job end ----
   {.name = "ending_frame_a", .entry = 0x8AD0CC, .end = 0x8AD0E9, .rtl = true, .source = "src/ending.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .manyEffects = true, .call = call_ending_frame_a},

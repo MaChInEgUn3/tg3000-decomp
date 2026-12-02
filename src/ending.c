@@ -6,7 +6,11 @@
 
 #include <stddef.h>
 
+#include "decompress.h"
+#include "frame.h"
+#include "misc.h"
 #include "platform.h"
+#include "sound.h"
 #include "rng.h"
 #include "sprites.h"
 #include "video_dma.h"
@@ -447,4 +451,122 @@ void ending_frame_c(void) {
   ending_state_step();
   (void)oam_from_objects();
   (void)ending_ship_setup();
+}
+
+// $84:A4D4 (two-race-66, from its bytes; no row of its own here): a sound set loaded with the
+// $03E0 handshake: $03E0 = $FFFF and its wait, the set (sound_load_menu), $03E0 = 1.
+__attribute__((unused)) static void ending_sound(uint16_t set) {  // (the credits' next unit)
+  wr16(0x03E0, 0xFFFF);
+  (void)wait_03e0();
+  sound_load_menu(DP, set);
+  wr16(0x03E0, 0x0001);
+}
+
+// TG3000_ROUTINE($8A:D161) ending_script_choose
+// The text script by the difficulty (ending_difficulty): 0 $FC75, 1 $FD69, 2 $FEC7 (bank $8A) into
+// D+$52; 3 leaves it. (0 and 1 were incbin: the TAS plays the hard level.)
+void ending_script_choose(void) {
+  static const uint16_t scripts[3] = {0xFC75, 0xFD69, 0xFEC7};
+  const uint16_t d = ending_difficulty();
+  if(d < 3) wr16(DP + 0x52, scripts[d]);
+}
+
+// TG3000_ROUTINE($8A:D186) ending_scene1
+// The first scene (the script's $ to $D186): a fade-out; BG1, BG3 and sprites on the main screen;
+// colour math ($2130 = 2, $2131 = $30); the row palette $8A:F5C6 to $0D00; a pause of $C8 frames
+// (D+$40), then the state $D260 (D+$44); the sprites' place ($52, $AA0); the NMI back to nmi_tail
+// ($8934) for 2 frames; the text at (2, $14); the graphics ($8A:F1E8 to VRAM $4000, $89:FAA9 to $1000,
+// $9F:F422 to $6000) and two palettes; the second scene's tiles (ending_scene2_setup) and sprites
+// (ending_sprites_place); the text map cleared; the NMI to $80:FCCB; a frame; a fade-in.
+void ending_scene1(void) {
+  fade_out_wait();
+  video_set_main_screen(0x15);
+  video_set_color_math_control(0x02);
+  video_set_color_math(0x30);
+  for(uint32_t x = 0; x < 0x20; x += 2) wr16(0x0D00 + x, rom16(0x8AF5C6 + x));
+  wr16(DP + 0x40, 0x00C8);
+  wr16(DP + 0x44, 0xD260);
+  wr16(DP + 0x5A, 0x0052);
+  wr16(DP + 0x5C, 0x0AA0);
+  wr16(0x0008, 0x8934);
+  (void)wait_frames(2);
+  wr16(DP + 0x36, 0x0002);
+  wr16(DP + 0x38, 0x0014);
+  (void)decompress_to_vram(DP, 0x8A, 0xF1E8, 0x4000);
+  (void)decompress_to_vram(DP, 0x89, 0xFAA9, 0x1000);
+  upload_cgram_now(0x00, 0x8A, 0xF5A6, 0x0020);
+  (void)decompress_to_vram(DP, 0x9F, 0xF422, 0x6000);
+  upload_cgram_now(0xF0, 0x8A, 0xF626, 0x0020);
+  ending_scene2_setup();
+  ending_sprites_place();
+  clear_tilemap_7f();
+  wr16(0x0008, 0xFCCB);
+  (void)wait_frames(1);
+  fade_in_start();
+}
+
+// TG3000_ROUTINE($8A:D269) ending_scene2
+// The second scene (the script's $ to $D269; the hard level only, never run on the bench): a
+// fade-out; the NMI to nmi_tail for 2 frames; func_8A8EEF; the ship's graphics ($8A:E7F0 to VRAM
+// $4000, twice, and $8A:F3F0 to $0040) and its palette (colours 0 and $80); BG1, BG3 and sprites on
+// the main screen, none on the sub screen, BG mode 9, colour math ($2130 = 0, $2131 = 1, fixed colour
+// $EF); VRAM $2000 ($400 words) = $0180; the ship apart at ($1D8, $210) (ending_ship_setup); the state
+// $D436 for $6C frames after a pause of $20; D+$88 = $7C; the NMI to $80:FCE9; the text map cleared; 2
+// frames; a fade-in.
+void ending_scene2(void) {
+  fade_out_wait();
+  wr16(0x0008, 0x8934);
+  (void)wait_frames(2);
+  func_8A8EEF();
+  (void)decompress_to_vram(DP, 0x8A, 0xE7F0, 0x4000);
+  upload_cgram_now(0x00, 0x8A, 0xF72A, 0x0020);
+  upload_cgram_now(0x80, 0x8A, 0xF72A, 0x0020);
+  (void)decompress_to_vram(DP, 0x8A, 0xE7F0, 0x4000);
+  (void)decompress_to_vram(DP, 0x8A, 0xF3F0, 0x0040);
+  video_set_main_screen(0x15);
+  video_set_sub_screen(0x00);
+  video_set_bg_mode(0x09);
+  video_set_color_math_control(0x00);
+  video_set_color_math(0x01);
+  video_set_fixed_color(0xEF);
+  for(uint16_t i = 0; i < 0x0400; i++) video_write_vram_word((uint16_t)(0x2000 + i), 0x0180);
+  wr16(DP + 0x60, 0x01D8);
+  wr16(DP + 0x62, 0x0210);
+  (void)ending_ship_setup();
+  wr16(DP + 0x44, 0xD436);
+  wr16(DP + 0x46, 0x006C);
+  wr16(DP + 0x40, 0x0020);
+  wr16(DP + 0x88, 0x007C);
+  wr16(0x0008, 0xFCE9);
+  clear_tilemap_7f();
+  (void)wait_frames(2);
+  fade_in_start();
+}
+
+// TG3000_ROUTINE($8A:D6EC) ending_graphics_load
+// The ending's graphics: $88:FEC3 unpacked to $7F:0000, then of each 32 bytes the first 16 to VRAM
+// from $0800 on (length >> 5 groups, counted down in D+$72: a length under 32 gives 65536, as the
+// original's DEC before its test); $8A:DBFF to VRAM $4000, $8A:F662 to $2000, $9F:F422 to $6000; the row palette
+// $8A:F5C6 to $0D00; three palettes (colours 0, $80 and $10); the tilemap's first 81 words from
+// $8A:DB47.
+void ending_graphics_load(void) {
+  uint16_t end;
+  const uint16_t len = decompress(DP, 0x88, 0xFEC3, 0x7F, 0x0000, &end);
+  uint16_t groups = ending_shift_right(len, 5);
+  uint16_t vram = 0x0800;
+  uint32_t x = 0;
+  do {
+    for(int i = 0; i < 8; i++, x += 2) video_write_vram_word(vram++, rd16(0x10000 + (x & 0xFFFF)));
+    x += 0x10;
+    groups = (uint16_t)(groups - 1);
+  } while(groups != 0);
+  wr16(DP + 0x72, 0);
+  (void)decompress_to_vram(DP, 0x8A, 0xDBFF, 0x4000);
+  (void)decompress_to_vram(DP, 0x8A, 0xF662, 0x2000);
+  (void)decompress_to_vram(DP, 0x9F, 0xF422, 0x6000);
+  for(uint32_t i = 0; i < 0x20; i += 2) wr16(0x0D00 + i, rom16(0x8AF5C6 + i));
+  upload_cgram_now(0x00, 0x8A, 0xF586, 0x0020);
+  upload_cgram_now(0x80, 0x8A, 0xF546, 0x0080);
+  upload_cgram_now(0x10, 0x8A, 0xF646, 0x0020);
+  for(uint32_t y = 0; y <= 2 * 0x50; y += 2) video_write_vram_word((uint16_t)(y >> 1), rom16(0x8ADB47 + y));
 }
