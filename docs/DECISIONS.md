@@ -6437,6 +6437,11 @@ once at the load from `$7F:6460`, `$7F:6660` and `$7F:6860`.
   - `launch_0.txt` (from step 12819);
   - `launch_2.txt` (from 15617);
   - `launch_8.txt` (from 16185).
+- A new game's first launch, the port's tester's case (`launch_newgame.txt`, autopilot_60k cut at step
+  16673): `$0444` = 0, `$0446` = `$0308`, handler `$8C5B`. Its NMI runs from 16673 to 18360 and the climb
+  from 17400 to 18279. The port had `$0444` = 1 and `$0446` = `$0100` there, so the port differs.
+- Password tracks 2, 3 and 4 launch onto themselves; race_win left to the autopilot launches onto
+  0, then 2, then 3.
 - All three use handler `$8C5B`. The port's `$0444` = 1 (`$8C72`) and 6 (`$8C89`), and a track without the
   horizon bit (by the table: `$1536` = 20, 24, 27, 30, 36, 41, 42, ...), are not reached by these
   passwords. Track 19 had no launch within 21,000 steps.
