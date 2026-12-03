@@ -21,7 +21,7 @@
 // moves on by the record's length, with it the car gets a jump point (start + length +
 // $3F) and a jump (+$12). Finally, a car at or past its jump point jumps (CAR_SKIP added,
 // the point reset to $7000). Returns whether it jumped.
-bool func_81FBB1(uint16_t car);
+bool car_segments_follow(uint16_t car);
 
 // Move car `car` along the road for one frame (DSP-4 multiplies by the frame's step $1E9E,
 // and the road's edges from command $0A); nothing while $1ECE is set. ($81:F887)
@@ -38,8 +38,8 @@ void player_road_limits(uint16_t dp);
 // motion. Directly (bit 0 of $0244 clear): its position gains $022D:$022F, its speed
 // (+$14, +$16) = $020E/$0210 and its +$04/+$06 = $0204/$0206; else its position gains
 // $1E9E * $0210 (a DSP-4 multiply) and its speed = $020E/$0210. Its +$12 = $FFFF; then
-// func_81FBB1. Directly, its flags lose bit 5, get it back from bit 15 of $1E66, and get
-// bit 4. Returns func_81FBB1's result (the original's carry).
+// car_segments_follow. Directly, its flags lose bit 5, get it back from bit 15 of $1E66, and get
+// bit 4. Returns car_segments_follow's result (the original's carry).
 bool car_sync_player(uint16_t car);
 
 // $81:FB20: car_sync_player for the second player (the record at $02F7; bit 15 of $1E68).

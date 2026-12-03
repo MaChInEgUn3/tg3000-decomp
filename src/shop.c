@@ -275,8 +275,8 @@ ShopBuyEnd shop_buy_part(uint16_t dp, uint16_t field, uint16_t height, bool pric
   if(f == NULL) f = &unused;
   const uint32_t at = 0x0393 + (uint32_t)field + rd16(dp + 0x94);
   if((rd16(at) & 0x007F) == rd16(dp + 0x4A)) {
-    func_80E4C5_at(dp);
-    func_80B58D_at(dp, 0x80, 0xB535);
+    sfx_click_at(dp);
+    type_text_switch_at(dp, 0x80, 0xB535);
     shop_item_show_icon(dp);
     if(settle) shop_item_icon_settle(dp);
     return SHOP_BUY_OWNED;
@@ -298,8 +298,8 @@ ShopBuyEnd shop_buy_part(uint16_t dp, uint16_t field, uint16_t height, bool pric
     shop_flag_fb(dp);
     return SHOP_BUY_SHORT;
   }
-  func_80E4DB_at(dp);
-  func_80B58D_at(dp, 0x80, 0xB535);
+  sfx_confirm_at(dp);
+  type_text_switch_at(dp, 0x80, 0xB535);
   shop_panel_rise(dp, height);
   shop_buy_finish(dp, at, (uint8_t)(rd8(dp + 0x4A) | 0x80), settle);
   return SHOP_BUY_BOUGHT;
@@ -323,8 +323,8 @@ ShopBuyEnd shop_buy_upgrade(uint16_t dp, uint16_t field, ShopMoneyFlags* f) {
   if(f == NULL) f = &unused;
   const uint32_t at = 0x0393 + (uint32_t)field + rd16(dp + 0x94);
   if((uint16_t)((rd16(at) & 0x007F) - 1) == rd16(dp + 0x4A)) {
-    func_80E4C5_at(dp);
-    func_80B58D_at(dp, 0x80, 0xB535);
+    sfx_click_at(dp);
+    type_text_switch_at(dp, 0x80, 0xB535);
     shop_item_show_icon(dp);
     shop_item_icon_settle(dp);
     return SHOP_BUY_OWNED;
@@ -336,11 +336,11 @@ ShopBuyEnd shop_buy_upgrade(uint16_t dp, uint16_t field, ShopMoneyFlags* f) {
       shop_flag_fb(dp);
       return SHOP_BUY_SHORT;
     }
-    func_80E4DB_at(dp);
-    func_80B58D_at(dp, 0x80, 0xB535);
+    sfx_confirm_at(dp);
+    type_text_switch_at(dp, 0x80, 0xB535);
     wr16(dp + 0x42, 0x00B4);
     wr16(dp + 0x44, 0x000F);
-    func_80B58D_at(dp, 0x80, 0xB535);
+    type_text_switch_at(dp, 0x80, 0xB535);
     shop_item_show_icon(dp);
   } else {
     const uint16_t before = (uint16_t)(level - 1);
@@ -355,8 +355,8 @@ ShopBuyEnd shop_buy_upgrade(uint16_t dp, uint16_t field, ShopMoneyFlags* f) {
       shop_flag_fb(dp);
       return SHOP_BUY_SHORT;
     }
-    func_80E4DB_at(dp);
-    func_80B58D_at(dp, 0x80, 0xB535);
+    sfx_confirm_at(dp);
+    type_text_switch_at(dp, 0x80, 0xB535);
     shop_panel_rise(dp, 0x00B4);
   }
   shop_buy_finish(dp, at, (uint8_t)((uint8_t)(rd8(dp + 0x4A) + 1) | 0x80), true);
@@ -401,7 +401,7 @@ void shop_buy_dispatch(uint16_t dp) {
 // TG3000_ROUTINE($80:930A) shop_buy_colour
 void shop_buy_colour(uint16_t dp) {
   wr8(0x0392 + (uint32_t)rd16(dp + 0x94), rd8(dp + 0x4A));
-  func_80E4DB_at(dp);
+  sfx_confirm_at(dp);
 }
 
 // TG3000_ROUTINE($80:9ABB) shop_money_store
@@ -417,7 +417,7 @@ void shop_flag_fb(uint16_t dp) { wr8(dp + 0xFB, 0x12); }
 // TG3000_ROUTINE($80:9DBC) shop_panel_upload
 uint16_t shop_panel_upload(uint16_t dp) {
   wr16(dp + 0x14, 0x007F);
-  return func_80B537(dp, 0x03C0, rd16(dp + 0x5E), (uint16_t)(rd16(dp + 0x5C) + 0x0400));
+  return vram_queue_push_dp(dp, 0x03C0, rd16(dp + 0x5E), (uint16_t)(rd16(dp + 0x5C) + 0x0400));
 }
 
 // The current item's table entry: list $48 (a word index into $81:A892), row $4C or $4A.
@@ -428,7 +428,7 @@ static uint16_t shop_item_entry(uint16_t dp, uint16_t row) {
 // TG3000_ROUTINE($80:9BF2) shop_item_picture
 void shop_item_picture(uint16_t dp) {
   uint16_t entry = shop_item_entry(dp, rd16(dp + 0x4C));
-  func_80B58D_at(dp, 0x81, rom16(0x81A89D + (uint32_t)entry));
+  type_text_switch_at(dp, 0x81, rom16(0x81A89D + (uint32_t)entry));
 }
 
 // TG3000_ROUTINE($80:B096) shop_item_text
@@ -833,7 +833,7 @@ static void shop_item_icon_from(uint16_t dp, bool upload, uint16_t field, uint16
   if(skipZero && level == 0) return;
   const uint32_t row = (uint32_t)(uint16_t)(level << 2);
   wr16(dp + 0x14, 0x007F);
-  func_80B537(dp, rom16(0x810000 + (uint32_t)sizes + row),
+  vram_queue_push_dp(dp, rom16(0x810000 + (uint32_t)sizes + row),
               (uint16_t)(rom16(0x810000 + (uint32_t)offsets + row) + rd16(dp + 0x5E) + 0x0900),
               (uint16_t)(rd16(dp + 0x5C) + 0x1000));
 }
@@ -952,7 +952,7 @@ void shop_panel_frame(uint16_t dp) {
     if(!typed) {
       shop_item_dispatch_icon(dp);
       shop_level_marks(dp);
-      func_809DD0_at(dp);
+      shop_money_draw_at(dp);
       oam_finish_near(dp);
     }
   }
@@ -971,9 +971,9 @@ void shop_panel_frame(uint16_t dp) {
     for(uint16_t row = 0; row < 16; row++)
       wr16(SHOP_PANEL_MAP + (uint16_t)(0x0710 + row * 0x20 + at + col), rng_next((uint16_t)(dp + 0x10), NULL));
   wr16(dp + 0x14, 0x007F);
-  func_80B537(dp, 0x0200, (uint16_t)(at + 0x0700), rd16(dp + 0x60));
+  vram_queue_push_dp(dp, 0x0200, (uint16_t)(at + 0x0700), rd16(dp + 0x60));
   wr16(dp + 0x14, 0x007F);
-  func_80B537(dp, 0x03C0, at, (uint16_t)(rd16(dp + 0x5C) + 0x0400));
+  vram_queue_push_dp(dp, 0x03C0, at, (uint16_t)(rd16(dp + 0x5C) + 0x0400));
   wr16(dp + 0x4E, (uint16_t)(rd16(dp + 0x4E) + 1));
 }
 
@@ -1007,7 +1007,7 @@ void shop_list_prev(uint16_t dp) {
   if(shop_list_locked(dp) || rd16(dp + 0x48) == 0) return;
   wr16(dp + 0x48, (uint16_t)(rd16(dp + 0x48) - 1));
   wr16(dp + 0x4E, 0);
-  func_80E4C5_at(dp);
+  sfx_click_at(dp);
 }
 
 // TG3000_ROUTINE($80:B345) shop_list_next
@@ -1015,7 +1015,7 @@ void shop_list_next(uint16_t dp) {
   if(shop_list_locked(dp) || rd16(dp + 0x48) == rd16(dp + 0xF0)) return;
   wr16(dp + 0x48, (uint16_t)(rd16(dp + 0x48) + 1));
   wr16(dp + 0x4E, 0);
-  func_80E4C5_at(dp);
+  sfx_click_at(dp);
 }
 
 static void shop_item_dispatch(uint16_t dp, bool upload) {
@@ -1356,7 +1356,7 @@ void shop_item_dispatch_view(uint16_t dp) {
 static void shop_panel_picture(uint16_t dp, uint16_t pictures, uint16_t pair, uint16_t vram) {
   wr16(dp + 0x14, 0x007F);
   const uint32_t at = 0x81A892 + (uint32_t)(uint16_t)(pictures + pair);
-  func_80B537(dp, rom16(at + 2), (uint16_t)(rom16(at) + rd16(dp + 0x5E) + 0x0900),
+  vram_queue_push_dp(dp, rom16(at + 2), (uint16_t)(rom16(at) + rd16(dp + 0x5E) + 0x0900),
               (uint16_t)(rd16(dp + 0x5C) + vram));
 }
 
@@ -1403,7 +1403,7 @@ void shop_item_redraw(uint16_t dp) {
   shop_item_dispatch_view(dp);
   shop_item_dispatch_icon(dp);
   shop_level_marks(dp);
-  func_809DD0_at(dp);
+  shop_money_draw_at(dp);
   oam_finish_near(dp);
 }
 
@@ -1421,7 +1421,7 @@ static void shop_slide_draw(uint16_t dp) {
   shop_item_dispatch_view(dp);
   shop_item_dispatch_icon(dp);
   shop_level_marks(dp);
-  func_809DD0_at(dp);
+  shop_money_draw_at(dp);
   oam_finish_near(dp);
 }
 
@@ -1500,7 +1500,7 @@ static bool shop_item_leave(uint16_t dp) {
 bool shop_item_down(uint16_t dp) {
   uint16_t last = (uint16_t)((rd16(0x036E + (uint32_t)rd16(dp + 0x48)) & 0x00FF) - 1);
   if(last == rd16(dp + 0x4A)) return shop_item_leave(dp);
-  func_80E4C5_at(dp);
+  sfx_click_at(dp);
   wr16(dp + 0x4C, (uint16_t)(rd16(dp + 0x4A) + 1));
   shop_item_picture(dp);
   shop_item_slide_list(dp);
@@ -1509,7 +1509,7 @@ bool shop_item_down(uint16_t dp) {
 
 // TG3000_ROUTINE($80:8FD4) shop_item_up
 bool shop_item_up(uint16_t dp) {
-  func_80E4C5_at(dp);
+  sfx_click_at(dp);
   if(rd16(dp + 0x4A) == 0) return shop_item_leave(dp);
   wr16(dp + 0x4C, (uint16_t)(rd16(dp + 0x4A) - 1));
   shop_item_picture(dp);
@@ -1621,19 +1621,19 @@ void shop_item_screen(uint16_t dp) {
 // 4. False on the fade-out path.
 bool shop_item_screen_open(uint16_t dp) {
   if(rd16(dp + 0x48) == rd16(dp + 0xF0)) {
-    func_80E4DB_at(dp);
+    sfx_confirm_at(dp);
     wr16(dp + 0x96, 0xFF80);
     wr16(dp + 0x98, 0);
     return false;
   }
-  func_80E4C5_at(dp);
+  sfx_click_at(dp);
   wr16(dp + 0x4C, 0);
   shop_item_picture(dp);
-  func_809DD0_at(dp);
-  func_808FFC_at(dp);
+  shop_money_draw_at(dp);
+  shop_level_marks_return_at(dp);
   oam_finish_near(dp);
-  func_808FFC_at(dp);
-  func_809DD0_at(dp);
+  shop_level_marks_return_at(dp);
+  shop_money_draw_at(dp);
   oam_finish_near(dp);
   wr16(dp + 0x3E, 0);
   wr16(dp + 0x40, 0);
@@ -1668,7 +1668,7 @@ void shop_item_frame_view(uint16_t dp) {
 void shop_item_frame_draw(uint16_t dp) {
   shop_item_dispatch_icon(dp);
   shop_level_marks(dp);
-  func_809DD0_at(dp);
+  shop_money_draw_at(dp);
   oam_finish_near(dp);
 }
 
@@ -1762,14 +1762,14 @@ void shop_screen_list_setup(uint16_t dp) {
     base = 0x0044;
   }
   if(got & 0x00FF) wr16(dp + 0x50, rom16(0x85D58E + (uint32_t)(uint16_t)(base + rd16(0x036C))));
-  func_80B556_at(dp, 0x85, rd16(dp + 0x50), (uint16_t)(rd16(dp + 0x5E) + 0x0118));
+  type_text_start_at(dp, 0x85, rd16(dp + 0x50), (uint16_t)(rd16(dp + 0x5E) + 0x0118));
   wr16(dp + 0x48, 0);
   wr16(dp + 0x4A, 0);
   wr16(dp + 0x4C, 0);
   wr16(dp + 0x4E, 0);
   wr16(dp + 0xEE, 0);
   wr16(dp + 0x14, 0x007F);
-  func_80B537(dp, 0x03C0, rd16(dp + 0x5E), (uint16_t)(rd16(dp + 0x5C) + 0x0400));
+  vram_queue_push_dp(dp, 0x03C0, rd16(dp + 0x5E), (uint16_t)(rd16(dp + 0x5C) + 0x0400));
 }
 
 // TG3000_ROUTINE($80:8DA0) shop_screen_frame
@@ -1796,8 +1796,8 @@ void shop_screen_frame(uint16_t dp) {
   a = (uint16_t)((uint16_t)(a << 8 | a >> 8) + rd16(dp + 0x4A));
   if(a & 0x8000) wr16(dp + 0x4A, (uint16_t)(rd16(dp + 0x4A) + 0x0100));
   else if(a != 0x1800 && !((uint16_t)(a - 0x1800) & 0x8000)) wr16(dp + 0x4A, (uint16_t)(rd16(dp + 0x4A) - 0x0100));
-  func_809DD0_at(dp);
-  func_808FFC_at(dp);
+  shop_money_draw_at(dp);
+  shop_level_marks_return_at(dp);
   oam_finish_near(dp);
 }
 
@@ -1806,7 +1806,7 @@ void shop_screen_frame(uint16_t dp) {
 // stack and pulls just before), the sprite group again and the two colours.
 void shop_screen_after_items(uint16_t dp, uint16_t saved) {
   wr16(dp + 0x4A, saved);
-  func_80B58D_at(dp, 0x85, rd16(dp + 0x50));
+  type_text_switch_at(dp, 0x85, rd16(dp + 0x50));
   const uint16_t c4 = rd16(dp + 0xC4);
   wr16((uint16_t)(c4 + 0x0122), 0x0C70);
   wr16((uint16_t)(c4 + 0x0124), 0x0C69);
@@ -1896,7 +1896,7 @@ static void shop_task(uint16_t dp) {
       shop_screen_frame_end(dp);
       if(!(rd16(dp + 0x9A) & 0x7FFF)) break;
       wr16(dp + 0x14, 0x007F);
-      func_80B537(dp, 0x03C0, rd16(dp + 0x5E), (uint16_t)(rd16(dp + 0x5C) + 0x0400));
+      vram_queue_push_dp(dp, 0x03C0, rd16(dp + 0x5E), (uint16_t)(rd16(dp + 0x5C) + 0x0400));
     }
   }
   shop_screen_close(dp);

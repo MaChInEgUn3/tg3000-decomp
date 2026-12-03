@@ -15,8 +15,8 @@
 static uint16_t car_rd(uint16_t field, uint16_t car) { return rd16((uint32_t)field + car); }
 static void car_wr(uint16_t field, uint16_t car, uint16_t v) { wr16((uint32_t)field + car, v); }
 
-// TG3000_ROUTINE($81:FBB1) func_81FBB1
-bool func_81FBB1(uint16_t car) {
+// TG3000_ROUTINE($81:FBB1) car_segments_follow
+bool car_segments_follow(uint16_t car) {
   uint16_t flags = car_rd(CAR_FLAGS, car);
   if(!(flags & 0x40)) {
     car_wr(CAR_FLAGS, car, flags | 0x40);
@@ -76,7 +76,7 @@ static void add32(uint32_t lo, uint32_t value, bool carry) {
 // TG3000_ROUTINE($81:F887) car_road_step
 //
 // The car's distance moves on by speed x step; the segment table moves it along
-// (func_81FBB1); then it moves sideways by drift x (speed x step >> 8), bounces off the
+// (car_segments_follow); then it moves sideways by drift x (speed x step >> 8), bounces off the
 // road's edges (command $0A between the rows at its place), and its speed eases towards
 // the car in front's target. Two quirks of the original are kept: the sideways sum takes
 // in the carry the segment step left (set when a jump wrapped the position past $FFFF),
@@ -89,7 +89,7 @@ void car_road_step(uint16_t car) {
   if(rd16(0x1ECE)) return;
   add32(CAR_DIST + c, (uint32_t)dsp4_multiply((int16_t)rd16(CAR_SPEED + c), (int16_t)step), false);
   bool carry = false;
-  if(func_81FBB1(car)) carry = rd16(CAR_POS + c) < rd16(CAR_SKIP + c);  // the jump wrapped
+  if(car_segments_follow(car)) carry = rd16(CAR_POS + c) < rd16(CAR_SKIP + c);  // the jump wrapped
   uint32_t moved = (uint32_t)dsp4_multiply((int16_t)rd16(CAR_SPEED + c), (int16_t)((step >> 8) | (step << 8)));
   wr16(DP + 0x14, (uint16_t)moved);
   wr16(DP + 0x16, (uint16_t)(moved >> 16));
@@ -238,7 +238,7 @@ void player_road_limits(uint16_t dp) {
 // The car takes the motion of the player record at $0244 + b: its distance moved (+$022D
 // directly, or the DSP-4 product of $1E9E and +$0210 when bit 0 of +$0244 is set), and,
 // directly, its sides +$0204/+$0206. With `full` (the players' handlers) also +$020E/+$0210
-// to +$14/+$16, func_81FBB1, and the flags from bit 15 of `branch`.
+// to +$14/+$16, car_segments_follow, and the flags from bit 15 of `branch`.
 static bool car_sync_record(uint16_t car, uint16_t b, bool full, uint16_t branch) {
   const uint32_t o = car;
   const bool direct = !(rd16(0x0244 + b) & 0x0001);
@@ -257,7 +257,7 @@ static bool car_sync_record(uint16_t car, uint16_t b, bool full, uint16_t branch
   }
   wr16(0xFAC7 + o, 0xFFFF);
   if(!full) return false;
-  const bool carry = func_81FBB1(car);
+  const bool carry = car_segments_follow(car);
   if(direct) {
     uint16_t f = (uint16_t)(rd16(CAR_FLAGS + o) & ~0x0020);
     if(rd16(branch) & 0x8000) f |= 0x0020;

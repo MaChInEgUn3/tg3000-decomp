@@ -25,12 +25,12 @@ uint16_t inverse_scale(uint16_t dp);
 uint16_t mode7_zoom_view(uint16_t dp);
 
 // $80:F226: a zoom step: mode7_zoom_view; dp+$40 counts frames, and from $320 on dp+$7C
-// falls by $10 a frame (to 0); then inverse_scale and func_80F745, whose result is
+// falls by $10 a frame (to 0); then inverse_scale and zoom_line_tables_build, whose result is
 // returned.
 uint16_t mode7_zoom_step(uint16_t dp);
 
 // Steps of the title sequence's zoom (D = $0100); each ends with inverse_scale and
-// func_80F745, whose result it returns (unless it stops early):
+// zoom_line_tables_build, whose result it returns (unless it stops early):
 // - title_zoom_pan ($80:F2A0): D+$30 counts up to $0F. Once the high bytes of D+$3C and
 //   D+$3A are $C0 and $1C, D+$3E counts on and that is all (*done). Otherwise D+$3C moves
 //   by D+$40, which turns to -$800 at $F000 and to $800 below $1000, and D+$3A falls $80;
@@ -57,14 +57,14 @@ uint16_t title_zoom_drop(void);
 uint16_t mode7_view(uint16_t dp);
 
 // $80:F5BF: a title zoom step: D+$30 counts down (at 0, D+$3E counts up), then inverse_scale
-// and func_80F745, whose result it returns.
+// and zoom_line_tables_build, whose result it returns.
 uint16_t title_zoom_count(void);
 
 // $80:F303: a title zoom step that settles (D = $0100): mode7_zoom_view; D+$7C = (D+$7A -
 // $E2) / 2 (signed), at most $200 (unsigned); D+$7A loses a quarter of that, not below
 // $100 (then D+$7C = 0); D+$86 loses an eighth (at most $D0) and one, not below 0; with p
 // = $80 * D+$87 (the CPU multiplier), D+$3C = 2 * ($4000 + p) and D+$3A = 2 * ($2E00 - p);
-// D+$30 counts on ($1F wraps to $0F, $0F stays); then inverse_scale and func_80F745,
+// D+$30 counts on ($1F wraps to $0F, $0F stays); then inverse_scale and zoom_line_tables_build,
 // whose result it returns.
 uint16_t title_zoom_settle(void);
 
@@ -72,14 +72,14 @@ uint16_t title_zoom_settle(void);
 // times $40 (the CPU multiplier, kept in D+$19) is added to its +2 word and taken from its
 // +0 word. The first add takes `carry` (no CLC; later ones the clear carry of the step).
 // Then D+$7C = 0, D+$86 = $4000, D+$18 = $40 (its low byte the multiplier), D+$3E counts
-// up, D+$3A = $9B00, D+$3C = $1000, D+$40 = $800; inverse_scale and func_80F745, whose
+// up, D+$3A = $9B00, D+$3C = $1000, D+$40 = $800; inverse_scale and zoom_line_tables_build, whose
 // result it returns.
 uint16_t title_stars_spread(bool carry);
 
 // $80:F424: the title's Mode 7 screen set up (D = $0100): VRAM words 0-15 cleared, $800
 // bytes from $7E:2940 uploaded to VRAM $3C00 (BG1's tilemap, $2107 = $3C), BG1 scroll 0
 // and 3; HDMA channels 1 and 3 get new tables ($D719, $D727); D+$80 = $2000, D+$3E counts
-// up; then inverse_scale and func_80F745, whose result it returns.
+// up; then inverse_scale and zoom_line_tables_build, whose result it returns.
 uint16_t title_mode7_setup(void);
 
 #endif

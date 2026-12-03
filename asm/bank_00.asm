@@ -1045,7 +1045,7 @@ nmi_tail:
     bne CODE_80893F             ; $808939
     jsl.l pads_read_long        ; $80893B
 CODE_80893F:
-    jsr.w func_80894E           ; $80893F
+    jsr.w sfx_queue_send        ; $80893F
     jsl.l sound_frame           ; $808942
     inc.b $24                   ; $808946
     pld                         ; $808948
@@ -1054,16 +1054,16 @@ CODE_80893F:
     pla                         ; $80894B
     plb                         ; $80894C
     rti                         ; $80894D
-func_80894E:
+sfx_queue_send:
     ldx.w $1B24                 ; $80894E
     lda.w $01FB                 ; $808951
-    jsr.w func_80899F           ; $808954
+    jsr.w sfx_queue_push        ; $808954
     lda.w $01FC                 ; $808957
-    jsr.w func_80899F           ; $80895A
+    jsr.w sfx_queue_push        ; $80895A
     lda.w $02FB                 ; $80895D
-    jsr.w func_80899F           ; $808960
+    jsr.w sfx_queue_push        ; $808960
     lda.w $02FC                 ; $808963
-    jsr.w func_80899F           ; $808966
+    jsr.w sfx_queue_push        ; $808966
     stx.w $1B24                 ; $808969
     lda.w #$00FF                ; $80896C
     trb.w $01FB                 ; $80896F
@@ -1086,7 +1086,7 @@ func_80894E:
     stx.w $1B26                 ; $80899B
 CODE_80899E:
     rts                         ; $80899E
-func_80899F:
+sfx_queue_push:
     and.w #$00FF                ; $80899F
     beq CODE_8089B1             ; $8089A2
     sep.b #$20                  ; $8089A4
@@ -1454,7 +1454,7 @@ CODE_808D6A:
     tay                         ; $808D70
     ldx.b $50                   ; $808D71
     lda.w #$0085                ; $808D73
-    jsr.w func_80B556           ; $808D76
+    jsr.w type_text_start       ; $808D76
     stz.b $48                   ; $808D79
     lda.w #$0000                ; $808D7B
     sta.b $4A                   ; $808D7E
@@ -1469,7 +1469,7 @@ CODE_808D6A:
     adc.w #$0400                ; $808D90
     tay                         ; $808D93
     lda.w #$03C0                ; $808D94
-    jsr.w func_80B537           ; $808D97
+    jsr.w vram_queue_push_dp    ; $808D97
     lda.w #$0001                ; $808D9A
     jsr.w wait_frames           ; $808D9D
 shop_screen_frame:
@@ -1522,8 +1522,8 @@ CODE_808DEC:
     sbc.w #$0100                ; $808DF6
     sta.b $4A                   ; $808DF9
 CODE_808DFB:
-    jsr.w func_809DD0           ; $808DFB
-    jsr.w func_808FFC           ; $808DFE
+    jsr.w shop_money_draw       ; $808DFB
+    jsr.w shop_level_marks_return; $808DFE
     jsr.w oam_finish_near       ; $808E01
     lda.w #$C1C0                ; $808E04
     trb.b $0E                   ; $808E07
@@ -1536,7 +1536,7 @@ shop_screen_after_items:
     sta.b $4A                   ; $808E12
     ldx.b $50                   ; $808E14
     lda.w #$0085                ; $808E16
-    jsr.w func_80B58D           ; $808E19
+    jsr.w type_text_switch      ; $808E19
     ldy.b $C4                   ; $808E1C
     lda.w #$0C70                ; $808E1E
     sta.w $0122,y               ; $808E21
@@ -1602,20 +1602,20 @@ shop_item_screen:
     lda.b $48                   ; $808EB4
     cmp.b $F0                   ; $808EB6
     bne CODE_808EC6             ; $808EB8
-    jsl.l func_80E4DB           ; $808EBA
+    jsl.l sfx_confirm           ; $808EBA
     lda.w #$FF80                ; $808EBE
     sta.b $96                   ; $808EC1
     stz.b $98                   ; $808EC3
     rts                         ; $808EC5
 CODE_808EC6:
-    jsl.l func_80E4C5           ; $808EC6
+    jsl.l sfx_click             ; $808EC6
     stz.b $4C                   ; $808ECA
     jsr.w shop_item_picture     ; $808ECC
-    jsr.w func_809DD0           ; $808ECF
-    jsr.w func_808FFC           ; $808ED2
+    jsr.w shop_money_draw       ; $808ECF
+    jsr.w shop_level_marks_return; $808ED2
     jsr.w oam_finish_near       ; $808ED5
-    jsr.w func_808FFC           ; $808ED8
-    jsr.w func_809DD0           ; $808EDB
+    jsr.w shop_level_marks_return; $808ED8
+    jsr.w shop_money_draw       ; $808EDB
     jsr.w oam_finish_near       ; $808EDE
     stz.b $3E                   ; $808EE1
     stz.b $40                   ; $808EE3
@@ -1684,7 +1684,7 @@ CODE_808F5F:
 shop_item_frame_draw:
     jsr.w shop_item_dispatch_icon; $808F64
     jsr.w shop_level_marks      ; $808F67
-    jsr.w func_809DD0           ; $808F6A
+    jsr.w shop_money_draw       ; $808F6A
     jsr.w oam_finish_near       ; $808F6D
     lda.b $0C                   ; $808F70
     bit.w #$0900                ; $808F72
@@ -1718,7 +1718,7 @@ shop_item_down:
     dec a                       ; $808FA9
     cmp.b $4A                   ; $808FAA
     beq CODE_808FBE             ; $808FAC
-    jsl.l func_80E4C5           ; $808FAE
+    jsl.l sfx_click             ; $808FAE
     lda.b $4A                   ; $808FB2
     inc a                       ; $808FB4
     sta.b $4C                   ; $808FB5
@@ -1738,7 +1738,7 @@ CODE_808FCB:
     pla                         ; $808FD2
     rts                         ; $808FD3
 shop_item_up:
-    jsl.l func_80E4C5           ; $808FD4
+    jsl.l sfx_click             ; $808FD4
     lda.b $4A                   ; $808FD8
     beq CODE_808FE6             ; $808FDA
     dec a                       ; $808FDC
@@ -1758,7 +1758,7 @@ CODE_808FF3:
     jsr.w shop_panel_clear      ; $808FF7
     pla                         ; $808FFA
     rts                         ; $808FFB
-func_808FFC:
+shop_level_marks_return:
     ldx.b $74                   ; $808FFC
     lda.b $EE                   ; $808FFE
     beq CODE_809004             ; $809000
@@ -1812,10 +1812,10 @@ shop_buy_list1:
     and.w #$007F                ; $809058
     cmp.b $4A                   ; $80905B
     bne CODE_809072             ; $80905D
-    jsl.l func_80E4C5           ; $80905F
+    jsl.l sfx_click             ; $80905F
     ldx.w #$B535                ; $809063
     lda.w #$0080                ; $809066
-    jsr.w func_80B58D           ; $809069
+    jsr.w type_text_switch      ; $809069
     jsr.w shop_item_show_icon   ; $80906C
     jmp.w $90FD                 ; $80906F
 CODE_809072:
@@ -1834,10 +1834,10 @@ CODE_809090:
     jsl.l shop_flag_fb          ; $809095
     rts                         ; $809099
 CODE_80909A:
-    jsl.l func_80E4DB           ; $80909A
+    jsl.l sfx_confirm           ; $80909A
     ldx.w #$B535                ; $80909E
     lda.w #$0080                ; $8090A1
-    jsr.w func_80B58D           ; $8090A4
+    jsr.w type_text_switch      ; $8090A4
     lda.w #$0002                ; $8090A7
     tsb.b $76                   ; $8090AA
     jsr.w shop_item_show_icon   ; $8090AC
@@ -1882,10 +1882,10 @@ shop_buy_list2:
     and.w #$007F                ; $809105
     cmp.b $4A                   ; $809108
     bne CODE_80911F             ; $80910A
-    jsl.l func_80E4C5           ; $80910C
+    jsl.l sfx_click             ; $80910C
     ldx.w #$B535                ; $809110
     lda.w #$0080                ; $809113
-    jsr.w func_80B58D           ; $809116
+    jsr.w type_text_switch      ; $809116
     jsr.w shop_item_show_icon   ; $809119
     jmp.w $91AA                 ; $80911C
 CODE_80911F:
@@ -1904,10 +1904,10 @@ CODE_80913D:
     jsl.l shop_flag_fb          ; $809142
     rts                         ; $809146
 CODE_809147:
-    jsl.l func_80E4DB           ; $809147
+    jsl.l sfx_confirm           ; $809147
     ldx.w #$B535                ; $80914B
     lda.w #$0080                ; $80914E
-    jsr.w func_80B58D           ; $809151
+    jsr.w type_text_switch      ; $809151
     lda.w #$0002                ; $809154
     tsb.b $76                   ; $809157
     jsr.w shop_item_show_icon   ; $809159
@@ -1953,10 +1953,10 @@ shop_buy_list3:
     and.w #$007F                ; $8091B3
     cmp.b $4A                   ; $8091B6
     bne CODE_8091CD             ; $8091B8
-    jsl.l func_80E4C5           ; $8091BA
+    jsl.l sfx_click             ; $8091BA
     ldx.w #$B535                ; $8091BE
     lda.w #$0080                ; $8091C1
-    jsr.w func_80B58D           ; $8091C4
+    jsr.w type_text_switch      ; $8091C4
     jsr.w shop_item_show_icon   ; $8091C7
     jmp.w $9258                 ; $8091CA
 CODE_8091CD:
@@ -1975,10 +1975,10 @@ CODE_8091EB:
     jsl.l shop_flag_fb          ; $8091F0
     rts                         ; $8091F4
 CODE_8091F5:
-    jsl.l func_80E4DB           ; $8091F5
+    jsl.l sfx_confirm           ; $8091F5
     ldx.w #$B535                ; $8091F9
     lda.w #$0080                ; $8091FC
-    jsr.w func_80B58D           ; $8091FF
+    jsr.w type_text_switch      ; $8091FF
     lda.w #$0002                ; $809202
     tsb.b $76                   ; $809205
     jsr.w shop_item_show_icon   ; $809207
@@ -2024,10 +2024,10 @@ shop_buy_list4:
     and.w #$007F                ; $809261
     cmp.b $4A                   ; $809264
     bne CODE_80927B             ; $809266
-    jsl.l func_80E4C5           ; $809268
+    jsl.l sfx_click             ; $809268
     ldx.w #$B535                ; $80926C
     lda.w #$0080                ; $80926F
-    jsr.w func_80B58D           ; $809272
+    jsr.w type_text_switch      ; $809272
     jsr.w shop_item_show_icon   ; $809275
     jmp.w $9306                 ; $809278
 CODE_80927B:
@@ -2048,10 +2048,10 @@ CODE_809299:
     jsl.l shop_flag_fb          ; $80929E
     rts                         ; $8092A2
 CODE_8092A3:
-    jsl.l func_80E4DB           ; $8092A3
+    jsl.l sfx_confirm           ; $8092A3
     ldx.w #$B535                ; $8092A7
     lda.w #$0080                ; $8092AA
-    jsr.w func_80B58D           ; $8092AD
+    jsr.w type_text_switch      ; $8092AD
     lda.w #$0002                ; $8092B0
     tsb.b $76                   ; $8092B3
     jsr.w shop_item_show_icon   ; $8092B5
@@ -2097,7 +2097,7 @@ shop_buy_colour:
     lda.b $4A                   ; $80930E
     sta.w $0392,x               ; $809310
     rep.b #$20                  ; $809313
-    jsl.l func_80E4DB           ; $809315
+    jsl.l sfx_confirm           ; $809315
     rts                         ; $809319
 shop_buy_list8:
     ldx.b $94                   ; $80931A
@@ -2106,10 +2106,10 @@ shop_buy_list8:
     dec a                       ; $809322
     cmp.b $4A                   ; $809323
     bne CODE_80933A             ; $809325
-    jsl.l func_80E4C5           ; $809327
+    jsl.l sfx_click             ; $809327
     ldx.w #$B535                ; $80932B
     lda.w #$0080                ; $80932E
-    jsr.w func_80B58D           ; $809331
+    jsr.w type_text_switch      ; $809331
     jsr.w shop_item_show_icon   ; $809334
     jmp.w $93F8                 ; $809337
 CODE_80933A:
@@ -2121,10 +2121,10 @@ CODE_80933A:
 CODE_80935E:
     jsr.w shop_item_affordable  ; $80935E
     db $90,$14 ; bcc            ; $809361
-    jsl.l func_80E4DB           ; $809363
+    jsl.l sfx_confirm           ; $809363
     ldx.w #$B535                ; $809367
     lda.w #$0080                ; $80936A
-    jsr.w func_80B58D           ; $80936D
+    jsr.w type_text_switch      ; $80936D
     bra CODE_8093AE             ; $809370
     incbin !baserom:$1372..$13AE
 CODE_8093AE:
@@ -2134,7 +2134,7 @@ CODE_8093AE:
     sta.b $44                   ; $8093B6
     ldx.w #$B535                ; $8093B8
     lda.w #$0080                ; $8093BB
-    jsr.w func_80B58D           ; $8093BE
+    jsr.w type_text_switch      ; $8093BE
     jsr.w shop_item_show_icon   ; $8093C1
     sep.b #$20                  ; $8093C4
     ldx.b $94                   ; $8093C6
@@ -2168,10 +2168,10 @@ shop_buy_list7:
     dec a                       ; $809404
     cmp.b $4A                   ; $809405
     bne CODE_80941C             ; $809407
-    jsl.l func_80E4C5           ; $809409
+    jsl.l sfx_click             ; $809409
     ldx.w #$B535                ; $80940D
     lda.w #$0080                ; $809410
-    jsr.w func_80B58D           ; $809413
+    jsr.w type_text_switch      ; $809413
     jsr.w shop_item_show_icon   ; $809416
     jmp.w $94DA                 ; $809419
 CODE_80941C:
@@ -2183,10 +2183,10 @@ CODE_80941C:
 CODE_809440:
     jsr.w shop_item_affordable  ; $809440
     db $90,$14 ; bcc            ; $809443
-    jsl.l func_80E4DB           ; $809445
+    jsl.l sfx_confirm           ; $809445
     ldx.w #$B535                ; $809449
     lda.w #$0080                ; $80944C
-    jsr.w func_80B58D           ; $80944F
+    jsr.w type_text_switch      ; $80944F
     bra CODE_809490             ; $809452
     incbin !baserom:$1454..$1490
 CODE_809490:
@@ -2196,7 +2196,7 @@ CODE_809490:
     sta.b $44                   ; $809498
     ldx.w #$B535                ; $80949A
     lda.w #$0080                ; $80949D
-    jsr.w func_80B58D           ; $8094A0
+    jsr.w type_text_switch      ; $8094A0
     jsr.w shop_item_show_icon   ; $8094A3
     sep.b #$20                  ; $8094A6
     ldx.b $94                   ; $8094A8
@@ -2230,10 +2230,10 @@ shop_buy_list6:
     dec a                       ; $8094E6
     cmp.b $4A                   ; $8094E7
     bne CODE_8094FE             ; $8094E9
-    jsl.l func_80E4C5           ; $8094EB
+    jsl.l sfx_click             ; $8094EB
     ldx.w #$B535                ; $8094EF
     lda.w #$0080                ; $8094F2
-    jsr.w func_80B58D           ; $8094F5
+    jsr.w type_text_switch      ; $8094F5
     jsr.w shop_item_show_icon   ; $8094F8
     jmp.w $95BC                 ; $8094FB
 CODE_8094FE:
@@ -2245,10 +2245,10 @@ CODE_8094FE:
 CODE_809522:
     jsr.w shop_item_affordable  ; $809522
     db $90,$14 ; bcc            ; $809525
-    jsl.l func_80E4DB           ; $809527
+    jsl.l sfx_confirm           ; $809527
     ldx.w #$B535                ; $80952B
     lda.w #$0080                ; $80952E
-    jsr.w func_80B58D           ; $809531
+    jsr.w type_text_switch      ; $809531
     bra CODE_809572             ; $809534
     incbin !baserom:$1536..$1572
 CODE_809572:
@@ -2258,7 +2258,7 @@ CODE_809572:
     sta.b $44                   ; $80957A
     ldx.w #$B535                ; $80957C
     lda.w #$0080                ; $80957F
-    jsr.w func_80B58D           ; $809582
+    jsr.w type_text_switch      ; $809582
     jsr.w shop_item_show_icon   ; $809585
     sep.b #$20                  ; $809588
     ldx.b $94                   ; $80958A
@@ -2291,10 +2291,10 @@ shop_buy_list5:
     and.w #$007F                ; $8095C5
     cmp.b $4A                   ; $8095C8
     bne CODE_8095DF             ; $8095CA
-    jsl.l func_80E4C5           ; $8095CC
+    jsl.l sfx_click             ; $8095CC
     ldx.w #$B535                ; $8095D0
     lda.w #$0080                ; $8095D3
-    jsr.w func_80B58D           ; $8095D6
+    jsr.w type_text_switch      ; $8095D6
     jsr.w shop_item_show_icon   ; $8095D9
     jmp.w $966A                 ; $8095DC
 CODE_8095DF:
@@ -2309,10 +2309,10 @@ CODE_8095FD:
     jsl.l shop_flag_fb          ; $809602
     rts                         ; $809606
 CODE_809607:
-    jsl.l func_80E4DB           ; $809607
+    jsl.l sfx_confirm           ; $809607
     ldx.w #$B535                ; $80960B
     lda.w #$0080                ; $80960E
-    jsr.w func_80B58D           ; $809611
+    jsr.w type_text_switch      ; $809611
     lda.w #$0002                ; $809614
     tsb.b $76                   ; $809617
     jsr.w shop_item_show_icon   ; $809619
@@ -2369,10 +2369,10 @@ CODE_80968E:
 CODE_8096B2:
     jsr.w shop_item_affordable  ; $8096B2
     db $90,$14 ; bcc            ; $8096B5
-    jsl.l func_80E4DB           ; $8096B7
+    jsl.l sfx_confirm           ; $8096B7
     ldx.w #$B535                ; $8096BB
     lda.w #$0080                ; $8096BE
-    jsr.w func_80B58D           ; $8096C1
+    jsr.w type_text_switch      ; $8096C1
     bra CODE_809702             ; $8096C4
     incbin !baserom:$16C6..$1702
 CODE_809702:
@@ -2382,7 +2382,7 @@ CODE_809702:
     sta.b $44                   ; $80970A
     ldx.w #$B535                ; $80970C
     lda.w #$0080                ; $80970F
-    jsr.w func_80B58D           ; $809712
+    jsr.w type_text_switch      ; $809712
     jsr.w shop_item_show_icon   ; $809715
     sep.b #$20                  ; $809718
     ldx.b $94                   ; $80971A
@@ -2416,10 +2416,10 @@ shop_buy_list10:
     dec a                       ; $809758 static
     cmp.b $4A                   ; $809759 static
     bne CODE_809770             ; $80975B static
-    jsl.l func_80E4C5           ; $80975D static
+    jsl.l sfx_click             ; $80975D static
     ldx.w #$B535                ; $809761 static
     lda.w #$0080                ; $809764 static
-    jsr.w func_80B58D           ; $809767 static
+    jsr.w type_text_switch      ; $809767 static
     jsr.w shop_item_show_icon   ; $80976A static
     jmp.w $982E                 ; $80976D static
 CODE_809770:
@@ -2440,10 +2440,10 @@ CODE_809770:
 CODE_809794:
     jsr.w shop_item_affordable  ; $809794 static
     bcc CODE_8097AD             ; $809797 static
-    jsl.l func_80E4DB           ; $809799 static
+    jsl.l sfx_confirm           ; $809799 static
     ldx.w #$B535                ; $80979D static
     lda.w #$0080                ; $8097A0 static
-    jsr.w func_80B58D           ; $8097A3 static
+    jsr.w type_text_switch      ; $8097A3 static
     bra CODE_8097E4             ; $8097A6 static
 CODE_8097A8:
     jsr.w shop_item_affordable  ; $8097A8 static
@@ -2452,10 +2452,10 @@ CODE_8097AD:
     jsl.l shop_flag_fb          ; $8097AD static
     rts                         ; $8097B1 static
 CODE_8097B2:
-    jsl.l func_80E4DB           ; $8097B2 static
+    jsl.l sfx_confirm           ; $8097B2 static
     ldx.w #$B535                ; $8097B6 static
     lda.w #$0080                ; $8097B9 static
-    jsr.w func_80B58D           ; $8097BC static
+    jsr.w type_text_switch      ; $8097BC static
     lda.w #$0002                ; $8097BF static
     tsb.b $76                   ; $8097C2 static
     jsr.w shop_item_show_icon   ; $8097C4 static
@@ -2479,7 +2479,7 @@ CODE_8097E4:
     sta.b $44                   ; $8097EC static
     ldx.w #$B535                ; $8097EE static
     lda.w #$0080                ; $8097F1 static
-    jsr.w func_80B58D           ; $8097F4 static
+    jsr.w type_text_switch      ; $8097F4 static
     jsr.w shop_item_show_icon   ; $8097F7 static
 CODE_8097FA:
     sep.b #$20                  ; $8097FA static
@@ -2533,7 +2533,7 @@ CODE_809853:
     jsr.w shop_item_dispatch_view; $809860
     jsr.w shop_item_dispatch_icon; $809863
     jsr.w shop_level_marks      ; $809866
-    jsr.w func_809DD0           ; $809869
+    jsr.w shop_money_draw       ; $809869
     jsr.w oam_finish_near       ; $80986C
     rts                         ; $80986F
 shop_item_icon_settle:
@@ -2861,7 +2861,7 @@ CODE_809ADF:
     jsr.w shop_item_dispatch_view; $809AEE
     jsr.w shop_item_dispatch_icon; $809AF1
     jsr.w shop_level_marks      ; $809AF4
-    jsr.w func_809DD0           ; $809AF7
+    jsr.w shop_money_draw       ; $809AF7
     jsr.w oam_finish_near       ; $809AFA
     lda.b $4E                   ; $809AFD
     cmp.w #$FFC0                ; $809AFF
@@ -2900,7 +2900,7 @@ CODE_809B37:
     jsr.w shop_item_dispatch_view; $809B46
     jsr.w shop_item_dispatch_icon; $809B49
     jsr.w shop_level_marks      ; $809B4C
-    jsr.w func_809DD0           ; $809B4F
+    jsr.w shop_money_draw       ; $809B4F
     jsr.w oam_finish_near       ; $809B52
     lda.b $4E                   ; $809B55
     cmp.w #$0010                ; $809B57
@@ -2928,7 +2928,7 @@ CODE_809B74:
     jsr.w shop_item_dispatch_view; $809B83
     jsr.w shop_item_dispatch_icon; $809B86
     jsr.w shop_level_marks      ; $809B89
-    jsr.w func_809DD0           ; $809B8C
+    jsr.w shop_money_draw       ; $809B8C
     jsr.w oam_finish_near       ; $809B8F
     lda.b $4E                   ; $809B92
     cmp.w #$FFC2                ; $809B94
@@ -2968,7 +2968,7 @@ CODE_809BCC:
     jsr.w shop_item_dispatch_view; $809BDB
     jsr.w shop_item_dispatch_icon; $809BDE
     jsr.w shop_level_marks      ; $809BE1
-    jsr.w func_809DD0           ; $809BE4
+    jsr.w shop_money_draw       ; $809BE4
     jsr.w oam_finish_near       ; $809BE7
     lda.b $4E                   ; $809BEA
     cmp.w #$0018                ; $809BEC
@@ -2989,7 +2989,7 @@ shop_item_picture:
     lda.w $A89D,x               ; $809C01
     tax                         ; $809C04
     lda.w #$0081                ; $809C05
-    jmp.w func_80B58D           ; $809C08
+    jmp.w type_text_switch      ; $809C08
 shop_item_dispatch_upload:
     lda.b $48                   ; $809C0B
     asl a                       ; $809C0D
@@ -3050,7 +3050,7 @@ shop_item_panel_1:
     tax                         ; $809C5E
     lda.w $A894,y               ; $809C5F
     ply                         ; $809C62
-    jsr.w func_80B537           ; $809C63
+    jsr.w vram_queue_push_dp    ; $809C63
     ply                         ; $809C66
     lda.w #$007F                ; $809C67
     sta.b $14                   ; $809C6A
@@ -3066,7 +3066,7 @@ shop_item_panel_1:
     tax                         ; $809C7D
     lda.w $A898,y               ; $809C7E
     ply                         ; $809C81
-    jmp.w func_80B537           ; $809C82
+    jmp.w vram_queue_push_dp    ; $809C82
 shop_item_panel_2:
     phy                         ; $809C85
     lda.w #$007F                ; $809C86
@@ -3083,7 +3083,7 @@ shop_item_panel_2:
     tax                         ; $809C9C
     lda.w $A898,y               ; $809C9D
     ply                         ; $809CA0
-    jsr.w func_80B537           ; $809CA1
+    jsr.w vram_queue_push_dp    ; $809CA1
     ply                         ; $809CA4
     lda.w #$007F                ; $809CA5
     sta.b $14                   ; $809CA8
@@ -3099,7 +3099,7 @@ shop_item_panel_2:
     tax                         ; $809CBB
     lda.w $A894,y               ; $809CBC
     ply                         ; $809CBF
-    jmp.w func_80B537           ; $809CC0
+    jmp.w vram_queue_push_dp    ; $809CC0
 shop_item_panel_3:
     phy                         ; $809CC3
     lda.w #$007F                ; $809CC4
@@ -3116,7 +3116,7 @@ shop_item_panel_3:
     tax                         ; $809CDA
     lda.w $A898,y               ; $809CDB
     ply                         ; $809CDE
-    jsr.w func_80B537           ; $809CDF
+    jsr.w vram_queue_push_dp    ; $809CDF
     ply                         ; $809CE2
     lda.w #$007F                ; $809CE3
     sta.b $14                   ; $809CE6
@@ -3132,7 +3132,7 @@ shop_item_panel_3:
     tax                         ; $809CF9
     lda.w $A894,y               ; $809CFA
     ply                         ; $809CFD
-    jsr.w func_80B537           ; $809CFE
+    jsr.w vram_queue_push_dp    ; $809CFE
     rts                         ; $809D01
 shop_item_panel_5:
     phy                         ; $809D02
@@ -3150,7 +3150,7 @@ shop_item_panel_5:
     tax                         ; $809D19
     lda.w $A898,y               ; $809D1A
     ply                         ; $809D1D
-    jsr.w func_80B537           ; $809D1E
+    jsr.w vram_queue_push_dp    ; $809D1E
     ply                         ; $809D21
     lda.w #$007F                ; $809D22
     sta.b $14                   ; $809D25
@@ -3166,7 +3166,7 @@ shop_item_panel_5:
     tax                         ; $809D38
     lda.w $A894,y               ; $809D39
     ply                         ; $809D3C
-    jsr.w func_80B537           ; $809D3D
+    jsr.w vram_queue_push_dp    ; $809D3D
     rts                         ; $809D40
 shop_item_panel_4:
     phy                         ; $809D41
@@ -3184,7 +3184,7 @@ shop_item_panel_4:
     tax                         ; $809D58
     lda.w $A898,y               ; $809D59
     ply                         ; $809D5C
-    jsr.w func_80B537           ; $809D5D
+    jsr.w vram_queue_push_dp    ; $809D5D
     ply                         ; $809D60
     lda.w #$007F                ; $809D61
     sta.b $14                   ; $809D64
@@ -3200,7 +3200,7 @@ shop_item_panel_4:
     tax                         ; $809D77
     lda.w $A894,y               ; $809D78
     ply                         ; $809D7B
-    jsr.w func_80B537           ; $809D7C
+    jsr.w vram_queue_push_dp    ; $809D7C
     rts                         ; $809D7F
 shop_item_panel_0:
     lda.w #$007F                ; $809D80
@@ -3217,7 +3217,7 @@ shop_item_panel_0:
     tax                         ; $809D96
     lda.w $A894,y               ; $809D97
     ply                         ; $809D9A
-    jmp.w func_80B537           ; $809D9B
+    jmp.w vram_queue_push_dp    ; $809D9B
 shop_item_panel_6:
     lda.w #$007F                ; $809D9E
     sta.b $14                   ; $809DA1
@@ -3233,7 +3233,7 @@ shop_item_panel_6:
     tax                         ; $809DB4
     lda.w $A894,y               ; $809DB5
     ply                         ; $809DB8
-    jmp.w func_80B537           ; $809DB9
+    jmp.w vram_queue_push_dp    ; $809DB9
 shop_panel_upload:
     lda.w #$007F                ; $809DBC
     sta.b $14                   ; $809DBF
@@ -3243,8 +3243,8 @@ shop_panel_upload:
     adc.w #$0400                ; $809DC6
     tay                         ; $809DC9
     lda.w #$03C0                ; $809DCA
-    jmp.w func_80B537           ; $809DCD
-func_809DD0:
+    jmp.w vram_queue_push_dp    ; $809DCD
+shop_money_draw:
     lda.b $76                   ; $809DD0
     bit.w #$0002                ; $809DD2
     beq CODE_809E0B             ; $809DD5
@@ -3477,7 +3477,7 @@ CODE_809F6E:
     tax                         ; $809F90
     lda.w $BC18,y               ; $809F91
     ply                         ; $809F94
-    jsr.w func_80B537           ; $809F95
+    jsr.w vram_queue_push_dp    ; $809F95
     ply                         ; $809F98
     rts                         ; $809F99
 shop_item_icon_2:
@@ -3512,7 +3512,7 @@ CODE_809FAD:
     tax                         ; $809FCF
     lda.w $BC3C,y               ; $809FD0
     ply                         ; $809FD3
-    jsr.w func_80B537           ; $809FD4
+    jsr.w vram_queue_push_dp    ; $809FD4
     ply                         ; $809FD7
     rts                         ; $809FD8
 shop_item_icon_3:
@@ -3547,7 +3547,7 @@ CODE_809FEC:
     tax                         ; $80A00E
     lda.w $BC60,y               ; $80A00F
     ply                         ; $80A012
-    jsr.w func_80B537           ; $80A013
+    jsr.w vram_queue_push_dp    ; $80A013
     ply                         ; $80A016
     rts                         ; $80A017
 shop_item_icon_5:
@@ -3582,7 +3582,7 @@ CODE_80A02B:
     tax                         ; $80A04D
     lda.w $BC84,y               ; $80A04E
     ply                         ; $80A051
-    jsr.w func_80B537           ; $80A052
+    jsr.w vram_queue_push_dp    ; $80A052
     ply                         ; $80A055
     rts                         ; $80A056
 shop_item_icon_4:
@@ -3617,7 +3617,7 @@ CODE_80A06A:
     tax                         ; $80A08C
     lda.w $BCA8,y               ; $80A08D
     ply                         ; $80A090
-    jsr.w func_80B537           ; $80A091
+    jsr.w vram_queue_push_dp    ; $80A091
     ply                         ; $80A094
     rts                         ; $80A095
 shop_item_icon_0:
@@ -3659,7 +3659,7 @@ CODE_80A0B2:
     tax                         ; $80A0D6
     lda.w $BCC8,y               ; $80A0D7
     ply                         ; $80A0DA
-    jsr.w func_80B537           ; $80A0DB
+    jsr.w vram_queue_push_dp    ; $80A0DB
 CODE_80A0DE:
     ply                         ; $80A0DE
     rts                         ; $80A0DF
@@ -3696,7 +3696,7 @@ CODE_80A0F3:
     tax                         ; $80A117
     lda.w $BCC8,y               ; $80A118
     ply                         ; $80A11B
-    jsr.w func_80B537           ; $80A11C
+    jsr.w vram_queue_push_dp    ; $80A11C
 CODE_80A11F:
     ply                         ; $80A11F
     rts                         ; $80A120
@@ -3733,7 +3733,7 @@ CODE_80A134:
     tax                         ; $80A158
     lda.w $BCD8,y               ; $80A159
     ply                         ; $80A15C
-    jsr.w func_80B537           ; $80A15D
+    jsr.w vram_queue_push_dp    ; $80A15D
 CODE_80A160:
     ply                         ; $80A160
     rts                         ; $80A161
@@ -3770,7 +3770,7 @@ CODE_80A175:
     tax                         ; $80A199
     lda.w $BCE0,y               ; $80A19A
     ply                         ; $80A19D
-    jsr.w func_80B537           ; $80A19E
+    jsr.w vram_queue_push_dp    ; $80A19E
 CODE_80A1A1:
     ply                         ; $80A1A1
     rts                         ; $80A1A2
@@ -3807,7 +3807,7 @@ CODE_80A1B6:
     tax                         ; $80A1DA static
     lda.w $BCE8,y               ; $80A1DB static
     ply                         ; $80A1DE static
-    jsr.w func_80B537           ; $80A1DF static
+    jsr.w vram_queue_push_dp    ; $80A1DF static
 CODE_80A1E2:
     ply                         ; $80A1E2 static
     rts                         ; $80A1E3 static
@@ -5764,7 +5764,7 @@ CODE_80B183:
     beq CODE_80B198             ; $80B18A
     jsr.w shop_item_dispatch_icon; $80B18C
     jsr.w shop_level_marks      ; $80B18F
-    jsr.w func_809DD0           ; $80B192
+    jsr.w shop_money_draw       ; $80B192
     jsr.w oam_finish_near       ; $80B195
 CODE_80B198:
     lda.b $8C                   ; $80B198
@@ -5887,7 +5887,7 @@ CODE_80B241:
     sta.b $14                   ; $80B2B1
     ldy.b $60                   ; $80B2B3
     lda.w #$0200                ; $80B2B5
-    jsr.w func_80B537           ; $80B2B8
+    jsr.w vram_queue_push_dp    ; $80B2B8
     lda.w #$007F                ; $80B2BB
     sta.b $14                   ; $80B2BE
     ldx.b $5E                   ; $80B2C0
@@ -5896,7 +5896,7 @@ CODE_80B241:
     adc.w #$0400                ; $80B2C5
     tay                         ; $80B2C8
     lda.w #$03C0                ; $80B2C9
-    jsr.w func_80B537           ; $80B2CC
+    jsr.w vram_queue_push_dp    ; $80B2CC
     inc.b $4E                   ; $80B2CF
     rts                         ; $80B2D1
     incbin !baserom:$32D2..$32F2
@@ -5944,7 +5944,7 @@ shop_list_prev:
     beq CODE_80B344             ; $80B33A
     dec.b $48                   ; $80B33C
     stz.b $4E                   ; $80B33E
-    jsl.l func_80E4C5           ; $80B340
+    jsl.l sfx_click             ; $80B340
 CODE_80B344:
     rts                         ; $80B344
 shop_list_next:
@@ -5955,7 +5955,7 @@ shop_list_next:
     beq CODE_80B358             ; $80B34E
     inc.b $48                   ; $80B350
     stz.b $4E                   ; $80B352
-    jsl.l func_80E4C5           ; $80B354
+    jsl.l sfx_click             ; $80B354
 CODE_80B358:
     rts                         ; $80B358
 shop_list_locked:
@@ -6064,7 +6064,7 @@ CODE_80B531:
     plb                         ; $80B533
     rts                         ; $80B534
     incbin !baserom:$3535..$3537
-func_80B537:
+vram_queue_push_dp:
     phx                         ; $80B537
     ldx.b $8C                   ; $80B538
     sta.w $1900,x               ; $80B53A
@@ -6082,7 +6082,7 @@ func_80B537:
     adc.b $8A                   ; $80B551
     sta.b $8C                   ; $80B553
     rts                         ; $80B555
-func_80B556:
+type_text_start:
     stx.b $CC                   ; $80B556
     sep.b #$20                  ; $80B558
     sta.b $CE                   ; $80B55A
@@ -6109,7 +6109,7 @@ func_80B556:
     lda.w #$0019                ; $80B587
     sta.b $F9                   ; $80B58A
     rts                         ; $80B58C
-func_80B58D:
+type_text_switch:
     stx.b $CC                   ; $80B58D
     sep.b #$20                  ; $80B58F
     sta.b $CE                   ; $80B591
@@ -6263,7 +6263,7 @@ CODE_80B6A1:
 CODE_80B6AD:
     inc.b $CA                   ; $80B6AD
     inc.b $CA                   ; $80B6AF
-    jsr.w func_80B7BB           ; $80B6B1
+    jsr.w type_cells_unmark_cursor; $80B6B1
     lda.w #$0009                ; $80B6B4
     sta.b $E1                   ; $80B6B7
     jmp.w $B5A4                 ; $80B6B9
@@ -6293,7 +6293,7 @@ CODE_80B6AD:
     sta.b $DD                   ; $80B6FD
     lda.w #$0010                ; $80B6FF
     sta.b $E1                   ; $80B702
-    jsr.w func_80B7BB           ; $80B704
+    jsr.w type_cells_unmark_cursor; $80B704
     bra CODE_80B727             ; $80B707
 CODE_80B709:
     lda.b $E1                   ; $80B709
@@ -6306,7 +6306,7 @@ CODE_80B709:
     lda.w #$284C                ; $80B716
     sta.b $DF                   ; $80B719
     stx.b $DD                   ; $80B71B
-    jsr.w func_80B7BB           ; $80B71D
+    jsr.w type_cells_unmark_cursor; $80B71D
     bra CODE_80B727             ; $80B720
 CODE_80B722:
     lda.w #$FFFF                ; $80B722
@@ -6333,7 +6333,7 @@ CODE_80B73F:
     sta.b $DD                   ; $80B74A
     lda.w #$0010                ; $80B74C
     sta.b $E1                   ; $80B74F
-    jsr.w func_80B7BB           ; $80B751
+    jsr.w type_cells_unmark_cursor; $80B751
     bra CODE_80B774             ; $80B754
 CODE_80B756:
     lda.b $E1                   ; $80B756
@@ -6346,7 +6346,7 @@ CODE_80B756:
     lda.w #$284C                ; $80B763
     sta.b $DF                   ; $80B766
     stx.b $DD                   ; $80B768
-    jsr.w func_80B7BB           ; $80B76A
+    jsr.w type_cells_unmark_cursor; $80B76A
     bra CODE_80B774             ; $80B76D
 CODE_80B76F:
     lda.w #$FFFF                ; $80B76F
@@ -6387,7 +6387,7 @@ CODE_80B798:
 CODE_80B7B5:
     lda.w #$0001                ; $80B7B5
     jmp.w $B63A                 ; $80B7B8
-func_80B7BB:
+type_cells_unmark_cursor:
     lda.b $DD                   ; $80B7BB
     ldy.w #$FFFF                ; $80B7BD
     ldx.w #$000E                ; $80B7C0
@@ -7313,7 +7313,7 @@ champ_panel:
     adc.w $BDF8                 ; $80C020
     tax                         ; $80C023
     lda.w #$0200                ; $80C024
-    jsr.w func_80B537           ; $80C027
+    jsr.w vram_queue_push_dp    ; $80C027
     lda.w #$0013                ; $80C02A
     sta.b $BC                   ; $80C02D
     lda.b $76                   ; $80C02F
@@ -7351,7 +7351,7 @@ champ_slide_step:
     phx                         ; $80C072
     tax                         ; $80C073
     lda.w #$0200                ; $80C074
-    jsr.w func_80B537           ; $80C077
+    jsr.w vram_queue_push_dp    ; $80C077
     plx                         ; $80C07A
     inx                         ; $80C07B
     inx                         ; $80C07C
@@ -7396,7 +7396,7 @@ CODE_80C09E:
     adc.w #$0800                ; $80C0D2
     tax                         ; $80C0D5
     lda.w #$0380                ; $80C0D6
-    jsr.w func_80B537           ; $80C0D9
+    jsr.w vram_queue_push_dp    ; $80C0D9
     lda.w #$007F                ; $80C0DC
     sta.b $14                   ; $80C0DF
     lda.b $5C                   ; $80C0E1
@@ -7408,7 +7408,7 @@ CODE_80C09E:
     adc.w $BE08                 ; $80C0EB
     tax                         ; $80C0EE
     lda.w #$0200                ; $80C0EF
-    jsr.w func_80B537           ; $80C0F2
+    jsr.w vram_queue_push_dp    ; $80C0F2
     phb                         ; $80C0F5
     pea.w $7F7F                 ; $80C0F6
     plb                         ; $80C0F9
@@ -7552,7 +7552,7 @@ champ_noise_panels:
     adc.w #$0800                ; $80C23C
     tax                         ; $80C23F
     lda.w #$0380                ; $80C240
-    jsr.w func_80B537           ; $80C243
+    jsr.w vram_queue_push_dp    ; $80C243
     lda.w #$007F                ; $80C246
     sta.b $14                   ; $80C249
     lda.b $5C                   ; $80C24B
@@ -7561,7 +7561,7 @@ champ_noise_panels:
     tay                         ; $80C251
     ldx.b $5E                   ; $80C252
     lda.w #$0200                ; $80C254
-    jsr.w func_80B537           ; $80C257
+    jsr.w vram_queue_push_dp    ; $80C257
     dec.b $16                   ; $80C25A
     beq champ_menu_ready        ; $80C25C
     jmp.w champ_noise           ; $80C25E
@@ -7597,7 +7597,7 @@ CODE_80C269:
     adc.w #$0800                ; $80C2A7
     tax                         ; $80C2AA
     lda.w #$0380                ; $80C2AB
-    jsr.w func_80B537           ; $80C2AE
+    jsr.w vram_queue_push_dp    ; $80C2AE
     lda.w #$0001                ; $80C2B1
     jsr.w wait_frames           ; $80C2B4
     stz.b $1E                   ; $80C2B7
@@ -7625,7 +7625,7 @@ champ_menu_pads:
     beq CODE_80C2F0             ; $80C2E6
     dec.b $48                   ; $80C2E8
     stz.b $1E                   ; $80C2EA
-    jsl.l func_80E4C5           ; $80C2EC
+    jsl.l sfx_click             ; $80C2EC
 CODE_80C2F0:
     lda.w #$0400                ; $80C2F0
     trb.b $0E                   ; $80C2F3
@@ -7635,14 +7635,14 @@ CODE_80C2F0:
     beq CODE_80C306             ; $80C2FC
     inc.b $48                   ; $80C2FE
     stz.b $1E                   ; $80C300
-    jsl.l func_80E4C5           ; $80C302
+    jsl.l sfx_click             ; $80C302
 CODE_80C306:
     lda.w #$C0C0                ; $80C306
     trb.b $0E                   ; $80C309
     beq CODE_80C318             ; $80C30B
     lda.b $4C                   ; $80C30D
     bne CODE_80C318             ; $80C30F
-    jsl.l func_80E4DB           ; $80C311
+    jsl.l sfx_confirm           ; $80C311
     jsr.w menu_choice_begin     ; $80C315
 CODE_80C318:
     bra champ_menu_frame        ; $80C318
@@ -7936,7 +7936,7 @@ menu_choice_lines:
     tax                         ; $80C57C
     pla                         ; $80C57D
 menu_choice_panels:
-    jsr.w func_80B537           ; $80C57E
+    jsr.w vram_queue_push_dp    ; $80C57E
     lda.w #$007F                ; $80C581
     sta.b $14                   ; $80C584
     lda.b $5C                   ; $80C586
@@ -7948,7 +7948,7 @@ menu_choice_panels:
     adc.w #$08C4                ; $80C590
     tax                         ; $80C593
     lda.w #$0200                ; $80C594
-    jsr.w func_80B537           ; $80C597
+    jsr.w vram_queue_push_dp    ; $80C597
     lda.w #$007F                ; $80C59A
     sta.b $14                   ; $80C59D
     lda.b $5C                   ; $80C59F
@@ -7960,7 +7960,7 @@ menu_choice_panels:
     adc.w $BE08                 ; $80C5A9
     tax                         ; $80C5AC
     lda.w #$0200                ; $80C5AD
-    jsr.w func_80B537           ; $80C5B0
+    jsr.w vram_queue_push_dp    ; $80C5B0
     pla                         ; $80C5B3
     sta.b $4A                   ; $80C5B4
     pla                         ; $80C5B6
@@ -8146,7 +8146,7 @@ name_entry_lines:
     tax                         ; $80C729
     pla                         ; $80C72A
 name_entry_setup:
-    jsr.w func_80B537           ; $80C72B
+    jsr.w vram_queue_push_dp    ; $80C72B
     lda.w #$007F                ; $80C72E
     sta.b $14                   ; $80C731
     lda.b $5C                   ; $80C733
@@ -8158,7 +8158,7 @@ name_entry_setup:
     adc.w #$08C4                ; $80C73D
     tax                         ; $80C740
     lda.w #$0200                ; $80C741
-    jsr.w func_80B537           ; $80C744
+    jsr.w vram_queue_push_dp    ; $80C744
     lda.w #$0012                ; $80C747
     sta.b $BC                   ; $80C74A
     phb                         ; $80C74C
@@ -8485,7 +8485,7 @@ CODE_80C9CF:
     cmp.w #$000D                ; $80C9DD
     db $F0,$23 ; beq            ; $80C9E0
     inc.b $42                   ; $80C9E2
-    jsl.l func_80E4C5           ; $80C9E4
+    jsl.l sfx_click             ; $80C9E4
     sep.b #$20                  ; $80C9E8
     lda.w $C16C,x               ; $80C9EA
     ldx.b $40                   ; $80C9ED
@@ -8503,7 +8503,7 @@ CODE_80C9CF:
 CODE_80CA0A:
     lda.b $42                   ; $80CA0A
     db $F0,$1D ; beq            ; $80CA0C
-    jsl.l func_80E4C5           ; $80CA0E
+    jsl.l sfx_click             ; $80CA0E
     sep.b #$20                  ; $80CA12
     ldx.b $40                   ; $80CA14
     dex                         ; $80CA16
@@ -8522,7 +8522,7 @@ CODE_80CA30:
     beq CODE_80CA35             ; $80CA32
     rts                         ; $80CA34
 CODE_80CA35:
-    jsl.l func_80E4DB           ; $80CA35
+    jsl.l sfx_confirm           ; $80CA35
     ldx.b $3E                   ; $80CA39
 CODE_80CA3B:
     lda.w #$0001                ; $80CA3B
@@ -8702,7 +8702,7 @@ menu_controls_lines:
     tax                         ; $80CBAE
     pla                         ; $80CBAF
 menu_controls_setup:
-    jsr.w func_80B537           ; $80CBB0
+    jsr.w vram_queue_push_dp    ; $80CBB0
     lda.w #$007F                ; $80CBB3
     sta.b $14                   ; $80CBB6
     lda.b $5C                   ; $80CBB8
@@ -8714,7 +8714,7 @@ menu_controls_setup:
     adc.w #$08C4                ; $80CBC2
     tax                         ; $80CBC5
     lda.w #$0200                ; $80CBC6
-    jsr.w func_80B537           ; $80CBC9
+    jsr.w vram_queue_push_dp    ; $80CBC9
     lda.w #$007F                ; $80CBCC
     sta.b $14                   ; $80CBCF
     lda.b $5C                   ; $80CBD1
@@ -8726,7 +8726,7 @@ menu_controls_setup:
     adc.w #$11C0                ; $80CBDB
     tax                         ; $80CBDE
     lda.w #$0200                ; $80CBDF
-    jsr.w func_80B537           ; $80CBE2
+    jsr.w vram_queue_push_dp    ; $80CBE2
     lda.w #$0013                ; $80CBE5
     sta.b $BC                   ; $80CBE8
     phb                         ; $80CBEA
@@ -8773,7 +8773,7 @@ menu_controls_frame:
     lda.b $48                   ; $80CC4C
     beq CODE_80CC56             ; $80CC4E
     dec.b $48                   ; $80CC50
-    jsl.l func_80E4C5           ; $80CC52
+    jsl.l sfx_click             ; $80CC52
 CODE_80CC56:
     lda.w #$0400                ; $80CC56
     trb.b $0E                   ; $80CC59
@@ -8782,7 +8782,7 @@ CODE_80CC56:
     cmp.w #$0005                ; $80CC5F
     beq CODE_80CC6A             ; $80CC62
     inc.b $48                   ; $80CC64
-    jsl.l func_80E4C5           ; $80CC66
+    jsl.l sfx_click             ; $80CC66
 CODE_80CC6A:
     ldx.b $0E                   ; $80CC6A
     lda.w #$C0F0                ; $80CC6C
@@ -8797,7 +8797,7 @@ menu_button_assign:
     lda.b $48                   ; $80CC7E
     cmp.w #$0005                ; $80CC80
     beq CODE_80CCCB             ; $80CC83
-    jsl.l func_80E4C5           ; $80CC85
+    jsl.l sfx_click             ; $80CC85
     txa                         ; $80CC89
     ldy.w #$0010                ; $80CC8A
 CODE_80CC8D:
@@ -9118,7 +9118,7 @@ menu_gears_lines:
     tax                         ; $80CF4A
     pla                         ; $80CF4B
 menu_gears_panel:
-    jsr.w func_80B537           ; $80CF4C
+    jsr.w vram_queue_push_dp    ; $80CF4C
     lda.w #$007F                ; $80CF4F
     sta.b $14                   ; $80CF52
     lda.b $5C                   ; $80CF54
@@ -9131,7 +9131,7 @@ menu_gears_panel:
     tax                         ; $80CF61
     pla                         ; $80CF62
 menu_gears_setup:
-    jsr.w func_80B537           ; $80CF63
+    jsr.w vram_queue_push_dp    ; $80CF63
     lda.w #$007F                ; $80CF66
     sta.b $14                   ; $80CF69
     lda.b $5C                   ; $80CF6B
@@ -9143,7 +9143,7 @@ menu_gears_setup:
     adc.w #$08C4                ; $80CF75
     tax                         ; $80CF78
     lda.w #$0200                ; $80CF79
-    jsr.w func_80B537           ; $80CF7C
+    jsr.w vram_queue_push_dp    ; $80CF7C
     lda.w #$0012                ; $80CF7F
     sta.b $BC                   ; $80CF82
     phb                         ; $80CF84
@@ -9198,7 +9198,7 @@ menu_gears_frame:
     lda.b #$01                  ; $80CFF0
     sta.w $03A7,x               ; $80CFF2
     rep.b #$20                  ; $80CFF5
-    jsl.l func_80E4C5           ; $80CFF7
+    jsl.l sfx_click             ; $80CFF7
 CODE_80CFFB:
     lda.w #$0800                ; $80CFFB
     trb.b $0E                   ; $80CFFE
@@ -9207,7 +9207,7 @@ CODE_80CFFB:
     lda.b #$00                  ; $80D004
     sta.w $03A7,x               ; $80D006
     rep.b #$20                  ; $80D009
-    jsl.l func_80E4C5           ; $80D00B
+    jsl.l sfx_click             ; $80D00B
 CODE_80D00F:
     lda.w #$C0C0                ; $80D00F
     trb.b $0E                   ; $80D012
@@ -9216,7 +9216,7 @@ CODE_80D00F:
     bne CODE_80D024             ; $80D018
     lda.w #$0005                ; $80D01A
     sta.b $4E                   ; $80D01D
-    jsl.l func_80E4DB           ; $80D01F
+    jsl.l sfx_confirm           ; $80D01F
     rts                         ; $80D023
 CODE_80D024:
     bra CODE_80CFD9             ; $80D024
@@ -9634,7 +9634,7 @@ race_start_setup_end:
     asl a                       ; $80D40A
     tax                         ; $80D40B
     lda.w $CB14,x               ; $80D40C
-    jsr.w func_80D6F3           ; $80D40F
+    jsr.w velocity_toward_target; $80D40F
     ldx.w $0444                 ; $80D412
     lda.l $84A240,x             ; $80D415
     and.w #$00FF                ; $80D419
@@ -9859,7 +9859,7 @@ CODE_80D604:
     stz.w $0198                 ; $80D604
     lda.w #$FF80                ; $80D607
     sta.w $0196                 ; $80D60A
-    jsl.l func_80E4DB           ; $80D60D
+    jsl.l sfx_confirm           ; $80D60D
 CODE_80D611:
     lda.b $30                   ; $80D611
     cmp.w #$000D                ; $80D613
@@ -9972,7 +9972,7 @@ CODE_80D6D7:
     sta.b $22                   ; $80D6EE
     sta.b $20                   ; $80D6F0
     rts                         ; $80D6F2
-func_80D6F3:
+velocity_toward_target:
     sta.b $26                   ; $80D6F3
     and.w #$00FF                ; $80D6F5
     xba                         ; $80D6F8
@@ -10493,7 +10493,7 @@ CODE_80DB40:
     lda.b $14                   ; $80DB51
     pha                         ; $80DB53
     lda.w $CB14,x               ; $80DB54
-    jsr.w func_80D6F3           ; $80DB57
+    jsr.w velocity_toward_target; $80DB57
     pla                         ; $80DB5A
     sta.b $14                   ; $80DB5B
     plx                         ; $80DB5D
@@ -10514,7 +10514,7 @@ CODE_80DB65:
 window_shape_a:
     pea.w $817F                 ; $80DB7D
     plb                         ; $80DB80
-    jsr.w func_80DC5A           ; $80DB81
+    jsr.w window_table_head     ; $80DB81
     txa                         ; $80DB84
     clc                         ; $80DB85
     adc.w #$0033                ; $80DB86
@@ -10556,7 +10556,7 @@ CODE_80DBA4:
 window_shape_b:
     pea.w $817F                 ; $80DBCB
     plb                         ; $80DBCE
-    jsr.w func_80DC5A           ; $80DBCF
+    jsr.w window_table_head     ; $80DBCF
     txa                         ; $80DBD2
     clc                         ; $80DBD3
     adc.w #$0033                ; $80DBD4
@@ -10632,7 +10632,7 @@ CODE_80DC4A:
     bne CODE_80DC4A             ; $80DC56
     plb                         ; $80DC58
     rts                         ; $80DC59
-func_80DC5A:
+window_table_head:
     sta.b $14                   ; $80DC5A
     and.w #$00FF                ; $80DC5C
     clc                         ; $80DC5F
@@ -10921,7 +10921,7 @@ CODE_80DE9E:
     jmp.w $DFA8                 ; $80DEA5
 CODE_80DEA8:
     lda.w $C3EA,y               ; $80DEA8
-    jsr.w func_80E0C8           ; $80DEAB
+    jsr.w scenery_column_address; $80DEAB
     tay                         ; $80DEAE
     pea.w $817F                 ; $80DEAF
     plb                         ; $80DEB2
@@ -10977,7 +10977,7 @@ CODE_80DEA8:
     plb                         ; $80DF34
     jmp.w $DFDC                 ; $80DF35
     lda.w $C3EA,y               ; $80DF38
-    jsr.w func_80E0C8           ; $80DF3B
+    jsr.w scenery_column_address; $80DF3B
     tay                         ; $80DF3E
     pea.w $817F                 ; $80DF3F
     plb                         ; $80DF42
@@ -11021,7 +11021,7 @@ CODE_80DEA8:
     plb                         ; $80DFA4
     jmp.w $DFDC                 ; $80DFA5
     lda.w $C3EA,y               ; $80DFA8
-    jsr.w func_80E0C8           ; $80DFAB
+    jsr.w scenery_column_address; $80DFAB
     clc                         ; $80DFAE
     adc.w #$0040                ; $80DFAF
     tay                         ; $80DFB2
@@ -11154,7 +11154,7 @@ CODE_80E035:
     sta.b $80                   ; $80E0C1
     dec.b $7A                   ; $80E0C3
     jmp.w $DD5D                 ; $80E0C5
-func_80E0C8:
+scenery_column_address:
     asl a                       ; $80E0C8
     cmp.w #$0040                ; $80E0C9
     bcs CODE_80E0D2             ; $80E0CC
@@ -11610,7 +11610,7 @@ irq_split_bottom:
     pla                         ; $80E4C2
     plb                         ; $80E4C3
     rti                         ; $80E4C4
-func_80E4C5:
+sfx_click:
     pha                         ; $80E4C5
     sep.b #$20                  ; $80E4C6
     lda.b #$11                  ; $80E4C8
@@ -11626,7 +11626,7 @@ shop_flag_fb:
     rep.b #$20                  ; $80E4D7
     pla                         ; $80E4D9
     rtl                         ; $80E4DA
-func_80E4DB:
+sfx_confirm:
     pha                         ; $80E4DB
     sep.b #$20                  ; $80E4DC
     lda.b #$13                  ; $80E4DE
@@ -11763,7 +11763,7 @@ ticker_screen_show:
     stz.b $7C                   ; $80E62A
     lda.w #$0000                ; $80E62C
     sta.b $7E                   ; $80E62F
-    jsr.w func_80EB66           ; $80E631
+    jsr.w ticker_sprite_draw    ; $80E631
     jsr.w oam_finish_near       ; $80E634
     phb                         ; $80E637
     lda.b $C4                   ; $80E638
@@ -12298,7 +12298,7 @@ CODE_80EA3A:
     bne CODE_80EA44             ; $80EA3F
     jsr.w spark_step            ; $80EA41
 CODE_80EA44:
-    jsr.w func_80EB66           ; $80EA44
+    jsr.w ticker_sprite_draw    ; $80EA44
     jsr.w oam_finish_near       ; $80EA47
     inc.b $86                   ; $80EA4A
     lda.b $46                   ; $80EA4C
@@ -12438,7 +12438,7 @@ CODE_80EAD0:
     sta.b $3E                   ; $80EB63
 CODE_80EB65:
     rts                         ; $80EB65
-func_80EB66:
+ticker_sprite_draw:
     lda.b $22                   ; $80EB66
     xba                         ; $80EB68
     and.w #$00FF                ; $80EB69
@@ -12966,7 +12966,7 @@ CODE_80EF94:
     ldx.w #$D750                ; $80EFFC
     lda.w #$0081                ; $80EFFF
     ldy.w #$05C4                ; $80F002
-    jsr.w func_80B556           ; $80F005
+    jsr.w type_text_start       ; $80F005
     lda.w #$0080                ; $80F008
     sta.b $E5                   ; $80F00B
     lda.w #$001C                ; $80F00D
@@ -13052,7 +13052,7 @@ CODE_80EF94:
     sta.b $36                   ; $80F0E7
     stz.b $34                   ; $80F0E9
     stz.b $32                   ; $80F0EB
-    jsr.w func_80F745           ; $80F0ED
+    jsr.w zoom_line_tables_build; $80F0ED
     stz.b $30                   ; $80F0F0
     lda.w #$0F00                ; $80F0F2
     sta.w $0198                 ; $80F0F5
@@ -13147,7 +13147,7 @@ CODE_80F1BD:
     stz.w $0198                 ; $80F1BD
     lda.w #$FF80                ; $80F1C0
     sta.w $0196                 ; $80F1C3
-    jsl.l func_80E4DB           ; $80F1C6
+    jsl.l sfx_confirm           ; $80F1C6
 CODE_80F1CA:
     phd                         ; $80F1CA
     lda.w #$0000                ; $80F1CB
@@ -13179,7 +13179,7 @@ CODE_80F23D:
     sta.b $7C                   ; $80F23D
 CODE_80F23F:
     jsr.w inverse_scale         ; $80F23F
-    jsr.w func_80F745           ; $80F242
+    jsr.w zoom_line_tables_build; $80F242
     clc                         ; $80F245
     rts                         ; $80F246
 title_stars_spread:
@@ -13221,7 +13221,7 @@ CODE_80F259:
     lda.w #$0800                ; $80F293
     sta.b $40                   ; $80F296
     jsr.w inverse_scale         ; $80F298
-    jsr.w func_80F745           ; $80F29B
+    jsr.w zoom_line_tables_build; $80F29B
     clc                         ; $80F29E
     rts                         ; $80F29F
 title_zoom_pan:
@@ -13262,7 +13262,7 @@ CODE_80F2DE:
     sbc.w #$0080                ; $80F2E1
     sta.b $3A                   ; $80F2E4
     jsr.w inverse_scale         ; $80F2E6
-    jsr.w func_80F745           ; $80F2E9
+    jsr.w zoom_line_tables_build; $80F2E9
     clc                         ; $80F2EC
     rts                         ; $80F2ED
 title_zoom_cycle:
@@ -13274,7 +13274,7 @@ CODE_80F2F8:
     inc a                       ; $80F2F8
     sta.b $30                   ; $80F2F9
     jsr.w inverse_scale         ; $80F2FB
-    jsr.w func_80F745           ; $80F2FE
+    jsr.w zoom_line_tables_build; $80F2FE
     clc                         ; $80F301
     rts                         ; $80F302
 title_zoom_settle:
@@ -13346,7 +13346,7 @@ CODE_80F382:
     sta.b $30                   ; $80F383
 CODE_80F385:
     jsr.w inverse_scale         ; $80F385
-    jsr.w func_80F745           ; $80F388
+    jsr.w zoom_line_tables_build; $80F388
     clc                         ; $80F38B
     rts                         ; $80F38C
 mode7_zoom_view:
@@ -13375,7 +13375,7 @@ mode7_zoom_view:
     sta.w $210E                 ; $80F3BE
     rep.b #$20                  ; $80F3C1
     rts                         ; $80F3C3
-func_80F3C4:
+intro_upload_part_a:
     lda.w #$1801                ; $80F3C4
     sta.w $4300                 ; $80F3C7
     lda.w #$2000                ; $80F3CA
@@ -13392,10 +13392,10 @@ func_80F3C4:
     rep.b #$20                  ; $80F3E8
     inc.b $3E                   ; $80F3EA
     jsr.w inverse_scale         ; $80F3EC
-    jsr.w func_80F745           ; $80F3EF
+    jsr.w zoom_line_tables_build; $80F3EF
     clc                         ; $80F3F2
     rts                         ; $80F3F3
-func_80F3F4:
+intro_upload_part_b:
     lda.w #$1801                ; $80F3F4
     sta.w $4300                 ; $80F3F7
     lda.w #$24A0                ; $80F3FA
@@ -13412,7 +13412,7 @@ func_80F3F4:
     rep.b #$20                  ; $80F418
     inc.b $3E                   ; $80F41A
     jsr.w inverse_scale         ; $80F41C
-    jsr.w func_80F745           ; $80F41F
+    jsr.w zoom_line_tables_build; $80F41F
     clc                         ; $80F422
     rts                         ; $80F423
 title_mode7_setup:
@@ -13463,7 +13463,7 @@ title_mode7_setup:
     sta.b $80                   ; $80F4A1
     inc.b $3E                   ; $80F4A3
     jsr.w inverse_scale         ; $80F4A5
-    jsr.w func_80F745           ; $80F4A8
+    jsr.w zoom_line_tables_build; $80F4A8
     clc                         ; $80F4AB
     rts                         ; $80F4AC
 upload_slice_0:
@@ -13559,7 +13559,7 @@ upload_slice_15:
     rep.b #$20                  ; $80F589
     inc.b $3E                   ; $80F58B
     jsr.w inverse_scale         ; $80F58D
-    jsr.w func_80F745           ; $80F590
+    jsr.w zoom_line_tables_build; $80F590
     clc                         ; $80F593
     rts                         ; $80F594
 title_zoom_drop:
@@ -13581,7 +13581,7 @@ CODE_80F5A7:
     dex                         ; $80F5B4
     bpl CODE_80F5A7             ; $80F5B5
     jsr.w inverse_scale         ; $80F5B7
-    jsr.w func_80F745           ; $80F5BA
+    jsr.w zoom_line_tables_build; $80F5BA
     clc                         ; $80F5BD
     rts                         ; $80F5BE
 title_zoom_count:
@@ -13590,7 +13590,7 @@ title_zoom_count:
     inc.b $3E                   ; $80F5C3
 CODE_80F5C5:
     jsr.w inverse_scale         ; $80F5C5
-    jsr.w func_80F745           ; $80F5C8
+    jsr.w zoom_line_tables_build; $80F5C8
     clc                         ; $80F5CB
     rts                         ; $80F5CC
 title_frame_begin:
@@ -13772,7 +13772,7 @@ CODE_80F73F:
     lda.w #$2A00                ; $80F73F
     sta.b $38                   ; $80F742
     rts                         ; $80F744
-func_80F745:
+zoom_line_tables_build:
     ldx.b $34                   ; $80F745
     lda.b $3A                   ; $80F747
     bne CODE_80F766             ; $80F749
@@ -14316,7 +14316,7 @@ title_screen_run_close:
     plb                         ; $80FBCF
     rtl                         ; $80FBD0
 nmi_target_80FBD1:
-    jsl.l func_8A8000           ; $80FBD1
+    jsl.l title_nmi_none        ; $80FBD1
     jmp.w nmi_tail              ; $80FBD5
 oam_clear_long:
     jsr.w oam_clear             ; $80FBD8
@@ -14384,7 +14384,7 @@ nmi_target_80FC5F:
     plb                         ; $80FC6C
     lda.w #$0100                ; $80FC6D
     tcd                         ; $80FC70
-    jsl.l func_8AA050           ; $80FC71
+    jsl.l menu_vblank           ; $80FC71
     plb                         ; $80FC75
     lda.w #$0000                ; $80FC76
     tcd                         ; $80FC79

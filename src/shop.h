@@ -84,17 +84,17 @@ void shop_buy_list10(uint16_t dp);
 // entry (list D+$48, row D+$4A; shop_buy_handler returns it).
 uint16_t shop_buy_handler(uint16_t dp);
 void shop_buy_dispatch(uint16_t dp);
-// $80:930A: list 0, the car's colour: $0392 + D+$94 = the row (a byte), then func_80E4DB.
+// $80:930A: list 0, the car's colour: $0392 + D+$94 = the row (a byte), then sfx_confirm.
 void shop_buy_colour(uint16_t dp);
 
 // $01FB = $12. ($80:E4D0, long)
 void shop_flag_fb(uint16_t dp);
 
 // Queue the shop panel's VRAM upload: $03C0 bytes from $7F:$5E to VRAM $5C + $0400.
-// Returns func_80B537's result. ($80:9DBC)
+// Returns vram_queue_push_dp's result. ($80:9DBC)
 uint16_t shop_panel_upload(uint16_t dp);
 
-// The current item's picture: func_80B58D with $81 and the item's table entry. ($80:9BF2)
+// The current item's picture: type_text_switch with $81 and the item's table entry. ($80:9BF2)
 void shop_item_picture(uint16_t dp);
 
 // Copy the current item's text block (from bank $89) to $0100 + $01C4. ($80:B096)
@@ -171,7 +171,7 @@ void shop_item_icon_draw(uint16_t dp, uint16_t group);
 
 // The second item dispatch's handlers, one per list (the part level byte of D+$94 + $0393
 // .. $0397). Carry clear: the icon of that level (shop_item_icon_draw); carry set: queue the
-// level's panel upload (func_80B537). ($80:9F5B list 1, $80:9F9A list 2, $80:9FD9 list 3,
+// level's panel upload (vram_queue_push_dp). ($80:9F5B list 1, $80:9F9A list 2, $80:9FD9 list 3,
 // $80:A057 list 4, $80:A018 list 5)
 void shop_item_icon_1(uint16_t dp, bool upload);
 void shop_item_icon_2(uint16_t dp, bool upload);
@@ -215,7 +215,7 @@ void shop_panel_clear(uint16_t dp);
 // on, by D+$44 * 2) go to $01EE/$01F0/$0182/$0186/$0188/$018E + D+$C4, and, while the text
 // types, the icon, the level marks and the labels are redrawn. Once the text is typed (D+$8C
 // = D+$8E): a typewriter step, the panel's static (random tiles in its map at $7F:00C4 and
-// random words at $7F:0710, + D+$5E), both uploaded (func_80B537), D+$4E counts.
+// random words at $7F:0710, + D+$5E), both uploaded (vram_queue_push_dp), D+$4E counts.
 void shop_panel_frame(uint16_t dp);
 
 // The list cursor's range check ($80:B359): (D+$48 * 8) in the high byte, swapped with
@@ -228,7 +228,7 @@ bool shop_list_locked(uint16_t dp);
 // D+$F0 = x / 2 and x = $1E. Returns the new x.
 uint16_t shop_list_label(uint16_t dp, uint16_t x);
 // Step the list cursor D+$48 down ($80:B333, not below 0) or up ($80:B345, not past D+$F0)
-// unless locked; a step clears D+$4E and plays sound $11 (func_80E4C5).
+// unless locked; a step clears D+$4E and plays sound $11 (sfx_click).
 void shop_list_prev(uint16_t dp);
 void shop_list_next(uint16_t dp);
 // - shop_item_view_f ($80:A333): the spinning ring (shop_ring), a group, segments
@@ -285,7 +285,7 @@ void shop_gauge_line(uint16_t dp, uint8_t speed, uint16_t y, uint16_t string);
 void shop_item_dispatch_view(uint16_t dp);
 
 // The item's panel ($80:9C28): by the table at $81:A899 (list, row), one handler per list
-// ($80:9C47 ... $80:9D9E) queues one or two uploads (func_80B537, priority $7F) of the
+// ($80:9C47 ... $80:9D9E) queues one or two uploads (vram_queue_push_dp, priority $7F) of the
 // item's pictures: VRAM D+$5C + a fixed offset per handler, from D+$5E + $0900 + the
 // picture's offset, with its size; the pictures' (offset, size) pairs are at $81:A892 +
 // the item's word at $81:A89B (the first pair) and + 4 (the second).

@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 // $81:F251: an empty routine (a lone RTS) that 19 places call.
-void func_81F251(void);
+void cars_order_nop(void);
 
 // Clear the direct-page scratch area $0114-$0193 (64 words).
 void clear_dp_scratch(void);
@@ -16,15 +16,15 @@ void clear_dp_scratch(void);
 // first entry, each entry's value is stored at $FACD + the previous value, and the list
 // is closed by storing the first entry at $FACD + the index in $1E90. Most likely the
 // race order (20 cars). Returns the first entry.
-uint16_t func_81F1FC(void);
+uint16_t cars_order_relink(void);
 
 // Two objects from the table entry at byte offset `entry` ($0D60 x, $0D68 y): slots come
 // from take_slot; the second sits 2 * $014C lower. Advances the entry's x by 8.
-void func_8AA216(uint16_t entry);
+void sprite_frame_column(uint16_t entry);
 
 // A 2-tile sprite at byte offset `slot` of the tables $05C0/$06C0/$07C0/$08C0: x from
 // $017A (and x + 16), y from $017C, tiles $04A0/$04A2. Returns slot + 4.
-uint16_t func_8A92CF(uint16_t slot);
+uint16_t scene_object_small(uint16_t slot);
 
 // Offset of a cell in a 32-column map of words: row ($0138) * 64 + column ($0136) * 2.
 // The original doubles the column in place ($0136 <<= 1). Returns the offset.
@@ -33,7 +33,7 @@ uint16_t tilemap_offset(void);
 // If $013C >= 10: set the word at $0D04 + ($013C - 10) to 4 when $015A is odd, else 0.
 // (With $013C < 10 the original returns with Y still on the stack, i.e. through a bogus
 // return address; no movie reaches that, and this C does nothing then.)
-void func_8AB700(void);
+void text_odd_half_shift(void);
 
 // Move the word at `value` one step towards the word at `target`, up to `steps` times
 // (the original's Y), stopping early once they are equal. Returns the steps left;
@@ -58,56 +58,56 @@ void byte_buffer_end(void);
 void byte_buffer_decimal(uint16_t value);
 
 // $01FB = $11 / $13.
-void func_80E4C5(void);
-void func_80E4C5_at(uint16_t dp);  // (two-race-2: on the caller's direct page)
-void func_80E4DB(void);
-void func_80E4DB_at(uint16_t dp);  // (two-race-2: on the caller's direct page)
+void sfx_click(void);
+void sfx_click_at(uint16_t dp);  // (two-race-2: on the caller's direct page)
+void sfx_confirm(void);
+void sfx_confirm_at(uint16_t dp);  // (two-race-2: on the caller's direct page)
 
 // $01CC = x, byte $01CE = a, $01E3 = 0, $01E1 = 9.
-void func_80B58D(uint8_t a, uint16_t x);
-void func_80B58D_at(uint16_t dp, uint8_t a, uint16_t x);  // (two-race-2: on the caller's direct page)
+void type_text_switch(uint8_t a, uint16_t x);
+void type_text_switch_at(uint16_t dp, uint8_t a, uint16_t x);  // (two-race-2: on the caller's direct page)
 
 // Shift the 48-bit number D+$46 : D+$44 : `low` right by 4 (D+$44 and D+$46 keep the
 // result) and return its low word shifted right by 12 more (lsr_n; *carry = the last bit
 // out): bits 16-19 of the original number.
-uint16_t func_8ABFBC(uint16_t low, bool* carry);
+uint16_t bcd_digit_take(uint16_t low, bool* carry);
 
 // $0142 = the five BCD digits of $0144 (four nibbles, low first) and $0146 (its low
 // nibble) as a binary number (weights 1, 10, 100, 1000, 10000 at $8A:CABA), taking the
-// digits off with func_8ABFBC (which shifts $0144-$0146 right by 4 each time). Returns
+// digits off with bcd_digit_take (which shifts $0144-$0146 right by 4 each time). Returns
 // the A it leaves: the last sum, or 0 if the last digit was 0.
 uint16_t bcd_to_binary(uint16_t a);
 
 // If the byte `b` is not zero: store it at $1B30 + x (an 8-byte ring) and return
 // (x + 1) & 7; else return x.
-uint16_t func_80899F(uint8_t b, uint16_t x);
+uint16_t sfx_queue_push(uint8_t b, uint16_t x);
 
 // Shift the inverse of bit 0 of `a` into the word $0156 (from the right) and add it to
 // the word $0158. Returns the new $0158.
-uint16_t func_8AA022(uint16_t a);
+uint16_t pad_present_bit(uint16_t a);
 
 // Set to $FFFF each of the seven words $01CF-$01DB that equals $01DD.
-void func_80B7BB(void);
-void func_80B7BB_at(uint16_t dp);  // (two-race-2: on the caller's direct page)
+void type_cells_unmark_cursor(void);
+void type_cells_unmark_cursor_at(uint16_t dp);  // (two-race-2: on the caller's direct page)
 
 // byte_buffer_decimal of $015E, after a space if it is below 10 (signed): two columns.
 void byte_buffer_decimal2(void);
 
-// Queue the request bytes $01FB, $01FC, $02FB, $02FC (non-zero ones; func_80899F into the
+// Queue the request bytes $01FB, $01FC, $02FB, $02FC (non-zero ones; sfx_queue_push into the
 // ring at $1B30, write index $1B24) and clear them; then, if the ring is not empty, take
 // one (read index $1B26): $0463 = it | $FF00, $0465 = $FF00, $0467 = 0 (byte).
-void func_80894E(void);
+void sfx_queue_send(void);
 
 // The 8 decimal digits of `value` as BCD, ones in the low nibble, by dividing by 10 on
 // the CPU divider; left in D+$16 (low word) and D+$18 (high word). Returns it.
 uint32_t binary_to_bcd(uint16_t dp, uint16_t value);
 
-// $0156 = $0158 = 0, then func_8AA022 of the words $0018, $0014, $0010, $000C in turn.
+// $0156 = $0158 = 0, then pad_present_bit of the words $0018, $0014, $0010, $000C in turn.
 // Returns the final $0158.
-uint16_t func_8AA005(void);
+uint16_t pads_present_count(void);
 
 // 2a + $B990 when 2a < $40, else 2a + $2400.
-uint16_t func_80E0C8(uint16_t a);
+uint16_t scenery_column_address(uint16_t a);
 
 // Hide every sprite: fill the 512-byte table at $0900 with $E0 and reset the slot
 // indices $0172 and $0174.
@@ -119,20 +119,20 @@ void oam_clear_long(void);
 // Two sprites at the slot D+$74 (then advanced by 8): tile $3892 at (D+$EE + D+$E7 + $5A,
 // $08) and tile $3890 at (D+$E7 + $5C, $0A), both with $0100 in the extra table at $0B01;
 // D+$EE counts down to 0 first. Returns the new D+$74.
-uint16_t func_808FFC(void);
-uint16_t func_808FFC_at(uint16_t dp);  // (two-race-2: on the caller's direct page)
+uint16_t shop_level_marks_return(void);
+uint16_t shop_level_marks_return_at(uint16_t dp);  // (two-race-2: on the caller's direct page)
 
 // For each non-zero word p of the zero-terminated table at `table` (24-bit; the original
-// reads it through DB), func_8AB680 of the list at p + 4 in the same bank. D+$4A = the
+// reads it through DB), menu_flags_init of the list at p + 4 in the same bank. D+$4A = the
 // table's address.
-void func_8AA4BE(uint32_t table);
+void menus_flags_init(uint32_t table);
 
 // $014A = ($0136 >> 2) + $0108.
-uint16_t func_8A8232(void);
+uint16_t title_view_line_a(void);
 
 // Unless bit 15 of $047C is set: $0463 = a, $0465 = x, $0467 = 0 (byte; $0466 is then
 // overwritten by x's high byte).
-void func_82AD12(uint16_t a, uint16_t x);
+void sound_request(uint16_t a, uint16_t x);
 
 // $0142 in BCD into $0144 (four digits, ones lowest) and $0146 (the ten-thousands), by
 // repeated subtraction of the weights at $8A:CABA; $0142 ends as 0.
@@ -143,33 +143,33 @@ void func_82F380(void);
 // Another one.
 void func_82FB1C(void);
 
-// Shift the 32-bit numbers $0390:$038E and $03BF:$03BD left (func_8AC03D) or right
-// (func_8AC024) by 12 bits, one bit at a time. Return the last bit shifted out of the
+// Shift the 32-bit numbers $0390:$038E and $03BF:$03BD left (money_shift_up12) or right
+// (money_shift_down12) by 12 bits, one bit at a time. Return the last bit shifted out of the
 // second number.
-bool func_8AC03D(void);
-bool func_8AC024(void);
+bool money_shift_up12(void);
+bool money_shift_down12(void);
 
 // Set the byte $0D23 + i, i = the byte at $8A:C599 + (D+$3C - 10), from the flags byte
 // $1516 + x: bit 7 set -> $E0; else bit 6 clear -> $E7; else its low 5 bits from the
 // byte at $8A:C5B7 + (D+$6E & $1F) (D+$6E then counts up, as a byte). Returns the byte.
-uint8_t func_8AA32B(uint16_t x);
+uint8_t menu_item_colour_set(uint16_t x);
 
 // The first of the words $000E, $0012, $0016, $001A with bit 11 set (else, the first with
 // bit 10) has that bit cleared, and then, for the object x: on bit 11, unless the word
 // before D+$4A in bank $8A is $FFFF; on bit 10, if the word 8 bytes after D+$4A is not
 // zero: clear bits 0 and 6 of $1516 + x, set bits 0 and 6 of $1514 + x (bit 11) or
-// $1518 + x (bit 10), zero D+$64, D+$66, D+$6E, and func_8AA48D. Returns 11, 10 or 0
+// $1518 + x (bit 10), zero D+$64, D+$66, D+$6E, and menu_sfx_click. Returns 11, 10 or 0
 // (no bit found).
-int func_8AA381(uint16_t x);
+int menu_focus_updown(uint16_t x);
 
 // If D+$54 is not zero, count D+$52 up; every 8th count, D+$64 = the next word of the
 // cycle 1, 2, 3, 4, 3, 2 at $8A:82B4 (index D+$50, in bytes, wrapping at 12). Returns the
 // value the original leaves in A (0; the count's low 3 bits; or the word).
-uint16_t func_8A8290(void);
+uint16_t title_bob_step(void);
 
 // $8A:A050 (long; D = $0100): when D+$8E is not 0, upload_7f_to_3000, oam_from_objects
-// and count $0164 (every 8th count also $0166); then func_8AA005. Returns its result.
-uint16_t func_8AA050(void);
+// and count $0164 (every 8th count also $0166); then pads_present_count. Returns its result.
+uint16_t menu_vblank(void);
 
 // Start a fade up to full brightness: target $0F00, step $0080 (the NMI moves $019A).
 void fade_in_start(void);
@@ -234,7 +234,7 @@ void flag_03dc_from_52(void);
 void variant_lines(void);
 // $8A:98F0: D+$5A = $0A, or 4.
 void variant_5a(void);
-// $8A:99BE: D+$66 = $28 (func_8A99D0, its tail), or 8.
+// $8A:99BE: D+$66 = $28 (slot_end_default, its tail), or 8.
 void variant_66(void);
 
 // $8A:9AC9: D+$56 lines of text from $8A:9DEE (zero-ended strings, one after another)
@@ -253,7 +253,7 @@ void race_clear_0242_0208(void);
 // least); as it passes $D2, $8C and $46 the light becomes 2, 3, 4 and, past 2, 5 (GO:
 // $1ECE = 1, bit 3 of $0244, $02F7, $02A6 and $0359 set, and the sound's volume $22
 // instead of $1E). The light goes to $0233, $02E6, $0295 and $0348, and a light not 0
-// is announced through func_82AD12 ($FF00 | volume, $2000). A negative $1ECE (unless
+// is announced through sound_request ($FF00 | volume, $2000). A negative $1ECE (unless
 // $047C is negative) sets $0233 = $3D and $02E6 = $3E, or $45 when $03DC's bits 4-7 are
 // not 3.
 void race_countdown(void);
@@ -289,7 +289,7 @@ void track_entry_bounds(void);
 // Returns that word.
 uint16_t track_event_clear(void);
 
-// A track event set (DB = $7E): its pattern goes to $1F0A; func_82EC09 for entry `y` gives
+// A track event set (DB = $7E): its pattern goes to $1F0A; track_entry_span for entry `y` gives
 // a position, written to $1F0E and, at D+$1A, $7E:3C6C/$3CAC; that plus D+$1E to $1F10 and
 // $3F6C/$3FAC; bit 0 of $3D6C set, and $3DAC set to the same. Returns that word. Five
 // entries load the pattern and jump to the shared body at $82:EB1A: $82:EA81 ($2007),
@@ -351,9 +351,9 @@ void block_copy_7f2000(uint16_t dp, uint16_t* x, uint16_t* y);
 void text_line_push(uint16_t x);
 
 // $8A:99D0: D+$66 = $28.
-void func_8A99D0(void);
+void slot_end_default(void);
 // $8A:96C2: D+$40 + 1, returned.
-uint16_t func_8A96C2(void);
+uint16_t results_frame_count(void);
 // The two window HDMA tables at $0D00 and $0D20: 7 bands of 24 lines (the second with
 // $E0 words), each table ending in 0.
 void hdma_window_tables_init(void);
@@ -362,35 +362,35 @@ void hdma_window_tables_init(void);
 // walking from the index $00FE (in bytes, wrapping at $100) up to `y`, every entry equal
 // to entry y in both tables gets bit 15 set in its $F733 word. D+$14 = y, D+$16/D+$18 =
 // the entry. Returns whether the walk ran (the index $00FE was not already y).
-bool func_85CDAF(uint16_t y);
+bool road_objects_mark_dupes(uint16_t y);
 
 // $013A = $2A - ($013C >> 4).
-uint16_t func_8A869A(void);
+uint16_t title_bg2_scroll(void);
 // $014C = ($0138 >> 2) - $49 + $0164.
-uint16_t func_8A823D(void);
+uint16_t title_view_line_b(void);
 // $0600 = ($013C >> 2) - $CA, $0700 = ($013E >> 2) + $1B. Returns the second.
-uint16_t func_8A8325(void);
+uint16_t scene_lead_sprite_place(void);
 
 // Reset a block of direct-page state: $01CC = x, byte $01CE = a, $01C8 = y, $01CA = 0,
 // the eight words $01CF-$01DD = $FFFF, $01C6 = $01E3 = 0, $01E5 = $0100, $01E1 = 9,
 // $01F6 = $01F8 = 0, $01F9 = $19.
-void func_80B556(uint8_t a, uint16_t x, uint16_t y);
-void func_80B556_at(uint16_t dp, uint8_t a, uint16_t x, uint16_t y);  // (two-race-2: on the caller's direct page)
+void type_text_start(uint8_t a, uint16_t x, uint16_t y);
+void type_text_start_at(uint16_t dp, uint8_t a, uint16_t x, uint16_t y);  // (two-race-2: on the caller's direct page)
 
 // binary_to_bcd5 of the words $038E and $03BD, each result back in place as 32 bits
-// ($038E:$0390, $03BD:$03BF), then func_8AC03D. Returns its carry.
-bool func_8ABF76(void);
+// ($038E:$0390, $03BD:$03BF), then money_shift_up12. Returns its carry.
+bool money_to_bcd(void);
 
-// The inverse: func_8AC024, then bcd_to_binary of $038E:$0390 into $038E and of
+// The inverse: money_shift_down12, then bcd_to_binary of $038E:$0390 into $038E and of
 // $03BD:$03BF into $03BD. Returns the second result.
-uint16_t func_8ABF4E(void);
+uint16_t money_from_bcd(void);
 
 // Ten entries at the word index x of the tables $06C0, $07C0, $05C0, $08C0 (two rows of
 // five): $06C0 = D+$7A, +$10, ... per row (the original chains its ADCs, so a carry out of
 // one row's sums adds 1 to the next sum), $07C0 = D+$7C (first row) and D+$7C + $10
 // (second), $05C0 = 1, $08C0 = the tiles $04AA, $04AC, $04AE, $04C0 ... $04CC. Returns
 // x + $14.
-uint16_t func_8A9202(uint16_t x);
+uint16_t scene_object_large(uint16_t x);
 
 // A step toward the target (x, y) = (low byte, high byte of `target`) from the 8.8
 // position D+$34 / D+$36: d = (x << 8) - D+$34 and (y << 8) - D+$36 (kept in D+$16 / D+$18),
@@ -399,27 +399,27 @@ uint16_t func_8A9202(uint16_t x);
 // its d. The low bytes of D+$34 and D+$36 are then set to the value it leaves in A (d_y, or
 // the negated D+$3A when d_y is negative). D+$14 = |d_x|, D+$26 = the divisor. The longer
 // axis is chosen by the sign of |d_y| - |d_x|. Returns A.
-uint16_t func_80D6F3(uint16_t target);
+uint16_t velocity_toward_target(uint16_t target);
 
 // Two empty long routines (a lone RTL each).
-void func_8A8000(void);
-void func_8A987F(void);
+void title_nmi_none(void);
+void results_nmi_none(void);
 
 // Append the words (a, x, y, D+$14) to the four tables $1900, $1940, $19C0, $1980 at
 // index D+$8C, then advance it: D+$8C = ((index + 2) & $3F) + D+$8A (32 entries in a
 // ring, D+$8A choosing the ring). Returns the new index.
-uint16_t func_80B537(uint16_t dp, uint16_t a, uint16_t x, uint16_t y);
+uint16_t vram_queue_push_dp(uint16_t dp, uint16_t a, uint16_t x, uint16_t y);
 
 // One step of a two-column wipe: through the long pointer at $0170 (+ $0172 bank), set
 // the word at columns $0176 and $0174 of 28 rows ($40 bytes apart) to tile $3D, counting
 // changed cells in $0178; then the columns move apart ($0176 += 2, $0174 -= 2).
-void func_8AB942(void);
+void wipe_columns_step(void);
 
 // Clear the object tables' first column ($0500-$05F7) and the slot counter $018C.
 void clear_object_slots(void);
 
 // $0D90 = $013C * 8 - $1C and $0D78 = $015A * 8 (targets for step_toward_0d68/0d70).
-void func_8AA469(void);
+void menu_frame_target_set(void);
 
 // Skip `n` zero-terminated strings starting at bus address `list`, returning the
 // address of the next one (also left in $0144). The original steps over each terminator
@@ -437,45 +437,45 @@ uint16_t take_nibble(uint16_t dp);
 // refused (returns true), else the cooldown restarts from y and the request is stored.
 // Returns true when refused by the cooldown, where the original's carry is set too; on the
 // other paths the original leaves the caller's carry, so false there is not a carry.
-bool func_83FE9A(uint16_t dp, uint16_t a, uint16_t x, uint16_t y);
+bool sound_request_cooldown(uint16_t dp, uint16_t a, uint16_t x, uint16_t y);
 
 // Draw the sprite frame of the table entry at byte offset `entry`: first its width
 // ($0D70), y ($0D68) and x offset ($0D80) each step towards their targets ($0D78, $0D90,
 // $0D88) by up to $017E, $017C and $017A steps. The frame is three rows $014C apart,
 // centred on x ($0D60) + the offset: a left column (tiles $3000/$3001/$B000), one
-// func_8AA216 column per 8 pixels of width, and a right column (the left one flipped,
+// sprite_frame_column column per 8 pixels of width, and a right column (the left one flipped,
 // $7000/$7001/$F000). $0148 = width / 2; x, y and width are left as they were.
 void sprite_frame(uint16_t entry);
 
 // Show or hide seven objects by the mask word for $0158 (table $8A:9FF9): object i
 // (offsets at $8A:9FE9) gets bit 7 of its $1516 flags cleared when mask bit i is set,
 // set otherwise. $0158 is 0-5 in the game.
-void func_8A9FA1(void);
+void menu_items_mask_apply(void);
 
 // Fill the 32x64 map of words at $7F:0000 with tile $003D (a blank).
 void clear_tilemap_7f(void);
 
 // $0192 += $0DCA.
-void func_8ABC32(void);
+void password_checksum_add(void);
 
 // Clear the 16 words $0DAC-$0DCB.
-void func_8ABC7F(void);
+void password_bits_clear(void);
 
 // For entry `x`: the byte at $7E:8CB3 + x as the top 8 bits of a signed 12-bit value
 // (sign-extended, times 16) minus the byte at $7E:8CB5 + x; that byte, doubled, is left
 // in $011E. Returns the difference.
-uint16_t func_82EC09(uint16_t x);
+uint16_t track_entry_span(uint16_t x);
 
 // Wipe the map at $7F:0000 with tile $3D from both edges inwards: 16 steps of
-// func_8AB942, waiting a frame after each step that changed a cell. Returns the frame
+// wipe_columns_step, waiting a frame after each step that changed a cell. Returns the frame
 // the last wait ended on, or 0 when the last step changed nothing (the original's A).
 uint16_t wipe_columns(void);
 
-// $01FB = $11 (or $13 for func_8AA49E) and $0D7E = $0A8C.
-void func_8AA48D(void);
-void func_8AA49E(void);
+// $01FB = $11 (or $13 for menu_sfx_confirm) and $0D7E = $0A8C.
+void menu_sfx_click(void);
+void menu_sfx_confirm(void);
 // $8A:A4AF: the same with $12 (the password screen's refusal), A not kept.
-void func_8AA4AF(void);
+void menu_sfx_error(void);
 
 // Set the first word of each of the 128 entries of $0900 (4 bytes each) to $E000.
 void clear_sprites(void);
@@ -483,58 +483,58 @@ void clear_sprites(void);
 // Load entry `i` (a byte offset) of six parallel word tables in bank $86 ($DAF5, $DB47,
 // $DB99, $DBEB, $DC3D, $DC8F; 41 entries each) into $1EA0, $1EA2, $1EA4, $1EA6, $1EAA and
 // $1EAC. Returns the $1EA0 value.
-uint16_t func_83EA9B(uint16_t i);
+uint16_t car_handling_load(uint16_t i);
 
 // The 16 words $0DAC-$0DCB are a 256-bit number, $0DAC the most significant word.
-// func_8ABB5C shifts it right `count` times (1-65536; 0 means 65536): the first bit in at
+// password_bits_pull shifts it right `count` times (1-65536; 0 means 65536): the first bit in at
 // the top is *carry, the next ones are taken from the top of $0146 (which fills with 1s);
 // returns the bits shifted out at the bottom (last one in bit 0) and leaves the last
 // $0146 bit taken in *carry.
-uint16_t func_8ABB5C(uint16_t count, bool* carry);
+uint16_t password_bits_pull(uint16_t count, bool* carry);
 
 // The password text at $0D40: (bits / 5) + 1 characters of 5 bits each, shifted out of
-// the big number (func_8ABB5C), then two characters from $0192 (its bits 0-4 and 5-9),
+// the big number (password_bits_pull), then two characters from $0192 (its bits 0-4 and 5-9),
 // then a 0 word; characters from the 32-entry table at $8A:BC5F. Returns the last
 // character word; *x the offset of the terminating word, *y the last table index.
 uint16_t password_encode(uint16_t bits, uint16_t* x, uint16_t* y);
 
-// $8A:BB99: the password's bits. The 256-bit number is cleared (func_8ABC7F), then each
+// $8A:BB99: the password's bits. The 256-bit number is cleared (password_bits_clear), then each
 // field of the table at $8A:CF61 (6 bytes: a 24-bit address, a shift, a width; a zero
 // word ends it) goes in: the word at the address shifted right, XOR the width's mask
-// ($8A:BC3D), pushed in with func_8ABBF4. D+$48, D+$92 and the bit count D+$84 start at 0;
+// ($8A:BC3D), pushed in with password_bits_push. D+$48, D+$92 and the bit count D+$84 start at 0;
 // returns the bit count.
 uint16_t password_pack(void);
 
 // Shift the 256-bit number left `count` times (0 means 65536), feeding in the bits of
-// `bits` from bit 0 up; after each shift $0184 += 1 and func_8ABC32 ($0192 += $0DCA).
-void func_8ABBF4(uint16_t bits, uint16_t count);
+// `bits` from bit 0 up; after each shift $0184 += 1 and password_checksum_add ($0192 += $0DCA).
+void password_bits_push(uint16_t bits, uint16_t count);
 
 // The 16-bit sibling of take_nibble: A = the top 4 bits of $011A, which is shifted left 4.
 uint16_t take_nibble16(uint16_t dp);
 
 // Blocks of 2 rows x 5 words in a map at $7E:230C (rows $50 bytes apart).
-// func_82B78D: from the entry at $7E:4F31 + ((A >> 2) & ~3) (two bytes), $0156 = byte 0
+// track_map_dot_position: from the entry at $7E:4F31 + ((A >> 2) & ~3) (two bytes), $0156 = byte 0
 // - 2 and $0158 = byte 1 - 2 (both 8-bit). Returns $0158.
-uint16_t func_82B78D(uint16_t a);
+uint16_t track_map_dot_position(uint16_t a);
 // $82:B769: A as given, or (when the $82:DC68 entry for $047B is negative and Y is not 0)
-// $019A - 1 for a positive Y, 0 for a negative one; then func_82B78D and func_82B7B0.
-void func_82B769(uint16_t a, uint16_t y);
-// func_82B7B0: AND the block at row $0158, column $0156 (offset 2 * $0158 + the word at
+// $019A - 1 for a positive Y, 0 for a negative one; then track_map_dot_position and track_map_dot_draw.
+void track_map_dot_put(uint16_t a, uint16_t y);
+// track_map_dot_draw: AND the block at row $0158, column $0156 (offset 2 * $0158 + the word at
 // $83:8C65 + ($0156 & ~1)) with one of 8 ten-word masks in bank $83 (pointer table at
 // $83:8C55, chosen by $0156 & 7).
-void func_82B7B0(void);
-// func_82B838: copy the block at byte offset `at` from $7E:217C to $7E:230C. Returns the
+void track_map_dot_draw(void);
+// track_map_block_restore: copy the block at byte offset `at` from $7E:217C to $7E:230C. Returns the
 // last word copied.
-uint16_t func_82B838(uint16_t at);
+uint16_t track_map_block_restore(uint16_t at);
 
 // Write a small HDMA-style table at bus address `table` (DB:X in the original; bank $7F in
 // the game): 3-byte entries (line count, word) — $31 lines of $00FF; if A's high byte H
 // is not 0, H lines of (L | L << 8) with L = A's low byte + $69; 1 line of (L << 8 | $69);
 // $4D - H lines of $00FF; then the byte $B4. Also leaves A in $0114, L in $0116 and H in
 // $0118. Returns the address of the final byte.
-uint32_t func_80DC5A(uint32_t table, uint16_t a);
+uint32_t window_table_head(uint32_t table, uint16_t a);
 
-// $80:DB7D / $80:DBCB (DB = $7F within): a window table for HDMA at $7F:x. func_80DC5A
+// $80:DB7D / $80:DBCB (DB = $7F within): a window table for HDMA at $7F:x. window_table_head
 // writes its head (from `a`); then, from $33 bytes past its end, a line pair per entry:
 // right edge = width / 2 + D+$2E - D+$20 and left edge = right - width + 1 (bytes), the
 // widths from $81:C872 (first) or $81:C9AA (second) at the row $81:C852 + (D+$1E & ~1)
@@ -548,16 +548,16 @@ void window_shape_b(uint16_t dp, uint16_t a, uint16_t x);
 // ($041C + slot) is $0168; if there is none, lower $0168 and look again, down to kind 0.
 // The slot taken is marked $FFFF and stored in *slot. Returns false when even kind 0 has
 // no free slot (*slot = $0166 then).
-bool func_8A9BB5(uint16_t* slot);
+bool slot_take_best(uint16_t* slot);
 
 // $0130 = 0, the 128 words at $0500 cleared, then clear_sprites.
-void func_8A8EEF(void);
+void objects_clear_all(void);
 
 // $0154 += $10, $0156 -= 1.
-void func_8A9BAA(void);
+void text_line_next(void);
 
 // $8A:9B85: the zero-ended string at bank `bank` : `at` (kept in D+$62/$64) copied, its zero
-// included, into the map at $7F:7918 + D+$54; then func_8A9BAA (next line). Returns the
+// included, into the map at $7F:7918 + D+$54; then text_line_next (next line). Returns the
 // string's length.
 uint16_t text_line_put(uint16_t at, uint16_t bank);
 
@@ -568,7 +568,7 @@ uint16_t func_8A9BE2(void);
 // For each 8-byte record of the list at bus address `list` (the original's A + 4, bank DB)
 // until a zero first word: the word at $1516 + (word 4) = word 6. $0160 follows the
 // record pointer.
-void func_8AB680(uint32_t list);
+void menu_flags_init(uint32_t list);
 
 // Overlap test for the entry at $011A of the $7E:8CB3 table (D = `dp`, $0200 in the
 // game): its 12-bit signed value (the byte at $8CB3, times 16) goes to $0128 and, minus
@@ -576,39 +576,39 @@ void func_8AB680(uint32_t list);
 // $011C); then -(high nibble of the byte at $8CB5) * 8 minus $012C must lie within
 // $83:826C/$83:826E. "Within" is judged by the sign of each difference, as the original's
 // BPL/BMI do. Returns true when both hold (the original's carry).
-bool func_83FC05(uint16_t dp);
+bool track_object_in_reach(uint16_t dp);
 
 // The object hit test with the position in `a` (D = `dp`, $0200 in the game): unless $0120
 // has bit 15 set, a - D+$06 and $012A - $012C must lie within the kind's limits (as in
-// func_83FC05). On a hit: clears bit 3 of D+$7C, requests effect $FF23 for $1EBE through
-// func_83FE9A, adds (D+$0F / 2) * $1F30 / 32768 to D+$5A (DSP-4 multiply; saturating;
+// track_object_in_reach). On a hit: clears bit 3 of D+$7C, requests effect $FF23 for $1EBE through
+// sound_request_cooldown, adds (D+$0F / 2) * $1F30 / 32768 to D+$5A (DSP-4 multiply; saturating;
 // skipped when $1F31 has bit 15 set), sets D+$1A to 2 (behind, $0128 < 0) or 3 if it was 0
 // and D+$10 >= $60, D+$1C to $1000 or $F000, and halves the signed 32-bit D+$18:D+$16.
 // Returns whether it hit.
-bool func_83FD8A(uint16_t dp, uint16_t a);
+bool track_object_hit(uint16_t dp, uint16_t a);
 
 // $83:FDCD: always "no hit" (its test was disabled: a BRA skips it).
-bool func_83FDCD(void);
+bool track_object_hit_none(void);
 
 // Three of the track objects' handlers (D = `dp`, $0200 in the game; the object is entry
 // $011A of $7E:8CB3, kind $011C). Each first sets $012A = 0 and, but the money one,
 // $0128 = the entry's x (the byte at $8CB3, the top of a signed 12-bit value).
-// $83:FA34: the hit test func_83FD8A at that x, or func_83FDCD when bits 4-5 of the byte
+// $83:FA34: the hit test track_object_hit at that x, or track_object_hit_none when bits 4-5 of the byte
 // at $8CB5 are set. Returns its carry (a hit).
 bool track_object_test(uint16_t dp);
 // $83:FA6A: a side bump. When x - D+$06 lies within the kind's limits ($83:80CC below,
 // $83:80CE above, judged by sign) and D+$1A is 0: D+$7E = 8, D+$1A = 6 and effect $FF1D
-// requested for $1EBE (func_83FE9A).
+// requested for $1EBE (sound_request_cooldown).
 void track_object_bump(uint16_t dp);
-// $83:FAD7: money. On a hit (func_83FC05): the entry's word is cleared, 4000 (BCD) added
+// $83:FAD7: money. On a hit (track_object_in_reach): the entry's word is cleared, 4000 (BCD) added
 // to the money of car $1ECC ($038E low four digits, $0390 high), effect $FF19 requested
 // for $1EBE, D+$4A = $801E and D+$33 = message $47. Returns the carry it leaves: false on
-// a miss, func_83FE9A's on a hit.
+// a miss, sound_request_cooldown's on a hit.
 bool track_object_money(uint16_t dp);
-// $83:FB15: a counted pickup. On a hit (func_83FC05), unless the low byte of D+$4E is
+// $83:FB15: a counted pickup. On a hit (track_object_in_reach), unless the low byte of D+$4E is
 // already 10: D+$4E counts up, the entry's word is cleared, effect $FF19 requested for
 // $1EBE, D+$4A = $801E and D+$33 = message $4C. Returns the carry it leaves: false on a
-// miss, true when the count is full, func_83FE9A's otherwise.
+// miss, true when the count is full, sound_request_cooldown's otherwise.
 bool track_object_count(uint16_t dp);
 
 // $85:9D39 (player 1: $023E, D+$A2) and $85:9D5A (player 2: $02F1, D+$A6): while the
@@ -625,26 +625,26 @@ void row_copy_6b33(uint16_t a, uint16_t x);
 // The word in bank $85 for A: row (A >> 6) & $FF times 10 (DSP-4 multiply) plus $0198 (also
 // left in $0118) picks an entry of a table at $84:0002; that entry plus (A & $3E) (and the
 // first add's carry) is the offset in bank $85.
-uint16_t func_82EA49(uint16_t a);
+uint16_t road_height_at(uint16_t a);
 
 // Two linear interpolations at the fraction $FAB5,x / 256 ($0114): between the words at
 // $34EC,y and $34EE,y (minus $FABB,x, into $0116) and between $36EC,y and $36EE,y (minus
 // $0C, into $0118; returned). Bank $7E; each uses a DSP-4 multiply's high word.
-uint16_t func_82AB3F(uint16_t x, uint16_t y);
+uint16_t car_screen_xy(uint16_t x, uint16_t y);
 
 // Targets for $028B/$028D: unless $0281 is negative (then $0118 = -$30, $0116 = 0),
-// func_82AB3F at ($0281, $0283), then $0116 = -(2 * $0116 * $0293 >> 16) and $0118 =
+// car_screen_xy at ($0281, $0283), then $0116 = -(2 * $0116 * $0293 >> 16) and $0118 =
 // (2 * $0118 * $0293 >> 16) - $33 (DSP-4 multiplies). $028B and $028D then move towards
 // $0116 and $0118 by at most $1E9E * 4 (judged by sign, as the original). Returns $028D.
-uint16_t func_82A9B7(void);
-uint16_t func_82AA7B(void);  // $82:AA7B: func_82A9B7 for mode 1's second car ($0334-$0346)
+uint16_t target_marker_track(void);
+uint16_t target_marker_track_view2(void);  // $82:AA7B: target_marker_track for mode 1's second car ($0334-$0346)
 
 // $7E:4E2D = (bits 8-23 of $0213 * $300, a DSP-4 multiply) - $B00, at most $3000 (by
 // sign). If $0244 bit 0: $7E:4E35 = ($B0 - 2 * the high word of the 32-bit distance
 // $7E:FAB4 - $0224, both at least 0) & $F8. If also bit 2: $7E:4E2D = ((its value + $B00,
 // at least 0) / (high word of $FAB6 - $0226, at least 0, + $10, at most $D0)) * 16 - $B00,
 // at most $3000 (the division on the CPU's divider). $0114 is left as scratch.
-void func_82AC52(void);
+void engine_sound_update(void);
 
 // $82:AD99: a 5x5 block of tile numbers, `first` up (kept in D+$16), column by column
 // into the 32-wide map at $7F:0130 (rows $40 bytes apart).
@@ -766,7 +766,7 @@ bool vs_sprites_view2(void);
 bool vs_sprites_view3(void);
 
 // $83:E2D7: player 1's car, each frame. $1EBE = $8000; $1EB2 = the byte $0395; $022B =
-// func_83EA9B(2 * $021F + the word at $86:DAD9 + 2 * ($0395 & $7F)); the car's settings
+// car_handling_load(2 * $021F + the word at $86:DAD9 + 2 * ($0395 & $7F)); the car's settings
 // from bank $86 by the bytes $0393 ($1EA8, $1EC0), $0397 ($1EB4, $1EB6), $0394 ($1EB8),
 // $0396 ($1F30); $1ECA, $1EBA, $1ECC, $1E9C = 0, $1F2C = $1E66, $1EBC = 2 * $0226 & $3E.
 // Then, unless the controls are read ($0244 bit 2 clear and $03DC bit 4 set),
@@ -780,7 +780,7 @@ void player_frame_setup(void);
 // $8A:86AB: the scene's objects, when bit 0 of the word at $8A:9351 + 8 * $1536 is set
 // (else it returns X = 8 * $1536). D+$7E = D+$3C >> 6, D+$80 = D+$82 = D+$7E >> 1,
 // D+$84/$86/$88 = -D+$62; then eight objects, each at (D+$7A, D+$7C), through
-// func_8A9202 (two) and func_8A92CF (six), X their running slot from 0. Each D+$7A takes
+// scene_object_large (two) and scene_object_small (six), X their running slot from 0. Each D+$7A takes
 // the carry of its D+$7C sum (no CLC between); the last D+$7C is D+$84 - $0B (a CLC then
 // SBC #$0A). Returns the final X.
 uint16_t scene_objects_place(void);
@@ -845,7 +845,7 @@ void demo_track_pick(void);  // $84:A553
 bool prize_money_award(bool carry, bool* overflow);
 
 // $8A:9CF8: the slots' order. The 20 slot words at $7F:7FBC = 0; func_8A9BE2 (the largest
-// kind) and func_8A99D0 (20 slots); then each slot func_8A9BB5 takes (largest kind first)
+// kind) and slot_end_default (20 slots); then each slot slot_take_best takes (largest kind first)
 // goes to $0D00 + Y as its index (slot / 2), Y moving on by 2, until none is left.
 // Returns the final Y.
 uint16_t slot_order_fill(void);
@@ -906,7 +906,7 @@ void money_skip_bonus(bool* overflow);
 // money_skip_bonus (never run in the movies). Returns the index of that track.
 uint16_t track_snap(bool* overflow);
 
-// $81:F48B: func_83FE9A for player 1's car (its cooldown at $0223: D = $0200), with A, X, Y
+// $81:F48B: sound_request_cooldown for player 1's car (its cooldown at $0223: D = $0200), with A, X, Y
 // as given. The cooldown path never runs in the movies.
 bool effect_request_p1(uint16_t a, uint16_t x, uint16_t y);
 
@@ -1004,9 +1004,9 @@ bool car_pair_contact(uint16_t x, uint16_t y);
 // like track_object_test). $012A = 0 and $0128 = the entry's x; then, by bits 4-5 of the
 // byte at $8CB5 (a jump table at $83:FC90), up to four tests at $0128 = x, -x, -x - $80
 // and x + $80, stopping at the first hit:
-// - 0 and 3: func_83FD8A at each;
-// - 1: func_83FD8A then func_83FDCD at x, the same at -x;
-// - 2: func_83FDCD at each (never a hit).
+// - 0 and 3: track_object_hit at each;
+// - 1: track_object_hit then track_object_hit_none at x, the same at -x;
+// - 2: track_object_hit_none at each (never a hit).
 // Returns whether one hit.
 bool track_object_test_sides(uint16_t dp);
 
@@ -1044,7 +1044,7 @@ void text_buffer_screen(void);
 // - 2: a 6x6 block of map words $11DC on at $7F:CED0 + 2 * column (never run: $B250 +),
 //   the record's +8 at $0700, 32 + 16 bytes of palette from bank $86 to $0580/$0680;
 // - 4, 6, 8, 10: a 4x4, 4x4, 4x3 or 2x2 block copied from $7F (by the kind and the parity
-//   of D+$7A) to the map at func_80E0C8(column), each word plus D+$84 (the band of D+$7A)
+//   of D+$7A) to the map at scenery_column_address(column), each word plus D+$84 (the band of D+$7A)
 //   with the carry of the add before; two 16-byte palette rows from bank $86 to $0500 +
 //   D+$7A * 16 and $100 on; tiles unpacked from $91:(+6) to $7E:D+$7C (moving on); a 4x4
 //   block of map words D+$7E on at $7F:AE40 + $1310 / $19D0 + 2 * column; an entry at
@@ -1072,7 +1072,7 @@ bool car_contacts_chain(uint16_t x, uint16_t y);
 //   fade ($98 = 0, $96 = $FF80), or else D+$4A moves on past D+$48's lowest set bit, D+$46
 //   counts up, the queue restarts and D+$4C = $A0; D+$4C counts the line's frames, D+$46
 //   counting up at 0.
-// - spark_step unless the car's $03A8 is set, func_80EB66, oam_finish_near; D+$86 counts.
+// - spark_step unless the car's $03A8 is set, ticker_sprite_draw, oam_finish_near; D+$86 counts.
 // - D+$46 not negative counts down; at 0, unless D+$48 is set and the car's $03A8 is not
 //   negative (then D+$46 = $8000), it counts back up and a fade starts. At $FFFF a fade
 //   starts.
@@ -1189,7 +1189,7 @@ void follow_car_step(uint16_t dp);
 // - a bar of 8 cells from $0258 (0 below 9 while $0297 is negative): $0074, $006C-$0072
 //   ($2959 empty, $295A full, $295C partial) and the partial cell's 8 rows at $0080-$008E;
 // - $00A0 from $83:8C35 by $025B, $00A4-$00AA from $83:A4D4 by D+$4C.
-// Then the car's map block: func_82B838 at D+$50, func_82B769 with $0226/$0235, D+$50 = the
+// Then the car's map block: track_map_block_restore at D+$50, track_map_dot_put with $0226/$0235, D+$50 = the
 // block's offset (two players' blocks: never run); and race_message_update on the
 // messages at $7E:4E3D/$0233/$7E:4E45/$7E:4E4D (written back after).
 void race_hud_digits(void);
@@ -1220,8 +1220,8 @@ void mode1_end(void);
 void race_mode_1(void);
 
 // $83:FB4A: the random pickup (object kind 24; never run in a movie, reached through
-// car_track_step). On func_83FC05's hit: the entry at $7E:8CB3 + $011A cleared, effect
-// $FF19 for $1EBE (func_83FE9A), D+$4A = $801E, and one of 16 prizes by rng_next_long's
+// car_track_step). On track_object_in_reach's hit: the entry at $7E:8CB3 + $011A cleared, effect
+// $FF19 for $1EBE (sound_request_cooldown), D+$4A = $801E, and one of 16 prizes by rng_next_long's
 // bits 1-4 (the table at $83:FB76): money + 4000, + 1000 or + 10000 (BCD, car $1ECC;
 // D+$33 = $47, $48, $4D); D+$4E + 1 unless its low byte is 10 ($4C); D+$58 = $28 and
 // D+$56 = $FFFF ($4A); D+$5A = 0 ($4B); D+$48 = $300 ($4E). The value in parentheses
@@ -1316,7 +1316,7 @@ void track_setup_load(void);
 void text_line_centered(uint16_t x);
 
 // $8A:9908: the results text (D = $0100, DB = $8A). results_text_build, func_8A9BE2 (the
-// largest kind), D+$5E = 0, variant_66; then for each slot func_8A9BB5 takes, D+$5E + 1:
+// largest kind), D+$5E = 0, variant_66; then for each slot slot_take_best takes, D+$5E + 1:
 // its rank (byte_buffer_decimal2), a space, its name (text_line_push), padding to $16, three
 // spaces, its value ($041C + slot, byte_buffer_decimal) and the line's end. With bit 15 of
 // $1B37 (never run): two line ends, the string at $8A:9DBF, the slots restarted (func_8A9BE2,
@@ -1498,8 +1498,8 @@ void race_end(void);
 // $82:E261, the segment cursor D+$A2 moving on past each segment's end with $1EE6 its
 // length), or before a segment the events' edges ($1F0A/$1F0E/$1F10); flags at $3D6C;
 // then its object's track event (the table at $82:819E). Then the road objects whose place
-// came up (the stream at $7E:5B91, slots $F433-$F933; func_85CDAF), the lap's wrap, the
-// road kind $0260/$0142 at the player, and the road's tilt $0237 (func_82EA49 a row ahead
+// came up (the stream at $7E:5B91, slots $F433-$F933; road_objects_mark_dupes), the lap's wrap, the
+// road kind $0260/$0142 at the player, and the road's tilt $0237 (road_height_at a row ahead
 // and three behind; DSP-4).
 void road_rows_build(void);
 void mode1_road_rows_view2(void);  // $82:E503: road_rows_build for mode 1's second player (view 2)
@@ -1600,7 +1600,7 @@ uint16_t screen_objects_place(void);
 // $8A:82C0: a screen's scene, one step a frame (D = $0100). D+$48 counts the frames to wait;
 // then the state at D+$44 (the original's JMP ($0144)) runs:
 // - $82CA / $82EC: the car slides (D+$3C += D+$56, D+$36 -= D+$56; in $82EC D+$56 slows by
-//   one every other frame), its sprite placed (func_8A8325), for $40 / D+$46 frames;
+//   one every other frame), its sprite placed (scene_lead_sprite_place), for $40 / D+$46 frames;
 // - (never run from here on) $833D: the sprite moves right to $6C (then D+$42 = 1);
 //   $8361: 18 words of $7E:8096 into $0800, 6 frames apart; $8393: D+$5C counts up every 8
 //   frames; $83D6: D+$38 accelerates, and the 12-word row from $7E:BDF2 + D+$78 (by D+$4C)
@@ -1641,7 +1641,7 @@ void hud_markers_write(void);
 // inside, $83 on return). All its DSP-4 use is command 0 (products); a write that skips an
 // unread answer word is the original's idiom. With $1ECE set (the car follows another,
 // follow_car_step) only the view's distance D+$12/D+$14 moves. Else: the race's warnings
-// (func_83FE9A), the speed D+$16/D+$18 stepped $1E9E times (the throttle $1EA6/$1EA8, the
+// (sound_request_cooldown), the speed D+$16/D+$18 stepped $1E9E times (the throttle $1EA6/$1EA8, the
 // drag by its square), the view's distance, the engine's pitch and gear (D+$1F, D+$3A by the
 // tables at $86:DAD9 and $86:DCF7-$DD1B), the drags into $013A/$013C, the road's slope
 // D+$9E, the side speed D+$21 (eased back, the steering), the side D+$04/D+$06 (kept within
@@ -1681,7 +1681,7 @@ void mode1_view2_sprites(void);  // $82:D2CC: mode 1's bottom view (player 2's r
 // $82:8923: the race frame's drawing (D = $0100). The sprite pointers D+$86 and D+$8E start
 // at 0, or at $220 with the second buffer ($00B4 set); then the road (race_road_frame), its
 // rows (road_rows_stream), the shake (shake_step), the objects' and cars' sprites
-// (object_sprites_stream), the view's targets (func_82A9B7), and the sprites' high table
+// (object_sprites_stream), the view's targets (target_marker_track), and the sprites' high table
 // (oam_high_load, its JMP). race_frame_draw_body is that part alone (up to the tail jump).
 void race_frame_draw(void);
 void race_frame_draw_body(void);

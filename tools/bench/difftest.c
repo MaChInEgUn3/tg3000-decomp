@@ -2556,7 +2556,7 @@ void difftest_on_insn(Cpu* cpu) {
   }
   // the innermost sample that has returned (normally the innermost one); then the next one
   // out may end on the same instruction too: an endAt that an inner sample returns to
-  // (harness-7: race_frame_draw's tail jump comes right after func_82A9B7's RTS)
+  // (harness-7: race_frame_draw's tail jump comes right after target_marker_track's RTS)
   for(int k = depth - 1; k >= base; k--) {
     Sample* smp = &samples[k];
     bool ended = ((table[smp->idx].endAt != 0 && pc == table[smp->idx].endAt) ||

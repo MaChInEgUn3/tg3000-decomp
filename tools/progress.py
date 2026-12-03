@@ -322,12 +322,19 @@ def lost_rows():
             if len(parts) >= 3 and parts[0] == "func" and m:
                 folded[parts[1] + " " + parts[2]] = m.group(1)
     verified_now = {name for name, status in now.values() if status == "verified"}
+    # two-race-86: a routine renamed keeps its entry; its row is the same row when a verified row at
+    # that entry exists now under a name the HEAD table did not have
+    names_before = {name for name, _ in before.values()}
+    renamed_ok = {key.split()[0] for key, (name, status) in now.items()
+                  if status == "verified" and name not in names_before}
     lost = []
     for entry, (name, status) in sorted(before.items()):
         if status != "verified":
             continue
         after = now.get(entry, (name, "missing"))[1]
         if after == "missing" and folded.get(entry) in verified_now:
+            continue
+        if after == "missing" and entry.split()[0] in renamed_ok:
             continue
         if after != "verified":
             lost.append("%s %s (verified at HEAD, now %s)" % (entry, name, after))

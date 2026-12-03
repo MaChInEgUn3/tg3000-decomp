@@ -508,7 +508,7 @@ void ending_scene1(void) {
 
 // TG3000_ROUTINE($8A:D269) ending_scene2
 // The second scene (the script's $ to $D269; the hard level only, never run on the bench): a
-// fade-out; the NMI to nmi_tail for 2 frames; func_8A8EEF; the ship's graphics ($8A:E7F0 to VRAM
+// fade-out; the NMI to nmi_tail for 2 frames; objects_clear_all; the ship's graphics ($8A:E7F0 to VRAM
 // $4000, twice, and $8A:F3F0 to $0040) and its palette (colours 0 and $80); BG1, BG3 and sprites on
 // the main screen, none on the sub screen, BG mode 9, colour math ($2130 = 0, $2131 = 1, fixed colour
 // $EF); VRAM $2000 ($400 words) = $0180; the ship apart at ($1D8, $210) (ending_ship_setup); the state
@@ -518,7 +518,7 @@ void ending_scene2(void) {
   fade_out_wait();
   wr16(0x0008, 0x8934);
   (void)wait_frames(2);
-  func_8A8EEF();
+  objects_clear_all();
   (void)decompress_to_vram(DP, 0x8A, 0xE7F0, 0x4000);
   upload_cgram_now(0x00, 0x8A, 0xF72A, 0x0020);
   upload_cgram_now(0x80, 0x8A, 0xF72A, 0x0020);
@@ -574,7 +574,7 @@ void ending_graphics_load(void) {
 
 // TG3000_ROUTINE($8A:D8C5) ending_credits
 // The credits: the NMI to nmi_tail for 2 frames; the screen ($8A:DBA7), the direct page and VRAM
-// cleared, func_8A8EEF; the screen's registers (ending_screen_setup) and its HDMA (ending_hdma_setup);
+// cleared, objects_clear_all; the screen's registers (ending_screen_setup) and its HDMA (ending_hdma_setup);
 // the font ($94:C36A to VRAM $2000, $87:F367 to $1000), $100 bytes of palette ($8A:F926), $88:8601 to
 // VRAM 0; VRAM 0-$1F and the text map $1800-$1BFF cleared; the sprites; HDMA channel 7 on; a fade-in
 // ($0198 = $0F00, $0196 = $40); the text from $8A:FA26 (D+$80). Then every 2 frames BG2 scrolls one
@@ -588,7 +588,7 @@ void ending_credits(void) {
   video_load_screen_long(0x8ADBA7);
   clear_dp_scratch();
   clear_vram();
-  func_8A8EEF();
+  objects_clear_all();
   ending_screen_setup();
   ending_hdma_setup();
   (void)decompress_to_vram(DP, 0x94, 0xC36A, 0x2000);
@@ -705,7 +705,7 @@ void ending_text_step(void) {
 // TG3000_ROUTINE($8A:D017) ending_run (long)
 // The game's ending (from $80:FC82, after the last track of the last system; D = $0100, DB $8A).
 // X = 0 (the only caller's): the NMI's hook kept; the screen ($8A:DBA7), the direct page and VRAM
-// cleared; the graphics (ending_graphics_load), func_8A8EEF, the stars (ending_stars_init), the text
+// cleared; the graphics (ending_graphics_load), objects_clear_all, the stars (ending_stars_init), the text
 // map and VRAM $2800-$2BFF cleared; the NMI to $80:FCAD (ending_frame_a); a fade-in; the first
 // scene's state ($D644: the scroll from $1390 by $10) and text at (2, $14); the script by the
 // difficulty. Then a frame at a time (D+$56 counts them), the script a character every other frame,
@@ -731,7 +731,7 @@ void ending_run(uint16_t x) {
   video_load_screen_long(0x8ADBA7);
   clear_vram();
   ending_graphics_load();
-  func_8A8EEF();
+  objects_clear_all();
   ending_stars_init();
   clear_tilemap_7f();
   for(uint16_t i = 0; i < 0x0400; i++) video_write_vram_word((uint16_t)(0x2800 + i), 0);

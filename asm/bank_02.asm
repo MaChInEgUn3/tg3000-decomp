@@ -292,7 +292,7 @@ race_track_start_tail:
     jsr.w wait_frames_82        ; $82862A
     lda.w #$0012                ; $82862D
     ldx.w #$4000                ; $828630
-    jsr.w func_82AD12           ; $828633
+    jsr.w sound_request         ; $828633
     cli                         ; $828636
     lda.w #$003D                ; $828637
     bit.w $047C                 ; $82863A
@@ -304,7 +304,7 @@ race_frame_head:
     jsr.w race_countdown        ; $828645
     jsl.l player1_frame         ; $828648
     jsl.l race_cars_frame       ; $82864C
-    jsr.w func_82AC52           ; $828650
+    jsr.w engine_sound_update   ; $828650
     lda.w #$0001                ; $828653
 race_frame_wait:
     bit.w $00B8                 ; $828656
@@ -473,7 +473,7 @@ CODE_8287CD:
     lda.w $1E94                 ; $8287D5 static
     ora.w #$FF00                ; $8287D8 static
     ldx.w #$1000                ; $8287DB static
-    jsr.w func_82AD12           ; $8287DE static
+    jsr.w sound_request         ; $8287DE static
 CODE_8287E1:
     lda.w #$2000                ; $8287E1 static
     trb.w $000E                 ; $8287E4 static
@@ -615,7 +615,7 @@ CODE_828933:
     jsl.l road_rows_stream      ; $828937
     jsr.w shake_step            ; $82893B
     jsr.w object_sprites_stream ; $82893E
-    jsr.w func_82A9B7           ; $828941
+    jsr.w target_marker_track   ; $828941
     jmp.w oam_high_load         ; $828944
     incbin !baserom:$10947..$10961
 hud_markers_write:
@@ -841,12 +841,12 @@ mode1_track_start_tail:
     sta.w $1E9E                 ; $828BBA
     lda.w #$0011                ; $828BBD
     ldx.w #$1000                ; $828BC0
-    jsr.w func_82AD12           ; $828BC3
+    jsr.w sound_request         ; $828BC3
     lda.w #$0001                ; $828BC6
     jsr.w wait_frames_82        ; $828BC9
     lda.w #$0011                ; $828BCC
     ldx.w #$4000                ; $828BCF
-    jsr.w func_82AD12           ; $828BD2
+    jsr.w sound_request         ; $828BD2
 mode1_first_frame:
     jsr.w mode1_frame_draw_view2; $828BD5
     lda.w #$0002                ; $828BD8
@@ -1209,7 +1209,7 @@ CODE_828F57:
     jsl.l mode1_window_view1    ; $828F5B
     jsr.w shake_step            ; $828F5F
     jsr.w mode1_view1_sprites   ; $828F62
-    jsr.w func_82A9B7           ; $828F65
+    jsr.w target_marker_track   ; $828F65
     jmp.w oam_high_load         ; $828F68
 mode1_frame_draw_view2:
     stz.b $88                   ; $828F6B
@@ -1224,7 +1224,7 @@ CODE_828F7B:
     jsl.l mode1_window_view2    ; $828F7F
     jsr.w shake_step2           ; $828F83
     jsr.w mode1_view2_sprites   ; $828F86
-    jsr.w func_82AA7B           ; $828F89
+    jsr.w target_marker_track_view2; $828F89
     jmp.w oam_high_load2        ; $828F8C
 shake_step:
     lda.w $0231                 ; $828F8F
@@ -1614,22 +1614,22 @@ vs_race_track_tail:
     jsr.w vs_track_objects_view3; $8293A1
     lda.w #$0010                ; $8293A4
     ldx.w #$4000                ; $8293A7
-    jsr.w func_82AD12           ; $8293AA
+    jsr.w sound_request         ; $8293AA
     lda.w #$0001                ; $8293AD
     jsr.w wait_frames_82        ; $8293B0
     lda.w #$0011                ; $8293B3
     ldx.w #$1000                ; $8293B6
-    jsr.w func_82AD12           ; $8293B9
+    jsr.w sound_request         ; $8293B9
     lda.w #$0001                ; $8293BC
     jsr.w wait_frames_82        ; $8293BF
     lda.w #$0012                ; $8293C2
     ldx.w #$0400                ; $8293C5
-    jsr.w func_82AD12           ; $8293C8
+    jsr.w sound_request         ; $8293C8
     lda.w #$0001                ; $8293CB
     jsr.w wait_frames_82        ; $8293CE
     lda.w #$0013                ; $8293D1
     ldx.w #$0100                ; $8293D4
-    jsr.w func_82AD12           ; $8293D7
+    jsr.w sound_request         ; $8293D7
     lda.w #$0001                ; $8293DA
     jsr.w wait_frames_82        ; $8293DD
     lda.w #$2202                ; $8293E0
@@ -3978,7 +3978,7 @@ player_segment_step_long:
 player2_segment_step_long:
     jsr.w player2_segment_step  ; $82A9B3
     rtl                         ; $82A9B6
-func_82A9B7:
+target_marker_track:
     pea.w $837E                 ; $82A9B7
     plb                         ; $82A9BA
     lda.w $0281                 ; $82A9BB
@@ -3990,7 +3990,7 @@ func_82A9B7:
 CODE_82A9CA:
     ldy.w $0283                 ; $82A9CA
     ldx.w $0281                 ; $82A9CD
-    jsr.w func_82AB3F           ; $82A9D0
+    jsr.w car_screen_xy         ; $82A9D0
     lda.w #$0000                ; $82A9D3
     sta.l $308000               ; $82A9D6
     lda.b $16                   ; $82A9DA
@@ -4071,7 +4071,7 @@ CODE_82AA76:
     sta.w $028D                 ; $82AA76
     plb                         ; $82AA79
     rts                         ; $82AA7A
-func_82AA7B:
+target_marker_track_view2:
     pea.w $837E                 ; $82AA7B
     plb                         ; $82AA7E
     lda.w $0334                 ; $82AA7F
@@ -4083,7 +4083,7 @@ func_82AA7B:
 CODE_82AA8E:
     ldy.w $0336                 ; $82AA8E
     ldx.w $0334                 ; $82AA91
-    jsr.w func_82AB3F           ; $82AA94
+    jsr.w car_screen_xy         ; $82AA94
     lda.w #$0000                ; $82AA97
     sta.l $308000               ; $82AA9A
     lda.b $16                   ; $82AA9E
@@ -4164,7 +4164,7 @@ CODE_82AB3A:
     sta.w $0340                 ; $82AB3A
     plb                         ; $82AB3D
     rts                         ; $82AB3E
-func_82AB3F:
+car_screen_xy:
     lda.w #$0000                ; $82AB3F
     sta.l $308000               ; $82AB42
     lda.w $FAB4,x               ; $82AB46
@@ -4282,10 +4282,10 @@ CODE_82AC30:
     tax                         ; $82AC48
     lda.b $14                   ; $82AC49
     ora.w #$FF00                ; $82AC4B
-    jsr.w func_82AD12           ; $82AC4E
+    jsr.w sound_request         ; $82AC4E
 CODE_82AC51:
     rts                         ; $82AC51
-func_82AC52:
+engine_sound_update:
     lda.w #$0000                ; $82AC52
     sta.l $308000               ; $82AC55
     lda.w $0213                 ; $82AC59
@@ -4372,7 +4372,7 @@ CODE_82AD09:
 CODE_82AD0D:
     rts                         ; $82AD0D
     incbin !baserom:$12D0E..$12D12
-func_82AD12:
+sound_request:
     bit.w $047C                 ; $82AD12
     bmi CODE_82AD20             ; $82AD15
     stz.w $0466                 ; $82AD17
@@ -5520,24 +5520,24 @@ CODE_82B6C5:
     and.w #$0003                ; $82B6F6
     beq CODE_82B71D             ; $82B6F9
     ldx.b $50                   ; $82B6FB
-    jsr.w func_82B838           ; $82B6FD
+    jsr.w track_map_block_restore; $82B6FD
     ldx.b $52                   ; $82B700
-    jsr.w func_82B838           ; $82B702
+    jsr.w track_map_block_restore; $82B702
     lda.w $0226                 ; $82B705
     ldy.w $0235                 ; $82B708
-    jsr.w func_82B769           ; $82B70B
+    jsr.w track_map_dot_put     ; $82B70B
     stx.b $50                   ; $82B70E
     lda.w $02D9                 ; $82B710
     ldy.w $02E8                 ; $82B713
-    jsr.w func_82B769           ; $82B716
+    jsr.w track_map_dot_put     ; $82B716
     stx.b $52                   ; $82B719
     bra CODE_82B72D             ; $82B71B
 CODE_82B71D:
     ldx.b $50                   ; $82B71D
-    jsr.w func_82B838           ; $82B71F
+    jsr.w track_map_block_restore; $82B71F
     lda.w $0226                 ; $82B722
     ldy.w $0235                 ; $82B725
-    jsr.w func_82B769           ; $82B728
+    jsr.w track_map_dot_put     ; $82B728
     stx.b $50                   ; $82B72B
 CODE_82B72D:
     lda.l $7E4E3D               ; $82B72D
@@ -5562,7 +5562,7 @@ CODE_82B72D:
     lda.b $1C                   ; $82B762
     sta.l $7E4E4D               ; $82B764
     rts                         ; $82B768
-func_82B769:
+track_map_dot_put:
     pha                         ; $82B769
     ldx.w $047B                 ; $82B76A
     lda.l $82DC68,x             ; $82B76D
@@ -5581,10 +5581,10 @@ CODE_82B77E:
 CODE_82B785:
     pla                         ; $82B785
 CODE_82B786:
-    jsr.w func_82B78D           ; $82B786
-    jsr.w func_82B7B0           ; $82B789
+    jsr.w track_map_dot_position; $82B786
+    jsr.w track_map_dot_draw    ; $82B789
     rts                         ; $82B78C
-func_82B78D:
+track_map_dot_position:
     lsr a                       ; $82B78D
     lsr a                       ; $82B78E
     and.w #$FFFC                ; $82B78F
@@ -5600,7 +5600,7 @@ func_82B78D:
     and.w #$00FF                ; $82B7A9
     sta.w $0158                 ; $82B7AC
     rts                         ; $82B7AF
-func_82B7B0:
+track_map_dot_draw:
     lda.b $56                   ; $82B7B0
     and.w #$FFFE                ; $82B7B2
     tay                         ; $82B7B5
@@ -5646,7 +5646,7 @@ func_82B7B0:
     and.w $0012,y               ; $82B830
     sta.l $7E2364,x             ; $82B833
     rts                         ; $82B837
-func_82B838:
+track_map_block_restore:
     pea.w $837E                 ; $82B838
     plb                         ; $82B83B
     lda.w $217C,x               ; $82B83C
@@ -10356,7 +10356,7 @@ CODE_82E330:
     clc                         ; $82E38D
     adc.w #$45EC                ; $82E38E
     sta.w $F833,y               ; $82E391
-    jsl.l func_85CDAF           ; $82E394
+    jsl.l road_objects_mark_dupes; $82E394
     iny                         ; $82E398
     iny                         ; $82E399
     tya                         ; $82E39A
@@ -10401,7 +10401,7 @@ CODE_82E3A4:
     clc                         ; $82E3F3
     adc.w #$495C                ; $82E3F4
     sta.w $F833,y               ; $82E3F7
-    jsl.l func_85CDAF           ; $82E3FA
+    jsl.l road_objects_mark_dupes; $82E3FA
     iny                         ; $82E3FE
     iny                         ; $82E3FF
     tya                         ; $82E400
@@ -10480,7 +10480,7 @@ CODE_82E48E:
     bcc CODE_82E4A6             ; $82E4A1
     sbc.w $019A                 ; $82E4A3
 CODE_82E4A6:
-    jsr.w func_82EA49           ; $82E4A6
+    jsr.w road_height_at        ; $82E4A6
     sta.b $14                   ; $82E4A9
     lda.w $0226                 ; $82E4AB
     sec                         ; $82E4AE
@@ -10488,7 +10488,7 @@ CODE_82E4A6:
     bcs CODE_82E4B7             ; $82E4B2
     adc.w $019A                 ; $82E4B4
 CODE_82E4B7:
-    jsr.w func_82EA49           ; $82E4B7
+    jsr.w road_height_at        ; $82E4B7
     sta.b $16                   ; $82E4BA
     lda.w #$0000                ; $82E4BC
     sta.l $308000               ; $82E4BF
@@ -10947,7 +10947,7 @@ CODE_82E886:
     clc                         ; $82E8E6
     adc.w #$46C8                ; $82E8E7
     sta.w $F833,y               ; $82E8EA
-    jsl.l func_85CDAF           ; $82E8ED
+    jsl.l road_objects_mark_dupes; $82E8ED
     iny                         ; $82E8F1
     iny                         ; $82E8F2
     tya                         ; $82E8F3
@@ -10992,7 +10992,7 @@ CODE_82E8FD:
     clc                         ; $82E94F
     adc.w #$4A38                ; $82E950
     sta.w $F833,y               ; $82E953
-    jsl.l func_85CDAF           ; $82E956
+    jsl.l road_objects_mark_dupes; $82E956
     iny                         ; $82E95A
     iny                         ; $82E95B
     tya                         ; $82E95C
@@ -11059,7 +11059,7 @@ CODE_82E9D4:
     bcc CODE_82E9EC             ; $82E9E7
     sbc.w $019A                 ; $82E9E9
 CODE_82E9EC:
-    jsr.w func_82EA49           ; $82E9EC
+    jsr.w road_height_at        ; $82E9EC
     sta.b $14                   ; $82E9EF
     lda.w $02D9                 ; $82E9F1
     sec                         ; $82E9F4
@@ -11067,7 +11067,7 @@ CODE_82E9EC:
     bcs CODE_82E9FD             ; $82E9F8
     adc.w $019A                 ; $82E9FA
 CODE_82E9FD:
-    jsr.w func_82EA49           ; $82E9FD
+    jsr.w road_height_at        ; $82E9FD
     sta.b $16                   ; $82EA00
     lda.w #$0000                ; $82EA02
     sta.l $308000               ; $82EA05
@@ -11100,7 +11100,7 @@ CODE_82EA33:
     sta.w $02EA                 ; $82EA44
     plb                         ; $82EA47
     rts                         ; $82EA48
-func_82EA49:
+road_height_at:
     tay                         ; $82EA49
     lda.w #$0000                ; $82EA4A
     sta.l $308000               ; $82EA4D
@@ -11184,7 +11184,7 @@ track_event_clear:
     rts                         ; $82EAFD
 track_event_place_only:
     tyx                         ; $82EAFE
-    jsr.w func_82EC09           ; $82EAFF
+    jsr.w track_entry_span      ; $82EAFF
     ldx.b $1A                   ; $82EB02
     sta.w $1F0E                 ; $82EB04
     sta.w $3C6C,x               ; $82EB07
@@ -11198,7 +11198,7 @@ track_event_place_only:
 track_event_tail:
     sta.w $1F0A                 ; $82EB1A
     tyx                         ; $82EB1D
-    jsr.w func_82EC09           ; $82EB1E
+    jsr.w track_entry_span      ; $82EB1E
     ldx.b $1A                   ; $82EB21
     sta.w $1F0E                 ; $82EB23
     sta.w $3C6C,x               ; $82EB26
@@ -11270,7 +11270,7 @@ track_event2_clear:
     rts                         ; $82EBC1
 track_event2_place_only:
     tyx                         ; $82EBC2
-    jsr.w func_82EC09           ; $82EBC3
+    jsr.w track_entry_span      ; $82EBC3
     ldx.b $1A                   ; $82EBC6
     sta.w $1F12                 ; $82EBC8
     sta.w $41EC,x               ; $82EBCB
@@ -11284,7 +11284,7 @@ track_event2_place_only:
 track_event2_tail:
     sta.w $1F0C                 ; $82EBDE
     tyx                         ; $82EBE1
-    jsr.w func_82EC09           ; $82EBE2
+    jsr.w track_entry_span      ; $82EBE2
     ldx.b $1A                   ; $82EBE5
     sta.w $1F12                 ; $82EBE7
     sta.w $41EC,x               ; $82EBEA
@@ -11299,7 +11299,7 @@ track_event2_tail:
     sta.w $42EC,x               ; $82EC02
     sta.w $432C,x               ; $82EC05
     rts                         ; $82EC08
-func_82EC09:
+track_entry_span:
     lda.l $7E8CB5,x             ; $82EC09
     and.w #$00FF                ; $82EC0D
     sta.b $1E                   ; $82EC10

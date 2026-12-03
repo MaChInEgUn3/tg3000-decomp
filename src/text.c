@@ -77,7 +77,7 @@ void text_print_centered(uint32_t str) {
     if(ch == 0) break;
     text_put_char(rd8(DP + 0x68) != 0 ? ' ' : ch);
   }
-  if(rd16(DP + 0x86) == 0) func_8AB700();
+  if(rd16(DP + 0x86) == 0) text_odd_half_shift();
 }
 
 // TG3000_ROUTINE($8A:C278) text_put_tile_char
@@ -298,8 +298,8 @@ static uint16_t signed_high_byte(uint16_t v) {  // the high byte, sign-extended 
   return (h & 0x80) ? (uint16_t)(h | 0xFF00) : h;
 }
 
-// TG3000_ROUTINE($80:EB66) func_80EB66
-uint32_t func_80EB66(uint16_t dp) {
+// TG3000_ROUTINE($80:EB66) ticker_sprite_draw
+uint32_t ticker_sprite_draw(uint16_t dp) {
   uint16_t x = (uint16_t)(((uint16_t)(rd16(dp + 0x7C) - signed_high_byte(rd16(dp + 0x22))) & 0xFF) - 0x100);
   wr16(dp + 0x14, x);
   uint16_t w = rd16(dp + 0x7E);
@@ -311,8 +311,8 @@ uint32_t func_80EB66(uint16_t dp) {
   return sprite_group(dp, 0x81CBB8);
 }
 
-// TG3000_ROUTINE($8A:C0F2) func_8AC0F2
-uint16_t func_8AC0F2(void) {
+// TG3000_ROUTINE($8A:C0F2) title_card_text
+uint16_t title_card_text(void) {
   wr16(DP + 0x90, 1);
   text_print_tiles_at(0x8AC44F, 12, 6);
   wr16(DP + 0x90, 0);
@@ -323,11 +323,11 @@ uint16_t func_8AC0F2(void) {
   return text_print_tiles_at(0x8AC49B, 6, 26);
 }
 
-// TG3000_ROUTINE($80:9DD0) func_809DD0
+// TG3000_ROUTINE($80:9DD0) shop_money_draw
 //
 // The $3E00 variant ($80:9DDC) runs in no recorded movie; it is checked by the fuzz.
 // (two-race-2: the two-player shop runs it on task 2's direct page, $0200)
-uint16_t func_809DD0_at(uint16_t dp) {  // (on its caller's direct page: two-race-2)
+uint16_t shop_money_draw_at(uint16_t dp) {  // (on its caller's direct page: two-race-2)
   uint16_t flags = rd16(dp + 0x76);
   bool alt = (flags & 0x0002) && !(flags & 0x0004);
   uint16_t base = alt ? 0x3E00 : 0x3C00;
@@ -338,7 +338,7 @@ uint16_t func_809DD0_at(uint16_t dp) {  // (on its caller's direct page: two-rac
   uint32_t value = (uint32_t)rd16((uint16_t)(0x0390 + i)) << 16 | rd16((uint16_t)(0x038E + i));
   return sprite_number(dp, value, (uint16_t)(0x5C94 + rd16(dp + 0xE7)));
 }
-uint16_t func_809DD0(void) { return func_809DD0_at(DP); }
+uint16_t shop_money_draw(void) { return shop_money_draw_at(DP); }
 
 #define TYPE_MAP 0x10000  // $7F:0000
 
@@ -366,11 +366,11 @@ static void type_blink(uint16_t dp) {
     wr16(dp + 0xDF, 0);
     wr16(dp + 0xDD, (uint16_t)(rd16(dp + 0xC8) + rd16(dp + 0xCA)));
     wr16(dp + 0xE1, 0x0010);
-    func_80B7BB_at(dp);
+    type_cells_unmark_cursor_at(dp);
   } else if(left == 0x0008) {
     wr16(dp + 0xDF, 0x284C);
     wr16(dp + 0xDD, (uint16_t)(rd16(dp + 0xC8) + rd16(dp + 0xCA)));
-    func_80B7BB_at(dp);
+    type_cells_unmark_cursor_at(dp);
   } else {
     wr16(dp + 0xDD, 0xFFFF);
   }
@@ -454,7 +454,7 @@ static void type_text(uint16_t dp) {
     wr16(dp + 0xDD, at);
     type_advance(dp, 1);
     wr16(dp + 0xCA, (uint16_t)(rd16(dp + 0xCA) + 2));
-    func_80B7BB_at(dp);
+    type_cells_unmark_cursor_at(dp);
     wr16(dp + 0xE1, 9);
     return;
   }

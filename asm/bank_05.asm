@@ -667,7 +667,7 @@ CODE_858643:
     lda.b #$70                  ; $85866F
     sta.w $420C                 ; $858671
     rep.b #$20                  ; $858674
-    jsl.l func_838989_long      ; $858676
+    jsl.l race_view_scrolls_long; $858676
     sep.b #$20                  ; $85867A
     lda.w $01B0                 ; $85867C
     sta.w $2123                 ; $85867F
@@ -6542,7 +6542,7 @@ CODE_85C17E:
     clc                         ; $85C1D9
     adc.w #$45EC                ; $85C1DA
     sta.w $F833,y               ; $85C1DD
-    jsl.l func_85CDAF           ; $85C1E0
+    jsl.l road_objects_mark_dupes; $85C1E0
     iny                         ; $85C1E4
     iny                         ; $85C1E5
     tya                         ; $85C1E6
@@ -6585,7 +6585,7 @@ CODE_85C1ED:
     clc                         ; $85C23C
     adc.w #$495C                ; $85C23D
     sta.w $F833,y               ; $85C240
-    jsl.l func_85CDAF           ; $85C243
+    jsl.l road_objects_mark_dupes; $85C243
     iny                         ; $85C247
     iny                         ; $85C248
     tya                         ; $85C249
@@ -6643,7 +6643,7 @@ CODE_85C2A1:
     bcc CODE_85C2B9             ; $85C2B4
     sbc.w $019A                 ; $85C2B6
 CODE_85C2B9:
-    jsr.w func_82EA49_85        ; $85C2B9
+    jsr.w road_height_at_85     ; $85C2B9
     sta.b $14                   ; $85C2BC
     lda.w $0226                 ; $85C2BE
     sec                         ; $85C2C1
@@ -6651,7 +6651,7 @@ CODE_85C2B9:
     bcs CODE_85C2CA             ; $85C2C5
     adc.w $019A                 ; $85C2C7
 CODE_85C2CA:
-    jsr.w func_82EA49_85        ; $85C2CA
+    jsr.w road_height_at_85     ; $85C2CA
     sta.b $16                   ; $85C2CD
     lda.w #$0000                ; $85C2CF
     sta.l $308000               ; $85C2D2
@@ -6949,7 +6949,7 @@ CODE_85C51C:
     clc                         ; $85C57E
     adc.w #$46C8                ; $85C57F
     sta.w $F833,y               ; $85C582
-    jsl.l func_85CDAF           ; $85C585
+    jsl.l road_objects_mark_dupes; $85C585
     iny                         ; $85C589
     iny                         ; $85C58A
     tya                         ; $85C58B
@@ -6995,7 +6995,7 @@ CODE_85C592:
     clc                         ; $85C5E8
     adc.w #$4A38                ; $85C5E9
     sta.w $F833,y               ; $85C5EC
-    jsl.l func_85CDAF           ; $85C5EF
+    jsl.l road_objects_mark_dupes; $85C5EF
     iny                         ; $85C5F3
     iny                         ; $85C5F4
     tya                         ; $85C5F5
@@ -7053,7 +7053,7 @@ CODE_85C64D:
     bcc CODE_85C665             ; $85C660
     sbc.w $019A                 ; $85C662
 CODE_85C665:
-    jsr.w func_82EA49_85        ; $85C665
+    jsr.w road_height_at_85     ; $85C665
     sta.b $14                   ; $85C668
     lda.w $02D9                 ; $85C66A
     sec                         ; $85C66D
@@ -7061,7 +7061,7 @@ CODE_85C665:
     bcs CODE_85C676             ; $85C671
     adc.w $019A                 ; $85C673
 CODE_85C676:
-    jsr.w func_82EA49_85        ; $85C676
+    jsr.w road_height_at_85     ; $85C676
     sta.b $16                   ; $85C679
     lda.w #$0000                ; $85C67B
     sta.l $308000               ; $85C67E
@@ -7344,7 +7344,7 @@ CODE_85C8A6:
     clc                         ; $85C904
     adc.w #$47A4                ; $85C905
     sta.w $F833,y               ; $85C908
-    jsl.l func_85CDAF           ; $85C90B
+    jsl.l road_objects_mark_dupes; $85C90B
     iny                         ; $85C90F
     iny                         ; $85C910
     tya                         ; $85C911
@@ -7388,7 +7388,7 @@ CODE_85C918:
     clc                         ; $85C96A
     adc.w #$4B14                ; $85C96B
     sta.w $F833,y               ; $85C96E
-    jsl.l func_85CDAF           ; $85C971
+    jsl.l road_objects_mark_dupes; $85C971
     iny                         ; $85C975
     iny                         ; $85C976
     tya                         ; $85C977
@@ -7425,7 +7425,7 @@ CODE_85C9A6:
     bcc CODE_85C9BB             ; $85C9B6
     sbc.w $019A                 ; $85C9B8
 CODE_85C9BB:
-    jsr.w func_82EA49_85        ; $85C9BB
+    jsr.w road_height_at_85     ; $85C9BB
     sta.b $14                   ; $85C9BE
     lda.w $0288                 ; $85C9C0
     sec                         ; $85C9C3
@@ -7433,7 +7433,7 @@ CODE_85C9BB:
     bcs CODE_85C9CC             ; $85C9C7
     adc.w $019A                 ; $85C9C9
 CODE_85C9CC:
-    jsr.w func_82EA49_85        ; $85C9CC
+    jsr.w road_height_at_85     ; $85C9CC
     sta.b $16                   ; $85C9CF
     lda.w #$0000                ; $85C9D1
     sta.l $308000               ; $85C9D4
@@ -7719,7 +7719,7 @@ CODE_85CBFE:
     clc                         ; $85CC60
     adc.w #$4880                ; $85CC61
     sta.w $F833,y               ; $85CC64
-    jsl.l func_85CDAF           ; $85CC67
+    jsl.l road_objects_mark_dupes; $85CC67
     iny                         ; $85CC6B
     iny                         ; $85CC6C
     tya                         ; $85CC6D
@@ -7765,7 +7765,7 @@ CODE_85CC74:
     clc                         ; $85CCCA
     adc.w #$4BF0                ; $85CCCB
     sta.w $F833,y               ; $85CCCE
-    jsl.l func_85CDAF           ; $85CCD1
+    jsl.l road_objects_mark_dupes; $85CCD1
     iny                         ; $85CCD5
     iny                         ; $85CCD6
     tya                         ; $85CCD7
@@ -7802,7 +7802,7 @@ CODE_85CD06:
     bcc CODE_85CD1B             ; $85CD16
     sbc.w $019A                 ; $85CD18
 CODE_85CD1B:
-    jsr.w func_82EA49_85        ; $85CD1B
+    jsr.w road_height_at_85     ; $85CD1B
     sta.b $14                   ; $85CD1E
     lda.w $033B                 ; $85CD20
     sec                         ; $85CD23
@@ -7810,7 +7810,7 @@ CODE_85CD1B:
     bcs CODE_85CD2C             ; $85CD27
     adc.w $019A                 ; $85CD29
 CODE_85CD2C:
-    jsr.w func_82EA49_85        ; $85CD2C
+    jsr.w road_height_at_85     ; $85CD2C
     sta.b $16                   ; $85CD2F
     lda.w #$0000                ; $85CD31
     sta.l $308000               ; $85CD34
@@ -7843,7 +7843,7 @@ CODE_85CD62:
     sta.w $034C                 ; $85CD73
     plb                         ; $85CD76
     rtl                         ; $85CD77
-func_82EA49_85:
+road_height_at_85:
     tay                         ; $85CD78
     lda.w #$0000                ; $85CD79
     sta.l $308000               ; $85CD7C
@@ -7868,7 +7868,7 @@ func_82EA49_85:
     tax                         ; $85CDA9
     lda.l $850000,x             ; $85CDAA
     rts                         ; $85CDAE
-func_85CDAF:
+road_objects_mark_dupes:
     sty.b $14                   ; $85CDAF
     lda.w $F533,y               ; $85CDB1
     sta.b $16                   ; $85CDB4

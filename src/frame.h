@@ -36,19 +36,19 @@ void irq_split_top(void);
 void irq_split_bottom(void);
 
 // $80:8934, the NMI's common tail (most of its dispatch targets end here): read the pads
-// unless bit 2 of $0026 is set, step the sound request queue (func_80894E), send the
+// unless bit 2 of $0026 is set, step the sound request queue (sfx_queue_send), send the
 // sound message (sound_frame), count the frame (FRAME_COUNTER).
 void nmi_tail(void);
 
 // NMI dispatch targets that end in nmi_tail.
-// $80:FBD1: func_8A8000, then the tail.
+// $80:FBD1: title_nmi_none, then the tail.
 void nmi_target_80FBD1(void);
-// $80:FC5F: set bit 1 of $0026, func_8AA050 (with D = $0100, DB = $8A), then the tail.
+// $80:FC5F: set bit 1 of $0026, menu_vblank (with D = $0100, DB = $8A), then the tail.
 void nmi_target_80FC5F(void);
 void nmi_target_80FCAD(void);  // the ending's NMI targets (two-race-65): $8A:D0CC, $D0E9, $D106
 void nmi_target_80FCCB(void);
 void nmi_target_80FCE9(void);
-// $80:FC14: the results screen's NMI target ($0026 |= 2, func_8A987F, nmi_tail).
+// $80:FC14: the results screen's NMI target ($0026 |= 2, results_nmi_none, nmi_tail).
 void nmi_target_80FC14(void);
 // $80:E28C: the split screen. $017A (the split's height) shrinks by 4 to 0; the HDMA
 // tables at $1B00, $0D00, $0D28 and $0D14 are rebuilt for it; the line interrupt is set up

@@ -6409,6 +6409,118 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## 79 routines named (two-race-86, 2026-12-03)
+
+**Why.** The project's second aim is readable C. 82 routines in `src/` still carried only their
+address (`func_XXXXXX`).
+
+**How the names were chosen.**
+- A delegated agent read each one's C (`src/` only, no game data) and proposed a name for what it
+  does, or "SKIP".
+- I checked a sample against the code I had ported, and every name against `src/`, `tools/` and
+  `map/symbols.txt` for clashes (none).
+- Left as they are:
+  - `func_82F380` and `func_82FB1C`: empty stubs that nothing calls;
+  - `func_8A9BE2`: not in the agent's list.
+
+**The rename.**
+- By the exact address (so `_at` and `_long` twins follow) across `src/`, `tools/bench/` and
+  `map/symbols.txt`; the listing is regenerated from the last.
+- The history in this file keeps the old names. The table below maps them.
+
+**`progress.py --check`** now accepts a row renamed at the same entry: a verified row at that entry,
+under a name the HEAD table did not have.
+
+**Check.**
+- The bench builds, and `asm/` rebuilds the ROM byte for byte.
+- Then the full gate, which re-verifies every row under its new name.
+
+The agent's notes also flag some older names as probably wrong: `set_mode_fb`, `shop_flag_fb` and
+`vs_panel_screens*` read D+`$FB`, which `sfx_queue_send` shows is a sound request ($11 click, $12
+error, $13 confirm). They are left for a later unit.
+
+| Address | Name |
+|---|---|
+| `$80:F745` | `zoom_line_tables_build` |
+| `$81:F251` | `cars_order_nop` |
+| `$81:F1FC` | `cars_order_relink` |
+| `$8A:A216` | `sprite_frame_column` |
+| `$8A:92CF` | `scene_object_small` |
+| `$8A:B700` | `text_odd_half_shift` |
+| `$8A:B942` | `wipe_columns_step` |
+| `$8A:A469` | `menu_frame_target_set` |
+| `$83:FE9A` | `sound_request_cooldown` |
+| `$8A:9FA1` | `menu_items_mask_apply` |
+| `$8A:BC32` | `password_checksum_add` |
+| `$8A:BC7F` | `password_bits_clear` |
+| `$82:EC09` | `track_entry_span` |
+| `$8A:A48D` | `menu_sfx_click` |
+| `$8A:A49E` | `menu_sfx_confirm` |
+| `$8A:A4AF` | `menu_sfx_error` |
+| `$83:EA9B` | `car_handling_load` |
+| `$8A:BB5C` | `password_bits_pull` |
+| `$8A:BBF4` | `password_bits_push` |
+| `$82:B78D` | `track_map_dot_position` |
+| `$82:B7B0` | `track_map_dot_draw` |
+| `$82:B838` | `track_map_block_restore` |
+| `$80:DC5A` | `window_table_head` |
+| `$8A:9BB5` | `slot_take_best` |
+| `$8A:8EEF` | `objects_clear_all` |
+| `$8A:9BAA` | `text_line_next` |
+| `$8A:B680` | `menu_flags_init` |
+| `$83:FC05` | `track_object_in_reach` |
+| `$83:FD8A` | `track_object_hit` |
+| `$83:FDCD` | `track_object_hit_none` |
+| `$82:EA49` | `road_height_at` |
+| `$82:AB3F` | `car_screen_xy` |
+| `$82:A9B7` | `target_marker_track` |
+| `$82:AA7B` | `target_marker_track_view2` |
+| `$82:AC52` | `engine_sound_update` |
+| `$80:B537` | `vram_queue_push_dp` |
+| `$80:E4C5` | `sfx_click` |
+| `$80:E4DB` | `sfx_confirm` |
+| `$80:B58D` | `type_text_switch` |
+| `$8A:BFBC` | `bcd_digit_take` |
+| `$80:899F` | `sfx_queue_push` |
+| `$8A:A022` | `pad_present_bit` |
+| `$80:B7BB` | `type_cells_unmark_cursor` |
+| `$80:894E` | `sfx_queue_send` |
+| `$8A:A005` | `pads_present_count` |
+| `$80:E0C8` | `scenery_column_address` |
+| `$80:8FFC` | `shop_level_marks_return` |
+| `$8A:A4BE` | `menus_flags_init` |
+| `$8A:8232` | `title_view_line_a` |
+| `$82:AD12` | `sound_request` |
+| `$8A:C03D` | `money_shift_up12` |
+| `$8A:C024` | `money_shift_down12` |
+| `$8A:A32B` | `menu_item_colour_set` |
+| `$8A:A381` | `menu_focus_updown` |
+| `$8A:8290` | `title_bob_step` |
+| `$85:CDAF` | `road_objects_mark_dupes` |
+| `$8A:869A` | `title_bg2_scroll` |
+| `$8A:823D` | `title_view_line_b` |
+| `$8A:8325` | `scene_lead_sprite_place` |
+| `$80:B556` | `type_text_start` |
+| `$8A:BF76` | `money_to_bcd` |
+| `$8A:BF4E` | `money_from_bcd` |
+| `$8A:9202` | `scene_object_large` |
+| `$8A:8000` | `title_nmi_none` |
+| `$8A:987F` | `results_nmi_none` |
+| `$80:D6F3` | `velocity_toward_target` |
+| `$8A:A050` | `menu_vblank` |
+| `$8A:99D0` | `slot_end_default` |
+| `$8A:96C2` | `results_frame_count` |
+| `$82:B769` | `track_map_dot_put` |
+| `$83:8989` | `race_view_scrolls` |
+| `$80:EB66` | `ticker_sprite_draw` |
+| `$8A:C0F2` | `title_card_text` |
+| `$80:9DD0` | `shop_money_draw` |
+| `$81:FBB1` | `car_segments_follow` |
+| `$80:F3C4` | `intro_upload_part_a` |
+| `$80:F3F4` | `intro_upload_part_b` |
+| `$8A:B994` | `menu_bg_gfx_load` |
+| `$8A:BA55` | `menu_gfx_load` |
+
 ## A batch of small holes: the ticker's two-player test and the intro's button (two-race-85, 2026-12-03)
 
 **The owner's call (2026-12-03):** batch the small cases, several per full gate, instead of a

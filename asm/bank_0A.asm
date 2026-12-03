@@ -1,7 +1,7 @@
 ; bank $8A (file offset $050000)
 org $8A8000
 
-func_8A8000:
+title_nmi_none:
     rtl                         ; $8A8000
 clear_dp_scratch:
     ldx.w #$007E                ; $8A8001
@@ -39,7 +39,7 @@ title_screen_scene:
     jsr.w track_preview_maybe   ; $8A8049
     jsl.l hdma_gradients_init   ; $8A804C
     jsl.l clear_dp_scratch      ; $8A8050
-    jsl.l func_8A8EEF           ; $8A8054
+    jsl.l objects_clear_all     ; $8A8054
     jsr.w vram_planes_build     ; $8A8058
     jsr.w title_scene_load      ; $8A805B
     jsr.w mode7_view            ; $8A805E
@@ -57,12 +57,12 @@ title_screen_scene:
     sta.w $050A                 ; $8A807F
     sta.w $050C                 ; $8A8082
     jsr.w scene_step            ; $8A8085
-    jsr.w func_8A8232           ; $8A8088
-    jsr.w func_8A823D           ; $8A808B
-    jsr.w func_8A8290           ; $8A808E
+    jsr.w title_view_line_a     ; $8A8088
+    jsr.w title_view_line_b     ; $8A808B
+    jsr.w title_bob_step        ; $8A808E
     jsr.w title_sprites_place   ; $8A8091
     jsr.w rotation_from_angle   ; $8A8094
-    jsr.w func_8A869A           ; $8A8097
+    jsr.w title_bg2_scroll      ; $8A8097
     jsr.w scene_objects_place   ; $8A809A
     jsr.w screen_objects_place  ; $8A809D
     jsl.l oam_from_objects      ; $8A80A0
@@ -133,14 +133,14 @@ CODE_8A8142:
     lda.w #$0002                ; $8A8145
     tsb.w $0026                 ; $8A8148
     jsr.w scene_step            ; $8A814B
-    jsr.w func_8A8232           ; $8A814E
-    jsr.w func_8A823D           ; $8A8151
-    jsr.w func_8A8290           ; $8A8154
+    jsr.w title_view_line_a     ; $8A814E
+    jsr.w title_view_line_b     ; $8A8151
+    jsr.w title_bob_step        ; $8A8154
     jsr.w title_sprites_place   ; $8A8157
     jsr.w rotation_from_angle   ; $8A815A
     jsr.w scene_objects_place   ; $8A815D
     jsr.w screen_objects_place  ; $8A8160
-    jsr.w func_8A869A           ; $8A8163
+    jsr.w title_bg2_scroll      ; $8A8163
     jsl.l oam_from_objects      ; $8A8166
     lda.b $58                   ; $8A816A
     bne CODE_8A8179             ; $8A816C
@@ -201,7 +201,7 @@ palettes_load_8a:
     jsl.l upload_cgram_now      ; $8A8200
     rts                         ; $8A8204
     incbin !baserom:$50205..$50232
-func_8A8232:
+title_view_line_a:
     lda.b $36                   ; $8A8232
     lsr a                       ; $8A8234
     lsr a                       ; $8A8235
@@ -209,7 +209,7 @@ func_8A8232:
     adc.w #$0108                ; $8A8237
     sta.b $4A                   ; $8A823A
     rts                         ; $8A823C
-func_8A823D:
+title_view_line_b:
     lda.b $38                   ; $8A823D
     lsr a                       ; $8A823F
     lsr a                       ; $8A8240
@@ -252,7 +252,7 @@ CODE_8A8253:
     lda.w $070A                 ; $8A8289
     sta.w $070C                 ; $8A828C
     rts                         ; $8A828F
-func_8A8290:
+title_bob_step:
     lda.b $54                   ; $8A8290
     bne CODE_8A8295             ; $8A8292
     rts                         ; $8A8294
@@ -298,7 +298,7 @@ CODE_8A82C7:
     lda.w #$82EC                ; $8A82E3
     sta.b $44                   ; $8A82E6
 CODE_8A82E8:
-    jsr.w func_8A8325           ; $8A82E8
+    jsr.w scene_lead_sprite_place; $8A82E8
     rts                         ; $8A82EB
     stz.b $54                   ; $8A82EC
     lda.b $3C                   ; $8A82EE
@@ -317,7 +317,7 @@ CODE_8A82E8:
     beq CODE_8A830B             ; $8A8307
     dec.b $56                   ; $8A8309
 CODE_8A830B:
-    jsr.w func_8A8325           ; $8A830B
+    jsr.w scene_lead_sprite_place; $8A830B
     dec.b $46                   ; $8A830E
     bne CODE_8A8321             ; $8A8310
     lda.w #$0008                ; $8A8312
@@ -330,7 +330,7 @@ CODE_8A8321:
     rts                         ; $8A8321
     inc.b $58                   ; $8A8322
     rts                         ; $8A8324
-func_8A8325:
+scene_lead_sprite_place:
     lda.b $3C                   ; $8A8325
     lsr a                       ; $8A8327
     lsr a                       ; $8A8328
@@ -750,7 +750,7 @@ rotation_from_angle:
     inc a                       ; $8A8696
     sta.b $18                   ; $8A8697
     rts                         ; $8A8699
-func_8A869A:
+title_bg2_scroll:
     lda.b $3C                   ; $8A869A
     lsr a                       ; $8A869C
     lsr a                       ; $8A869D
@@ -798,7 +798,7 @@ CODE_8A86BC:
     lda.b $7E                   ; $8A86E2
     adc.w #$0014                ; $8A86E4
     sta.b $7A                   ; $8A86E7
-    jsr.w func_8A9202           ; $8A86E9
+    jsr.w scene_object_large    ; $8A86E9
     clc                         ; $8A86EC
     lda.b $84                   ; $8A86ED
     adc.w #$0020                ; $8A86EF
@@ -806,14 +806,14 @@ CODE_8A86BC:
     lda.b $7E                   ; $8A86F4
     adc.w #$00C8                ; $8A86F6
     sta.b $7A                   ; $8A86F9
-    jsr.w func_8A9202           ; $8A86FB
+    jsr.w scene_object_large    ; $8A86FB
     clc                         ; $8A86FE
     lda.b $84                   ; $8A86FF
     sta.b $7C                   ; $8A8701
     lda.b $80                   ; $8A8703
     adc.w #$000A                ; $8A8705
     sta.b $7A                   ; $8A8708
-    jsr.w func_8A92CF           ; $8A870A
+    jsr.w scene_object_small    ; $8A870A
     clc                         ; $8A870D
     lda.b $84                   ; $8A870E
     adc.w #$0032                ; $8A8710
@@ -821,7 +821,7 @@ CODE_8A86BC:
     lda.b $82                   ; $8A8715
     adc.w #$0012                ; $8A8717
     sta.b $7A                   ; $8A871A
-    jsr.w func_8A92CF           ; $8A871C
+    jsr.w scene_object_small    ; $8A871C
     clc                         ; $8A871F
     lda.b $84                   ; $8A8720
     adc.w #$0028                ; $8A8722
@@ -829,7 +829,7 @@ CODE_8A86BC:
     lda.b $80                   ; $8A8727
     adc.w #$00F0                ; $8A8729
     sta.b $7A                   ; $8A872C
-    jsr.w func_8A92CF           ; $8A872E
+    jsr.w scene_object_small    ; $8A872E
     clc                         ; $8A8731
     lda.b $84                   ; $8A8732
     adc.w #$0032                ; $8A8734
@@ -837,7 +837,7 @@ CODE_8A86BC:
     lda.b $82                   ; $8A8739
     adc.w #$00C8                ; $8A873B
     sta.b $7A                   ; $8A873E
-    jsr.w func_8A92CF           ; $8A8740
+    jsr.w scene_object_small    ; $8A8740
     clc                         ; $8A8743
     lda.b $84                   ; $8A8744
     adc.w #$0019                ; $8A8746
@@ -845,7 +845,7 @@ CODE_8A86BC:
     lda.b $82                   ; $8A874B
     adc.w #$0080                ; $8A874D
     sta.b $7A                   ; $8A8750
-    jsr.w func_8A92CF           ; $8A8752
+    jsr.w scene_object_small    ; $8A8752
     clc                         ; $8A8755
     lda.b $84                   ; $8A8756
     sbc.w #$000A                ; $8A8758
@@ -853,7 +853,7 @@ CODE_8A86BC:
     lda.b $80                   ; $8A875D
     adc.w #$0140                ; $8A875F
     sta.b $7A                   ; $8A8762
-    jsr.w func_8A92CF           ; $8A8764
+    jsr.w scene_object_small    ; $8A8764
     rts                         ; $8A8767
 track_preview_maybe:
     lda.w $1536                 ; $8A8768
@@ -1610,7 +1610,7 @@ CODE_8A8EB8:
     inc.b $28                   ; $8A8EEA
 CODE_8A8EEC:
     jmp.w $8E63                 ; $8A8EEC
-func_8A8EEF:
+objects_clear_all:
     rep.b #$20                  ; $8A8EEF
     stz.b $30                   ; $8A8EF1
     ldx.w #$00FE                ; $8A8EF3
@@ -1992,7 +1992,7 @@ CODE_8A91F7:
     brl CODE_8A9146             ; $8A91FE
 CODE_8A9201:
     rtl                         ; $8A9201
-func_8A9202:
+scene_object_large:
     lda.b $7C                   ; $8A9202
     pha                         ; $8A9204
     lda.b $7A                   ; $8A9205
@@ -2071,7 +2071,7 @@ func_8A9202:
     pla                         ; $8A92CB
     sta.b $7C                   ; $8A92CC
     rts                         ; $8A92CE
-func_8A92CF:
+scene_object_small:
     lda.b $7C                   ; $8A92CF
     pha                         ; $8A92D1
     lda.b $7A                   ; $8A92D2
@@ -2239,7 +2239,7 @@ results_screen_show:
     lda.b #$01                  ; $8A9630
     sta.w $420B                 ; $8A9632
     rep.b #$20                  ; $8A9635
-    jsr.w func_8A96C2           ; $8A9637
+    jsr.w results_frame_count   ; $8A9637
     lda.b $86                   ; $8A963A
     and.w #$FF00                ; $8A963C
     xba                         ; $8A963F
@@ -2286,7 +2286,7 @@ CODE_8A9686:
     plb                         ; $8A969B
     lda.w #$0100                ; $8A969C
     tcd                         ; $8A969F
-    jsl.l func_8A987F           ; $8A96A0
+    jsl.l results_nmi_none      ; $8A96A0
     plb                         ; $8A96A4
     lda.w #$0000                ; $8A96A5
     tcd                         ; $8A96A8
@@ -2298,7 +2298,7 @@ two_player_last_screen:
     jsl.l variant_offsets_add   ; $8A96B7 static
     jsl.l results_text          ; $8A96BB static
     jmp.w $94D5                 ; $8A96BF static
-func_8A96C2:
+results_frame_count:
     inc.b $40                   ; $8A96C2
     lda.b $40                   ; $8A96C4
     clc                         ; $8A96C6
@@ -2481,7 +2481,7 @@ star_spawn_8a:
     lda.w #$7F00                ; $8A9878
     sta.w $0F04,y               ; $8A987B
     rts                         ; $8A987E
-func_8A987F:
+results_nmi_none:
     rtl                         ; $8A987F
 wait_frames_8a9880:
     clc                         ; $8A9880
@@ -2559,7 +2559,7 @@ results_text:
     stz.b $5E                   ; $8A990E
     jsr.w variant_66            ; $8A9910
 CODE_8A9913:
-    jsr.w func_8A9BB5           ; $8A9913
+    jsr.w slot_take_best        ; $8A9913
     bcs CODE_8A993E             ; $8A9916
     inc.b $5E                   ; $8A9918
     jsr.w byte_buffer_decimal2  ; $8A991A
@@ -2600,7 +2600,7 @@ CODE_8A995C:
     sta.l $7F7FBE               ; $8A996F static
     sta.l $7F7FC0               ; $8A9973 static
     sta.l $7F7FC2               ; $8A9977 static
-    jsr.w func_8A9BB5           ; $8A997B static
+    jsr.w slot_take_best        ; $8A997B static
     jsr.w byte_buffer_end       ; $8A997E static
     jsr.w byte_buffer_end       ; $8A9981 static
     jsr.w text_line_centered    ; $8A9984 static
@@ -2639,11 +2639,11 @@ variant_66:
     lda.l $8103DC               ; $8A99BE
     and.w #$000F                ; $8A99C2
     cmp.w #$0002                ; $8A99C5
-    bne func_8A99D0             ; $8A99C8
+    bne slot_end_default        ; $8A99C8
     lda.w #$0008                ; $8A99CA static
     sta.b $66                   ; $8A99CD static
     rts                         ; $8A99CF static
-func_8A99D0:
+slot_end_default:
     lda.w #$0028                ; $8A99D0
     sta.b $66                   ; $8A99D3
     rts                         ; $8A99D5
@@ -2915,17 +2915,17 @@ CODE_8A9BA0:
     plx                         ; $8A9BA0
     stx.b $54                   ; $8A9BA1
     rep.b #$20                  ; $8A9BA3
-    jsr.w func_8A9BAA           ; $8A9BA5
+    jsr.w text_line_next        ; $8A9BA5
     pla                         ; $8A9BA8
     rts                         ; $8A9BA9
-func_8A9BAA:
+text_line_next:
     clc                         ; $8A9BAA
     lda.b $54                   ; $8A9BAB
     adc.w #$0010                ; $8A9BAD
     sta.b $54                   ; $8A9BB0
     dec.b $56                   ; $8A9BB2
     rts                         ; $8A9BB4
-func_8A9BB5:
+slot_take_best:
     phy                         ; $8A9BB5
 CODE_8A9BB6:
     ldx.w #$0000                ; $8A9BB6
@@ -3116,10 +3116,10 @@ CODE_8A9CFE:
     dex                         ; $8A9D03
     bpl CODE_8A9CFE             ; $8A9D04
     jsr.w func_8A9BE2           ; $8A9D06
-    jsr.w func_8A99D0           ; $8A9D09
+    jsr.w slot_end_default      ; $8A9D09
     ldy.w #$0000                ; $8A9D0C
 CODE_8A9D0F:
-    jsr.w func_8A9BB5           ; $8A9D0F
+    jsr.w slot_take_best        ; $8A9D0F
     bcs CODE_8A9D1D             ; $8A9D12
     txa                         ; $8A9D14
     lsr a                       ; $8A9D15
@@ -3184,12 +3184,12 @@ CODE_8A9E96:
     jsl.l video_load_screen_long; $8A9EAE
     jsr.w hdma_window_setup     ; $8A9EB2
     jsl.l clear_vram            ; $8A9EB5
-    jsr.w func_8ABA55           ; $8A9EB9
-    jsr.w func_8AB994           ; $8A9EBC
+    jsr.w menu_gfx_load         ; $8A9EB9
+    jsr.w menu_bg_gfx_load      ; $8A9EBC
     jsr.w text_tiles_put_0      ; $8A9EBF
     jsr.w wipe_columns          ; $8A9EC2
 options_screen_setup:
-    jsl.l func_8A8EEF           ; $8A9EC5
+    jsl.l objects_clear_all     ; $8A9EC5
     lda.w #$FC5F                ; $8A9EC9
     sta.w $0008                 ; $8A9ECC
     sep.b #$20                  ; $8A9ECF
@@ -3228,7 +3228,7 @@ options_screen_setup:
     lda.w #$0008                ; $8A9F24
     sta.b $4C                   ; $8A9F27
     lda.w #$CAB0                ; $8A9F29
-    jsr.w func_8AA4BE           ; $8A9F2C
+    jsr.w menus_flags_init      ; $8A9F2C
     stz.b $6C                   ; $8A9F2F
     jsr.w variant_flags_apply   ; $8A9F31
     lda.w #$0A8C                ; $8A9F34
@@ -3283,7 +3283,7 @@ CODE_8A9F9E:
     inc.b $6C                   ; $8A9F9E
 CODE_8A9FA0:
     rts                         ; $8A9FA0
-func_8A9FA1:
+menu_items_mask_apply:
     phx                         ; $8A9FA1
     phy                         ; $8A9FA2
     ldx.w #$0000                ; $8A9FA3
@@ -3330,19 +3330,19 @@ CODE_8A9FE4:
     plx                         ; $8A9FE7
     rts                         ; $8A9FE8
     incbin !baserom:$51FE9..$52005
-func_8AA005:
+pads_present_count:
     stz.b $56                   ; $8AA005
     stz.b $58                   ; $8AA007
     lda.w $0018                 ; $8AA009
-    jsr.w func_8AA022           ; $8AA00C
+    jsr.w pad_present_bit       ; $8AA00C
     lda.w $0014                 ; $8AA00F
-    jsr.w func_8AA022           ; $8AA012
+    jsr.w pad_present_bit       ; $8AA012
     lda.w $0010                 ; $8AA015
-    jsr.w func_8AA022           ; $8AA018
+    jsr.w pad_present_bit       ; $8AA018
     lda.w $000C                 ; $8AA01B
-    jsr.w func_8AA022           ; $8AA01E
+    jsr.w pad_present_bit       ; $8AA01E
     rts                         ; $8AA021
-func_8AA022:
+pad_present_bit:
     eor.w #$0001                ; $8AA022
     and.w #$0001                ; $8AA025
     bne CODE_8AA033             ; $8AA028
@@ -3360,7 +3360,7 @@ CODE_8AA033:
     sta.b $58                   ; $8AA039
     rts                         ; $8AA03B
     incbin !baserom:$5203C..$52050
-func_8AA050:
+menu_vblank:
     lda.b $8E                   ; $8AA050
     beq CODE_8AA069             ; $8AA052
     jsr.w upload_7f_to_3000     ; $8AA054
@@ -3371,7 +3371,7 @@ func_8AA050:
     bne CODE_8AA069             ; $8AA064
     inc.w $0166                 ; $8AA066
 CODE_8AA069:
-    jsr.w func_8AA005           ; $8AA069
+    jsr.w pads_present_count    ; $8AA069
     rtl                         ; $8AA06C
 hdma_window_setup:
     jsr.w hdma_window_tables_init; $8AA06D
@@ -3495,7 +3495,7 @@ CODE_8AA18F:
     sbc.w #$0008                ; $8AA193
     bcc CODE_8AA1A0             ; $8AA196
     sta.w $0D70,x               ; $8AA198
-    jsr.w func_8AA216           ; $8AA19B
+    jsr.w sprite_frame_column   ; $8AA19B
     bra CODE_8AA18F             ; $8AA19E
 CODE_8AA1A0:
     adc.w #$0008                ; $8AA1A0
@@ -3545,7 +3545,7 @@ CODE_8AA1A0:
     sta.w $0D60,x               ; $8AA211
     plx                         ; $8AA214
     rts                         ; $8AA215
-func_8AA216:
+sprite_frame_column:
     jsr.w take_slot             ; $8AA216
     lda.w #$FFFF                ; $8AA219
     sta.w $0500,y               ; $8AA21C
@@ -3644,7 +3644,7 @@ menu_draw:
     ldy.w #$0000                ; $8AA2CF
     lda.b ($4A),y               ; $8AA2D2
     beq CODE_8AA32A             ; $8AA2D4
-    jsr.w func_8AA32B           ; $8AA2D6
+    jsr.w menu_item_colour_set  ; $8AA2D6
     lda.w $1516,x               ; $8AA2D9
     and.w #$0002                ; $8AA2DC
     beq CODE_8AA2F7             ; $8AA2DF
@@ -3658,8 +3658,8 @@ CODE_8AA2F7:
     lda.w $1516,x               ; $8AA304
     and.w #$0001                ; $8AA307
     beq CODE_8AA31F             ; $8AA30A
-    jsr.w func_8AA469           ; $8AA30C
-    jsr.w func_8AA381           ; $8AA30F
+    jsr.w menu_frame_target_set ; $8AA30C
+    jsr.w menu_focus_updown     ; $8AA30F
     lda.w $1516,x               ; $8AA312
     and.w #$0080                ; $8AA315
     bne CODE_8AA31F             ; $8AA318
@@ -3674,7 +3674,7 @@ CODE_8AA31F:
     jmp.w $A2C9                 ; $8AA327
 CODE_8AA32A:
     rts                         ; $8AA32A
-func_8AA32B:
+menu_item_colour_set:
     phy                         ; $8AA32B
     lda.w #$0000                ; $8AA32C
     sep.b #$20                  ; $8AA32F
@@ -3722,7 +3722,7 @@ text_cursor_down3:
     inc.b $3C                   ; $8AA37C
     inc.b $3C                   ; $8AA37E
     rts                         ; $8AA380
-func_8AA381:
+menu_focus_updown:
     lda.w #$0800                ; $8AA381
     trb.w $000E                 ; $8AA384
     bne CODE_8AA3C2             ; $8AA387
@@ -3767,7 +3767,7 @@ CODE_8AA3C2:
     stz.b $64                   ; $8AA3E6
     stz.b $66                   ; $8AA3E8
     stz.b $6E                   ; $8AA3EA
-    jsr.w func_8AA48D           ; $8AA3EC
+    jsr.w menu_sfx_click        ; $8AA3EC
 CODE_8AA3EF:
     ply                         ; $8AA3EF
     pla                         ; $8AA3F0
@@ -3787,7 +3787,7 @@ CODE_8AA3F4:
     stz.b $64                   ; $8AA40E
     stz.b $66                   ; $8AA410
     stz.b $6E                   ; $8AA412
-    jsr.w func_8AA48D           ; $8AA414
+    jsr.w menu_sfx_click        ; $8AA414
 CODE_8AA417:
     ply                         ; $8AA417
     rts                         ; $8AA418
@@ -3823,7 +3823,7 @@ CODE_8AA445:
     ldy.w #$0002                ; $8AA44F
     lda.b ($4A),y               ; $8AA452
     sta.b $5C                   ; $8AA454
-    jsr.w func_8AA49E           ; $8AA456
+    jsr.w menu_sfx_confirm      ; $8AA456
     jsr.w $A466                 ; $8AA459
     ply                         ; $8AA45C
     plx                         ; $8AA45D
@@ -3835,7 +3835,7 @@ menu_select_restore:
     sec                         ; $8AA464
     rts                         ; $8AA465
     jmp.w ($015C)               ; $8AA466
-func_8AA469:
+menu_frame_target_set:
     lda.b $3C                   ; $8AA469
     asl a                       ; $8AA46B
     asl a                       ; $8AA46C
@@ -3860,7 +3860,7 @@ CODE_8AA484:
     bpl CODE_8AA484             ; $8AA489
     plx                         ; $8AA48B
     rts                         ; $8AA48C
-func_8AA48D:
+menu_sfx_click:
     pha                         ; $8AA48D
     sep.b #$20                  ; $8AA48E
     lda.b #$11                  ; $8AA490
@@ -3870,7 +3870,7 @@ func_8AA48D:
     sta.w $0D7E                 ; $8AA499
     pla                         ; $8AA49C
     rts                         ; $8AA49D
-func_8AA49E:
+menu_sfx_confirm:
     pha                         ; $8AA49E
     sep.b #$20                  ; $8AA49F
     lda.b #$13                  ; $8AA4A1
@@ -3880,7 +3880,7 @@ func_8AA49E:
     sta.w $0D7E                 ; $8AA4AA
     pla                         ; $8AA4AD
     rts                         ; $8AA4AE
-func_8AA4AF:
+menu_sfx_error:
     sep.b #$20                  ; $8AA4AF
     lda.b #$12                  ; $8AA4B1
     sta.b $FB                   ; $8AA4B3
@@ -3888,13 +3888,13 @@ func_8AA4AF:
     lda.w #$0A8C                ; $8AA4B7
     sta.w $0D7E                 ; $8AA4BA
     rts                         ; $8AA4BD
-func_8AA4BE:
+menus_flags_init:
     sta.b $4A                   ; $8AA4BE
     ldy.w #$0000                ; $8AA4C0
 CODE_8AA4C3:
     lda.b ($4A),y               ; $8AA4C3
     beq CODE_8AA4CE             ; $8AA4C5
-    jsr.w func_8AB680           ; $8AA4C7
+    jsr.w menu_flags_init       ; $8AA4C7
     iny                         ; $8AA4CA
     iny                         ; $8AA4CB
     bra CODE_8AA4C3             ; $8AA4CC
@@ -5407,7 +5407,7 @@ password_screen_open:
     ldy.w #$1000                ; $8AB1B6
     lda.w #$0088                ; $8AB1B9
     jsl.l decompress_to_vram_long; $8AB1BC
-    jsr.w func_8ABA55           ; $8AB1C0
+    jsr.w menu_gfx_load         ; $8AB1C0
     lda.w #$8560                ; $8AB1C3
     ldx.w #$FA37                ; $8AB1C6
     ldy.w #$0040                ; $8AB1C9
@@ -5428,8 +5428,8 @@ password_screen_close:
     ldy.w #$4000                ; $8AB1F0
     lda.w #$0096                ; $8AB1F3
     jsl.l decompress_to_vram_long; $8AB1F6
-    jsr.w func_8ABA55           ; $8AB1FA
-    jsr.w func_8AB994           ; $8AB1FD
+    jsr.w menu_gfx_load         ; $8AB1FA
+    jsr.w menu_bg_gfx_load      ; $8AB1FD
     jsr.w wipe_columns          ; $8AB200
     jsr.w password_hdma_on      ; $8AB203
     jsr.w fade_in_start         ; $8AB206
@@ -5552,7 +5552,7 @@ CODE_8AB31B:
     jsr.w password_unpack       ; $8AB321
     lda.w #$0010                ; $8AB324
     tsb.w $03DC                 ; $8AB327
-    jsr.w func_8ABF76           ; $8AB32A
+    jsr.w money_to_bcd          ; $8AB32A
     inc.b $6C                   ; $8AB32D
     lda.w $03DC                 ; $8AB32F
     ora.w #$4000                ; $8AB332
@@ -5686,10 +5686,10 @@ password_type_char:
     inc.b $80                   ; $8AB40F
     rep.b #$20                  ; $8AB411
     jsr.w password_text_draw    ; $8AB413
-    jsr.w func_8AA48D           ; $8AB416
+    jsr.w menu_sfx_click        ; $8AB416
     rts                         ; $8AB419
 CODE_8AB41A:
-    jsr.w func_8AA4AF           ; $8AB41A static
+    jsr.w menu_sfx_error        ; $8AB41A static
     rep.b #$20                  ; $8AB41D static
     rts                         ; $8AB41F static
 password_delete:
@@ -5703,10 +5703,10 @@ password_delete:
     sta.w $0D40,y               ; $8AB42D
     rep.b #$20                  ; $8AB430
     jsr.w password_text_draw    ; $8AB432
-    jsr.w func_8AA48D           ; $8AB435
+    jsr.w menu_sfx_click        ; $8AB435
     rts                         ; $8AB438
 CODE_8AB439:
-    jsr.w func_8AA4AF           ; $8AB439
+    jsr.w menu_sfx_error        ; $8AB439
     rts                         ; $8AB43C
 password_text_draw:
     lda.w #$0002                ; $8AB43D
@@ -5787,7 +5787,7 @@ CODE_8AB4C8:
     clc                         ; $8AB4CB
     rts                         ; $8AB4CC
 CODE_8AB4CD:
-    jsr.w func_8AA49E           ; $8AB4CD
+    jsr.w menu_sfx_confirm      ; $8AB4CD
     sec                         ; $8AB4D0
     rts                         ; $8AB4D1
 password_pad_right:
@@ -5990,7 +5990,7 @@ menu_submenu_tick:
     lda.w #$0001                ; $8AB665
     jsl.l wait_frames_long      ; $8AB668
 menu_submenu_frame:
-    jsr.w func_8A9FA1           ; $8AB66C
+    jsr.w menu_items_mask_apply ; $8AB66C
     lda.b $62                   ; $8AB66F
     jsr.w menu_draw             ; $8AB671
 menu_submenu_chosen:
@@ -6001,7 +6001,7 @@ menu_submenu_chosen:
     jsr.w wipe_columns          ; $8AB67C
 CODE_8AB67F:
     rts                         ; $8AB67F
-func_8AB680:
+menu_flags_init:
     phx                         ; $8AB680
     phy                         ; $8AB681
     inc a                       ; $8AB682
@@ -6074,11 +6074,11 @@ CODE_8AB6F5:
     rep.b #$20                  ; $8AB6F5
     lda.b $86                   ; $8AB6F7
     bne CODE_8AB6FE             ; $8AB6F9
-    jsr.w func_8AB700           ; $8AB6FB
+    jsr.w text_odd_half_shift   ; $8AB6FB
 CODE_8AB6FE:
     plx                         ; $8AB6FE
     rts                         ; $8AB6FF
-func_8AB700:
+text_odd_half_shift:
     phy                         ; $8AB700
     lda.b $3C                   ; $8AB701
     sec                         ; $8AB703
@@ -6299,7 +6299,7 @@ wipe_columns:
     ldx.w #$0010                ; $8AB92B
 CODE_8AB92E:
     stz.b $78                   ; $8AB92E
-    jsr.w func_8AB942           ; $8AB930
+    jsr.w wipe_columns_step     ; $8AB930
     lda.b $78                   ; $8AB933
     beq CODE_8AB93E             ; $8AB935
     lda.w #$0001                ; $8AB937
@@ -6308,7 +6308,7 @@ CODE_8AB93E:
     dex                         ; $8AB93E
     bne CODE_8AB92E             ; $8AB93F
     rts                         ; $8AB941
-func_8AB942:
+wipe_columns_step:
     lda.b $70                   ; $8AB942
     pha                         ; $8AB944
     phx                         ; $8AB945
@@ -6355,7 +6355,7 @@ CODE_8AB98A:
     dey                         ; $8AB990
     bne CODE_8AB98A             ; $8AB991
     rts                         ; $8AB993
-func_8AB994:
+menu_bg_gfx_load:
     ldy.w #$0800                ; $8AB994
     ldx.w #$FEC3                ; $8AB997
     lda.w #$0088                ; $8AB99A
@@ -6444,7 +6444,7 @@ CODE_8ABA39:
     dec.b $44                   ; $8ABA50
     bne CODE_8ABA20             ; $8ABA52
     rts                         ; $8ABA54
-func_8ABA55:
+menu_gfx_load:
     ldx.w #$EE52                ; $8ABA55
     ldy.w #$4000                ; $8ABA58
     lda.w #$0096                ; $8ABA5B
@@ -6530,7 +6530,7 @@ CODE_8ABB15:
     and.w #$00FF                ; $8ABB23
     tay                         ; $8ABB26
     stz.b $46                   ; $8ABB27
-    jsr.w func_8ABB5C           ; $8ABB29
+    jsr.w password_bits_pull    ; $8ABB29
     eor.w $BC3D,y               ; $8ABB2C
     and.b $46                   ; $8ABB2F
     sta.b $48                   ; $8ABB31
@@ -6556,7 +6556,7 @@ CODE_8ABB15:
     dex                         ; $8ABB58
     bpl CODE_8ABB15             ; $8ABB59
     rts                         ; $8ABB5B
-func_8ABB5C:
+password_bits_pull:
     phy                         ; $8ABB5C
     lda.w #$0000                ; $8ABB5D
 CODE_8ABB60:
@@ -6584,7 +6584,7 @@ CODE_8ABB60:
     ply                         ; $8ABB97
     rts                         ; $8ABB98
 password_pack:
-    jsr.w func_8ABC7F           ; $8ABB99
+    jsr.w password_bits_clear   ; $8ABB99
     stz.b $48                   ; $8ABB9C
     stz.b $92                   ; $8ABB9E
     stz.b $84                   ; $8ABBA0
@@ -6606,7 +6606,7 @@ CODE_8ABBA5:
     jsr.w lsr_n                 ; $8ABBC2
     ply                         ; $8ABBC5
     eor.w $BC3D,y               ; $8ABBC6
-    jsr.w func_8ABBF4           ; $8ABBC9
+    jsr.w password_bits_push    ; $8ABBC9
     inx                         ; $8ABBCC
     inx                         ; $8ABBCD
     inx                         ; $8ABBCE
@@ -6618,7 +6618,7 @@ CODE_8ABBD4:
     lda.b $84                   ; $8ABBD4
     rts                         ; $8ABBD6
     incbin !baserom:$53BD7..$53BF4
-func_8ABBF4:
+password_bits_push:
     phy                         ; $8ABBF4
     pha                         ; $8ABBF5
 CODE_8ABBF6:
@@ -6640,13 +6640,13 @@ CODE_8ABBF6:
     rol.w $0DAE                 ; $8ABC21
     rol.w $0DAC                 ; $8ABC24
     inc.b $84                   ; $8ABC27
-    jsr.w func_8ABC32           ; $8ABC29
+    jsr.w password_checksum_add ; $8ABC29
     dey                         ; $8ABC2C
     bne CODE_8ABBF6             ; $8ABC2D
     pla                         ; $8ABC2F
     ply                         ; $8ABC30
     rts                         ; $8ABC31
-func_8ABC32:
+password_checksum_add:
     pha                         ; $8ABC32
     lda.b $92                   ; $8ABC33
     clc                         ; $8ABC35
@@ -6655,7 +6655,7 @@ func_8ABC32:
     pla                         ; $8ABC3B
     rts                         ; $8ABC3C
     incbin !baserom:$53C3D..$53C7F
-func_8ABC7F:
+password_bits_clear:
     ldx.w #$001E                ; $8ABC7F
 CODE_8ABC82:
     stz.w $0DAC,x               ; $8ABC82
@@ -6676,7 +6676,7 @@ CODE_8ABC8D:
     ldx.w #$0000                ; $8ABC98
 CODE_8ABC9B:
     ldy.w #$0005                ; $8ABC9B
-    jsr.w func_8ABB5C           ; $8ABC9E
+    jsr.w password_bits_pull    ; $8ABC9E
     tay                         ; $8ABCA1
     sep.b #$20                  ; $8ABCA2
     lda.w $BC5F,y               ; $8ABCA4
@@ -6716,7 +6716,7 @@ password_decode:
     lda.w #$0000                ; $8ABCEA
     sta.b $48                   ; $8ABCED
     stz.b $92                   ; $8ABCEF
-    jsr.w func_8ABC7F           ; $8ABCF1
+    jsr.w password_bits_clear   ; $8ABCF1
     stz.b $84                   ; $8ABCF4
     sep.b #$20                  ; $8ABCF6
     ldx.w #$0000                ; $8ABCF8
@@ -6742,7 +6742,7 @@ CODE_8ABD16:
     rep.b #$20                  ; $8ABD16
     tya                         ; $8ABD18
     ldy.w #$0005                ; $8ABD19
-    jsr.w func_8ABBF4           ; $8ABD1C
+    jsr.w password_bits_push    ; $8ABD1C
     dex                         ; $8ABD1F
     bpl CODE_8ABD06             ; $8ABD20
     rep.b #$20                  ; $8ABD22
@@ -6826,7 +6826,7 @@ password_show_graphics:
     ldy.w #$1000                ; $8ABE63
     lda.w #$0088                ; $8ABE66
     jsl.l decompress_to_vram_long; $8ABE69
-    jsr.w func_8ABA55           ; $8ABE6D
+    jsr.w menu_gfx_load         ; $8ABE6D
     lda.w #$8560                ; $8ABE70
     ldx.w #$FA37                ; $8ABE73
     ldy.w #$0040                ; $8ABE76
@@ -6837,15 +6837,15 @@ password_show_graphics:
 password_show_text:
     inc.b $8E                   ; $8ABE86
     inc.w $0D7C                 ; $8ABE88
-    jsl.l func_8A8EEF           ; $8ABE8B
+    jsl.l objects_clear_all     ; $8ABE8B
     jsr.w clear_tilemap_7f      ; $8ABE8F
-    jsr.w func_8ABF4E           ; $8ABE92
+    jsr.w money_from_bcd        ; $8ABE92
     lda.w #$FC5F                ; $8ABE95
     sta.w $0008                 ; $8ABE98
     inc.b $8E                   ; $8ABE9B
     jsr.w password_pack         ; $8ABE9D
     jsr.w password_encode       ; $8ABEA0
-    jsr.w func_8ABF76           ; $8ABEA3
+    jsr.w money_to_bcd          ; $8ABEA3
     ldx.w #$0000                ; $8ABEA6
     ldy.w #$001F                ; $8ABEA9
     stx.b $3E                   ; $8ABEAC
@@ -6912,8 +6912,8 @@ CODE_8ABF46:
     bne CODE_8ABF32             ; $8ABF49
     rep.b #$20                  ; $8ABF4B
     rts                         ; $8ABF4D
-func_8ABF4E:
-    jsr.w func_8AC024           ; $8ABF4E
+money_from_bcd:
+    jsr.w money_shift_down12    ; $8ABF4E
     lda.w $038E                 ; $8ABF51
     sta.b $44                   ; $8ABF54
     lda.w $0390                 ; $8ABF56
@@ -6929,7 +6929,7 @@ func_8ABF4E:
     lda.b $42                   ; $8ABF70
     sta.w $03BD                 ; $8ABF72
     rts                         ; $8ABF75
-func_8ABF76:
+money_to_bcd:
     lda.w $038E                 ; $8ABF76
     sta.b $42                   ; $8ABF79
     jsr.w binary_to_bcd5        ; $8ABF7B
@@ -6944,13 +6944,13 @@ func_8ABF76:
     sta.w $03BD                 ; $8ABF92
     lda.b $46                   ; $8ABF95
     sta.w $03BF                 ; $8ABF97
-    jsr.w func_8AC03D           ; $8ABF9A
+    jsr.w money_shift_up12      ; $8ABF9A
     rts                         ; $8ABF9D
 bcd_to_binary:
     stz.b $42                   ; $8ABF9E
     ldx.w #$0000                ; $8ABFA0
 CODE_8ABFA3:
-    jsr.w func_8ABFBC           ; $8ABFA3
+    jsr.w bcd_digit_take        ; $8ABFA3
     tay                         ; $8ABFA6
 CODE_8ABFA7:
     beq CODE_8ABFB4             ; $8ABFA7
@@ -6966,7 +6966,7 @@ CODE_8ABFB4:
     cpx.w #$000A                ; $8ABFB6
     bne CODE_8ABFA3             ; $8ABFB9
     rts                         ; $8ABFBB
-func_8ABFBC:
+bcd_digit_take:
     phy                         ; $8ABFBC
     ldy.w #$0004                ; $8ABFBD
 CODE_8ABFC0:
@@ -7024,7 +7024,7 @@ password_code_infodata:
 CODE_8AC020:
     tsb.w $03E2                 ; $8AC020
     rts                         ; $8AC023
-func_8AC024:
+money_shift_down12:
     ldy.w #$000C                ; $8AC024
 CODE_8AC027:
     lsr.w $0390                 ; $8AC027
@@ -7038,7 +7038,7 @@ CODE_8AC033:
     dey                         ; $8AC039
     bne CODE_8AC033             ; $8AC03A
     rts                         ; $8AC03C
-func_8AC03D:
+money_shift_up12:
     ldy.w #$000C                ; $8AC03D
 CODE_8AC040:
     asl.w $038E                 ; $8AC040
@@ -7064,7 +7064,7 @@ title_card_show:
     lda.w #$008A                ; $8AC06C
     jsl.l video_load_screen_long; $8AC06F
     jsl.l clear_vram            ; $8AC073
-    jsr.w func_8ABA55           ; $8AC077
+    jsr.w menu_gfx_load         ; $8AC077
     ldy.w #$0800                ; $8AC07A
     ldx.w #$F861                ; $8AC07D
     lda.w #$0087                ; $8AC080
@@ -7074,7 +7074,7 @@ title_card_show:
     ldx.w #$F5BC                ; $8AC08D
     lda.w #$0087                ; $8AC090
     jsl.l decompress_to_vram_long; $8AC093
-    jsl.l func_8A8EEF           ; $8AC097
+    jsl.l objects_clear_all     ; $8AC097
     jsr.w clear_tilemap_7f      ; $8AC09B
     lda.w #$FC5F                ; $8AC09E
     sta.w $0008                 ; $8AC0A1
@@ -7090,7 +7090,7 @@ title_card_show:
     lda.w #$0014                ; $8AC0B9
     sta.b $44                   ; $8AC0BC
     jsr.w sprite_slots_six      ; $8AC0BE
-    jsr.w func_8AC0F2           ; $8AC0C1
+    jsr.w title_card_text       ; $8AC0C1
     lda.w #$0F00                ; $8AC0C4
     sta.w $0198                 ; $8AC0C7
     lda.w #$0080                ; $8AC0CA
@@ -7112,7 +7112,7 @@ CODE_8AC0E8:
     pla                         ; $8AC0ED
     sta.w $0008                 ; $8AC0EE
     rts                         ; $8AC0F1
-func_8AC0F2:
+title_card_text:
     stz.b $90                   ; $8AC0F2
     inc.b $90                   ; $8AC0F4
     ldx.w #$000C                ; $8AC0F6
@@ -7421,9 +7421,9 @@ CODE_8AC378:
     lda.w #$008A                ; $8AC38F
     jsl.l video_load_screen_long; $8AC392
     jsl.l clear_vram            ; $8AC396
-    jsr.w func_8ABA55           ; $8AC39A
-    jsr.w func_8AB994           ; $8AC39D
-    jsl.l func_8A8EEF           ; $8AC3A0
+    jsr.w menu_gfx_load         ; $8AC39A
+    jsr.w menu_bg_gfx_load      ; $8AC39D
+    jsl.l objects_clear_all     ; $8AC3A0
     jsr.w clear_tilemap_7f      ; $8AC3A4
     lda.w #$FC5F                ; $8AC3A7
     sta.w $0008                 ; $8AC3AA
@@ -7501,7 +7501,7 @@ CODE_8AD037:
     jsl.l video_load_screen_long; $8AD054
     jsl.l clear_vram            ; $8AD058
     jsr.w $D6EC                 ; $8AD05C
-    jsl.l func_8A8EEF           ; $8AD05F
+    jsl.l objects_clear_all     ; $8AD05F
     jsr.w $D7A3                 ; $8AD063
     jsr.w clear_tilemap_7f      ; $8AD066
     lda.w #$2800                ; $8AD069
@@ -7712,7 +7712,7 @@ CODE_8AD251:
     sta.w $0008                 ; $8AD26F
     lda.w #$0002                ; $8AD272
     jsl.l $8AD8B9               ; $8AD275
-    jsl.l func_8A8EEF           ; $8AD279
+    jsl.l objects_clear_all     ; $8AD279
     ldx.w #$E7F0                ; $8AD27D
     ldy.w #$4000                ; $8AD280
     lda.w #$008A                ; $8AD283
@@ -8495,7 +8495,7 @@ CODE_8AD8BE:
     jsl.l video_load_screen_long; $8AD8D8
     jsl.l clear_dp_scratch      ; $8AD8DC
     jsl.l clear_vram            ; $8AD8E0
-    jsl.l func_8A8EEF           ; $8AD8E4
+    jsl.l objects_clear_all     ; $8AD8E4
     jsr.w $DA73                 ; $8AD8E8
     jsr.w $DAD4                 ; $8AD8EB
     ldx.w #$C36A                ; $8AD8EE

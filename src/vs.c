@@ -1041,7 +1041,7 @@ static void vs_car_band(const VsBandPlayer* p) {
 }
 
 // TG3000_ROUTINE($82:9806) vs_car_bands
-// (drafted by a delegated agent; its never-run parts decoded here.) func_82AC52 for the VS race's
+// (drafted by a delegated agent; its never-run parts decoded here.) engine_sound_update for the VS race's
 // four players in turn (records $0200, $02B3, $0262, $0315; cars 0, $35, $6A, $9F): the speed word
 // from the DSP-4 product of the player's +$13 and $0300 (bits 8-23, less $0B00), capped at the
 // player's limit ($3100, $2E00, $3100, $2D80); then, when its +$44 bit 0 is set, the band word
@@ -1418,7 +1418,7 @@ void vs_race_load(void) {
 // rows at $82:941F: the clocks and counters cleared (D = $0100: $3E and $013E are both
 // cleared; the overlapping words at $005A-$0060 in the original's order); the track
 // (track_setup_load, track_rows_build) and its objects in the four views; four announcements
-// (func_82AD12), each followed by a frame's wait; 79 colours from $7E:6A35 to CGRAM $71 and
+// (sound_request), each followed by a frame's wait; 79 colours from $7E:6A35 to CGRAM $71 and
 // colour 0 from $7E:6A33; the sizes of DMA slots 1-3 cleared. Its rows are cut at the call to
 // track_setup_load (port-trap-1): the head, that call's own row, the tail.
 void vs_race_track(void) {
@@ -1459,7 +1459,7 @@ void vs_race_track_tail(void) {
   vs_track_objects_view3();
   static const uint16_t announce[4][2] = {{0x0010, 0x4000}, {0x0011, 0x1000}, {0x0012, 0x0400}, {0x0013, 0x0100}};
   for(int i = 0; i < 4; i++) {
-    func_82AD12(announce[i][0], announce[i][1]);
+    sound_request(announce[i][0], announce[i][1]);
     wait_frames(1);
   }
   video_upload_cgram(0x71, 0x7E6A35, 0x009E);
@@ -1508,7 +1508,7 @@ static uint16_t vs_object_spawn(const VsRoadView* v, uint16_t ox, uint16_t y, ui
   wr16(0xF933 + (uint32_t)y, m == 0 ? (uint16_t)(lane << 1)
                              : m == 1 ? (uint16_t)(((lane + 0x40) & 0xFF) << 1) : (uint16_t)((lane + 0x40) << 1));
   wr16(0xF833 + (uint32_t)y, (uint16_t)((rd8(0x5B94 + (uint32_t)ox) << 1) + v->baseLow + (high ? 0x0370 : 0)));
-  func_85CDAF(y);
+  road_objects_mark_dupes(y);
   return (uint16_t)((y + 2) & 0x00FF);
 }
 
@@ -1642,13 +1642,13 @@ static void vs_road_rows_one(const VsRoadView* v) {
       wr16(v->kindOut, (uint16_t)(rd16(rec + 0x60) & 0x00FF));
     }
   }
-  // the tilt from the heights a row ahead and three behind (func_82EA49 = $85:CD78)
+  // the tilt from the heights a row ahead and three behind (road_height_at = $85:CD78)
   uint16_t a = (uint16_t)(rd16(row) + 1);
   if(a >= rd16(0x019A)) {
     if(v->holes & VS_HOLE_TILT) tg3000_unported("$85:C2B6: the tilt's row ahead wraps");
     a = (uint16_t)(a - rd16(0x019A));
   }
-  wr16(DP + 0x14, func_82EA49(a));
+  wr16(DP + 0x14, road_height_at(a));
   a = rd16(row);
   if(a < 3) {
     if(v->holes & VS_HOLE_TILT) tg3000_unported("$85:C2C7: the tilt's row behind wraps");
@@ -1656,7 +1656,7 @@ static void vs_road_rows_one(const VsRoadView* v) {
   } else {
     a = (uint16_t)(a - 3);
   }
-  wr16(DP + 0x16, func_82EA49(a));
+  wr16(DP + 0x16, road_height_at(a));
   const uint16_t d16 = rd16(DP + 0x16);
   const uint32_t p = (uint32_t)dsp4_multiply((int16_t)(uint16_t)(rd16(DP + 0x14) - d16),
                                              (int16_t)(uint16_t)((rd16(rec + 0x25) + 0x0100) & 0x03FF));
@@ -1934,7 +1934,7 @@ uint16_t vs_step_share(uint16_t a, bool negative) {
 
 // The VS race's player_frame_setup, one routine a player (vs-race-7). Each sets the frame's car:
 // - $1EBE its view's bit, D+$14 twice its choice byte, $1EB2 the choice's entry at $86:DD75;
-// - the record's +$2B (func_83EA9B of twice +$1F plus the word at $86:DAD9 + twice the entry's
+// - the record's +$2B (car_handling_load of twice +$1F plus the word at $86:DAD9 + twice the entry's
 //   low 7 bits), the engine and tyre words (vs_car_parts), $1EB8 the word at $86:DD45;
 // - $1ECA the player's number - 1, $1EBA its record's offset, $1EBC twice its +$26 (low 5
 //   bits) plus its view's base, $1E9C cleared.
@@ -1958,7 +1958,7 @@ static void vs_player_frame_setup(int n) {
   const uint16_t t = bus_rd8(0x86DD75 + (uint32_t)i);
   wr16(0x1EB2, t);
   const uint32_t x = (uint32_t)((t & 0x7F) << 1);
-  wr16((uint16_t)(p->rec + 0x2B), func_83EA9B((uint16_t)((rd16((uint16_t)(p->rec + 0x1F)) << 1) + bus_rd16(0x86DAD9 + x))));
+  wr16((uint16_t)(p->rec + 0x2B), car_handling_load((uint16_t)((rd16((uint16_t)(p->rec + 0x1F)) << 1) + bus_rd16(0x86DAD9 + x))));
   vs_car_parts(DP);
   wr16(0x1EB8, bus_rd16(0x86DD45));
   wr16(0x1ECA, (uint16_t)n);

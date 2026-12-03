@@ -20,7 +20,7 @@ uint16_t char_to_tile_index(uint16_t ch);
 
 // Print the zero-terminated string at bus address `str` centred between columns $013E and
 // $0140 (on the current row), or as many spaces when $0168 is non-zero (erasing it).
-// Stores the length in $015A; afterwards, when $0186 is 0, calls func_8AB700.
+// Stores the length in $015A; afterwards, when $0186 is 0, calls text_odd_half_shift.
 void text_print_centered(uint32_t str);
 
 // Draw `ch` as a single tile (glyph index from char_to_tile_index, attribute $3880, or
@@ -85,20 +85,20 @@ uint16_t sprite_number_centered(uint16_t dp, uint32_t value, uint16_t x);
 // Five lines of tile text from $8A:C44F, C458, C46D, C484, C49B at (12, 6), (6, 22),
 // (5, 23), (5, 24), (6, 26), with D+$90 = 1, 0, 0, 0, 1. Returns the last
 // text_print_tiles_at's result.
-uint16_t func_8AC0F2(void);
+uint16_t title_card_text(void);
 
 // A label and a number as sprites: the string at $80:9E3A at x = $5C5C + D+$E7 and the
 // 32-bit number $0390:$038E (+ D+$94) at x = $5C94 + D+$E7, with the sprite base D+$14 =
 // $3C00; when bit 1 of D+$76 is set and bit 2 clear, the string at $80:9E42 and base
 // $3E00 instead. Returns sprite_number's result.
-uint16_t func_809DD0(void);
-uint16_t func_809DD0_at(uint16_t dp);  // (two-race-2: on the caller's direct page)
+uint16_t shop_money_draw(void);
+uint16_t shop_money_draw_at(uint16_t dp);  // (two-race-2: on the caller's direct page)
 
 // The sprite group at $81:CBB8 placed from D+$22, D+$24, D+$7C, D+$7E and D+$E8 (high
 // bytes of the first two signed): D+$14 = ((D+$7C - hi(D+$22)) & $FF) - $100, D+$16 =
 // ((rotl16(swap(D+$7E)) + $24) & $FF) + D+$E8 - hi(D+$24), D+$18 = $F000. Returns
 // sprite_group's result.
-uint32_t func_80EB66(uint16_t dp);
+uint32_t ticker_sprite_draw(uint16_t dp);
 
 // $80:B59D: the typewriter, one frame. Its speed D+$E5 adds to D+$C6; each whole $100
 // spent prints one more step of the text at [D+$CC] (24-bit) into the map at $7F:(D+$C8 +

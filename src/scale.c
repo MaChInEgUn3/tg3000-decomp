@@ -85,7 +85,7 @@ uint16_t mode7_zoom_step(uint16_t dp) {
     wr16(dp + 0x7C, (v & 0x8000) ? 0 : v);
   }
   inverse_scale(dp);
-  return func_80F745();
+  return zoom_line_tables_build();
 }
 
 // TG3000_ROUTINE($80:F2A0) title_zoom_pan
@@ -102,7 +102,7 @@ uint16_t title_zoom_pan(bool* done) {
   else if(at < 0x1000) wr16(DP + 0x40, 0x0800);
   wr16(DP + 0x3A, (uint16_t)(rd16(DP + 0x3A) - 0x0080));
   inverse_scale(DP);
-  return func_80F745();
+  return zoom_line_tables_build();
 }
 
 // TG3000_ROUTINE($80:F2EE) title_zoom_cycle
@@ -111,7 +111,7 @@ uint16_t title_zoom_cycle(void) {
   if(n == 0x001F) n = 0x000E;
   wr16(DP + 0x30, (uint16_t)(n + 1));
   inverse_scale(DP);
-  return func_80F745();
+  return zoom_line_tables_build();
 }
 
 // TG3000_ROUTINE($80:F595) title_zoom_drop
@@ -127,7 +127,7 @@ uint16_t title_zoom_drop(void) {
     wr16(0x10254 + x, 0x1002);
   }
   inverse_scale(DP);
-  return func_80F745();
+  return zoom_line_tables_build();
 }
 
 // TG3000_ROUTINE($80:F5BF) title_zoom_count
@@ -136,7 +136,7 @@ uint16_t title_zoom_count(void) {
   wr16(DP + 0x30, n);
   if(n == 0) wr16(DP + 0x3E, (uint16_t)(rd16(DP + 0x3E) + 1));
   inverse_scale(DP);
-  return func_80F745();
+  return zoom_line_tables_build();
 }
 
 // An arithmetic shift right (the original's CMP #$8000, ROR).
@@ -168,7 +168,7 @@ uint16_t title_zoom_settle(void) {
     wr16(DP + 0x30, (uint16_t)(n + 1));
   }
   inverse_scale(DP);
-  return func_80F745();
+  return zoom_line_tables_build();
 }
 
 // TG3000_ROUTINE($80:F247) title_stars_spread
@@ -189,7 +189,7 @@ uint16_t title_stars_spread(bool carry) {
   wr16(DP + 0x3C, 0x1000);
   wr16(DP + 0x40, 0x0800);
   inverse_scale(DP);
-  return func_80F745();
+  return zoom_line_tables_build();
 }
 
 // TG3000_ROUTINE($80:F424) title_mode7_setup
@@ -204,5 +204,5 @@ uint16_t title_mode7_setup(void) {
   wr16(DP + 0x80, 0x2000);
   wr16(DP + 0x3E, (uint16_t)(rd16(DP + 0x3E) + 1));
   inverse_scale(DP);
-  return func_80F745();
+  return zoom_line_tables_build();
 }

@@ -43,7 +43,7 @@ void irq_ack_only(void) {}
 // The original then restores the registers its NMI prologue saved and returns (RTI).
 void nmi_tail(void) {
   if(!(rd16(0x0026) & 0x0004)) pads_read_long();
-  func_80894E();
+  sfx_queue_send();
   sound_frame();
   wr16(FRAME_COUNTER, (uint16_t)(rd16(FRAME_COUNTER) + 1));
 }
@@ -150,16 +150,16 @@ void nmi_race_wrapper(void) {
 
 // TG3000_ROUTINE($80:FBD1) nmi_target_80FBD1
 void nmi_target_80FBD1(void) {
-  func_8A8000();
+  title_nmi_none();
   nmi_tail();
 }
 
 // TG3000_ROUTINE($80:FC14) nmi_target_80FC14
-// The results screen's NMI target (port request 8): $0026 |= 2, func_8A987F (empty), then the
+// The results screen's NMI target (port request 8): $0026 |= 2, results_nmi_none (empty), then the
 // common tail. The original jumps to $8A:968E for its body and back to $80:FC18.
 void nmi_target_80FC14(void) {
   wr16(0x0026, (uint16_t)(rd16(0x0026) | 0x0002));
-  func_8A987F();
+  results_nmi_none();
   nmi_tail();
 }
 
@@ -187,7 +187,7 @@ void nmi_target_80FCE9(void) {
 // TG3000_ROUTINE($80:FC5F) nmi_target_80FC5F
 void nmi_target_80FC5F(void) {
   wr16(0x0026, (uint16_t)(rd16(0x0026) | 0x0002));
-  func_8AA050();
+  menu_vblank();
   nmi_tail();
 }
 

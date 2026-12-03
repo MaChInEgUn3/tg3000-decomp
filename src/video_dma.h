@@ -36,23 +36,23 @@ uint16_t decompress_to_vram(uint16_t dp, uint8_t src_bank, uint16_t src, uint16_
 
 // decompress_to_vram of $88:FEC3 to VRAM $0800 and of $88:F87F to VRAM $1000. Returns the
 // second one's result.
-uint16_t func_8AB994(uint16_t dp);
+uint16_t menu_bg_gfx_load(uint16_t dp);
 
 // decompress_to_vram of $96:EE52 to VRAM $4000 and of $85:FA8B to VRAM $7000, then 512
 // bytes of palette from $8A:C658 to colour 0.
-void func_8ABA55(uint16_t dp);
+void menu_gfx_load(uint16_t dp);
 
 // Fill all of video RAM with the byte at $8A:8E19 (both bytes of every word).
 void clear_vram(void);
 
 // Upload the first ($7E:2000 to VRAM $3100) or second ($7E:24A0 to $3350) 1184-byte half
-// of a picture, then $013E += 1, inverse_scale and func_80F745 (whose result is returned).
-uint16_t func_80F3C4(void);
-uint16_t func_80F3F4(void);
+// of a picture, then $013E += 1, inverse_scale and zoom_line_tables_build (whose result is returned).
+uint16_t intro_upload_part_a(void);
+uint16_t intro_upload_part_b(void);
 
 // Upload slice `slice` (0-15) of a picture built from $7E:3040: 1556 bytes from
-// $7E:3040 + slice * $614 to VRAM word slice * $30A; then as func_80F3C4 ($013E += 1, line
-// tables). Returns func_80F745's result. (16 entries in the original, $80:F4AD + 12 * slice.)
+// $7E:3040 + slice * $614 to VRAM word slice * $30A; then as intro_upload_part_a ($013E += 1, line
+// tables). Returns zoom_line_tables_build's result. (16 entries in the original, $80:F4AD + 12 * slice.)
 uint16_t upload_slice(int slice);
 
 // The screen's whole register state from a 68-byte image at `image` (bank:address): the

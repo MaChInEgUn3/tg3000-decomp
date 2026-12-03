@@ -492,8 +492,8 @@ static void fuzz_text_type_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 }
 
 // ---- password_pack ($8A:BB99) ----  A = the bit count (N Z of its LDA), X = the table's
-// end offset, Y = the last field's width (restored by func_8ABBF4); C and V of the last
-// $0192 += $0DCA (func_8ABC32)
+// end offset, Y = the last field's width (restored by password_bits_push); C and V of the last
+// $0192 += $0DCA (password_checksum_add)
 static void call_password_pack(const Regs* in, Regs* out) {
   (void)in;
   uint16_t x = 0, y = in->y;
@@ -537,11 +537,11 @@ static void call_race_lights_draw(const Regs* in, Regs* out) {
   out->z = true;
   out->c = true;
 }
-// any count lit (0-13), the blink count and D+$26 either way, func_80D6F3's state as its
+// any count lit (0-13), the blink count and D+$26 either way, velocity_toward_target's state as its
 // own fuzz leaves it, slots in the buffer
-static void fuzz_func_80D6F3(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
+static void fuzz_velocity_toward_target(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
 static void fuzz_race_lights_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
-  fuzz_func_80D6F3(r, ram, rnd);
+  fuzz_velocity_toward_target(r, ram, rnd);
   wr16ram(ram, 0x0368, (uint16_t)(rnd() % 14));
   wr16ram(ram, DP + 0x3C, (rnd() & 3) == 0 ? 0 : (rnd() & 1) ? 1 : (uint16_t)(rnd() % 0x40));
   wr16ram(ram, DP + 0x26, (rnd() & 1) ? 0 : (uint16_t)rnd());
@@ -684,7 +684,7 @@ static void fuzz_timer_0d7e_tick(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 }
 
 // ---- text_line_put ($8A:9B85) ----  A kept (N Z of its PLA), X = the line's old D+$54, Y =
-// the length; C and V of func_8A9BAA's ADC
+// the length; C and V of text_line_next's ADC
 static void call_text_line_put(const Regs* in, Regs* out) {
   uint16_t old = rd16(DP + 0x54);
   out->y = text_line_put(in->x, in->y);
@@ -881,17 +881,17 @@ static void fuzz_race_message_update(Regs* r, uint8_t* ram, uint32_t (*rnd)(void
   wr16ram(ram, DP + 0x3A, (uint16_t)((rnd() % 8) << 10));
 }
 
-// ---- func_82B769 ($82:B769) ----  as func_82B7B0 leaves the registers
-static void call_func_82B7B0(const Regs* in, Regs* out);
-static void call_func_82B769(const Regs* in, Regs* out) {
+// ---- track_map_dot_put ($82:B769) ----  as track_map_dot_draw leaves the registers
+static void call_track_map_dot_draw(const Regs* in, Regs* out);
+static void call_track_map_dot_put(const Regs* in, Regs* out) {
   uint16_t a = in->a;
   if((rom16(0x82DC68 + (uint32_t)rd16(0x047B)) & 0x8000) && in->y != 0) a = (in->y & 0x8000) ? 0 : (uint16_t)(rd16(0x019A) - 1);
-  func_82B78D(a);
-  call_func_82B7B0(in, out);  // the last call's outputs are the routine's
+  track_map_dot_position(a);
+  call_track_map_dot_draw(in, out);  // the last call's outputs are the routine's
 }
-static void fuzz_func_82B7B0(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
-static void fuzz_func_82B769(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
-  fuzz_func_82B7B0(r, ram, rnd);
+static void fuzz_track_map_dot_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
+static void fuzz_track_map_dot_put(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  fuzz_track_map_dot_draw(r, ram, rnd);
   r->a = (uint16_t)((rnd() % 0x40) << 4);
   r->y = (rnd() & 1) ? 0 : (uint16_t)rnd();
   wr16ram(ram, 0x019A, (uint16_t)rnd());
@@ -934,8 +934,8 @@ static void fuzz_sprite_bar8(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 // ---- clc_82DA46, clc_83FA32: CLC, RTS
 static void call_clc(const Regs* in, Regs* out) { (void)in; out->c = false; }
 
-// ---- mode7_zoom_step ($80:F226) ----  as func_80F745 leaves A, X and N Z; C clear (CLC)
-static void call_func_80F745(const Regs* in, Regs* out);
+// ---- mode7_zoom_step ($80:F226) ----  as zoom_line_tables_build leaves A, X and N Z; C clear (CLC)
+static void call_zoom_line_tables_build(const Regs* in, Regs* out);
 static void call_mode7_zoom_step(const Regs* in, Regs* out) {
   mode7_zoom_view(in->d);
   wr16((uint16_t)(in->d + 0x40), (uint16_t)(rd16((uint16_t)(in->d + 0x40)) + 1));
@@ -944,24 +944,24 @@ static void call_mode7_zoom_step(const Regs* in, Regs* out) {
     wr16((uint16_t)(in->d + 0x7C), (v & 0x8000) ? 0 : v);
   }
   inverse_scale(in->d);
-  call_func_80F745(in, out);
+  call_zoom_line_tables_build(in, out);
   out->c = false;
 }
 // the frame count just below or past $320, D+$7C near 0; the rest as the zoom's and the
 // line tables' fuzz
 static void fuzz_mode7_zoom_view(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
-static void fuzz_func_80F745(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
+static void fuzz_zoom_line_tables_build(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
 static void fuzz_mode7_zoom_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
-  fuzz_func_80F745(r, ram, rnd);  // the line tables' buffers, as the title screen keeps them
+  fuzz_zoom_line_tables_build(r, ram, rnd);  // the line tables' buffers, as the title screen keeps them
   fuzz_mode7_zoom_view(r, ram, rnd);
   wr16ram(ram, (uint16_t)(r->d + 0x40), (uint16_t)(0x0300 + rnd() % 0x40));
   wr16ram(ram, (uint16_t)(r->d + 0x7C), (uint16_t)(rnd() % 0x40));
 }
 
 static bool v_after_inverse_scale(bool before);
-static bool v_after_func_80F745(bool before);
-// ---- the title zoom's steps ($80:F2A0, $80:F2EE, $80:F595) ----  as func_80F3C4: what
-// func_80F745 leaves (V by v_after_func_80F745), C clear; title_zoom_pan's early stop: A = $1C00 (its last AND/CMP),
+static bool v_after_zoom_line_tables_build(bool before);
+// ---- the title zoom's steps ($80:F2A0, $80:F2EE, $80:F595) ----  as intro_upload_part_a: what
+// zoom_line_tables_build leaves (V by v_after_zoom_line_tables_build), C clear; title_zoom_pan's early stop: A = $1C00 (its last AND/CMP),
 // X kept, N Z of the INC of D+$3E
 static void call_title_zoom_pan(const Regs* in, Regs* out) {
   bool done;
@@ -973,7 +973,7 @@ static void call_title_zoom_pan(const Regs* in, Regs* out) {
     out->a = r;
     out->x = rd16(DP + 0x34);
     setNZ16(out, out->x);
-    out->v = v_after_func_80F745(v_after_inverse_scale(in->v));
+    out->v = v_after_zoom_line_tables_build(v_after_inverse_scale(in->v));
   }
   out->c = false;
 }
@@ -981,19 +981,19 @@ static void call_title_zoom_cycle(const Regs* in, Regs* out) {
   out->a = title_zoom_cycle();
   out->x = rd16(DP + 0x34);
   setNZ16(out, out->x);
-  out->v = v_after_func_80F745(v_after_inverse_scale(in->v));
+  out->v = v_after_zoom_line_tables_build(v_after_inverse_scale(in->v));
   out->c = false;
 }
 static void call_title_zoom_drop(const Regs* in, Regs* out) {
   out->a = title_zoom_drop();
   out->x = rd16(DP + 0x34);
   setNZ16(out, out->x);
-  out->v = v_after_func_80F745(v_after_inverse_scale(in->v));
+  out->v = v_after_zoom_line_tables_build(v_after_inverse_scale(in->v));
   out->c = false;
 }
 // the line tables' buffers, the counters near their turns, the pan near its stop
 static void fuzz_title_zoom(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
-  fuzz_func_80F745(r, ram, rnd);
+  fuzz_zoom_line_tables_build(r, ram, rnd);
   wr16ram(ram, DP + 0x30, (uint16_t)(0x000C + rnd() % 0x18));
   uint32_t k = rnd() % 4;
   wr16ram(ram, DP + 0x3C, k == 0 ? (uint16_t)(0xC000 | (rnd() & 0xFF)) : (uint16_t)rnd());
@@ -1015,8 +1015,8 @@ static void call_far_7fff_4(const Regs* in, Regs* out) {
 // its target, Y its source; N set and Z clear by the final PLB ($81); C = D+$1E's bit 0
 // (the LSR), V of the last line's 8-bit SBC (right - width)
 static void windowShapeOut(const Regs* in, Regs* out, uint32_t widths, void (*fn)(uint16_t, uint16_t, uint16_t)) {
-  // where the lines start (func_80DC5A, run once more here: the C writes the same bytes)
-  uint16_t start = (uint16_t)((uint16_t)func_80DC5A(0x7F0000 | in->x, in->a) + 0x0033);
+  // where the lines start (window_table_head, run once more here: the C writes the same bytes)
+  uint16_t start = (uint16_t)((uint16_t)window_table_head(0x7F0000 | in->x, in->a) + 0x0033);
   uint16_t e = rd16(DP + 0x1E), row0 = rom16(0x81C852 + (uint32_t)(e & 0xFFFE)), lines = (uint16_t)((e >> 1) + 0x0C);
   uint8_t w = rom8(widths + (uint16_t)(row0 + lines - 1));
   uint8_t right = (uint8_t)((w >> 1) + rd8(DP + 0x2E) - rd8(DP + 0x20));
@@ -1035,11 +1035,11 @@ static void windowShapeOut(const Regs* in, Regs* out, uint32_t widths, void (*fn
 }
 static void call_window_shape_a(const Regs* in, Regs* out) { windowShapeOut(in, out, 0x81C872, window_shape_a); }
 static void call_window_shape_b(const Regs* in, Regs* out) { windowShapeOut(in, out, 0x81C9AA, window_shape_b); }
-static void fuzz_func_80DC5A(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
-// the head's A as func_80DC5A's fuzz draws it, the table high in bank $7F, rows 0-31, the
+static void fuzz_window_table_head(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
+// the head's A as window_table_head's fuzz draws it, the table high in bank $7F, rows 0-31, the
 // edges anywhere
 static void fuzz_window_shape(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
-  fuzz_func_80DC5A(r, ram, rnd);
+  fuzz_window_table_head(r, ram, rnd);
   r->x = (uint16_t)(0x4000 + (rnd() % 0x2000));
   wr16ram(ram, DP + 0x1E, (uint16_t)(rnd() % 0x20));
   wr16ram(ram, DP + 0x2E, (uint16_t)rnd());
@@ -1190,16 +1190,16 @@ static void fuzz_text_line_push(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 // through $83:F7F9's handler table, whose caller reloads A, X and Y and sets every flag
 // before reading them: no register outputs. Too few returns are watched to see that, so
 // the exit flags are modelled: mostly the last callee's, through its adapter (calleeRun).
-// When set, the adapters of func_83FE9A, func_83FC05, func_83FD8A and func_83FDCD run this
+// When set, the adapters of sound_request_cooldown, track_object_in_reach, track_object_hit and track_object_hit_none run this
 // instead of their routine: a caller's adapter whose exit flags are the callee's sets it
 // to its whole routine (which makes that call once), so the callee's flag model sees the
 // state at the call. Returns what the callee's call returns.
 static bool (*calleeRun)(uint16_t dp) = NULL;
 
-static void call_func_83FE9A(const Regs* in, Regs* out);
-static void call_func_83FC05(const Regs* in, Regs* out);
-static void call_func_83FD8A(const Regs* in, Regs* out);
-static void call_func_83FDCD(const Regs* in, Regs* out);
+static void call_sound_request_cooldown(const Regs* in, Regs* out);
+static void call_track_object_in_reach(const Regs* in, Regs* out);
+static void call_track_object_hit(const Regs* in, Regs* out);
+static void call_track_object_hit_none(const Regs* in, Regs* out);
 static uint16_t objectX(void) {
   uint16_t v = (uint16_t)(rd8(0x8CB3 + (uint32_t)rd16(0x011A)) << 4);
   return (v & 0x0800) ? (uint16_t)(v | 0xF000) : v;
@@ -1221,12 +1221,12 @@ static void call_track_object_test(const Regs* in, Regs* out) {
   Regs t = *in;
   t.a = v;  // both calls are made with A = $0128
   calleeRun = run_track_object_test;
-  if(rd8(0x8CB5 + (uint32_t)rd16(0x011A)) & 0x30) call_func_83FDCD(&t, out);
-  else call_func_83FD8A(&t, out);
+  if(rd8(0x8CB5 + (uint32_t)rd16(0x011A)) & 0x30) call_track_object_hit_none(&t, out);
+  else call_track_object_hit(&t, out);
   calleeRun = NULL;
 }
 // the bump: C = 0 (its CLC); otherwise the flags of the compare that missed, of LDA D+$1A,
-// or of func_83FE9A; V of the SBC D+$06 unless func_83FE9A ran
+// or of sound_request_cooldown; V of the SBC D+$06 unless sound_request_cooldown ran
 static bool run_track_object_bump(uint16_t dp) { track_object_bump(dp); return false; }
 static void call_track_object_bump(const Regs* in, Regs* out) {
   uint16_t v = objectX(), base = rd16((uint16_t)(in->d + 0x06)), kind = rd16(0x011C);
@@ -1242,7 +1242,7 @@ static void call_track_object_bump(const Regs* in, Regs* out) {
     t.x = rd16(0x1EBE);
     t.y = 0;
     calleeRun = run_track_object_bump;
-    call_func_83FE9A(&t, out);
+    call_sound_request_cooldown(&t, out);
     calleeRun = NULL;
   } else {
     track_object_bump(in->d);
@@ -1251,29 +1251,29 @@ static void call_track_object_bump(const Regs* in, Regs* out) {
   }
   out->c = false;
 }
-// the money: a miss leaves func_83FC05's flags; a hit N and Z clear (LDA #$47), C and V of
-// func_83FE9A
+// the money: a miss leaves track_object_in_reach's flags; a hit N and Z clear (LDA #$47), C and V of
+// sound_request_cooldown
 static bool run_track_object_money(uint16_t dp) { return track_object_money(dp); }
 static void call_track_object_money(const Regs* in, Regs* out) {
   uint16_t at = rd16(0x0128);
-  bool hit = func_83FC05(in->d);  // which way it goes (it only writes $0128, put back)
+  bool hit = track_object_in_reach(in->d);  // which way it goes (it only writes $0128, put back)
   wr16(0x0128, at);
   calleeRun = run_track_object_money;
-  if(!hit) call_func_83FC05(in, out);
+  if(!hit) call_track_object_in_reach(in, out);
   else {
     Regs t = *in;
     t.a = 0xFF19;
     t.x = rd16(0x1EBE);
     t.y = 0;
-    call_func_83FE9A(&t, out);
+    call_sound_request_cooldown(&t, out);
     out->n = false;
     out->z = false;
   }
   calleeRun = NULL;
 }
-static void fuzz_func_83FC05(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
-static void fuzz_func_83FD8A(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
-static void fuzz_func_83FE9A(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
+static void fuzz_track_object_in_reach(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
+static void fuzz_track_object_hit(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
+static void fuzz_sound_request_cooldown(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
 static uint16_t bcdRandom(uint32_t (*rnd)(void)) {
   uint16_t v = 0;
   for(int shift = 0; shift < 16; shift += 4) v |= (uint16_t)((rnd() % 10) << shift);
@@ -1283,9 +1283,9 @@ static uint16_t bcdRandom(uint32_t (*rnd)(void)) {
 // object entry; $012A is 0 on the test, so $012C near 0 half the time; money in BCD,
 // near a carry into the high word half the time
 static void fuzz_track_object(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
-  fuzz_func_83FD8A(r, ram, rnd);
-  fuzz_func_83FE9A(r, ram, rnd);
-  fuzz_func_83FC05(r, ram, rnd);
+  fuzz_track_object_hit(r, ram, rnd);
+  fuzz_sound_request_cooldown(r, ram, rnd);
+  fuzz_track_object_in_reach(r, ram, rnd);
   if(rnd() & 1) wr16ram(ram, 0x012C, (uint16_t)(int16_t)(rnd() % 97 - 48));
   if(rnd() & 1) wr16ram(ram, (uint16_t)(r->d + 0x1A), 0);
   uint16_t car = (uint16_t)(2 * (rnd() % 8));
@@ -1384,16 +1384,16 @@ static void fuzz_text_lines_copy(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 }
 
 // ---- track_object_count ($83:FB15) ----  as track_object_money; a full count leaves
-// func_83FC05's V with N clear, Z and C set (its CMP #$0A)
+// track_object_in_reach's V with N clear, Z and C set (its CMP #$0A)
 static bool run_track_object_count(uint16_t dp) { return track_object_count(dp); }
 static void call_track_object_count(const Regs* in, Regs* out) {
   uint16_t at = rd16(0x0128);
-  bool hit = func_83FC05(in->d);  // which way it goes (it only writes $0128, put back)
+  bool hit = track_object_in_reach(in->d);  // which way it goes (it only writes $0128, put back)
   wr16(0x0128, at);
   calleeRun = run_track_object_count;
-  if(!hit) call_func_83FC05(in, out);
+  if(!hit) call_track_object_in_reach(in, out);
   else if(rd8((uint16_t)(in->d + 0x4E)) == 0x0A) {
-    call_func_83FC05(in, out);
+    call_track_object_in_reach(in, out);
     out->n = false;
     out->z = out->c = true;
   } else {
@@ -1401,7 +1401,7 @@ static void call_track_object_count(const Regs* in, Regs* out) {
     t.a = 0xFF19;
     t.x = rd16(0x1EBE);
     t.y = 0;
-    call_func_83FE9A(&t, out);
+    call_sound_request_cooldown(&t, out);
     out->n = out->z = false;
   }
   calleeRun = NULL;
@@ -1934,7 +1934,7 @@ static void fuzz_mode1_player2_frame_setup(Regs* r, uint8_t* ram, uint32_t (*rnd
 }
 
 // ---- scene_objects_place ($8A:86AB) ----  not placing: A = 0 (Z set, N clear), X = 8 *
-// $1536, C = bit 13 of $1536 (the last ASL). Placing: func_8A92CF's exit for the last
+// $1536, C = bit 13 of $1536 (the last ASL). Placing: scene_object_small's exit for the last
 // object (A = D+$7C, N Z of it, C V of D+$7A + $10, X its slot)
 static void call_scene_objects_place(const Regs* in, Regs* out) {
   (void)in;
@@ -2157,13 +2157,13 @@ static void fuzz_prize_money_award(Regs* r, uint8_t* ram, uint32_t (*rnd)(void))
   }
 }
 
-// ---- title_zoom_count ($80:F5BF) ----  as title_zoom_cycle: A = func_80F745's result, X =
-// D+$34 (N Z of it), V by v_after_func_80F745, C clear (its CLC)
+// ---- title_zoom_count ($80:F5BF) ----  as title_zoom_cycle: A = zoom_line_tables_build's result, X =
+// D+$34 (N Z of it), V by v_after_zoom_line_tables_build, C clear (its CLC)
 static void call_title_zoom_count(const Regs* in, Regs* out) {
   out->a = title_zoom_count();
   out->x = rd16(DP + 0x34);
   setNZ16(out, out->x);
-  out->v = v_after_func_80F745(v_after_inverse_scale(in->v));
+  out->v = v_after_zoom_line_tables_build(v_after_inverse_scale(in->v));
   out->c = false;
 }
 // title_zoom's state, the counter often about to reach 0
@@ -2172,7 +2172,7 @@ static void fuzz_title_zoom_count(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
   wr16ram(ram, DP + 0x30, (uint16_t)((rnd() & 1) ? 1 : rnd() % 0x40));
 }
 
-// ---- slot_order_fill ($8A:9CF8) ----  the last func_8A9BB5 found none: A = 0, X = D+$66
+// ---- slot_order_fill ($8A:9CF8) ----  the last slot_take_best found none: A = 0, X = D+$66
 // (the slots' end), C set; N Z of the final Y; V as on entry
 static void call_slot_order_fill(const Regs* in, Regs* out) {
   (void)in;
@@ -2607,7 +2607,7 @@ static void call_shop_panel_frame(const Regs* in, Regs* out) {
     setNZ16(out, (uint16_t)(a - b));
     out->c = a >= b;
   } else {
-    // (two-race-22) N Z of the INC of D+$4E; C V of func_80B537's last CLC ADC D+$8A (the new D+$8C =
+    // (two-race-22) N Z of the INC of D+$4E; C V of vram_queue_push_dp's last CLC ADC D+$8A (the new D+$8C =
     // a few bytes, 0-$3F, plus D+$8A)
     const uint16_t d = in->d, base = rd16((uint16_t)(d + 0x8A)), sum = rd16((uint16_t)(d + 0x8C));
     setNZ16(out, rd16((uint16_t)(d + 0x4E)));
@@ -2820,8 +2820,8 @@ static void fuzz_track_palettes_load(Regs* r, uint8_t* ram, uint32_t (*rnd)(void
 }
 
 // ---- title_zoom_settle / title_stars_spread ($80:F303, $80:F247) ----  as title_zoom_cycle:
-// A = func_80F745's result, X = D+$34 (N Z of it), C clear; V through inverse_scale and
-// func_80F745 from the V before them (the settle's SBC of the product; the stars' last ADC
+// A = zoom_line_tables_build's result, X = D+$34 (N Z of it), C clear; V through inverse_scale and
+// zoom_line_tables_build from the V before them (the settle's SBC of the product; the stars' last ADC
 // #6, clear)
 static void call_title_zoom_settle(const Regs* in, Regs* out) {
   (void)in;
@@ -2835,7 +2835,7 @@ static void call_title_zoom_settle(const Regs* in, Regs* out) {
   out->a = title_zoom_settle();
   out->x = rd16(DP + 0x34);
   setNZ16(out, out->x);
-  out->v = v_after_func_80F745(v_after_inverse_scale(t.v));
+  out->v = v_after_zoom_line_tables_build(v_after_inverse_scale(t.v));
   out->c = false;
 }
 static void call_title_stars_spread(const Regs* in, Regs* out) {
@@ -2843,7 +2843,7 @@ static void call_title_stars_spread(const Regs* in, Regs* out) {
   out->y = 0x0300;  // past the 128 stars, 6 bytes each
   out->x = rd16(DP + 0x34);
   setNZ16(out, out->x);
-  out->v = v_after_func_80F745(v_after_inverse_scale(false));
+  out->v = v_after_zoom_line_tables_build(v_after_inverse_scale(false));
   out->c = false;
 }
 // title_zoom's state, the scale around $E2 and $100, D+$86 around its floor, the counter
@@ -3021,15 +3021,15 @@ static void fuzz_text_screen_init(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
   r->x = r->a;
 }
 
-// ---- title_mode7_setup ($80:F424) ----  as title_zoom_cycle: A = func_80F745's result,
-// X = D+$34 (N Z of it), Y kept, C clear; V through inverse_scale and func_80F745 from the
+// ---- title_mode7_setup ($80:F424) ----  as title_zoom_cycle: A = zoom_line_tables_build's result,
+// X = D+$34 (N Z of it), Y kept, C clear; V through inverse_scale and zoom_line_tables_build from the
 // entry's (nothing before them sets it)
 static void call_title_mode7_setup(const Regs* in, Regs* out) {
   out->a = title_mode7_setup();
   out->x = rd16(DP + 0x34);
   out->y = in->y;
   setNZ16(out, out->x);
-  out->v = v_after_func_80F745(v_after_inverse_scale(in->v));
+  out->v = v_after_zoom_line_tables_build(v_after_inverse_scale(in->v));
   out->c = false;
 }
 
@@ -3194,7 +3194,7 @@ static void fuzz_car_pair_contact(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
 
 // ---- track_object_test_sides ($83:FC65) ----  as track_object_test: no register outputs,
 // the exit flags those of the last test made (the first hit, or the fourth). A miss writes
-// nothing, so the adapter finds that test from func_83FD8A's conditions and hands its
+// nothing, so the adapter finds that test from track_object_hit's conditions and hands its
 // adapter the state at that call (A = $0128, X = the jump index, Y = $011A).
 static bool fd8aHits(uint16_t dp, uint16_t a) {
   if(rd16(0x0120) & 0x8000) return false;
@@ -3239,8 +3239,8 @@ static void call_track_object_test_sides(const Regs* in, Regs* out) {
   t.x = (uint16_t)(sel << 1);
   t.y = obj;
   calleeRun = run_track_object_test_sides;
-  if(fd[last]) call_func_83FD8A(&t, out);
-  else call_func_83FDCD(&t, out);
+  if(fd[last]) call_track_object_hit(&t, out);
+  else call_track_object_hit_none(&t, out);
   calleeRun = NULL;
 }
 // track_object_test's state, with any jump index; x near the limits on either side
@@ -3526,12 +3526,12 @@ static void call_ticker_scene_step(const Regs* in, Regs* out) {
 // the sparks', the sprites' and the ticker's state; a valid line at $7F:2000 + D+$5E; the
 // camera and view words; D+$46 counting either way (and $FFFF), D+$48/$4A keeping the list
 // index within its five lines; the car's $03A8
-static void fuzz_func_80EB66(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
+static void fuzz_ticker_sprite_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
 static void fuzz_oam_finish(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
 static void fuzz_ticker_scene_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   fuzz_oam_finish(r, ram, rnd);  // the OAM buffers ($6C, $6E): the fuzz starts from a race's RAM
   fuzz_spark_step(r, ram, rnd);
-  fuzz_func_80EB66(r, ram, rnd);
+  fuzz_ticker_sprite_draw(r, ram, rnd);
   // D+$5E is the $7F double buffer (0 or $8000) of both the sparks and the ticker: the
   // ticker's queue and line go to the sparks' buffer
   const uint32_t buffer = (uint32_t)(ram[DP + 0x5E] | ram[DP + 0x5F] << 8);
@@ -3707,7 +3707,7 @@ static void fuzz_track_tiles_preview(Regs* r, uint8_t* ram, uint32_t (*rnd)(void
 }
 
 // ---- title_card_show ($8A:C056) ----  A = the handler put back (N Z of its PLA), X = 0, Y
-// = func_8AC0F2's ($14: its last line's, fixed by the ROM); C and V of the last
+// = title_card_text's ($14: its last line's, fixed by the ROM); C and V of the last
 // wait_frames(1) (C set; V when it started at $7FFF)
 static void call_title_card_show(const Regs* in, Regs* out) {
   const uint16_t handler = rd16(0x0008);
@@ -3970,9 +3970,9 @@ static void call_track_event_2107(const Regs* in, Regs* out) { trackEventSetOut(
 static void call_track_event_c2e7(const Regs* in, Regs* out) { trackEventSetOut(in, out, 0xC2E7); }
 // the five's shared tail ($82:EB1A, measure-2): entered by their JMP with the pattern in A
 static void call_track_event_tail(const Regs* in, Regs* out) { trackEventSetOut(in, out, in->a); }
-static void fuzz_func_82EC09(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
+static void fuzz_track_entry_span(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
 static void fuzz_track_event_set(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
-  fuzz_func_82EC09(r, ram, rnd);
+  fuzz_track_entry_span(r, ram, rnd);
   r->y = r->x;
   fuzz_track_event_clear(r, ram, rnd);
 }
@@ -4161,17 +4161,17 @@ static void fuzz_fade_out_on_confirm(Regs* r, uint8_t* ram, uint32_t (*rnd)(void
   wr16ram(ram, 0x0198, (uint16_t)rnd());
 }
 
-// ---- func_8A99D0, func_8A96C2 ----
-static void call_func_8A99D0(const Regs* in, Regs* out) {
+// ---- slot_end_default, results_frame_count ----
+static void call_slot_end_default(const Regs* in, Regs* out) {
   (void)in;
-  func_8A99D0();
+  slot_end_default();
   out->a = 0x0028;
   setNZ16(out, 0x0028);
 }
 // A = D+$40 + 1 (N Z of its LDA), C clear
-static void call_func_8A96C2(const Regs* in, Regs* out) {
+static void call_results_frame_count(const Regs* in, Regs* out) {
   (void)in;
-  out->a = func_8A96C2();
+  out->a = results_frame_count();
   setNZ16(out, out->a);
   out->c = false;
 }
@@ -4182,10 +4182,10 @@ static void fuzz_dp_40_66(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 }
 
 
-// ---- func_80B537 ----  A = the new index, X = old index + 2, N Z C V of the final ADC.
-static void call_func_80B537(const Regs* in, Regs* out) {
+// ---- vram_queue_push_dp ----  A = the new index, X = old index + 2, N Z C V of the final ADC.
+static void call_vram_queue_push_dp(const Regs* in, Regs* out) {
   uint16_t i = rd16((uint16_t)(in->d + 0x8C)), base = rd16((uint16_t)(in->d + 0x8A));
-  out->a = func_80B537(in->d, in->a, in->x, in->y);
+  out->a = vram_queue_push_dp(in->d, in->a, in->x, in->y);
   out->x = (uint16_t)(i + 2);
   setNZ16(out, out->a);
   setAdc16(out, (uint16_t)((i + 2) & 0x3F), base);
@@ -4193,7 +4193,7 @@ static void call_func_80B537(const Regs* in, Regs* out) {
 
 // the index anywhere the four tables stay in low WRAM below the fuzz's stack ($1F00
 // down); any ring base
-static void fuzz_func_80B537(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_vram_queue_push_dp(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, (uint16_t)(r->d + 0x8C), (uint16_t)(rnd() % 0x500));
   wr16ram(ram, (uint16_t)(r->d + 0x8A), (rnd() & 1) ? (uint16_t)(rnd() & 0xC0) : (uint16_t)rnd());
 }
@@ -4210,8 +4210,8 @@ static void call_star_layers_init(const Regs* in, Regs* out) {
 
 static void fuzz_star_layers_init(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) { (void)r; fuzz_rng_state(ram, rnd); }
 
-// ---- func_81F251 ($81:F251): RTS ----
-static void call_func_81F251(const Regs* in, Regs* out) { (void)in; (void)out; func_81F251(); }
+// ---- cars_order_nop ($81:F251): RTS ----
+static void call_cars_order_nop(const Regs* in, Regs* out) { (void)in; (void)out; cars_order_nop(); }
 
 static void fuzz_nothing(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) { (void)r; (void)ram; (void)rnd; }
 
@@ -4224,31 +4224,31 @@ static void call_clear_dp_scratch(const Regs* in, Regs* out) {
   out->z = false;
 }
 
-// ---- func_81F1FC ($81:F1FC) ----  A = the first entry; X/Y kept (N/Z from PLX);
+// ---- cars_order_relink ($81:F1FC) ----  A = the first entry; X/Y kept (N/Z from PLX);
 // C = 1 from the CPX #$26 that ends the loop.
-static void call_func_81F1FC(const Regs* in, Regs* out) {
-  out->a = func_81F1FC();
+static void call_cars_order_relink(const Regs* in, Regs* out) {
+  out->a = cars_order_relink();
   out->c = true;
   setNZ16(out, in->x);
 }
 
-static void fuzz_func_81F1FC(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_cars_order_relink(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   for(int i = 0; i < 20; i++) wr16ram(ram, 0x1E6A + 2 * i, (uint16_t)(2 * (rnd() % 20)));
 }
 
-// ---- func_8AA216 ($8A:A216) ----  X = entry; exits with A = the new $0D60 value (flags of
+// ---- sprite_frame_column ($8A:A216) ----  X = entry; exits with A = the new $0D60 value (flags of
 // its ADC #8), Y = the second slot.
-static void call_func_8AA216(const Regs* in, Regs* out) {
+static void call_sprite_frame_column(const Regs* in, Regs* out) {
   uint16_t oldX = rd16(0x0D60 + in->x);
-  func_8AA216(in->x);
+  sprite_frame_column(in->x);
   out->a = rd16(0x0D60 + in->x);
   out->y = (uint16_t)(rd16(DP + 0x8C) - 2);
   setNZ16(out, out->a);
   setAdc16(out, oldX, 8);
 }
 
-static void fuzz_func_8AA216(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_sprite_frame_column(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   r->x = (uint16_t)(2 * (rnd() % 4));
   wr16ram(ram, 0x0D60 + r->x, (uint16_t)rnd());
   wr16ram(ram, 0x0D68 + r->x, (uint16_t)rnd());
@@ -4256,17 +4256,17 @@ static void fuzz_func_8AA216(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, DP + 0x4C, (uint16_t)rnd());
 }
 
-// ---- func_8A92CF ($8A:92CF) ----  X = slot; exits with X = slot + 4, A = $017C (N/Z from
+// ---- scene_object_small ($8A:92CF) ----  X = slot; exits with X = slot + 4, A = $017C (N/Z from
 // the PLA), C/V of x + $10.
-static void call_func_8A92CF(const Regs* in, Regs* out) {
+static void call_scene_object_small(const Regs* in, Regs* out) {
   uint16_t x = rd16(DP + 0x7A);
-  out->x = func_8A92CF(in->x);
+  out->x = scene_object_small(in->x);
   out->a = rd16(DP + 0x7C);
   setNZ16(out, out->a);
   setAdc16(out, x, 0x10);
 }
 
-static void fuzz_func_8A92CF(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_scene_object_small(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   r->x = (uint16_t)(4 * (rnd() % 32));
   wr16ram(ram, DP + 0x7A, (uint16_t)rnd());
   wr16ram(ram, DP + 0x7C, (uint16_t)rnd());
@@ -4278,16 +4278,16 @@ static void fuzz_upload_tiles(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   r->a = (uint16_t)(rnd() & 0x1FFF);
 }
 
-// ---- func_80F745 ($80:F745) ----  exits with A = the old back offset, X = the new one
+// ---- zoom_line_tables_build ($80:F745) ----  exits with A = the old back offset, X = the new one
 // (LDX: N/Z from it); C/V depend on the path and are left to the liveness check.
-static void call_func_80F745(const Regs* in, Regs* out) {
+static void call_zoom_line_tables_build(const Regs* in, Regs* out) {
   (void)in;
-  out->a = func_80F745();
+  out->a = zoom_line_tables_build();
   out->x = rd16(DP + 0x34);
   setNZ16(out, out->x);
 }
 
-static void fuzz_func_80F745(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_zoom_line_tables_build(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   uint32_t k = rnd();
   wr16ram(ram, DP + 0x34, (k & 1) ? 0x0000 : 0x0020);  // the game alternates two buffers
@@ -4315,15 +4315,15 @@ static void fuzz_tilemap_offset(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, DP + 0x38, (uint16_t)rnd());
 }
 
-// ---- func_8AB700 ($8A:B700) ----  exits with A = 4 or 0, N/Z from the PLY (Y kept).
-static void call_func_8AB700(const Regs* in, Regs* out) {
-  func_8AB700();
+// ---- text_odd_half_shift ($8A:B700) ----  exits with A = 4 or 0, N/Z from the PLY (Y kept).
+static void call_text_odd_half_shift(const Regs* in, Regs* out) {
+  text_odd_half_shift();
   out->a = (rd16(DP + 0x5A) & 1) ? 4 : 0;
   setNZ16(out, in->y);
   setSbc16(out, rd16(DP + 0x3C), 10);  // C/V of its SEC/SBC #10
 }
 
-static void fuzz_func_8AB700(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_text_odd_half_shift(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, DP + 0x3C, (uint16_t)(10 + rnd() % 0x40));  // >= 10: see the C's comment
   wr16ram(ram, DP + 0x5A, (uint16_t)rnd());
@@ -4392,16 +4392,16 @@ static void fuzz_sprite_frame(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, DP + 0x8C, (uint16_t)(2 * (rnd() % 32)));
 }
 
-// ---- func_8A9FA1 ($8A:9FA1) ----  exits with A = $FFFF (the terminator), X/Y restored
+// ---- menu_items_mask_apply ($8A:9FA1) ----  exits with A = $FFFF (the terminator), X/Y restored
 // (N/Z from the last PLX), C = 1 from the CMP that found the terminator.
-static void call_func_8A9FA1(const Regs* in, Regs* out) {
-  func_8A9FA1();
+static void call_menu_items_mask_apply(const Regs* in, Regs* out) {
+  menu_items_mask_apply();
   out->a = 0xFFFF;
   setNZ16(out, in->x);
   out->c = true;
 }
 
-static void fuzz_func_8A9FA1(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_menu_items_mask_apply(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, DP + 0x58, (uint16_t)(rnd() % 6));
   for(uint16_t i = 0; i < 0x20; i += 2) wr16ram(ram, 0x1516 + i, (uint16_t)rnd());
@@ -4417,39 +4417,39 @@ static void call_clear_tilemap_7f(const Regs* in, Regs* out) {
   setNZ16(out, 0);
 }
 
-// ---- func_8ABC32 ($8A:BC32) ----  A kept (N/Z from the PLA), C/V of the ADC.
-static void call_func_8ABC32(const Regs* in, Regs* out) {
+// ---- password_checksum_add ($8A:BC32) ----  A kept (N/Z from the PLA), C/V of the ADC.
+static void call_password_checksum_add(const Regs* in, Regs* out) {
   uint16_t old = rd16(DP + 0x92);
-  func_8ABC32();
+  password_checksum_add();
   setNZ16(out, in->a);
   setAdc16(out, old, rd16(0x0DCA));
 }
 
-static void fuzz_func_8ABC32(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_password_checksum_add(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, DP + 0x92, (uint16_t)rnd());
   wr16ram(ram, 0x0DCA, (uint16_t)rnd());
 }
 
-// ---- func_8ABC7F ($8A:BC7F) ----  exits with X = $FFFE (N from the last DEX).
-static void call_func_8ABC7F(const Regs* in, Regs* out) {
+// ---- password_bits_clear ($8A:BC7F) ----  exits with X = $FFFE (N from the last DEX).
+static void call_password_bits_clear(const Regs* in, Regs* out) {
   (void)in;
-  func_8ABC7F();
+  password_bits_clear();
   out->x = 0xFFFE;
   setNZ16(out, out->x);
 }
 
-// ---- func_82EC09 ($82:EC09) ----  X = entry; exits with A = the difference, N/Z from the
+// ---- track_entry_span ($82:EC09) ----  X = entry; exits with A = the difference, N/Z from the
 // ASL of $011E, C = 0 (a byte doubled), V of the SBC.
-static void call_func_82EC09(const Regs* in, Regs* out) {
+static void call_track_entry_span(const Regs* in, Regs* out) {
   uint16_t b = rd8(0x8CB5 + (uint32_t)in->x);
-  out->a = func_82EC09(in->x);
+  out->a = track_entry_span(in->x);
   setSbc16(out, (uint16_t)(out->a + b), b);
   setNZ16(out, rd16(DP + 0x1E));
   out->c = false;
 }
 
-static void fuzz_func_82EC09(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_track_entry_span(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   r->x = (uint16_t)(rnd() % 0x200);
   wr16ram(ram, 0x8CB3 + r->x, (uint16_t)rnd());
   wr16ram(ram, 0x8CB5 + r->x, (uint16_t)rnd());
@@ -4477,8 +4477,8 @@ static void fuzz_text_print_tiles(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
 }
 
 // ---- wipe_columns ($8A:B91A) ----  exits with X = 0 (N/Z of the last DEX), Y = $0174 + 2
-// (func_8AB942's), A = the last wait's target and its C = 1 / V, or, when the last step
-// changed nothing, A = 0 and the C/V of func_8AB942's ADC with $0170 = 0.
+// (wipe_columns_step's), A = the last wait's target and its C = 1 / V, or, when the last step
+// changed nothing, A = 0 and the C/V of wipe_columns_step's ADC with $0170 = 0.
 static void call_wipe_columns(const Regs* in, Regs* out) {
   (void)in;
   out->a = wipe_columns();
@@ -4493,9 +4493,9 @@ static void call_wipe_columns(const Regs* in, Regs* out) {
   }
 }
 
-// ---- func_8AA48D, func_8AA49E ----  A kept (N/Z from the PLA).
-static void call_func_8AA48D(const Regs* in, Regs* out) { func_8AA48D(); setNZ16(out, in->a); }
-static void call_func_8AA49E(const Regs* in, Regs* out) { func_8AA49E(); setNZ16(out, in->a); }
+// ---- menu_sfx_click, menu_sfx_confirm ----  A kept (N/Z from the PLA).
+static void call_menu_sfx_click(const Regs* in, Regs* out) { menu_sfx_click(); setNZ16(out, in->a); }
+static void call_menu_sfx_confirm(const Regs* in, Regs* out) { menu_sfx_confirm(); setNZ16(out, in->a); }
 
 // ---- clear_sprites ($8A:8F02, long) ----  REP #$30 first; exits with A = $E000, X = 0
 // (Z from the last DEX), Y = $200.
@@ -4519,9 +4519,9 @@ static void call_text_print_tiles_at(const Regs* in, Regs* out) {
   out->x = in->x;
 }
 
-// ---- func_8AC0F2 ----  as text_print_tiles_at of its last line ($8A:C49B at (6, 26))
-static void call_func_8AC0F2(const Regs* in, Regs* out) {
-  out->y = func_8AC0F2();
+// ---- title_card_text ----  as text_print_tiles_at of its last line ($8A:C49B at (6, 26))
+static void call_title_card_text(const Regs* in, Regs* out) {
+  out->y = title_card_text();
   out->a = 0;
   out->x = 6;
   setNZ16(out, 0);
@@ -4572,9 +4572,9 @@ static void call_wait_frames(const Regs* in, Regs* out) {
 }
 
 // ---- text_print_centered ($8A:B6AA) ----  A = string address in bank DB. Exits with
-// X kept (N/Z from the PLX), Y = the length, A = $0186 or func_8AB700's 4/0.
+// X kept (N/Z from the PLX), Y = the length, A = $0186 or text_odd_half_shift's 4/0.
 // C/V: those of the ADC that computes the start column ((width/2 - len/2) + left), which
-// text_put_char's PHP/PLP preserve; when func_8AB700 runs, those of its SEC/SBC #10.
+// text_put_char's PHP/PLP preserve; when text_odd_half_shift runs, those of its SEC/SBC #10.
 static void call_text_print_centered(const Regs* in, Regs* out) {
   text_print_centered(((uint32_t)in->db << 16) | in->a);
   out->y = rd16(DP + 0x5A);
@@ -4674,21 +4674,21 @@ static void fuzz_byte_buffer_decimal(Regs* r, uint8_t* ram, uint32_t (*rnd)(void
   r->a = (k & 7) == 0 ? 0 : (k & 7) == 1 ? 0xFFFF : (k & 7) < 4 ? (uint16_t)(rnd() % 100) : (uint16_t)rnd();
 }
 
-// ---- func_80E4C5 / func_80E4DB (long) ----  A kept, N Z from its PLA
-static void call_func_80E4C5(const Regs* in, Regs* out) { func_80E4C5_at(in->d); setNZ16(out, in->a); }
-static void call_func_80E4DB(const Regs* in, Regs* out) { func_80E4DB_at(in->d); setNZ16(out, in->a); }
+// ---- sfx_click / sfx_confirm (long) ----  A kept, N Z from its PLA
+static void call_sfx_click(const Regs* in, Regs* out) { sfx_click_at(in->d); setNZ16(out, in->a); }
+static void call_sfx_confirm(const Regs* in, Regs* out) { sfx_confirm_at(in->d); setNZ16(out, in->a); }
 
-// ---- func_80B58D ----  A = 9 (N Z from the LDA)
-static void call_func_80B58D(const Regs* in, Regs* out) {
-  func_80B58D_at(in->d, (uint8_t)in->a, in->x);
+// ---- type_text_switch ----  A = 9 (N Z from the LDA)
+static void call_type_text_switch(const Regs* in, Regs* out) {
+  type_text_switch_at(in->d, (uint8_t)in->a, in->x);
   out->a = 9;
   setNZ16(out, 9);
 }
 
-// ---- func_8ABFBC ----  A = the result, C = lsr_n's carry, N Z from the PLY (Y kept)
-static void call_func_8ABFBC(const Regs* in, Regs* out) {
+// ---- bcd_digit_take ----  A = the result, C = lsr_n's carry, N Z from the PLY (Y kept)
+static void call_bcd_digit_take(const Regs* in, Regs* out) {
   bool carry;
-  out->a = func_8ABFBC(in->a, &carry);
+  out->a = bcd_digit_take(in->a, &carry);
   out->c = carry;
   setNZ16(out, in->y);
 }
@@ -4717,41 +4717,41 @@ static void call_bcd_to_binary(const Regs* in, Regs* out) {
   out->z = out->c = true;
 }
 
-// ---- func_80899F ----  A = 0 (Z) when the byte is 0, else A = X = the new index (N Z from
+// ---- sfx_queue_push ----  A = 0 (Z) when the byte is 0, else A = X = the new index (N Z from
 // its AND #7); C V as on entry
-static void call_func_80899F(const Regs* in, Regs* out) {
+static void call_sfx_queue_push(const Regs* in, Regs* out) {
   uint8_t b = (uint8_t)in->a;
-  out->x = func_80899F(b, in->x);
+  out->x = sfx_queue_push(b, in->x);
   out->a = b ? out->x : 0;
   setNZ16(out, out->a);
 }
 
-static void fuzz_func_80899F(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_sfx_queue_push(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)ram;
   uint32_t k = rnd();
   r->x = (k & 3) ? (uint16_t)(rnd() & 7) : (uint16_t)(rnd() % 0x4C0);
   if((k & 0x30) == 0) r->a &= 0xFF00;
 }
 
-// ---- func_8AA022 ----  A = the new $0158, N Z C V of its ADC
-static void call_func_8AA022(const Regs* in, Regs* out) {
+// ---- pad_present_bit ----  A = the new $0158, N Z C V of its ADC
+static void call_pad_present_bit(const Regs* in, Regs* out) {
   uint16_t old = rd16(DP + 0x58);
-  out->a = func_8AA022(in->a);
+  out->a = pad_present_bit(in->a);
   setNZ16(out, out->a);
   setAdc16(out, (uint16_t)((in->a ^ 1) & 1), old);
 }
 
-static void fuzz_func_8AA022(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_pad_present_bit(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, DP + 0x56, (uint16_t)rnd());
   wr16ram(ram, DP + 0x58, (rnd() & 1) ? 0xFFFF : (uint16_t)rnd());
 }
 
-// ---- func_80B7BB ----  A = $01DD, X = 0, Y = $FFFF, N Z of the last DEX (zero), C of the
+// ---- type_cells_unmark_cursor ----  A = $01DD, X = 0, Y = $FFFF, N Z of the last DEX (zero), C of the
 // last CMP (with $01CF, before it is cleared); V as on entry
-static void call_func_80B7BB(const Regs* in, Regs* out) {
+static void call_type_cells_unmark_cursor(const Regs* in, Regs* out) {
   uint16_t v = rd16(in->d + 0xDD), cf = rd16(in->d + 0xCF);
-  func_80B7BB_at(in->d);
+  type_cells_unmark_cursor_at(in->d);
   out->a = v;
   out->x = 0;
   out->y = 0xFFFF;
@@ -4761,7 +4761,7 @@ static void call_func_80B7BB(const Regs* in, Regs* out) {
 }
 
 // words drawn from a few values so that some equal $01DD
-static void fuzz_func_80B7BB(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_type_cells_unmark_cursor(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   uint16_t pick[3] = {(uint16_t)rnd(), (uint16_t)rnd(), 0xFFFF};
   for(uint16_t a = 0xCF; a <= 0xDD; a = (uint16_t)(a + 2)) wr16ram(ram, DP + a, pick[rnd() % 3]);
@@ -4785,13 +4785,13 @@ static void fuzz_byte_buffer_decimal2(Regs* r, uint8_t* ram, uint32_t (*rnd)(voi
   wr16ram(ram, DP + 0x5E, (k & 4) ? (uint16_t)(rnd() % 100) : v);
 }
 
-// ---- func_80894E ----  ring empty: A = $00FF (the TRB mask), X = the write index, N Z C
+// ---- sfx_queue_send ----  ring empty: A = $00FF (the TRB mask), X = the write index, N Z C
 // of the CPX (equal); else A = X = the new read index (N Z from its AND #7), C of the CPX
 // (write index >= read index). V as on entry.
-static void call_func_80894E(const Regs* in, Regs* out) {
+static void call_sfx_queue_send(const Regs* in, Regs* out) {
   (void)in;
   uint16_t r = rd16(0x1B26);
-  func_80894E();
+  sfx_queue_send();
   uint16_t w = rd16(0x1B24);
   out->n = false;
   if(w == r) {
@@ -4805,7 +4805,7 @@ static void call_func_80894E(const Regs* in, Regs* out) {
   }
 }
 
-static void fuzz_func_80894E(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_sfx_queue_send(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   static const uint16_t sources[4] = {0x01FB, 0x01FC, 0x02FB, 0x02FC};
   for(int i = 0; i < 4; i++) ram[sources[i]] = (rnd() & 1) ? 0 : (uint8_t)rnd();
@@ -4830,21 +4830,21 @@ static void fuzz_binary_to_bcd(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   if((k & 0xC) == 0) r->a = 0xFFFF;
 }
 
-// ---- func_8AA005 ----  as func_8AA022 after the last of its four calls
-static void call_func_8AA005(const Regs* in, Regs* out) {
+// ---- pads_present_count ----  as pad_present_bit after the last of its four calls
+static void call_pads_present_count(const Regs* in, Regs* out) {
   (void)in;
   uint16_t b[4] = {rd16(0x0018), rd16(0x0014), rd16(0x0010), rd16(0x000C)};
   uint16_t before = 0;
   for(int i = 0; i < 3; i++) before = (uint16_t)(before + ((b[i] ^ 1) & 1));
-  out->a = func_8AA005();
+  out->a = pads_present_count();
   setNZ16(out, out->a);
   setAdc16(out, (uint16_t)((b[3] ^ 1) & 1), before);
 }
 
-// ---- func_80E0C8 ----  A = the result, N Z C V of its ADC (the carry in from the CMP)
-static void call_func_80E0C8(const Regs* in, Regs* out) {
+// ---- scenery_column_address ----  A = the result, N Z C V of its ADC (the carry in from the CMP)
+static void call_scenery_column_address(const Regs* in, Regs* out) {
   uint16_t d = (uint16_t)(in->a << 1);
-  out->a = func_80E0C8(in->a);
+  out->a = scenery_column_address(in->a);
   setNZ16(out, out->a);
   if(d < 0x40) setAdc16(out, d, 0xB990);
   else {
@@ -4854,7 +4854,7 @@ static void call_func_80E0C8(const Regs* in, Regs* out) {
   }
 }
 
-static void fuzz_func_80E0C8(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_scenery_column_address(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)ram;
   if(rnd() & 1) r->a = (uint16_t)(rnd() % 0x40);
 }
@@ -4894,16 +4894,16 @@ static void fuzz_wait_flag_76(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, (uint16_t)(r->d + 0x76), (uint16_t)(rnd() | 0x0008));
 }
 
-// ---- func_808FFC ----  A = the new D+$74, X = the old one, N Z C V of its ADC #8
-static void call_func_808FFC(const Regs* in, Regs* out) {
+// ---- shop_level_marks_return ----  A = the new D+$74, X = the old one, N Z C V of its ADC #8
+static void call_shop_level_marks_return(const Regs* in, Regs* out) {
   uint16_t x = rd16(in->d + 0x74);
-  out->a = func_808FFC_at(in->d);
+  out->a = shop_level_marks_return_at(in->d);
   out->x = x;
   setNZ16(out, out->a);
   setAdc16(out, x, 8);
 }
 
-static void fuzz_func_808FFC(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_shop_level_marks_return(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, DP + 0x74, (rnd() & 7) ? (uint16_t)(4 * (rnd() % 126)) : (uint16_t)(0xFFF8 + (rnd() & 7)));
   wr16ram(ram, DP + 0xEE, (rnd() & 1) ? 0 : (uint16_t)rnd());
@@ -4920,30 +4920,30 @@ static void call_wait_one_frame(const Regs* in, Regs* out) {
   out->v = (~(1u ^ now) & (1u ^ sum) & 0x8000) != 0;
 }
 
-// ---- func_8A8232 ----  A = the result, N Z C V of its ADC
-static void call_func_8A8232(const Regs* in, Regs* out) {
+// ---- title_view_line_a ----  A = the result, N Z C V of its ADC
+static void call_title_view_line_a(const Regs* in, Regs* out) {
   (void)in;
   uint16_t q = (uint16_t)(rd16(DP + 0x36) >> 2);
-  out->a = func_8A8232();
+  out->a = title_view_line_a();
   setNZ16(out, out->a);
   setAdc16(out, q, 0x0108);
 }
 
-static void fuzz_func_8A8232(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_title_view_line_a(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, DP + 0x36, (uint16_t)rnd());
 }
 
-// ---- func_82AD12 ----  registers kept; N V Z of the BIT on $047C
-static void call_func_82AD12(const Regs* in, Regs* out) {
+// ---- sound_request ----  registers kept; N V Z of the BIT on $047C
+static void call_sound_request(const Regs* in, Regs* out) {
   uint16_t m = rd16(0x047C);
-  func_82AD12(in->a, in->x);
+  sound_request(in->a, in->x);
   out->n = m >> 15;
   out->v = (m >> 14) & 1;
   out->z = (in->a & m) == 0;
 }
 
-static void fuzz_func_82AD12(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_sound_request(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, 0x047C, (uint16_t)rnd());
 }
@@ -4972,35 +4972,35 @@ static void fuzz_binary_to_bcd5(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 static void call_func_82F380(const Regs* in, Regs* out) { (void)in; (void)out; func_82F380(); }
 static void call_func_82FB1C(const Regs* in, Regs* out) { (void)in; (void)out; func_82FB1C(); }
 
-// ---- func_8AC03D / func_8AC024 ----  Y = 0, N Z of the last DEY, C = the last bit out
-static void call_func_8AC03D(const Regs* in, Regs* out) {
+// ---- money_shift_up12 / money_shift_down12 ----  Y = 0, N Z of the last DEY, C = the last bit out
+static void call_money_shift_up12(const Regs* in, Regs* out) {
   (void)in;
-  out->c = func_8AC03D();
+  out->c = money_shift_up12();
   out->y = 0;
   out->n = false;
   out->z = true;
 }
 
-static void call_func_8AC024(const Regs* in, Regs* out) {
+static void call_money_shift_down12(const Regs* in, Regs* out) {
   (void)in;
-  out->c = func_8AC024();
+  out->c = money_shift_down12();
   out->y = 0;
   out->n = false;
   out->z = true;
 }
 
-// ---- func_8AA32B ----  A = the byte stored (A's high byte 0 from its LDA #0), Y kept (N Z
+// ---- menu_item_colour_set ----  A = the byte stored (A's high byte 0 from its LDA #0), Y kept (N Z
 // from its PLY), C V of the 8-bit SBC #10 on D+$3C
-static void call_func_8AA32B(const Regs* in, Regs* out) {
+static void call_menu_item_colour_set(const Regs* in, Regs* out) {
   uint8_t d = rd8(DP + 0x3C), r = (uint8_t)(d - 10);
-  out->a = func_8AA32B(in->x);
+  out->a = menu_item_colour_set(in->x);
   setNZ16(out, in->y);
   out->c = d >= 10;
   out->v = ((d ^ 10) & (d ^ r) & 0x80) != 0;
 }
 
 // all three flag cases, any D+$3C and D+$6E, an object index as the game's (a word index)
-static void fuzz_func_8AA32B(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_menu_item_colour_set(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   r->x = (uint16_t)(2 * (rnd() % 32));
   uint32_t k = rnd();
   ram[(uint16_t)(0x1516 + r->x)] = (uint8_t)((k & 3) == 0 ? 0x80 | rnd() : (k & 3) == 1 ? rnd() & 0x3F : 0x40 | (rnd() & 0x3F));
@@ -5008,14 +5008,14 @@ static void fuzz_func_8AA32B(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   ram[DP + 0x6E] = (uint8_t)rnd();
 }
 
-// ---- func_8AA381 ----  nothing found: A = $0400, N = 0, Z = 1. Bit 10: Y kept (N Z from the
+// ---- menu_focus_updown ----  nothing found: A = $0400, N = 0, Z = 1. Bit 10: Y kept (N Z from the
 // PLY), A = the word after the call ($1518 + x) or 0 when it was skipped. Bit 11: A = D+$4A
 // (N Z from the PLA), C = whether the word before it was $FFFF (CMP #$FFFF). C V otherwise
 // as on entry.
-static void call_func_8AA381(const Regs* in, Regs* out) {
+static void call_menu_focus_updown(const Regs* in, Regs* out) {
   uint16_t p = rd16(DP + 0x4A);
   uint16_t before = bus_rd16(0x8A0000 | (uint16_t)(p - 2)), after = bus_rd16((0x8A0000 | p) + 8);
-  int bit = func_8AA381(in->x);
+  int bit = menu_focus_updown(in->x);
   if(bit == 0) {
     out->a = 0x0400;
     out->n = false;
@@ -5032,7 +5032,7 @@ static void call_func_8AA381(const Regs* in, Regs* out) {
 
 // the four words with bits 10/11 sometimes set; D+$4A pointing into bank $8A's low-WRAM
 // mirror at $1C02, with the word before it sometimes $FFFF and the one 8 after sometimes 0
-static void fuzz_func_8AA381(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_menu_focus_updown(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   static const uint16_t words[4] = {0x000E, 0x0012, 0x0016, 0x001A};
   uint32_t k = rnd();
   for(int i = 0; i < 4; i++) {
@@ -5047,13 +5047,13 @@ static void fuzz_func_8AA381(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   r->x = (uint16_t)(2 * (rnd() % 32));
 }
 
-// ---- func_8A8290 ----  D+$54 = 0: A = 0 (N Z of its LDA). Count not a multiple of 8: A =
+// ---- title_bob_step ----  D+$54 = 0: A = 0 (N Z of its LDA). Count not a multiple of 8: A =
 // its low 3 bits (N Z of the AND). Else A = the word, X = the new index, N Z C of the
 // CPX #12 (or of the LDX #0 after it, C = 1 from the CPX). V as on entry.
-static void call_func_8A8290(const Regs* in, Regs* out) {
+static void call_title_bob_step(const Regs* in, Regs* out) {
   (void)in;
   uint16_t on = rd16(DP + 0x54), count = (uint16_t)(rd16(DP + 0x52) + 1), x = (uint16_t)(rd16(DP + 0x50) + 2);
-  out->a = func_8A8290();
+  out->a = title_bob_step();
   if(on == 0 || (count & 7)) {
     setNZ16(out, out->a);
     return;
@@ -5070,7 +5070,7 @@ static void call_func_8A8290(const Regs* in, Regs* out) {
 }
 
 // D+$54 on and off, the count often one short of a multiple of 8, the index in the cycle
-static void fuzz_func_8A8290(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_title_bob_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   uint32_t k = rnd();
   wr16ram(ram, DP + 0x54, (k & 3) == 0 ? 0 : (uint16_t)rnd());
@@ -5078,18 +5078,18 @@ static void fuzz_func_8A8290(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, DP + 0x50, (k & 0x18) ? (uint16_t)(2 * (rnd() % 6)) : (uint16_t)(rnd() % 0x100));
 }
 
-// ---- func_85CDAF (long) ----  Y = the entry index, N Z C of the CPY that ended it
+// ---- road_objects_mark_dupes (long) ----  Y = the entry index, N Z C of the CPY that ended it
 // (equal). A = the walk's last index (= Y), or entry y's $F733 word when it did not run.
-static void call_func_85CDAF(const Regs* in, Regs* out) {
+static void call_road_objects_mark_dupes(const Regs* in, Regs* out) {
   uint16_t b = rd16((uint16_t)(0xF733 + in->y));
-  out->a = func_85CDAF(in->y) ? in->y : b;
+  out->a = road_objects_mark_dupes(in->y) ? in->y : b;
   out->n = false;
   out->z = out->c = true;
 }
 
 // an even entry index below $100 and a start index, the tables drawn from a few values so
 // that copies occur
-static void fuzz_func_85CDAF(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_road_objects_mark_dupes(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   r->y = (uint16_t)(2 * (rnd() % 128));
   wr16ram(ram, 0x00FE, (rnd() & 7) ? (uint16_t)(2 * (rnd() % 128)) : r->y);
   uint16_t pick[2][3] = {{(uint16_t)rnd(), (uint16_t)rnd(), (uint16_t)rnd()}, {(uint16_t)rnd(), (uint16_t)rnd(), (uint16_t)rnd()}};
@@ -5099,27 +5099,27 @@ static void fuzz_func_85CDAF(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   }
 }
 
-// ---- func_8A869A / func_8A823D / func_8A8325 ----  A = the (last) result, N Z C V of its ADC
-static void call_func_8A869A(const Regs* in, Regs* out) {
+// ---- title_bg2_scroll / title_view_line_b / scene_lead_sprite_place ----  A = the (last) result, N Z C V of its ADC
+static void call_title_bg2_scroll(const Regs* in, Regs* out) {
   (void)in;
   uint16_t q = (uint16_t)(-(rd16(DP + 0x3C) >> 4));
-  out->a = func_8A869A();
+  out->a = title_bg2_scroll();
   setNZ16(out, out->a);
   setAdc16(out, q, 0x2A);
 }
 
-static void call_func_8A823D(const Regs* in, Regs* out) {
+static void call_title_view_line_b(const Regs* in, Regs* out) {
   (void)in;
   uint16_t t = (uint16_t)((rd16(DP + 0x38) >> 2) + 0xFFB7), m = rd16(DP + 0x64);
-  out->a = func_8A823D();
+  out->a = title_view_line_b();
   setNZ16(out, out->a);
   setAdc16(out, t, m);
 }
 
-static void call_func_8A8325(const Regs* in, Regs* out) {
+static void call_scene_lead_sprite_place(const Regs* in, Regs* out) {
   (void)in;
   uint16_t q = (uint16_t)(rd16(DP + 0x3E) >> 2);
-  out->a = func_8A8325();
+  out->a = scene_lead_sprite_place();
   setNZ16(out, out->a);
   setAdc16(out, q, 0x1B);
 }
@@ -5130,18 +5130,18 @@ static void fuzz_dp_words(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   for(int i = 0; i < 4; i++) wr16ram(ram, DP + words[i], (uint16_t)rnd());
 }
 
-// ---- func_80B556 ----  A = $19 (N Z of its LDA)
-static void call_func_80B556(const Regs* in, Regs* out) {
-  func_80B556_at(in->d, (uint8_t)in->a, in->x, in->y);
+// ---- type_text_start ----  A = $19 (N Z of its LDA)
+static void call_type_text_start(const Regs* in, Regs* out) {
+  type_text_start_at(in->d, (uint8_t)in->a, in->x, in->y);
   out->a = 0x0019;
   setNZ16(out, 0x0019);
 }
 
-// ---- func_8ABF76 ----  as func_8AC03D after it: Y = 0, N = 0, Z = 1, C = its carry; A =
+// ---- money_to_bcd ----  as money_shift_up12 after it: Y = 0, N = 0, Z = 1, C = its carry; A =
 // the second number's high word, X = $FFFE (binary_to_bcd5), V = 0 (binary_to_bcd5's SBC)
-static void call_func_8ABF76(const Regs* in, Regs* out) {
+static void call_money_to_bcd(const Regs* in, Regs* out) {
   (void)in;
-  out->c = func_8ABF76();
+  out->c = money_to_bcd();
   out->a = rd16(DP + 0x46);
   out->x = 0xFFFE;
   out->y = 0;
@@ -5149,50 +5149,50 @@ static void call_func_8ABF76(const Regs* in, Regs* out) {
   out->z = true;
 }
 
-// ---- func_8ABF4E ----  A = the second result (N Z of its LDA), X = 10, Y = 0, C = 1 (the
+// ---- money_from_bcd ----  A = the second result (N Z of its LDA), X = 10, Y = 0, C = 1 (the
 // last CPX), V of the last weight ADC of either conversion (else as on entry)
-static void call_func_8ABF4E(const Regs* in, Regs* out) {
+static void call_money_from_bcd(const Regs* in, Regs* out) {
   (void)in;
   uint32_t a = (uint32_t)rd16(0x0390) << 16 | rd16(0x038E), b = (uint32_t)rd16(0x03BF) << 16 | rd16(0x03BD);
-  a >>= 12, b >>= 12;  // func_8AC024 (the bits above 32 are zero)
+  a >>= 12, b >>= 12;  // money_shift_down12 (the bits above 32 are zero)
   bcd_to_binary_cv(out, (uint16_t)a, (uint16_t)(a >> 16));
   bcd_to_binary_cv(out, (uint16_t)b, (uint16_t)(b >> 16));
-  out->a = func_8ABF4E();
+  out->a = money_from_bcd();
   setNZ16(out, out->a);
   out->x = 10;
   out->y = 0;
   out->c = true;
 }
 
-static void fuzz_func_8ABF4E(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_money_from_bcd(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   static const uint16_t words[4] = {0x038E, 0x0390, 0x03BD, 0x03BF};
   for(int i = 0; i < 4; i++) wr16ram(ram, words[i], (rnd() & 3) ? (uint16_t)rnd() : 0);
 }
 
-// ---- func_8A9202 ----  X = x + $14, A = D+$7C (N Z of its PLA), C V of the ADC #$14
-static void call_func_8A9202(const Regs* in, Regs* out) {
+// ---- scene_object_large ----  X = x + $14, A = D+$7C (N Z of its PLA), C V of the ADC #$14
+static void call_scene_object_large(const Regs* in, Regs* out) {
   uint16_t y = rd16(DP + 0x7C);
-  out->x = func_8A9202(in->x);
+  out->x = scene_object_large(in->x);
   out->a = y;
   setNZ16(out, y);
   setAdc16(out, in->x, 0x14);
 }
 
-static void fuzz_func_8A9202(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_scene_object_large(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   r->x = (uint16_t)(0x14 * (rnd() % 8));
   wr16ram(ram, DP + 0x7A, (rnd() & 3) ? (uint16_t)rnd() : (uint16_t)(0xFFC0 + rnd() % 0x40));
   wr16ram(ram, DP + 0x7C, (uint16_t)rnd());
 }
 
-// ---- func_80D6F3 ----  A = the result (N Z of its last LDA/INC), C of the CMP |d_y| vs
+// ---- velocity_toward_target ----  A = the result (N Z of its last LDA/INC), C of the CMP |d_y| vs
 // |d_x|, V of the SBC D+$36
-static void call_func_80D6F3(const Regs* in, Regs* out) {
+static void call_velocity_toward_target(const Regs* in, Regs* out) {
   uint16_t dx = (uint16_t)(((in->a & 0xFF) << 8) - rd16(DP + 0x34));
   uint16_t ax = (dx & 0x8000) ? (uint16_t)-dx : dx;
   uint16_t hy = (uint16_t)(in->a & 0xFF00), y0 = rd16(DP + 0x36), dy = (uint16_t)(hy - y0);
   uint16_t ay = (dy & 0x8000) ? (uint16_t)-dy : dy;
-  out->a = func_80D6F3(in->a);
+  out->a = velocity_toward_target(in->a);
   setNZ16(out, out->a);
   out->c = ay >= ax;
   out->v = ((hy ^ y0) & (hy ^ dy) & 0x8000) != 0;
@@ -5200,7 +5200,7 @@ static void call_func_80D6F3(const Regs* in, Regs* out) {
 
 // both signs of each difference, the two axes either way, and small longer axes (a zero
 // divisor)
-static void fuzz_func_80D6F3(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_velocity_toward_target(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   uint32_t k = rnd();
   uint16_t x = (uint16_t)rnd(), y = (uint16_t)rnd();
   wr16ram(ram, DP + 0x34, x);
@@ -5588,13 +5588,13 @@ static void call_nmi_target_80E28C(const Regs* in, Regs* out) { nmi_target_80E28
 static void call_nmi_target_80E175(const Regs* in, Regs* out) { nmi_target_80E175(); restoreNmiFrame(in, out); }
 static void call_nmi_target_80D784(const Regs* in, Regs* out) { nmi_target_80D784(); restoreNmiFrame(in, out); }
 
-// ---- race_upload_queue_drain ($83:8644) / func_838989 ($83:8989) and their long forms ----
+// ---- race_upload_queue_drain ($83:8644) / race_view_scrolls ($83:8989) and their long forms ----
 // no register outputs: the race NMI overwrites A, X and Y after both
 // (after a flag word the original's PEA/PLB pair leaves DB = $83)
 static void call_race_upload_queue_drain(const Regs* in, Regs* out) { (void)in; if(race_upload_queue_drain()) out->db = 0x83; }
 static void call_race_upload_queue_drain_long(const Regs* in, Regs* out) { (void)in; if(race_upload_queue_drain_long()) out->db = 0x83; }
-static void call_func_838989(const Regs* in, Regs* out) { (void)in; (void)out; func_838989(); }
-static void call_func_838989_long(const Regs* in, Regs* out) { (void)in; (void)out; func_838989_long(); }
+static void call_race_view_scrolls(const Regs* in, Regs* out) { (void)in; (void)out; race_view_scrolls(); }
+static void call_race_view_scrolls_long(const Regs* in, Regs* out) { (void)in; (void)out; race_view_scrolls_long(); }
 // vs_hud_draw ($83:9B49, vs-race-19): its caller goes on to vs_view_scrolls, which loads X and A
 // the C's strip copy seeded with the words the original read back, in its order (port request H),
 // when the original drew the HUD (four reads)
@@ -5824,7 +5824,7 @@ static void fuzz_race_upload_queue(Regs* r, uint8_t* ram, uint32_t (*rnd)(void))
   if(n && !any) ram[0xF733 + tail + 1] &= 0x7F;
 }
 
-static void fuzz_func_838989(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_race_view_scrolls(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, 0x0026, (uint16_t)rnd());
   wr16ram(ram, 0x01CC, (uint16_t)rnd());
@@ -6097,7 +6097,7 @@ static void call_name_entry_draw(const Regs* in, Regs* out) { (void)in; (void)ou
 // the records at the first queued upload (its arguments: A = $87, X = $8190, Y = D+$5C +
 // $3000, C V of that ADD); the load at the queue's poll (A = $FFFF, X and Y past the MVN, N Z
 // of its PLB of $81, C V of the ADD of 2); the map's queue and the fade in on their last LDA;
-// the panel on LDA #$13 (X, C V func_80B537's)
+// the panel on LDA #$13 (X, C V vram_queue_push_dp's)
 static void call_champ_begin(const Regs* in, Regs* out) { (void)in; (void)out; champ_begin(); }
 static void call_champ_setup(const Regs* in, Regs* out) {
   (void)in;
@@ -6279,7 +6279,7 @@ static void call_menu_submenu_tick(const Regs* in, Regs* out) {
 }
 static void call_menu_submenu_frame(const Regs* in, Regs* out) {
   (void)in;
-  func_8A9FA1();
+  menu_items_mask_apply();
   out->a = rd16(DP + 0x62);
   setNZ16(out, out->a);
   out->c = true;
@@ -7289,7 +7289,7 @@ static void fuzz_mode1_track_map_load2(Regs* r, uint8_t* ram, uint32_t (*rnd)(vo
   ram[0x03CB] = (rnd() & 1) ? (uint8_t)(1 + rnd() % 255) : 0;
 }
 static void call_mode1_track_start_head(const Regs* in, Regs* out) { (void)in; (void)out; mode1_track_start_head(); }
-// (map-fw-30) its last JSR, func_82AD12 with A = $11: its N V Z (of $047C)
+// (map-fw-30) its last JSR, sound_request with A = $11: its N V Z (of $047C)
 static void call_mode1_track_start_tail(const Regs* in, Regs* out) {
   (void)in;
   mode1_track_start_tail();
@@ -7720,7 +7720,7 @@ static void call_champ_menu_draw(const Regs* in, Regs* out) {
 static void call_champ_slide_step(const Regs* in, Regs* out) { out->x = champ_slide_step(in->d, in->x); }
 static void call_champ_clear_panels(const Regs* in, Regs* out) { (void)out; champ_clear_panels(in->d); }
 static void call_champ_noise(const Regs* in, Regs* out) { (void)out; champ_noise(in->d); }
-// (the static's panels end after func_80B537: its C and V, the ADD of its queue index, now
+// (the static's panels end after vram_queue_push_dp: its C and V, the ADD of its queue index, now
 // D+$8C, to D+$8A)
 static void call_champ_noise_panels(const Regs* in, Regs* out) {
   champ_noise_panels(in->d);
@@ -7732,7 +7732,7 @@ static void call_champ_menu_ready(const Regs* in, Regs* out) { (void)out; champ_
 // lines at the $4212 poll (A = $DB40 in 8 bits, the poll's mask: its LDA #$40); the load at the
 // D+$16 poll (its PHA of the second length above the cut; A = $E0E0, X = 0 from oam_clear);
 // the setup at its PLA (A = $7F, X = $1000, Y = $6000: N Z of the LDY); its end at the frame
-// poll (A = $0028, X = $0444; C V func_80D6F3's)
+// poll (A = $0028, X = $0444; C V velocity_toward_target's)
 // the pre-race frame ends at its fade test (the raster IRQ moves the fade mid-frame, after
 // the C's frame: the test and the end are apart); its end returns after the bit search's BIT
 // (N V of the track's word, Z clear; C clear from an ASL, else the entry's; A the bit, X =
@@ -7805,7 +7805,7 @@ static void call_race_start_setup_end(const Regs* in, Regs* out) {
 // the menu choice's parts: the dispatch ends at its JSR (A = D+$4A, N Z of it; X the offset,
 // C its ASL's; D+$48 and D+$4A pushed above the cut); back from a choice at the window poll
 // (its PHA above the cut; A = 0, X = D+$5E + 24, Y = 0 from the clear's DEY: Z set; C V
-// rows_7f_copy8's); the lines at the panels' PLA; the panels at the third func_80B537's JSR
+// rows_7f_copy8's); the lines at the panels' PLA; the panels at the third vram_queue_push_dp's JSR
 // (A = $200, X = D+$5E + $BE08's, Y = D+$5C + $60); the redraw at the text poll (A, C V
 // oam_finish_near's); the end after LDA #2 (C set by the poll's CMP)
 static void call_menu_choice_begin(const Regs* in, Regs* out) {
@@ -8240,7 +8240,7 @@ static void fuzz_nmi_race_tail(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 
 // NMI rows can fuzz when the tail sends no sound message (bit 15 of $046D clear): then
 // nothing waits for the sound CPU
-static void fuzz_func_8AA050(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
+static void fuzz_menu_vblank(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
 
 static void fuzz_nmi_quiet(uint8_t* ram, uint32_t (*rnd)(void)) {
   ram[0x046D] = (uint8_t)rnd();
@@ -8265,7 +8265,7 @@ static void fuzz_nmi_race_full(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   fuzz_nmi_race_tail(r, ram, rnd);
   fuzz_race_upload_queue(r, ram, rnd);
   fuzz_race_hud_draw(r, ram, rnd);
-  fuzz_func_838989(r, ram, rnd);
+  fuzz_race_view_scrolls(r, ram, rnd);
   wr16ram(ram, 0x00B8, (uint16_t)rnd());
   wr16ram(ram, 0x00B4, (uint16_t)(rnd() & 1));
   wr16ram(ram, 0x1E02, (uint16_t)((rnd() & 3) == 0 ? 0 : (rnd() % 0x200) * 2));
@@ -8398,7 +8398,7 @@ static void fuzz_nmi_tail(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 }
 
 static void fuzz_nmi_target_80FC5F(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
-  fuzz_func_8AA050(r, ram, rnd);
+  fuzz_menu_vblank(r, ram, rnd);
   fuzz_nmi_quiet(ram, rnd);
 }
 
@@ -8468,10 +8468,10 @@ static void call_irq_ack_only_wrong(const Regs* in, Regs* out) {
   restoreP(in, out);
 }
 
-static void call_func_8A8000(const Regs* in, Regs* out) { (void)in; (void)out; func_8A8000(); }
-static void call_func_8A987F(const Regs* in, Regs* out) { (void)in; (void)out; func_8A987F(); }
+static void call_title_nmi_none(const Regs* in, Regs* out) { (void)in; (void)out; title_nmi_none(); }
+static void call_results_nmi_none(const Regs* in, Regs* out) { (void)in; (void)out; results_nmi_none(); }
 
-static void fuzz_func_8ABF76(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_money_to_bcd(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, 0x038E, (rnd() & 3) ? (uint16_t)rnd() : (uint16_t)(rnd() % 100));
   wr16ram(ram, 0x03BD, (rnd() & 3) ? (uint16_t)rnd() : 0xFFFF);
@@ -8505,21 +8505,21 @@ static void fuzz_objects(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, 0x0130, (uint16_t)(4 * (rnd() % 129)));
 }
 
-// ---- func_8AA050 (long) ----  as func_8AA005 after it; with D+$8E set, X = $100 and Y = the
+// ---- menu_vblank (long) ----  as pads_present_count after it; with D+$8E set, X = $100 and Y = the
 // new sprite end (oam_from_objects's)
-static void call_func_8AA050(const Regs* in, Regs* out) {
+static void call_menu_vblank(const Regs* in, Regs* out) {
   (void)in;
   bool on = rd16(DP + 0x8E) != 0;
   uint16_t b[4] = {rd16(0x0018), rd16(0x0014), rd16(0x0010), rd16(0x000C)};
   uint16_t before = 0;
   for(int i = 0; i < 3; i++) before = (uint16_t)(before + ((b[i] ^ 1) & 1));
-  out->a = func_8AA050();
+  out->a = menu_vblank();
   setNZ16(out, out->a);
   setAdc16(out, (uint16_t)((b[3] ^ 1) & 1), before);
   if(on) { out->x = 0x0100; out->y = rd16(0x012A); }
 }
 
-static void fuzz_func_8AA050(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_menu_vblank(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   fuzz_objects(r, ram, rnd);
   wr16ram(ram, DP + 0x8E, (rnd() & 1) ? 0 : (uint16_t)rnd());
 }
@@ -8530,7 +8530,7 @@ static void fuzz_shift32(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   for(int i = 0; i < 4; i++) wr16ram(ram, words[i], (uint16_t)rnd());
 }
 
-static void fuzz_func_8ABFBC(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_bcd_digit_take(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, DP + 0x44, (uint16_t)rnd());
   wr16ram(ram, DP + 0x46, (uint16_t)rnd());
@@ -8548,18 +8548,18 @@ static void fuzz_text_cursor_down3(Regs* r, uint8_t* ram, uint32_t (*rnd)(void))
   wr16ram(ram, TEXT_CURSOR_Y, (uint16_t)rnd());
 }
 
-// ---- func_8AB942 ($8A:B942) ----  X kept; A = the restored pointer; Y = the column used
+// ---- wipe_columns_step ($8A:B942) ----  X kept; A = the restored pointer; Y = the column used
 // last ($0174 before its final -2); N/Z of the new $0174; C/V of the last ADC #$40.
-static void call_func_8AB942(const Regs* in, Regs* out) {
+static void call_wipe_columns_step(const Regs* in, Regs* out) {
   uint16_t base = rd16(DP + 0x70);
-  func_8AB942();
+  wipe_columns_step();
   out->a = base;
   out->y = (uint16_t)(rd16(DP + 0x74) + 2);
   setNZ16(out, rd16(DP + 0x74));
   setAdc16(out, (uint16_t)(base + 27 * 0x40), 0x40);
 }
 
-static void fuzz_func_8AB942(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_wipe_columns_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, DP + 0x70, (uint16_t)(2 * (rnd() % 0x3000)));
   ram[DP + 0x72] = 0x7F;
@@ -8678,11 +8678,11 @@ static void call_clear_object_slots(const Regs* in, Regs* out) {
   setNZ16(out, in->x);
 }
 
-// ---- func_8AA469 ($8A:A469) ----  A = $0D78's new value (N/Z of the last ASL),
+// ---- menu_frame_target_set ($8A:A469) ----  A = $0D78's new value (N/Z of the last ASL),
 // C = the bit shifted out of the last ASL.
-static void call_func_8AA469(const Regs* in, Regs* out) {
+static void call_menu_frame_target_set(const Regs* in, Regs* out) {
   (void)in;
-  func_8AA469();
+  menu_frame_target_set();
   out->a = rd16(0x0D78);
   setNZ16(out, out->a);
   out->c = (rd16(DP + 0x5A) >> 13) & 1;
@@ -8733,12 +8733,12 @@ static void fuzz_take_nibble(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, DP + 0x1A, (uint16_t)rnd());
 }
 
-// ---- func_83FE9A ($83:FE9A) ----  A, X, Y in; C = refused. N/Z/V: from BIT $047C when
+// ---- sound_request_cooldown ($83:FE9A) ----  A, X, Y in; C = refused. N/Z/V: from BIT $047C when
 // it refuses that way, else N/Z of A (the PLA) and V of the SBC if the cooldown ran
 // (else BIT's V).
-static void call_func_83FE9A(const Regs* in, Regs* out) {
+static void call_sound_request_cooldown(const Regs* in, Regs* out) {
   uint16_t flags = rd16(0x047C), cool = rd16((uint16_t)(in->d + 0x23)), step = rd16(0x1E9E);
-  out->c = calleeRun ? calleeRun(in->d) : func_83FE9A(in->d, in->a, in->x, in->y);
+  out->c = calleeRun ? calleeRun(in->d) : sound_request_cooldown(in->d, in->a, in->x, in->y);
   out->v = (flags & 0x4000) != 0;
   if(flags & 0x8000) {
     out->n = true;
@@ -8753,7 +8753,7 @@ static void call_func_83FE9A(const Regs* in, Regs* out) {
   }
 }
 
-static void fuzz_func_83FE9A(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_sound_request_cooldown(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   uint32_t k = rnd();
   wr16ram(ram, 0x047C, (uint16_t)((k & 3) == 0 ? (rnd() | 0x8000) : (rnd() & 0x7FFF)));
   wr16ram(ram, (uint16_t)(r->d + 0x23), (k & 4) ? 0 : (uint16_t)rnd());
@@ -8885,11 +8885,11 @@ static void fuzz_sprite_number(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, DP + 0x14, (uint16_t)rnd());
 }
 
-// ---- func_809DD0 ----  as sprite_number of its number
-static void call_func_809DD0(const Regs* in, Regs* out) {
+// ---- shop_money_draw ----  as sprite_number of its number
+static void call_shop_money_draw(const Regs* in, Regs* out) {
   uint16_t i = rd16(in->d + 0x94);
   uint32_t value = (uint32_t)rd16((uint16_t)(0x0390 + i)) << 16 | rd16((uint16_t)(0x038E + i));
-  out->y = func_809DD0_at(in->d);
+  out->y = shop_money_draw_at(in->d);
   out->a = 0;
   out->x = value == 0 ? 0xFFFE : 0xFFFF;
   setNZ16(out, out->y);
@@ -8899,7 +8899,7 @@ static void call_func_809DD0(const Regs* in, Regs* out) {
 }
 
 // both strings (bits 1 and 2 of D+$76), any number, a word index into the numbers
-static void fuzz_func_809DD0(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_shop_money_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   fuzz_sprite_number(r, ram, rnd);
   wr16ram(ram, DP + 0x76, (uint16_t)rnd());
   uint16_t i = (uint16_t)(4 * (rnd() % 16));
@@ -8961,13 +8961,13 @@ static void call_menu_frame_sprites(const Regs* in, Regs* out) {
   sprite_group_outputs(out, in, w, menu_frame_sprites(in->d));
 }
 
-// ---- func_80EB66 ----  sprite_group's exit registers (its table at $81:CBB8)
-static void call_func_80EB66(const Regs* in, Regs* out) {
+// ---- ticker_sprite_draw ----  sprite_group's exit registers (its table at $81:CBB8)
+static void call_ticker_sprite_draw(const Regs* in, Regs* out) {
   GroupWalk w = sprite_group_walk(0x81CBB8);
-  sprite_group_outputs(out, in, w, func_80EB66(in->d));
+  sprite_group_outputs(out, in, w, ticker_sprite_draw(in->d));
 }
 
-static void fuzz_func_80EB66(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_ticker_sprite_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   static const uint8_t words[5] = {0x22, 0x24, 0x7C, 0x7E, 0xE8};
   for(int i = 0; i < 5; i++) wr16ram(ram, (uint16_t)(r->d + words[i]), (uint16_t)rnd());
 }
@@ -8995,13 +8995,13 @@ static void fuzz_sprite_group(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, (uint16_t)(r->d + 0x74), (rnd() % 4 == 0) ? (uint16_t)(0xF500 + 4 * (rnd() % 0x2C0)) : (uint16_t)(4 * (rnd() % 32)));
 }
 
-// ---- func_83EA9B ($83:EA9B) ----  X = entry offset; exits with A = the $1EA0 value.
-static void call_func_83EA9B(const Regs* in, Regs* out) {
-  out->a = func_83EA9B(in->x);
+// ---- car_handling_load ($83:EA9B) ----  X = entry offset; exits with A = the $1EA0 value.
+static void call_car_handling_load(const Regs* in, Regs* out) {
+  out->a = car_handling_load(in->x);
   setNZ16(out, out->a);
 }
 
-static void fuzz_func_83EA9B(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_car_handling_load(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)ram;
   r->x = (uint16_t)(2 * (rnd() % 41));
 }
@@ -9106,11 +9106,11 @@ static void fuzz_oam_high_table_0b00(Regs* r, uint8_t* ram, uint32_t (*rnd)(void
   fuzz_oam_tables(r, ram, rnd, 0x0B00);
 }
 
-// ---- func_8ABB5C ($8A:BB5C) ----  Y = count, C = first bit in; exits with A = the bits
+// ---- password_bits_pull ($8A:BB5C) ----  Y = count, C = first bit in; exits with A = the bits
 // shifted out, Y kept (N/Z from the PLY), C = the last bit taken from $0146.
-static void call_func_8ABB5C(const Regs* in, Regs* out) {
+static void call_password_bits_pull(const Regs* in, Regs* out) {
   bool carry = in->c;
-  out->a = func_8ABB5C(in->y, &carry);
+  out->a = password_bits_pull(in->y, &carry);
   out->c = carry;
   setNZ16(out, in->y);
 }
@@ -9151,27 +9151,27 @@ static void fuzz_password_encode(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   r->a = (uint16_t)(rnd() % 161);
 }
 
-// ---- func_8ABBF4 ($8A:BBF4) ----  A = bits, Y = count; exits with A and Y kept (N/Z from
-// the PLY), C/V of the last func_8ABC32 ADC ($0192 + $0DCA).
-static void call_func_8ABBF4(const Regs* in, Regs* out) {
-  func_8ABBF4(in->a, in->y);
+// ---- password_bits_push ($8A:BBF4) ----  A = bits, Y = count; exits with A and Y kept (N/Z from
+// the PLY), C/V of the last password_checksum_add ADC ($0192 + $0DCA).
+static void call_password_bits_push(const Regs* in, Regs* out) {
+  password_bits_push(in->a, in->y);
   setNZ16(out, in->y);
   uint16_t low = rd16(0x0DCA);
   setAdc16(out, (uint16_t)(rd16(DP + 0x92) - low), low);
 }
 
-// ---- func_81FBB1 ($81:FBB1) ----  Y = car offset (DB = $7E). Exits with X = the car's
+// ---- car_segments_follow ($81:FBB1) ----  Y = car offset (DB = $7E). Exits with X = the car's
 // segment record, and: first call (flag $40 was clear): A = position - record start (C = 0,
 // N/Z of that or of it - $3F); later calls: A = the position and N/Z/C of its compare with
 // the jump point, or, after a jump, A = the flags (C/V of the jump's ADC). V otherwise from
 // the last position - start.
-// When set, func_81FBB1's adapter runs this at its call instead of the routine (a caller
+// When set, car_segments_follow's adapter runs this at its call instead of the routine (a caller
 // whose exit is that call's: see car_sync_player).
 static bool (*fbb1Run)(void) = NULL;
-static void call_func_81FBB1(const Regs* in, Regs* out) {
+static void call_car_segments_follow(const Regs* in, Regs* out) {
   uint16_t car = in->y;
   bool first = !(rd16(CAR_FLAGS + (uint32_t)car) & 0x40);
-  bool jumped = fbb1Run ? fbb1Run() : func_81FBB1(car);
+  bool jumped = fbb1Run ? fbb1Run() : car_segments_follow(car);
   uint16_t seg = rd16(CAR_SEG + (uint32_t)car), pos = rd16(CAR_POS + (uint32_t)car);
   uint16_t start = bus_rd16(0x840000 + (uint32_t)seg);
   out->x = seg;
@@ -9194,7 +9194,7 @@ static void call_func_81FBB1(const Regs* in, Regs* out) {
   }
 }
 
-static void fuzz_func_81FBB1(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_car_segments_follow(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   // a segment table in low WRAM, which bank $84's $0000-$1FFF mirrors
   uint16_t start = (uint16_t)(rnd() % 0x400);
   uint16_t starts[10];
@@ -9234,10 +9234,10 @@ static void call_car_road_step_wrong(const Regs* in, Regs* out) {
   for(uint32_t a = 0xD1B3; a < 0xD1B3 + 0x1600; a += 2) wr8(a, (uint8_t)(rd8(a) - 1));
 }
 
-// a car on a segment table (as func_81FBB1's fuzz), the frame step, speeds and drift, the
+// a car on a segment table (as car_segments_follow's fuzz), the frame step, speeds and drift, the
 // car ahead, the road rows around (any words: the bench answers $0A with dsp4_edges)
 static void fuzz_car_road_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
-  fuzz_func_81FBB1(r, ram, rnd);
+  fuzz_car_segments_follow(r, ram, rnd);
   uint16_t car = r->y;
   wr16ram(ram, 0x1ECE, (rnd() & 7) == 0 ? 1 : 0);
   wr16ram(ram, 0x1E9E, (uint16_t)(rnd() % 0x300));
@@ -9549,7 +9549,7 @@ static void call_password_pad_down(const Regs* in, Regs* out) {
 }
 // the typing ($8A:B403-B4D1). After password_text_draw: A and the flags of
 // password_caret_place's ADC, X the last text_put_char's tilemap offset (D+$38 * $40 + D+$36,
-// the doubled column it leaves), Y kept. A beep after it (func_8AA48D) keeps A (its PLA: N/Z)
+// the doubled column it leaves), Y kept. A beep after it (menu_sfx_click) keeps A (its PLA: N/Z)
 static void pwDrawExit(Regs* out) {
   const uint16_t row = (uint16_t)(rd16(DP + 0x3C) << 3);
   out->a = (uint16_t)(row + 0x0F);
@@ -9557,7 +9557,7 @@ static void pwDrawExit(Regs* out) {
   setAdc16(out, row, 0x0F);
   out->x = (uint16_t)((rd16(DP + 0x38) << 6) + rd16(DP + 0x36));
 }
-static void pwRefusalExit(Regs* out) {  // func_8AA4AF: LDA #$0A8C last
+static void pwRefusalExit(Regs* out) {  // menu_sfx_error: LDA #$0A8C last
   out->a = 0x0A8C;
   setNZ16(out, 0x0A8C);
 }
@@ -9610,7 +9610,7 @@ static void call_password_no_vowel(const Regs* in, Regs* out) {
   out->z = !none;
   out->c = none;
 }
-// not on the last column: the CMP #$64 of x; EXIT: func_8AA49E keeps A (y), SEC; DEL and
+// not on the last column: the CMP #$64 of x; EXIT: menu_sfx_confirm keeps A (y), SEC; DEL and
 // SPACE: their exits, CLC; any other row: the CMP #$64 of y
 typedef struct { uint16_t x, y, count; } PwLastColumn;  // the state it reads, before the call
 static PwLastColumn pwLastColumnBefore(void) {
@@ -9677,7 +9677,7 @@ static void call_password_press_a(const Regs* in, Regs* out) {
 }
 // the password entry's parts: the typing frame ends at its BCS on password_press_a's exit
 // (pressAOut); the check at the code search's JSR (C set: the checksum failed) or returns
-// after its last STA of $03DC (a valid password: A = $03DC, N Z of its ORA; C func_8ABF76's,
+// after its last STA of $03DC (a valid password: A = $03DC, N Z of its ORA; C money_to_bcd's,
 // V clear)
 static void call_password_entry_frame(const Regs* in, Regs* out) {
   (void)in;
@@ -9738,7 +9738,7 @@ static uint16_t pwTypedLength(void) {
   return n;
 }
 // the last DEX (X below 0: N), A the index of the last character pushed (at 0, or below the
-// text when it is shorter than three), Y 5; C/V of func_8ABBF4's last checksum ADC (as its
+// text when it is shorter than three), Y 5; C/V of password_bits_push's last checksum ADC (as its
 // adapter models it)
 static void call_password_decode(const Regs* in, Regs* out) {
   (void)in;
@@ -9795,7 +9795,7 @@ static void call_password_unpack(const Regs* in, Regs* out) {
   setNZ16(out, out->x);
   const uint16_t shift = (uint16_t)(rom16(0x8ACF65) & 0x00FF);
   out->y = shift;
-  // the carry of the last asl_n: the width's mask (func_8ABB5C leaves it in D+$46) shifted
+  // the carry of the last asl_n: the width's mask (password_bits_pull leaves it in D+$46) shifted
   bool carry;
   const uint16_t width = (uint16_t)(rom16(0x8ACF65) >> 8);
   const uint16_t mask = (uint16_t)(width >= 16 ? 0xFFFF : (1u << width) - 1);
@@ -10026,7 +10026,7 @@ static void call_shop_buy_list1(const Regs* in, Regs* out) {
 static void call_shop_buy_list2(const Regs* in, Regs* out) { call_shop_buy(in, out, 1, 0x00B4, false, true); }
 static void call_shop_buy_list3(const Regs* in, Regs* out) { call_shop_buy(in, out, 2, 0x00B4, false, true); }
 static void call_shop_buy_list4(const Regs* in, Regs* out) { call_shop_buy(in, out, 3, 0x00B4, false, true); }
-// func_80E4DB's PLA: A as the handler left it, its high byte the entry's and its low byte
+// sfx_confirm's PLA: A as the handler left it, its high byte the entry's and its low byte
 // D+$4A's (an 8-bit LDA)
 static void call_shop_buy_colour(const Regs* in, Regs* out) {
   shop_buy_colour(in->d);
@@ -10036,7 +10036,7 @@ static void call_shop_buy_colour(const Regs* in, Regs* out) {
 // A kept (PLA: N/Z from it)
 static void call_shop_flag_fb(const Regs* in, Regs* out) { shop_flag_fb(in->d); setNZ16(out, in->a); }
 
-// as func_80B537's adapter, with its inputs set here (Y ends as $5C + $0400)
+// as vram_queue_push_dp's adapter, with its inputs set here (Y ends as $5C + $0400)
 static void call_shop_panel_upload(const Regs* in, Regs* out) {
   uint16_t i = rd16(in->d + 0x8C), base = rd16(in->d + 0x8A);
   out->y = (uint16_t)(rd16(in->d + 0x5C) + 0x0400);
@@ -10068,7 +10068,7 @@ static void fuzz_shop_item(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, DP + 0xC4, (uint16_t)(rnd() & 0x03FE));
 }
 
-// as func_80B58D's adapter: A = 9; X = the picture's table word
+// as type_text_switch's adapter: A = 9; X = the picture's table word
 static void call_shop_item_picture(const Regs* in, Regs* out) {
   out->x = rom16(0x81A89D + (uint32_t)shopEntryAt(in->d, rd16(in->d + 0x4C)));
   shop_item_picture(in->d);
@@ -10238,7 +10238,7 @@ static void call_shop_item_dispatch_panel(const Regs* in, Regs* out) {
   out->x = entry;
   setNZ16(out, entry);
 }
-// the panel's handlers (shop-26): their last func_80B537's exit: A the next index (N/Z), X the
+// the panel's handlers (shop-26): their last vram_queue_push_dp's exit: A the next index (N/Z), X the
 // index it used + 2, C/V of its ADC, Y D+$5C + the last upload's VRAM offset
 static void shopItemPanelOut(const Regs* in, Regs* out, void (*fn)(uint16_t, uint16_t), bool two, uint16_t lastVram) {
   uint16_t i = rd16(in->d + 0x8C);
@@ -10259,7 +10259,7 @@ static void call_shop_item_panel_4(const Regs* in, Regs* out) { shopItemPanelOut
 static void call_shop_item_panel_0(const Regs* in, Regs* out) { shopItemPanelOut(in, out, shop_item_panel_0, false, 0x1000); }
 static void call_shop_item_panel_6(const Regs* in, Regs* out) { shopItemPanelOut(in, out, shop_item_panel_6, false, 0x1140); }
 // a list's pictures (Y: the entry's word at $81:A89B for lists 0-10), the queue as
-// func_80B537's fuzz
+// vram_queue_push_dp's fuzz
 static void fuzz_shop_item_panel(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   const uint16_t list = (uint16_t)(rnd() % 11);
   const uint16_t entry = (uint16_t)(((list == 0 || list >= 6) ? 0 : (rnd() % 5) << 4) + rom16(0x81A892 + (uint32_t)(uint16_t)(list << 1)));
@@ -10437,7 +10437,7 @@ static void fuzz_shop_list(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, DP + 0x4E, (uint16_t)rnd());
 }
 
-// no register outputs: func_809DD0 follows at every call
+// no register outputs: shop_money_draw follows at every call
 static void call_shop_level_marks(const Regs* in, Regs* out) { (void)out; shop_level_marks(in->d); }
 // lists 0-9 (the getter table), 1-8 marks, any level, cursor and position, slots in the
 // buffer
@@ -10663,7 +10663,7 @@ static void fuzz_shop_item_dispatch_view(Regs* r, uint8_t* ram, uint32_t (*rnd)(
   for(uint32_t a = 0x4E1A; a < 0x4EDA; a++) ram[a] = (uint8_t)rnd();
   for(uint32_t a = 0x4F5A; a < 0x4F62; a++) ram[a] = (uint8_t)rnd();
 }
-// the panel dispatch: any list 0-8 and row, the queue as func_80B537's fuzz
+// the panel dispatch: any list 0-8 and row, the queue as vram_queue_push_dp's fuzz
 static void fuzz_shop_item_dispatch_panel(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   uint16_t list = (uint16_t)(rnd() % 9);
@@ -10715,7 +10715,7 @@ static void fuzz_shop_item_view_g(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
 
 // the icon: its step anywhere in 0-15 or done (bit 15), the position, D+$76 and the colour
 // tables; the palette copy off the direct page as the views'; the panel queue as
-// func_80B537's fuzz; the five part levels 0-5 (the tables' rows), bit 7 either way
+// vram_queue_push_dp's fuzz; the five part levels 0-5 (the tables' rows), bit 7 either way
 static void fuzz_shop_item_icon(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   r->c = rnd() & 1;
   wr16ram(ram, DP + 0x44, (rnd() & 3) == 0 ? (uint16_t)(0x8000 | (rnd() & 0x7FFF)) : (uint16_t)(rnd() % 16));
@@ -10806,31 +10806,31 @@ static void fuzz_take_nibble16(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, DP + 0x1A, (uint16_t)rnd());
 }
 
-// ---- func_82B78D ($82:B78D) ----  exits with A = $0158 (N/Z from the AND), X = the entry
+// ---- track_map_dot_position ($82:B78D) ----  exits with A = $0158 (N/Z from the AND), X = the entry
 // offset, C/V of the second SBC #2.
-static void call_func_82B78D(const Regs* in, Regs* out) {
+static void call_track_map_dot_position(const Regs* in, Regs* out) {
   uint16_t x = (uint16_t)(in->a >> 2) & 0xFFFC;
   uint16_t word = rd16(0x4F32 + (uint32_t)x);
-  out->a = func_82B78D(in->a);
+  out->a = track_map_dot_position(in->a);
   out->x = x;
   setNZ16(out, out->a);
   setSbc16(out, word, 2);
 }
 
-static void fuzz_func_82B78D(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_track_map_dot_position(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   r->a = (uint16_t)rnd();
   uint16_t x = (uint16_t)(r->a >> 2) & 0xFFFC;
   for(int i = 0; i < 3; i++) ram[0x4F31 + x + i] = (uint8_t)rnd();
 }
 
-// ---- func_82B7B0 ($82:B7B0) ----  exits with A = the last AND, X = the block offset, Y =
+// ---- track_map_dot_draw ($82:B7B0) ----  exits with A = the last AND, X = the block offset, Y =
 // the mask pointer, C = 0 (an ASL of $0156 & 7), V of the ADC that found the offset.
-static void call_func_82B7B0(const Regs* in, Regs* out) {
+static void call_track_map_dot_draw(const Regs* in, Regs* out) {
   (void)in;
   uint16_t column = rd16(0x0156), row = rd16(0x0158);
   uint16_t base = rom16(0x838C65 + (column & 0xFFFE));
   uint16_t at = (uint16_t)(2 * row + base), mask = rom16(0x838C55 + 2 * (column & 7));
-  func_82B7B0();
+  track_map_dot_draw();
   out->a = rd16(0x230C + (uint32_t)at + 0x50 + 8);
   out->x = at;
   out->y = mask;
@@ -10839,55 +10839,55 @@ static void call_func_82B7B0(const Regs* in, Regs* out) {
   out->c = false;
 }
 
-static void fuzz_func_82B7B0(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_track_map_dot_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, 0x0156, (uint16_t)(rnd() % 0x40));
   wr16ram(ram, 0x0158, (uint16_t)(rnd() % 0x40));
   for(int i = 0; i < 0x400; i++) ram[0x230C + i] = (uint8_t)rnd();
 }
 
-// ---- func_82B838 ($82:B838) ----  X = block offset; exits with A = the last word copied,
+// ---- track_map_block_restore ($82:B838) ----  X = block offset; exits with A = the last word copied,
 // N = 1 / Z = 0 from the final PLB of $83.
-static void call_func_82B838(const Regs* in, Regs* out) {
-  out->a = func_82B838(in->x);
+static void call_track_map_block_restore(const Regs* in, Regs* out) {
+  out->a = track_map_block_restore(in->x);
   out->n = true;
   out->z = false;
 }
 
-static void fuzz_func_82B838(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_track_map_block_restore(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   r->x = (uint16_t)(2 * (rnd() % 0x100));
   for(int i = 0; i < 0x80; i++) ram[0x217C + r->x + i] = (uint8_t)rnd();
 }
 
-// ---- func_80DC5A ($80:DC5A) ----  A = value, X = table (bank DB); exits with X = the
+// ---- window_table_head ($80:DC5A) ----  A = value, X = table (bank DB); exits with X = the
 // final byte's offset, A = $00B4 (N = Z = 0), C/V of the SBC $4D - H.
-static void call_func_80DC5A(const Regs* in, Regs* out) {
-  uint32_t end = func_80DC5A(((uint32_t)in->db << 16) + in->x, in->a);
+static void call_window_table_head(const Regs* in, Regs* out) {
+  uint32_t end = window_table_head(((uint32_t)in->db << 16) + in->x, in->a);
   out->x = (uint16_t)end;
   out->a = 0x00B4;
   setNZ16(out, out->a);
   setSbc16(out, 0x4D, (uint16_t)(in->a >> 8));
 }
 
-static void fuzz_func_80DC5A(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_window_table_head(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)ram;
   r->a = (uint16_t)rnd();
   if(rnd() & 1) r->a &= 0x00FF;
   r->x = (uint16_t)(rnd() % 0x8000);
 }
 
-// ---- func_8A9BB5 ($8A:9BB5) ----  exits with X = the slot, C = 0 and A = $FFFF when one
+// ---- slot_take_best ($8A:9BB5) ----  exits with X = the slot, C = 0 and A = $FFFF when one
 // was taken, else C = 1, A = 0 ($0168) and X = $0166; Y kept (N/Z from the PLY).
-static void call_func_8A9BB5(const Regs* in, Regs* out) {
+static void call_slot_take_best(const Regs* in, Regs* out) {
   uint16_t slot;
-  bool taken = func_8A9BB5(&slot);
+  bool taken = slot_take_best(&slot);
   out->x = slot;
   out->c = !taken;
   out->a = taken ? 0xFFFF : 0;
   setNZ16(out, in->y);
 }
 
-static void fuzz_func_8A9BB5(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_slot_take_best(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   uint16_t n = (uint16_t)(1 + rnd() % 20);
   wr16ram(ram, DP + 0x66, (uint16_t)(2 * n));
@@ -10898,11 +10898,11 @@ static void fuzz_func_8A9BB5(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   }
 }
 
-// ---- func_8A8EEF ($8A:8EEF, long) ----  exits as clear_sprites does (A = $E000, X = 0,
+// ---- objects_clear_all ($8A:8EEF, long) ----  exits as clear_sprites does (A = $E000, X = 0,
 // Y = $200, Z = 1, 16-bit registers).
-static void call_func_8A8EEF(const Regs* in, Regs* out) {
+static void call_objects_clear_all(const Regs* in, Regs* out) {
   (void)in;
-  func_8A8EEF();
+  objects_clear_all();
   out->m8 = out->x8 = false;
   out->a = 0xE000;
   out->x = 0;
@@ -10910,17 +10910,17 @@ static void call_func_8A8EEF(const Regs* in, Regs* out) {
   setNZ16(out, 0);
 }
 
-// ---- func_8A9BAA ($8A:9BAA) ----  A = the new $0154 (C/V of its ADC), N/Z of the DEC $0156.
-static void call_func_8A9BAA(const Regs* in, Regs* out) {
+// ---- text_line_next ($8A:9BAA) ----  A = the new $0154 (C/V of its ADC), N/Z of the DEC $0156.
+static void call_text_line_next(const Regs* in, Regs* out) {
   (void)in;
   uint16_t old = rd16(DP + 0x54);
-  func_8A9BAA();
+  text_line_next();
   out->a = rd16(DP + 0x54);
   setAdc16(out, old, 0x10);
   setNZ16(out, rd16(DP + 0x56));
 }
 
-static void fuzz_func_8A9BAA(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_text_line_next(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, DP + 0x54, (uint16_t)rnd());
   wr16ram(ram, DP + 0x56, (uint16_t)rnd());
@@ -10948,19 +10948,19 @@ static void fuzz_func_8A9BE2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   for(int i = 0; i < 20; i++) wr16ram(ram, 0x041C + 2 * i, (uint16_t)((rnd() & 3) ? rnd() % 16 : rnd()));
 }
 
-// ---- func_8AB680 ($8A:B680) ----  A = list - 4 (bank DB); exits with A = 0, X/Y kept (N/Z
+// ---- menu_flags_init ($8A:B680) ----  A = list - 4 (bank DB); exits with A = 0, X/Y kept (N/Z
 // from the PLX), C/V of the last pointer ADC #8 (as on entry for an empty list).
-static void call_func_8AB680(const Regs* in, Regs* out) {
+static void call_menu_flags_init(const Regs* in, Regs* out) {
   uint32_t bank = (uint32_t)in->db << 16;
   uint16_t at = (uint16_t)(in->a + 4);
-  func_8AB680(bank | at);
+  menu_flags_init(bank | at);
   uint16_t end = rd16(DP + 0x60);
   out->a = 0;
   setNZ16(out, in->x);
   if(end != at) setAdc16(out, (uint16_t)(end - 8), 8);
 }
 
-static void fuzz_func_8AB680(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_menu_flags_init(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   r->a = 0x1BFC;  // the list at $1C00 of DB's low-WRAM mirror
   int n = (int)(rnd() % 6);
   for(int i = 0; i < n; i++) {
@@ -10972,14 +10972,14 @@ static void fuzz_func_8AB680(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, (uint16_t)(0x1C00 + 8 * n), 0);
 }
 
-// ---- func_8AA4BE ----  A = 0, N = 0, Z = 1 (the terminating word), Y = 2 * the entries,
-// X as func_8AB680 leaves it (kept); C V of the last func_8AB680 (its ADC when its list
+// ---- menus_flags_init ----  A = 0, N = 0, Z = 1 (the terminating word), Y = 2 * the entries,
+// X as menu_flags_init leaves it (kept); C V of the last menu_flags_init (its ADC when its list
 // was not empty), else as on entry.
-static void call_func_8AA4BE(const Regs* in, Regs* out) {
+static void call_menus_flags_init(const Regs* in, Regs* out) {
   uint32_t table = ((uint32_t)in->db << 16) | in->a;
   uint16_t n = 0, last = 0;
   for(uint16_t p; (p = bus_rd16(table + 2u * n)) != 0; n++) last = p;
-  func_8AA4BE(table);
+  menus_flags_init(table);
   out->a = 0;
   out->y = (uint16_t)(2 * n);
   out->n = false;
@@ -10988,19 +10988,19 @@ static void call_func_8AA4BE(const Regs* in, Regs* out) {
   if(n != 0 && end != at) setAdc16(out, (uint16_t)(end - 8), 8);
 }
 
-// a table at $1E00 of 0-3 pointers to the list func_8AB680's fuzz builds
-static void fuzz_func_8AA4BE(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
-  fuzz_func_8AB680(r, ram, rnd);
+// a table at $1E00 of 0-3 pointers to the list menu_flags_init's fuzz builds
+static void fuzz_menus_flags_init(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  fuzz_menu_flags_init(r, ram, rnd);
   int n = (int)(rnd() % 4);
   for(int i = 0; i < n; i++) wr16ram(ram, (uint16_t)(0x1E00 + 2 * i), 0x1BFC);
   wr16ram(ram, (uint16_t)(0x1E00 + 2 * n), 0);
   r->a = 0x1E00;
 }
 
-// ---- func_83FC05 ($83:FC05) ----  D = $0200. Exits with C = the result, X = $011C, A =
+// ---- track_object_in_reach ($83:FC05) ----  D = $0200. Exits with C = the result, X = $011C, A =
 // the last difference (vertical, or horizontal once the first test passed), N/Z of the
 // last CMP, V of the last SBC.
-static void call_func_83FC05(const Regs* in, Regs* out) {
+static void call_track_object_in_reach(const Regs* in, Regs* out) {
   uint16_t x = rd16(0x011A), kind = rd16(0x011C);
   uint16_t v = (uint16_t)(rd8(0x8CB3 + (uint32_t)x) << 4);
   if(v & 0x0800) v |= 0xF000;
@@ -11009,7 +11009,7 @@ static void call_func_83FC05(const Regs* in, Regs* out) {
                               : !((uint16_t)(d - bus_rd16(0x8380CC + kind)) & 0x8000);
   uint16_t h = (uint16_t)(-(uint16_t)((rd8(0x8CB5 + (uint32_t)x) & 0xF0) >> 1));
   uint16_t sub = bus_rd16(0x81012C), e = (uint16_t)(h - sub);
-  bool hit = calleeRun ? calleeRun(in->d) : func_83FC05(in->d);
+  bool hit = calleeRun ? calleeRun(in->d) : track_object_in_reach(in->d);
   out->x = kind;
   if(!first) {
     out->a = d;
@@ -11023,7 +11023,7 @@ static void call_func_83FC05(const Regs* in, Regs* out) {
   out->c = hit;
 }
 
-static void fuzz_func_83FC05(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_track_object_in_reach(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   uint16_t x = (uint16_t)(rnd() % 0x200), kind = (uint16_t)(4 * (rnd() % 16));
   wr16ram(ram, 0x011A, x);
   wr16ram(ram, 0x011C, kind);
@@ -11039,19 +11039,19 @@ static void fuzz_func_83FC05(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, 0x012C, aim ? (uint16_t)(h - (int16_t)(rnd() % 97 - 48)) : (uint16_t)rnd());
 }
 
-// ---- func_83FD8A ($83:FD8A) ----  D = $0200, A = position. Exits:
+// ---- track_object_hit ($83:FD8A) ----  D = $0200, A = position. Exits:
 //   $0120 bit 15 set: A kept, N/V/Z of the BIT, C = 0;
 //   a limit not met: A = the difference tested, X = $011C, N/Z of its CMP, V of its SBC, C = 0;
 //   a hit: A = the old D+$18, X = $1EBE, Y = 0, N/Z of the final ROR of D+$16, C = 1, V of
 //   the D+$5A ADC (or of the BIT $1F31 when the multiply was skipped).
-static void call_func_83FD8A(const Regs* in, Regs* out) {
+static void call_track_object_hit(const Regs* in, Regs* out) {
   uint16_t dp = in->d, a = in->a, f120 = rd16(0x0120), kind = rd16(0x011C);
   uint16_t base = rd16((uint16_t)(dp + 0x06)), d = (uint16_t)(a - base);
   uint16_t pos = rd16(0x012A), sub = bus_rd16(0x81012C), e = (uint16_t)(pos - sub);
   uint16_t old18 = rd16((uint16_t)(dp + 0x18)), x1EBE = rd16(0x1EBE), f1F31 = rd16(0x1F31);
   uint16_t old5A = rd16((uint16_t)(dp + 0x5A));
   uint32_t p = (uint32_t)(int32_t)(int16_t)(rd16((uint16_t)(dp + 0x0F)) >> 1) * (int32_t)(int16_t)rd16(0x1F30);
-  bool hit = calleeRun ? calleeRun(dp) : func_83FD8A(dp, a);
+  bool hit = calleeRun ? calleeRun(dp) : track_object_hit(dp, a);
   out->c = hit;
   if(f120 & 0x8000) {
     out->n = true;
@@ -11091,7 +11091,7 @@ static void call_func_83FD8A(const Regs* in, Regs* out) {
   out->c = true;
 }
 
-static void fuzz_func_83FD8A(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_track_object_hit(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   uint16_t kind = (uint16_t)(4 * (rnd() % 16));
   wr16ram(ram, 0x011C, kind);
   wr16ram(ram, 0x0120, (uint16_t)((rnd() % 8 == 0) ? rnd() : rnd() & 0x7FFF));
@@ -11115,29 +11115,29 @@ static void fuzz_func_83FD8A(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, 0x0128, (uint16_t)rnd());
 }
 
-// ---- func_83FDCD ($83:FDCD) ----  A kept, N/V/Z of BIT $0120, C = 0.
-static void call_func_83FDCD(const Regs* in, Regs* out) {
+// ---- track_object_hit_none ($83:FDCD) ----  A kept, N/V/Z of BIT $0120, C = 0.
+static void call_track_object_hit_none(const Regs* in, Regs* out) {
   uint16_t f = rd16(0x0120);
-  out->c = calleeRun ? calleeRun(in->d) : func_83FDCD();
+  out->c = calleeRun ? calleeRun(in->d) : track_object_hit_none();
   out->n = (f & 0x8000) != 0;
   out->v = (f & 0x4000) != 0;
   out->z = (in->a & f) == 0;
 }
 
-static void fuzz_func_83FDCD(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_track_object_hit_none(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, 0x0120, (uint16_t)rnd());
 }
 
-// ---- func_82EA49 ($82:EA49) ----  A = value; exits with A = the bank-$85 word (N/Z of its
+// ---- road_height_at ($82:EA49) ----  A = value; exits with A = the bank-$85 word (N/Z of its
 // LDA), X = its offset, Y = the value, C/V of the ADC that found the offset.
-static void call_func_82EA49(const Regs* in, Regs* out) {
+static void call_road_height_at(const Regs* in, Regs* out) {
   uint16_t a = in->a;
   uint16_t lo = (uint16_t)dsp4_multiply((int16_t)((a >> 6) & 0xFF), 10);
   uint32_t at = (uint32_t)lo + rd16(DP + 0x98);
   uint16_t e = bus_rd16(0x840002 + (uint32_t)(uint16_t)at), part = (uint16_t)(a & 0x3E);
   uint32_t entry = (uint32_t)part + e + (at >> 16);
-  out->a = func_82EA49(a);
+  out->a = road_height_at(a);
   out->x = (uint16_t)entry;
   out->y = a;
   setNZ16(out, out->a);
@@ -11145,7 +11145,7 @@ static void call_func_82EA49(const Regs* in, Regs* out) {
   out->v = (~(part ^ e) & (part ^ (uint16_t)entry) & 0x8000) != 0;
 }
 
-static void fuzz_func_82EA49(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_road_height_at(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   // the game's offsets land in ROM in both banks ($84 and $85, $8000-$FFFF); random ones
   // can land on I/O ($2000-$7FFF), which the routine never reads: retry until both are ROM
   for(int tries = 0; tries < 64; tries++) {
@@ -11159,16 +11159,16 @@ static void fuzz_func_82EA49(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   }
 }
 
-// ---- func_82AB3F ($82:AB3F) ----  X, Y = entry offsets (DB = $7E); exits with A = $0118
+// ---- car_screen_xy ($82:AB3F) ----  X, Y = entry offsets (DB = $7E); exits with A = $0118
 // (N/Z of its SBC, C/V of that SBC #$0C), X/Y kept.
-static void call_func_82AB3F(const Regs* in, Regs* out) {
-  out->a = func_82AB3F(in->x, in->y);
+static void call_car_screen_xy(const Regs* in, Regs* out) {
+  out->a = car_screen_xy(in->x, in->y);
   uint16_t b = (uint16_t)(out->a + 0x0C);
   setNZ16(out, out->a);
   setSbc16(out, b, 0x0C);
 }
 
-static void fuzz_func_82AB3F(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_car_screen_xy(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   r->x = (uint16_t)(2 * (rnd() % 0x100));
   r->y = (uint16_t)(2 * (rnd() % 0x80));
   for(int i = 0; i < 10; i++) ram[0xFAB4 + r->x + i] = (uint8_t)rnd();
@@ -11178,13 +11178,13 @@ static void fuzz_func_82AB3F(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   }
 }
 
-// ---- func_82A9B7 ($82:A9B7) ----  exits with A = the new $028D, DB = $83 (N = 1, Z = 0
+// ---- target_marker_track ($82:A9B7) ----  exits with A = the new $028D, DB = $83 (N = 1, Z = 0
 // from the final PLB), C of the last CMP, V of the last ADC (both on the $028D step); X/Y
 // = $0281/$0283 unless $0281 was negative.
-static void call_func_82A9B7(const Regs* in, Regs* out) {
+static void call_target_marker_track(const Regs* in, Regs* out) {
   bool skip = (rd16(0x0281) & 0x8000) != 0;
   uint16_t x = rd16(0x0281), y = rd16(0x0283), cur = rd16(0x028D);
-  out->a = func_82A9B7();
+  out->a = target_marker_track();
   uint16_t target = rd16(DP + 0x18), step = (uint16_t)(rd16(0x1E9E) << 2), t;
   if((uint16_t)(target - cur) & 0x8000) {
     t = (uint16_t)(cur - step);
@@ -11202,7 +11202,7 @@ static void call_func_82A9B7(const Regs* in, Regs* out) {
   if(!skip) { out->x = x; out->y = y; }
 }
 
-static void fuzz_func_82A9B7(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_target_marker_track(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   uint16_t x = (uint16_t)(2 * (rnd() % 0x100)), y = (uint16_t)(2 * (rnd() % 0x80));
   wr16ram(ram, 0x0281, (rnd() % 8 == 0) ? (uint16_t)(0x8000 | rnd()) : x);
@@ -11217,11 +11217,11 @@ static void fuzz_func_82A9B7(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, 0x028B, (uint16_t)rnd());
   wr16ram(ram, 0x028D, (uint16_t)rnd());
 }
-// map-fw-16: func_82A9B7's adapter and fuzz with the second car's record
-static void call_func_82AA7B(const Regs* in, Regs* out) {
+// map-fw-16: target_marker_track's adapter and fuzz with the second car's record
+static void call_target_marker_track_view2(const Regs* in, Regs* out) {
   bool skip = (rd16(0x0334) & 0x8000) != 0;
   uint16_t x = rd16(0x0334), y = rd16(0x0336), cur = rd16(0x0340);
-  out->a = func_82AA7B();
+  out->a = target_marker_track_view2();
   uint16_t target = rd16(DP + 0x18), step = (uint16_t)(rd16(0x1E9E) << 2), t;
   if((uint16_t)(target - cur) & 0x8000) {
     t = (uint16_t)(cur - step);
@@ -11238,7 +11238,7 @@ static void call_func_82AA7B(const Regs* in, Regs* out) {
   out->db = 0x83;
   if(!skip) { out->x = x; out->y = y; }
 }
-static void fuzz_func_82AA7B(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_target_marker_track_view2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   uint16_t x = (uint16_t)(2 * (rnd() % 0x100)), y = (uint16_t)(2 * (rnd() % 0x80));
   wr16ram(ram, 0x0334, (rnd() % 8 == 0) ? (uint16_t)(0x8000 | rnd()) : x);
@@ -11274,10 +11274,10 @@ static uint16_t cap_after_first(uint16_t pv) {
   return ((uint16_t)(v - 0x3000) & 0x8000) ? v : 0x3000;
 }
 
-// ---- func_82AC52 ($82:AC52) ----  three exits: $0244 bit 0 clear (A = $0244 >> 1, C = 0,
+// ---- engine_sound_update ($82:AC52) ----  three exits: $0244 bit 0 clear (A = $0244 >> 1, C = 0,
 // V of the first SBC #$B00); bit 2 clear (A = $0244, N of it, Z = 1, C/V of SBC $14); else
 // A = the stored $7E:4E2D (N/Z of its CMP or of LDA #$3000, C of the CMP, V of SBC #$B00).
-static void call_func_82AC52(const Regs* in, Regs* out) {
+static void call_engine_sound_update(const Regs* in, Regs* out) {
   (void)in;
   uint32_t p = (uint32_t)dsp4_multiply((int16_t)rd16(0x0213), 0x0300);
   uint16_t pv = (uint16_t)(p >> 8), flags = rd16(0x0244);
@@ -11285,7 +11285,7 @@ static void call_func_82AC52(const Regs* in, Regs* out) {
   uint16_t far = (uint16_t)((a - b) >> 16);
   if(far & 0x8000) far = 0;
   uint16_t far2 = (uint16_t)(far << 1);
-  func_82AC52();
+  engine_sound_update();
   Regs t;
   if(!(flags & 1)) {
     out->a = (uint16_t)(flags >> 1);
@@ -11320,7 +11320,7 @@ static void call_func_82AC52(const Regs* in, Regs* out) {
   else { out->n = false; out->z = false; }
 }
 
-static void fuzz_func_82AC52(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_engine_sound_update(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, 0x0213, (uint16_t)rnd());
   wr16ram(ram, 0x0244, (uint16_t)rnd());
@@ -11344,9 +11344,9 @@ static void call_decompress_to_vram(const Regs* in, Regs* out) {
   out->v = false;
 }
 
-// ---- func_8ABA55 ----  as upload_cgram_now (A = $0001: colour 0 in the high byte, X = $2202)
-static void call_func_8ABA55(const Regs* in, Regs* out) {
-  func_8ABA55(in->d);
+// ---- menu_gfx_load ----  as upload_cgram_now (A = $0001: colour 0 in the high byte, X = $2202)
+static void call_menu_gfx_load(const Regs* in, Regs* out) {
+  menu_gfx_load(in->d);
   out->x = 0x2202;
   out->a = 0x0001;
   out->y = 0x0200;
@@ -11355,9 +11355,9 @@ static void call_func_8ABA55(const Regs* in, Regs* out) {
   out->v = false;
 }
 
-// ---- func_8AB994 ----  as decompress_to_vram's second call (Y = $1000)
-static void call_func_8AB994(const Regs* in, Regs* out) {
-  out->x = func_8AB994(in->d);
+// ---- menu_bg_gfx_load ----  as decompress_to_vram's second call (Y = $1000)
+static void call_menu_bg_gfx_load(const Regs* in, Regs* out) {
+  out->x = menu_bg_gfx_load(in->d);
   out->a = 0x1001;
   out->y = 0;
   out->n = out->z = false;
@@ -11384,7 +11384,7 @@ static void call_clear_vram(const Regs* in, Regs* out) {
   out->n = out->z = false;
 }
 
-// V as func_80F745 leaves it (dead for its own callers, live here): from its last SBC/ADC —
+// V as zoom_line_tables_build leaves it (dead for its own callers, live here): from its last SBC/ADC —
 // ($013A & $FF00) - ($0138 & $FF00); then n - $7F if n = that difference's high byte + 1 is
 // $80 or more; then $0114 + $FF01 if $0132's high byte is set (a run no movie reaches,
 // decoded from ROM); then, if $0138's high byte m is set, (2m - 1) - $0116, and $0114 +
@@ -11409,7 +11409,7 @@ static bool v_after_inverse_scale(bool before) {
   }
   return v;
 }
-static bool v_after_func_80F745(bool before) {
+static bool v_after_zoom_line_tables_build(bool before) {
   if(rd16(DP + 0x3A) == 0) return before;  // its early exit leaves V alone
   uint16_t s38 = rd16(DP + 0x38), s3A = rd16(DP + 0x3A), s32 = rd16(DP + 0x32);
   uint16_t s14 = rd16(DP + 0x14), s16 = rd16(DP + 0x16);
@@ -11429,38 +11429,38 @@ static bool v_after_func_80F745(bool before) {
   return v;
 }
 
-// ---- func_80F3C4 / func_80F3F4 ----  as func_80F745 leaves them (A = its result, X = $0134,
+// ---- intro_upload_part_a / intro_upload_part_b ----  as zoom_line_tables_build leaves them (A = its result, X = $0134,
 // N/Z of X, V as above), then C = 0 from the CLC.
-static void call_func_80F3C4(const Regs* in, Regs* out) {
-  out->a = func_80F3C4();
+static void call_intro_upload_part_a(const Regs* in, Regs* out) {
+  out->a = intro_upload_part_a();
   out->x = rd16(DP + 0x34);
   setNZ16(out, out->x);
-  out->v = v_after_func_80F745(v_after_inverse_scale(in->v));
+  out->v = v_after_zoom_line_tables_build(v_after_inverse_scale(in->v));
   out->c = false;
 }
 
-static void call_func_80F3F4(const Regs* in, Regs* out) {
-  out->a = func_80F3F4();
+static void call_intro_upload_part_b(const Regs* in, Regs* out) {
+  out->a = intro_upload_part_b();
   out->x = rd16(DP + 0x34);
   setNZ16(out, out->x);
-  out->v = v_after_func_80F745(v_after_inverse_scale(in->v));
+  out->v = v_after_zoom_line_tables_build(v_after_inverse_scale(in->v));
   out->c = false;
 }
 
 static void fuzz_upload_half(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   fuzz_inverse_scale(r, ram, rnd);
-  fuzz_func_80F745(r, ram, rnd);
+  fuzz_zoom_line_tables_build(r, ram, rnd);
   wr16ram(ram, DP + 0x3E, (uint16_t)rnd());
 }
 
-// ---- upload_slice ($80:F4AD + 12 * k) ----  as func_80F3C4, with Y = the slice's VRAM word.
+// ---- upload_slice ($80:F4AD + 12 * k) ----  as intro_upload_part_a, with Y = the slice's VRAM word.
 #define SLICE_ADAPTER(k) \
   static void call_upload_slice_##k(const Regs* in, Regs* out) { \
     out->a = upload_slice(k); \
     out->x = rd16(DP + 0x34); \
     out->y = (uint16_t)((k) * 0x030A); \
     setNZ16(out, out->x); \
-    out->v = v_after_func_80F745(v_after_inverse_scale(in->v)); \
+    out->v = v_after_zoom_line_tables_build(v_after_inverse_scale(in->v)); \
     out->c = false; \
   }
 SLICE_ADAPTER(0) SLICE_ADAPTER(1) SLICE_ADAPTER(2) SLICE_ADAPTER(3) SLICE_ADAPTER(4) SLICE_ADAPTER(5)
@@ -11543,11 +11543,11 @@ static void call_upload_vram_now_wrong(const Regs* in, Regs* out) {
 
 #define ALL_OUTPUTS .compareA = true, .compareX = true, .compareY = true
 
-// ---- car_sync_player ($81:FA8F) ----  func_81FBB1's exit, through its adapter (fbb1Run),
+// ---- car_sync_player ($81:FA8F) ----  car_segments_follow's exit, through its adapter (fbb1Run),
 // given the car's record as it stands at that call: the adapter writes it (the product
 // in plain C, no chip traffic) and the hook puts the record back before the C runs.
 // Directly, then: A = the car's new flags (N Z of the ORA), V = bit 14 of $1E66 (its BIT);
-// C and X stay func_81FBB1's.
+// C and X stay car_segments_follow's.
 static uint8_t syncHeld[0x35];
 static uint16_t syncCar;
 static bool run_car_sync_player(void) {
@@ -11574,7 +11574,7 @@ static void call_car_sync_player(const Regs* in, Regs* out) {
   syncCar = car;
   fbb1Run = run_car_sync_player;
   Regs t = *in;
-  call_func_81FBB1(&t, out);
+  call_car_segments_follow(&t, out);
   fbb1Run = NULL;
   out->y = car;
   if(direct) {
@@ -11583,9 +11583,9 @@ static void call_car_sync_player(const Regs* in, Regs* out) {
     out->v = (rd16(0x1E66) & 0x4000) != 0;
   }
 }
-// func_81FBB1's state for the car, either way of $0244, the player's words
+// car_segments_follow's state for the car, either way of $0244, the player's words
 static void fuzz_car_sync_player(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
-  fuzz_func_81FBB1(r, ram, rnd);
+  fuzz_car_segments_follow(r, ram, rnd);
   wr16ram(ram, 0x0244, (uint16_t)rnd());
   static const uint16_t words[] = {0x022D, 0x022F, 0x020E, 0x0210, 0x0204, 0x0206, 0x1E66};
   for(unsigned i = 0; i < sizeof words / sizeof words[0]; i++) wr16ram(ram, words[i], (uint16_t)rnd());
@@ -11621,7 +11621,7 @@ static void call_car_sync_player2(const Regs* in, Regs* out) {
   sync2Car = car;
   fbb1Run = run_car_sync_player2;
   Regs t = *in;
-  call_func_81FBB1(&t, out);
+  call_car_segments_follow(&t, out);
   fbb1Run = NULL;
   out->y = car;
   if(direct) {
@@ -11630,9 +11630,9 @@ static void call_car_sync_player2(const Regs* in, Regs* out) {
     out->v = (rd16(0x1E68) & 0x4000) != 0;
   }
 }
-// func_81FBB1's state for the car, either way of $0244, the player's words
+// car_segments_follow's state for the car, either way of $0244, the player's words
 static void fuzz_car_sync_player2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
-  fuzz_func_81FBB1(r, ram, rnd);
+  fuzz_car_segments_follow(r, ram, rnd);
   wr16ram(ram, 0x02F7, (uint16_t)rnd());
   static const uint16_t words[] = {0x02E0, 0x02E2, 0x02C1, 0x02C3, 0x02B7, 0x02B9, 0x1E68};
   for(unsigned i = 0; i < sizeof words / sizeof words[0]; i++) wr16ram(ram, words[i], (uint16_t)rnd());
@@ -11653,7 +11653,7 @@ static void call_race_hud_digits(const Regs* in, Regs* out) {
 // the blocks' and the messages' state; the HUD's inputs on all sides of their tests (the
 // never-run ones now and then)
 static void fuzz_race_hud_digits(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
-  fuzz_func_82B769(r, ram, rnd);
+  fuzz_track_map_dot_put(r, ram, rnd);
   fuzz_race_message_update(r, ram, rnd);
   wr16ram(ram, 0x4E3D, (uint16_t)(rnd() % 0x4F));
   wr16ram(ram, 0x0233, (uint16_t)(rnd() % 0x4F));
@@ -12197,10 +12197,10 @@ static void call_results_text(const Regs* in, Regs* out) {
 // results_text_build's inputs (the variant, the lines), the slots' state, the results'
 // values and names; $1B37's bit 15 (the never-run variant) and 14 both ways
 static void fuzz_results_text_build(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
-static void fuzz_func_8A9BB5(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
+static void fuzz_slot_take_best(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
 static void fuzz_results_text(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   fuzz_results_text_build(r, ram, rnd);
-  fuzz_func_8A9BB5(r, ram, rnd);
+  fuzz_slot_take_best(r, ram, rnd);
   for(uint32_t s = 0; s < 0x168; s += 2) wr16ram(ram, 0x041C + s, (uint16_t)(rnd() % 16));  // small: the slot taker walks the kinds down one by one
   wr16ram(ram, 0x1B37, (uint16_t)rnd());
   // the byte buffer's count at a line's start (D+$60, a word: its INC is 16-bit, and a
@@ -12359,7 +12359,7 @@ static void call_oam_high_load_wrong_command(const Regs* in, Regs* out) {
 // ---- race_frame_draw ($82:8923) ----  a DSP-4 tape row over its first five callees (their
 // native commands are judged as whole commands, harness-5). It ends at its tail jump to
 // oam_high_load (endAt, as hud_markers_write: oam_high_load keeps its own row and samples),
-// with func_82A9B7's DB = $83, N set and Z clear (its PLB); oam_high_load reloads the flags
+// with target_marker_track's DB = $83, N set and Z clear (its PLB); oam_high_load reloads the flags
 // before reading any, and A X Y are not read. Every live entry is interrupted (it takes most
 // of a frame): its cases are the two replays and the fuzz, where the stand-in chip answers
 static void call_mode1_frame_draw_view1(const Regs* in, Regs* out) {  // (map-fw-17: as race_frame_draw's)
@@ -12389,7 +12389,7 @@ static void call_race_frame_draw(const Regs* in, Regs* out) {
 __attribute__((unused)) static void fuzz_race_frame_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, 0x00B4, (uint16_t)(rnd() & 1 ? 0x0001 : 0));
   if(rnd() & 1) fuzz_shake_step(r, ram, rnd);
-  if(rnd() & 1) fuzz_func_82A9B7(r, ram, rnd);
+  if(rnd() & 1) fuzz_target_marker_track(r, ram, rnd);
 }
 
 // ---- sprite_put_rows_a / _b ($82:D934, $82:D988) ----  DSP-4 tape rows. C = the buffer
@@ -13434,7 +13434,7 @@ static void fuzz_screen_objects_place(Regs* r, uint8_t* ram, uint32_t (*rnd)(voi
   for(uint32_t i = 0; i < 0x48; i++) wr16ram(ram, 0x8152 + 2 * i, rnd() % 4 == 0 ? 4 : (uint16_t)(rnd() % 0x0400));
 }
 
-// ---- scene_step ($8A:82C0) ----  no register outputs: its caller goes on to func_8A8232,
+// ---- scene_step ($8A:82C0) ----  no register outputs: its caller goes on to title_view_line_a,
 // which loads A (and nothing after reads X or Y first)
 static void call_scene_step(const Regs* in, Regs* out) {
   (void)in;
@@ -14692,10 +14692,10 @@ const Routine routines[] = {
    .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_mode7_view, ALL_OUTPUTS, .fuzz = fuzz_mode7_view},
   {.name = "draw_meter", .entry = 0x80DA5F, .end = 0x80DAAE, .source = "src/hud.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x81, .call = call_draw_meter, ALL_OUTPUTS, .fuzz = fuzz_draw_meter},
-  {.name = "func_8A8232", .entry = 0x8A8232, .end = 0x8A823D, .source = "src/misc.c", .needM16 = true,
-   .fixedD = true, .call = call_func_8A8232, ALL_OUTPUTS, .fuzz = fuzz_func_8A8232},
-  {.name = "func_82AD12", .entry = 0x82AD12, .end = 0x82AD21, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .call = call_func_82AD12, ALL_OUTPUTS, .fuzz = fuzz_func_82AD12},
+  {.name = "title_view_line_a", .entry = 0x8A8232, .end = 0x8A823D, .source = "src/misc.c", .needM16 = true,
+   .fixedD = true, .call = call_title_view_line_a, ALL_OUTPUTS, .fuzz = fuzz_title_view_line_a},
+  {.name = "sound_request", .entry = 0x82AD12, .end = 0x82AD21, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .call = call_sound_request, ALL_OUTPUTS, .fuzz = fuzz_sound_request},
   {.name = "binary_to_bcd5", .entry = 0x8ABFD0, .end = 0x8AC004, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_binary_to_bcd5, ALL_OUTPUTS, .fuzz = fuzz_binary_to_bcd5},
   {.name = "pads_read_pair", .entry = 0x8387C1, .end = 0x83886A, .source = "src/pads.c", .lowWramDb = true,
@@ -14710,10 +14710,10 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .call = call_race_upload_queue_drain, .fuzz = fuzz_race_upload_queue},
   {.name = "race_upload_queue_drain_long", .entry = 0x8396D1, .end = 0x8396D5, .rtl = true, .source = "src/race_frame.c",
    .needM16 = true, .needX16 = true, .call = call_race_upload_queue_drain_long, .fuzz = fuzz_race_upload_queue},
-  {.name = "func_838989", .entry = 0x838989, .end = 0x8389D1, .source = "src/race_frame.c",
-   .needM16 = true, .needX16 = true, .lowWramDb = true, .call = call_func_838989, .fuzz = fuzz_func_838989},
-  {.name = "func_838989_long", .entry = 0x8396D5, .end = 0x8396D9, .rtl = true, .source = "src/race_frame.c",
-   .needM16 = true, .needX16 = true, .lowWramDb = true, .call = call_func_838989_long, .fuzz = fuzz_func_838989},
+  {.name = "race_view_scrolls", .entry = 0x838989, .end = 0x8389D1, .source = "src/race_frame.c",
+   .needM16 = true, .needX16 = true, .lowWramDb = true, .call = call_race_view_scrolls, .fuzz = fuzz_race_view_scrolls},
+  {.name = "race_view_scrolls_long", .entry = 0x8396D5, .end = 0x8396D9, .rtl = true, .source = "src/race_frame.c",
+   .needM16 = true, .needX16 = true, .lowWramDb = true, .call = call_race_view_scrolls_long, .fuzz = fuzz_race_view_scrolls},
   {.name = "vs_hud_draw", .entry = 0x839B49, .end = 0x839EEA, .source = "src/race_frame.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .db = 0x83, .call = call_vs_hud_draw, .fuzz = fuzz_vs_hud_draw,
    .vramDeadAt = {0x839BD3, 0x839CBB, 0x839DA3, 0x839E8B},   // each player's dead read (harness-30)
@@ -14825,8 +14825,8 @@ const Routine routines[] = {
   {.name = "oam_from_objects", .entry = 0x8A8E1B, .end = 0x8A8EEF, .rtl = true, .source = "src/sprites.c",
    .needM16 = true, .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_oam_from_objects, ALL_OUTPUTS,
    .fuzz = fuzz_objects},
-  {.name = "func_8AA050", .entry = 0x8AA050, .end = 0x8AA06D, .rtl = true, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_func_8AA050, ALL_OUTPUTS, .fuzz = fuzz_func_8AA050},
+  {.name = "menu_vblank", .entry = 0x8AA050, .end = 0x8AA06D, .rtl = true, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_menu_vblank, ALL_OUTPUTS, .fuzz = fuzz_menu_vblank},
   // NMI rows fuzz with the sound message off (fuzz_nmi_quiet)
   {.name = "nmi_target_80FBD1", .entry = 0x80FBD1, .end = 0x80FBD8, .rti = true, .rtiFrame = 9, .source = "src/frame.c",
    .needM16 = true, .needX16 = true, .call = call_nmi_target_80FBD1, ALL_OUTPUTS, .alsoIn = {{0x808934, 0x80894E}},
@@ -15456,44 +15456,44 @@ const Routine routines[] = {
   {.name = "scroll_tables_build", .entry = 0x85BC20, .end = 0x85BED1, .rtl = true, .source = "src/scroll_tables.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_scroll_tables_build, ALL_OUTPUTS,
    .fuzz = fuzz_scroll_tables_build},
-  {.name = "func_80D6F3", .entry = 0x80D6F3, .end = 0x80D784, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_80D6F3, ALL_OUTPUTS, .fuzz = fuzz_func_80D6F3},
-  {.name = "func_8ABF4E", .entry = 0x8ABF4E, .end = 0x8ABF76, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_func_8ABF4E, ALL_OUTPUTS, .fuzz = fuzz_func_8ABF4E},
-  {.name = "func_8A9202", .entry = 0x8A9202, .end = 0x8A92CF, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .lowWramDb = true, .call = call_func_8A9202, ALL_OUTPUTS, .fuzz = fuzz_func_8A9202},
-  {.name = "func_8A8000", .entry = 0x8A8000, .end = 0x8A8001, .rtl = true, .source = "src/misc.c",
-   .call = call_func_8A8000, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_8A987F", .entry = 0x8A987F, .end = 0x8A9880, .rtl = true, .source = "src/misc.c",
-   .call = call_func_8A987F, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_85CDAF", .entry = 0x85CDAF, .end = 0x85CDE5, .rtl = true, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x7E, .call = call_func_85CDAF, ALL_OUTPUTS, .fuzz = fuzz_func_85CDAF},
-  {.name = "func_8A869A", .entry = 0x8A869A, .end = 0x8A86AB, .source = "src/misc.c", .needM16 = true,
-   .fixedD = true, .call = call_func_8A869A, ALL_OUTPUTS, .fuzz = fuzz_dp_words},
-  {.name = "func_8A823D", .entry = 0x8A823D, .end = 0x8A824B, .source = "src/misc.c", .needM16 = true,
-   .fixedD = true, .call = call_func_8A823D, ALL_OUTPUTS, .fuzz = fuzz_dp_words},
-  {.name = "func_8A8325", .entry = 0x8A8325, .end = 0x8A833C, .source = "src/misc.c", .needM16 = true,
-   .fixedD = true, .lowWramDb = true, .call = call_func_8A8325, ALL_OUTPUTS, .fuzz = fuzz_dp_words},
-  {.name = "func_80B556", .entry = 0x80B556, .end = 0x80B58D, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .call = call_func_80B556, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_8ABF76", .entry = 0x8ABF76, .end = 0x8ABF9E, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_func_8ABF76, ALL_OUTPUTS, .fuzz = fuzz_func_8ABF76},
-  {.name = "func_8A8290", .entry = 0x8A8290, .end = 0x8A82B4, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_8A8290, ALL_OUTPUTS, .fuzz = fuzz_func_8A8290},
-  {.name = "func_809DD0", .entry = 0x809DD0, .end = 0x809E3A, .source = "src/text.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .call = call_func_809DD0, ALL_OUTPUTS, .fuzz = fuzz_func_809DD0},
-  {.name = "func_8AA32B", .entry = 0x8AA32B, .end = 0x8AA37A, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_func_8AA32B, ALL_OUTPUTS, .fuzz = fuzz_func_8AA32B},
-  {.name = "func_8AA381", .entry = 0x8AA381, .end = 0x8AA419, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_func_8AA381, ALL_OUTPUTS, .fuzz = fuzz_func_8AA381},
+  {.name = "velocity_toward_target", .entry = 0x80D6F3, .end = 0x80D784, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .call = call_velocity_toward_target, ALL_OUTPUTS, .fuzz = fuzz_velocity_toward_target},
+  {.name = "money_from_bcd", .entry = 0x8ABF4E, .end = 0x8ABF76, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_money_from_bcd, ALL_OUTPUTS, .fuzz = fuzz_money_from_bcd},
+  {.name = "scene_object_large", .entry = 0x8A9202, .end = 0x8A92CF, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .lowWramDb = true, .call = call_scene_object_large, ALL_OUTPUTS, .fuzz = fuzz_scene_object_large},
+  {.name = "title_nmi_none", .entry = 0x8A8000, .end = 0x8A8001, .rtl = true, .source = "src/misc.c",
+   .call = call_title_nmi_none, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+  {.name = "results_nmi_none", .entry = 0x8A987F, .end = 0x8A9880, .rtl = true, .source = "src/misc.c",
+   .call = call_results_nmi_none, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+  {.name = "road_objects_mark_dupes", .entry = 0x85CDAF, .end = 0x85CDE5, .rtl = true, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x7E, .call = call_road_objects_mark_dupes, ALL_OUTPUTS, .fuzz = fuzz_road_objects_mark_dupes},
+  {.name = "title_bg2_scroll", .entry = 0x8A869A, .end = 0x8A86AB, .source = "src/misc.c", .needM16 = true,
+   .fixedD = true, .call = call_title_bg2_scroll, ALL_OUTPUTS, .fuzz = fuzz_dp_words},
+  {.name = "title_view_line_b", .entry = 0x8A823D, .end = 0x8A824B, .source = "src/misc.c", .needM16 = true,
+   .fixedD = true, .call = call_title_view_line_b, ALL_OUTPUTS, .fuzz = fuzz_dp_words},
+  {.name = "scene_lead_sprite_place", .entry = 0x8A8325, .end = 0x8A833C, .source = "src/misc.c", .needM16 = true,
+   .fixedD = true, .lowWramDb = true, .call = call_scene_lead_sprite_place, ALL_OUTPUTS, .fuzz = fuzz_dp_words},
+  {.name = "type_text_start", .entry = 0x80B556, .end = 0x80B58D, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .call = call_type_text_start, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+  {.name = "money_to_bcd", .entry = 0x8ABF76, .end = 0x8ABF9E, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_money_to_bcd, ALL_OUTPUTS, .fuzz = fuzz_money_to_bcd},
+  {.name = "title_bob_step", .entry = 0x8A8290, .end = 0x8A82B4, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .call = call_title_bob_step, ALL_OUTPUTS, .fuzz = fuzz_title_bob_step},
+  {.name = "shop_money_draw", .entry = 0x809DD0, .end = 0x809E3A, .source = "src/text.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .call = call_shop_money_draw, ALL_OUTPUTS, .fuzz = fuzz_shop_money_draw},
+  {.name = "menu_item_colour_set", .entry = 0x8AA32B, .end = 0x8AA37A, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_menu_item_colour_set, ALL_OUTPUTS, .fuzz = fuzz_menu_item_colour_set},
+  {.name = "menu_focus_updown", .entry = 0x8AA381, .end = 0x8AA419, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_menu_focus_updown, ALL_OUTPUTS, .fuzz = fuzz_menu_focus_updown},
   {.name = "func_82FB1C", .entry = 0x82FB1C, .end = 0x82FB1D, .source = "src/misc.c",
    .call = call_func_82FB1C, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_8AC03D", .entry = 0x8AC03D, .end = 0x8AC056, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .call = call_func_8AC03D, ALL_OUTPUTS, .fuzz = fuzz_shift32},
-  {.name = "func_8AC024", .entry = 0x8AC024, .end = 0x8AC03D, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .call = call_func_8AC024, ALL_OUTPUTS, .fuzz = fuzz_shift32},
-  {.name = "func_8ABA55", .entry = 0x8ABA55, .end = 0x8ABA7D, .source = "src/video_dma.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_8ABA55, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+  {.name = "money_shift_up12", .entry = 0x8AC03D, .end = 0x8AC056, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .call = call_money_shift_up12, ALL_OUTPUTS, .fuzz = fuzz_shift32},
+  {.name = "money_shift_down12", .entry = 0x8AC024, .end = 0x8AC03D, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .call = call_money_shift_down12, ALL_OUTPUTS, .fuzz = fuzz_shift32},
+  {.name = "menu_gfx_load", .entry = 0x8ABA55, .end = 0x8ABA7D, .source = "src/video_dma.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .call = call_menu_gfx_load, ALL_OUTPUTS, .fuzz = fuzz_nothing},
   {.name = "func_82F380", .entry = 0x82F380, .end = 0x82F381, .source = "src/misc.c",
    .call = call_func_82F380, ALL_OUTPUTS, .fuzz = fuzz_nothing},
   {.name = "upload_tiles_c280", .entry = 0x8A8D81, .end = 0x8A8DA0, .source = "src/video_dma.c", .needM16 = true,
@@ -15502,36 +15502,36 @@ const Routine routines[] = {
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_upload_tiles_c680, ALL_OUTPUTS, .fuzz = fuzz_upload_tiles},
   {.name = "oam_clear_long", .entry = 0x80FBD8, .end = 0x80FBDC, .rtl = true, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .lowWramDb = true, .call = call_oam_clear_long, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_808FFC", .entry = 0x808FFC, .end = 0x809039, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .call = call_func_808FFC, ALL_OUTPUTS, .fuzz = fuzz_func_808FFC},
-  {.name = "func_8AA4BE", .entry = 0x8AA4BE, .end = 0x8AA4CF, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_func_8AA4BE, ALL_OUTPUTS, .fuzz = fuzz_func_8AA4BE},
-  {.name = "func_8AC0F2", .entry = 0x8AC0F2, .end = 0x8AC137, .source = "src/text.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_func_8AC0F2, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_8AB994", .entry = 0x8AB994, .end = 0x8AB9AF, .source = "src/video_dma.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_8AB994, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+  {.name = "shop_level_marks_return", .entry = 0x808FFC, .end = 0x809039, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .call = call_shop_level_marks_return, ALL_OUTPUTS, .fuzz = fuzz_shop_level_marks_return},
+  {.name = "menus_flags_init", .entry = 0x8AA4BE, .end = 0x8AA4CF, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_menus_flags_init, ALL_OUTPUTS, .fuzz = fuzz_menus_flags_init},
+  {.name = "title_card_text", .entry = 0x8AC0F2, .end = 0x8AC137, .source = "src/text.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_title_card_text, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+  {.name = "menu_bg_gfx_load", .entry = 0x8AB994, .end = 0x8AB9AF, .source = "src/video_dma.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .call = call_menu_bg_gfx_load, ALL_OUTPUTS, .fuzz = fuzz_nothing},
   {.name = "wait_one_frame", .entry = 0x8AB212, .end = 0x8AB21C, .source = "src/frame.c", .needM16 = true,
    .lowWramDb = true, .waitsForInterrupts = true, .call = call_wait_one_frame, ALL_OUTPUTS},
-  {.name = "func_80894E", .entry = 0x80894E, .end = 0x80899F, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .call = call_func_80894E, ALL_OUTPUTS, .fuzz = fuzz_func_80894E},
+  {.name = "sfx_queue_send", .entry = 0x80894E, .end = 0x80899F, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .call = call_sfx_queue_send, ALL_OUTPUTS, .fuzz = fuzz_sfx_queue_send},
   {.name = "binary_to_bcd", .entry = 0x8086C9, .end = 0x808704, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .call = call_binary_to_bcd, ALL_OUTPUTS, .fuzz = fuzz_binary_to_bcd},
-  {.name = "func_8AA005", .entry = 0x8AA005, .end = 0x8AA022, .source = "src/misc.c", .needM16 = true,
-   .fixedD = true, .lowWramDb = true, .call = call_func_8AA005, ALL_OUTPUTS, .fuzz = fuzz_func_8AA022},
-  {.name = "func_80E0C8", .entry = 0x80E0C8, .end = 0x80E0D6, .source = "src/misc.c", .needM16 = true,
-   .call = call_func_80E0C8, ALL_OUTPUTS, .fuzz = fuzz_func_80E0C8},
+  {.name = "pads_present_count", .entry = 0x8AA005, .end = 0x8AA022, .source = "src/misc.c", .needM16 = true,
+   .fixedD = true, .lowWramDb = true, .call = call_pads_present_count, ALL_OUTPUTS, .fuzz = fuzz_pad_present_bit},
+  {.name = "scenery_column_address", .entry = 0x80E0C8, .end = 0x80E0D6, .source = "src/misc.c", .needM16 = true,
+   .call = call_scenery_column_address, ALL_OUTPUTS, .fuzz = fuzz_scenery_column_address},
   {.name = "oam_clear", .entry = 0x8083E8, .end = 0x8083FC, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .call = call_oam_clear, ALL_OUTPUTS, .fuzz = fuzz_nothing},
   {.name = "wait_flag_76", .entry = 0x80B950, .end = 0x80B95D, .source = "src/frame.c", .needM16 = true,
    .waitsForInterrupts = true, .call = call_wait_flag_76, ALL_OUTPUTS, .fuzz = fuzz_wait_flag_76},
   {.name = "bcd_to_binary", .entry = 0x8ABF9E, .end = 0x8ABFBC, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_bcd_to_binary, ALL_OUTPUTS, .fuzz = fuzz_func_8ABFBC},
-  {.name = "func_80899F", .entry = 0x80899F, .end = 0x8089B2, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .call = call_func_80899F, ALL_OUTPUTS, .fuzz = fuzz_func_80899F},
-  {.name = "func_8AA022", .entry = 0x8AA022, .end = 0x8AA03C, .source = "src/misc.c", .needM16 = true,
-   .fixedD = true, .call = call_func_8AA022, ALL_OUTPUTS, .fuzz = fuzz_func_8AA022},
-  {.name = "func_80B7BB", .entry = 0x80B7BB, .end = 0x80B7CE, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .call = call_func_80B7BB, ALL_OUTPUTS, .fuzz = fuzz_func_80B7BB},
+   .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_bcd_to_binary, ALL_OUTPUTS, .fuzz = fuzz_bcd_digit_take},
+  {.name = "sfx_queue_push", .entry = 0x80899F, .end = 0x8089B2, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .call = call_sfx_queue_push, ALL_OUTPUTS, .fuzz = fuzz_sfx_queue_push},
+  {.name = "pad_present_bit", .entry = 0x8AA022, .end = 0x8AA03C, .source = "src/misc.c", .needM16 = true,
+   .fixedD = true, .call = call_pad_present_bit, ALL_OUTPUTS, .fuzz = fuzz_pad_present_bit},
+  {.name = "type_cells_unmark_cursor", .entry = 0x80B7BB, .end = 0x80B7CE, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .call = call_type_cells_unmark_cursor, ALL_OUTPUTS, .fuzz = fuzz_type_cells_unmark_cursor},
   {.name = "byte_buffer_decimal2", .entry = 0x8A9A81, .end = 0x8A9A99, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_byte_buffer_decimal2, ALL_OUTPUTS,
    .fuzz = fuzz_byte_buffer_decimal2},
@@ -15544,26 +15544,26 @@ const Routine routines[] = {
   {.name = "byte_buffer_decimal", .entry = 0x8A9A33, .end = 0x8A9A81, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_byte_buffer_decimal, ALL_OUTPUTS,
    .fuzz = fuzz_byte_buffer_decimal},
-  {.name = "func_80E4C5", .entry = 0x80E4C5, .end = 0x80E4D0, .rtl = true, .source = "src/misc.c", .needM16 = true,
-   .call = call_func_80E4C5, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_80E4DB", .entry = 0x80E4DB, .end = 0x80E4E6, .rtl = true, .source = "src/misc.c", .needM16 = true,
-   .call = call_func_80E4DB, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_80B58D", .entry = 0x80B58D, .end = 0x80B59D, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .call = call_func_80B58D, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_8ABFBC", .entry = 0x8ABFBC, .end = 0x8ABFD0, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_8ABFBC, ALL_OUTPUTS, .fuzz = fuzz_func_8ABFBC},
+  {.name = "sfx_click", .entry = 0x80E4C5, .end = 0x80E4D0, .rtl = true, .source = "src/misc.c", .needM16 = true,
+   .call = call_sfx_click, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+  {.name = "sfx_confirm", .entry = 0x80E4DB, .end = 0x80E4E6, .rtl = true, .source = "src/misc.c", .needM16 = true,
+   .call = call_sfx_confirm, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+  {.name = "type_text_switch", .entry = 0x80B58D, .end = 0x80B59D, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .call = call_type_text_switch, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+  {.name = "bcd_digit_take", .entry = 0x8ABFBC, .end = 0x8ABFD0, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .call = call_bcd_digit_take, ALL_OUTPUTS, .fuzz = fuzz_bcd_digit_take},
   {.name = "queue_unpacked_upload", .entry = 0x80B95D, .end = 0x80B97B, .source = "src/decompress.c",
    .needM16 = true, .needX16 = true, .waitsForInterrupts = true, .call = call_queue_unpacked_upload, ALL_OUTPUTS,
    .fuzz = fuzz_queue_unpacked_upload},
-  {.name = "func_80B537", .entry = 0x80B537, .end = 0x80B556, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .call = call_func_80B537, ALL_OUTPUTS, .fuzz = fuzz_func_80B537},
+  {.name = "vram_queue_push_dp", .entry = 0x80B537, .end = 0x80B556, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .call = call_vram_queue_push_dp, ALL_OUTPUTS, .fuzz = fuzz_vram_queue_push_dp},
   {.name = "byte_buffer_space", .entry = 0x8A9A99, .end = 0x8A9AA5, .source = "src/misc.c", .needM16 = true,
    .fixedD = true, .call = call_byte_buffer_space, ALL_OUTPUTS, .fuzz = fuzz_byte_buffer_push},
   {.name = "sprite_number_right", .entry = 0x808698, .end = 0x8086C9, .source = "src/text.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_sprite_number_right, ALL_OUTPUTS,
    .fuzz = fuzz_sprite_number},
-  {.name = "func_80EB66", .entry = 0x80EB66, .end = 0x80EBBB, .source = "src/text.c", .needM16 = true,
-   .needX16 = true, .call = call_func_80EB66, ALL_OUTPUTS, .fuzz = fuzz_func_80EB66},
+  {.name = "ticker_sprite_draw", .entry = 0x80EB66, .end = 0x80EBBB, .source = "src/text.c", .needM16 = true,
+   .needX16 = true, .call = call_ticker_sprite_draw, ALL_OUTPUTS, .fuzz = fuzz_ticker_sprite_draw},
   {.name = "oam_finish_0b00_near", .entry = 0x8089D1, .end = 0x8089D6, .source = "src/sprites.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .call = call_oam_finish_0b00_near, ALL_OUTPUTS, .fuzz = fuzz_oam_finish_0b00},
   {.name = "oam_finish_near", .entry = 0x8089D6, .end = 0x8089DB, .source = "src/sprites.c", .needM16 = true,
@@ -15592,46 +15592,46 @@ const Routine routines[] = {
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_upload_tiles_7b00, ALL_OUTPUTS, .fuzz = fuzz_upload_tiles},
   {.name = "star_layers_init", .entry = 0x80E0D6, .end = 0x80E166, .source = "src/stars.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_star_layers_init, ALL_OUTPUTS, .fuzz = fuzz_star_layers_init},
-  {.name = "func_81F251", .entry = 0x81F251, .end = 0x81F252, .source = "src/misc.c",
-   .call = call_func_81F251, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+  {.name = "cars_order_nop", .entry = 0x81F251, .end = 0x81F252, .source = "src/misc.c",
+   .call = call_cars_order_nop, ALL_OUTPUTS, .fuzz = fuzz_nothing},
   {.name = "clear_dp_scratch", .entry = 0x8A8001, .end = 0x8A800B, .rtl = true, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .call = call_clear_dp_scratch, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_81F1FC", .entry = 0x81F1FC, .end = 0x81F21E, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .db = 0x7E, .call = call_func_81F1FC, ALL_OUTPUTS, .fuzz = fuzz_func_81F1FC},
-  {.name = "func_8AA216", .entry = 0x8AA216, .end = 0x8AA25D, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_func_8AA216, ALL_OUTPUTS, .fuzz = fuzz_func_8AA216},
+  {.name = "cars_order_relink", .entry = 0x81F1FC, .end = 0x81F21E, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .db = 0x7E, .call = call_cars_order_relink, ALL_OUTPUTS, .fuzz = fuzz_cars_order_relink},
+  {.name = "sprite_frame_column", .entry = 0x8AA216, .end = 0x8AA25D, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_sprite_frame_column, ALL_OUTPUTS, .fuzz = fuzz_sprite_frame_column},
   {.name = "sprite_frame", .entry = 0x8AA0F9, .end = 0x8AA216, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_sprite_frame, ALL_OUTPUTS, .fuzz = fuzz_sprite_frame},
-  {.name = "func_8A9FA1", .entry = 0x8A9FA1, .end = 0x8A9FE9, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .db = 0x8A, .fixedD = true, .call = call_func_8A9FA1, ALL_OUTPUTS, .fuzz = fuzz_func_8A9FA1},
+  {.name = "menu_items_mask_apply", .entry = 0x8A9FA1, .end = 0x8A9FE9, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .db = 0x8A, .fixedD = true, .call = call_menu_items_mask_apply, ALL_OUTPUTS, .fuzz = fuzz_menu_items_mask_apply},
   {.name = "clear_tilemap_7f", .entry = 0x8AB981, .end = 0x8AB994, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .call = call_clear_tilemap_7f, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_8ABC32", .entry = 0x8ABC32, .end = 0x8ABC3D, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_func_8ABC32, ALL_OUTPUTS, .fuzz = fuzz_func_8ABC32},
-  {.name = "func_8ABC7F", .entry = 0x8ABC7F, .end = 0x8ABC8A, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .call = call_func_8ABC7F, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_82EC09", .entry = 0x82EC09, .end = 0x82EC2B, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_82EC09, ALL_OUTPUTS, .fuzz = fuzz_func_82EC09},
+  {.name = "password_checksum_add", .entry = 0x8ABC32, .end = 0x8ABC3D, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_password_checksum_add, ALL_OUTPUTS, .fuzz = fuzz_password_checksum_add},
+  {.name = "password_bits_clear", .entry = 0x8ABC7F, .end = 0x8ABC8A, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .call = call_password_bits_clear, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+  {.name = "track_entry_span", .entry = 0x82EC09, .end = 0x82EC2B, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .call = call_track_entry_span, ALL_OUTPUTS, .fuzz = fuzz_track_entry_span},
   {.name = "text_print_tiles", .entry = 0x8AC13F, .end = 0x8AC15D, .source = "src/text.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_text_print_tiles, ALL_OUTPUTS, .fuzz = fuzz_text_print_tiles},
   {.name = "wipe_columns", .entry = 0x8AB91A, .end = 0x8AB942, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .waitsForInterrupts = true, .call = call_wipe_columns, ALL_OUTPUTS},
-  {.name = "func_8AA48D", .entry = 0x8AA48D, .end = 0x8AA49E, .source = "src/misc.c", .needM16 = true,
-   .lowWramDb = true, .fixedD = true, .call = call_func_8AA48D, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_8AA49E", .entry = 0x8AA49E, .end = 0x8AA4AF, .source = "src/misc.c", .needM16 = true,
-   .lowWramDb = true, .fixedD = true, .call = call_func_8AA49E, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+  {.name = "menu_sfx_click", .entry = 0x8AA48D, .end = 0x8AA49E, .source = "src/misc.c", .needM16 = true,
+   .lowWramDb = true, .fixedD = true, .call = call_menu_sfx_click, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+  {.name = "menu_sfx_confirm", .entry = 0x8AA49E, .end = 0x8AA4AF, .source = "src/misc.c", .needM16 = true,
+   .lowWramDb = true, .fixedD = true, .call = call_menu_sfx_confirm, ALL_OUTPUTS, .fuzz = fuzz_nothing},
   {.name = "clear_sprites", .entry = 0x8A8F02, .end = 0x8A8F18, .rtl = true, .source = "src/misc.c",
    .lowWramDb = true, .call = call_clear_sprites, ALL_OUTPUTS, .fuzz = fuzz_nothing},
   {.name = "text_print_tiles_at", .entry = 0x8AC137, .end = 0x8AC13F, .source = "src/text.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .call = call_text_print_tiles_at, ALL_OUTPUTS, .fuzz = fuzz_text_print_tiles_at},
-  {.name = "func_8A92CF", .entry = 0x8A92CF, .end = 0x8A9307, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_func_8A92CF, ALL_OUTPUTS, .fuzz = fuzz_func_8A92CF},
-  {.name = "func_80F745", .entry = 0x80F745, .end = 0x80F8F8, .source = "src/line_tables.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_func_80F745, ALL_OUTPUTS, .fuzz = fuzz_func_80F745},
+  {.name = "scene_object_small", .entry = 0x8A92CF, .end = 0x8A9307, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_scene_object_small, ALL_OUTPUTS, .fuzz = fuzz_scene_object_small},
+  {.name = "zoom_line_tables_build", .entry = 0x80F745, .end = 0x80F8F8, .source = "src/line_tables.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_zoom_line_tables_build, ALL_OUTPUTS, .fuzz = fuzz_zoom_line_tables_build},
   {.name = "tilemap_offset", .entry = 0x8AB909, .end = 0x8AB91A, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .call = call_tilemap_offset, ALL_OUTPUTS, .fuzz = fuzz_tilemap_offset},
-  {.name = "func_8AB700", .entry = 0x8AB700, .end = 0x8AB721, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_func_8AB700, ALL_OUTPUTS, .fuzz = fuzz_func_8AB700},
+  {.name = "text_odd_half_shift", .entry = 0x8AB700, .end = 0x8AB721, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_text_odd_half_shift, ALL_OUTPUTS, .fuzz = fuzz_text_odd_half_shift},
   {.name = "tilemap_offset_c2cc", .entry = 0x8AC2CC, .end = 0x8AC2DD, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .call = call_tilemap_offset, ALL_OUTPUTS, .fuzz = fuzz_tilemap_offset},
   {.name = "text_put_char", .entry = 0x8AB83C, .end = 0x8AB8FA, .source = "src/text.c", .needX16 = true,
@@ -15795,8 +15795,8 @@ const Routine routines[] = {
    .fixedD = true, .call = call_byte_buffer_push, ALL_OUTPUTS, .fuzz = fuzz_byte_buffer_push},
   {.name = "text_cursor_down3", .entry = 0x8AA37A, .end = 0x8AA381, .source = "src/text.c", .needM16 = true,
    .fixedD = true, .call = call_text_cursor_down3, ALL_OUTPUTS, .fuzz = fuzz_text_cursor_down3},
-  {.name = "func_8AB942", .entry = 0x8AB942, .end = 0x8AB981, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_8AB942, ALL_OUTPUTS, .fuzz = fuzz_func_8AB942},
+  {.name = "wipe_columns_step", .entry = 0x8AB942, .end = 0x8AB981, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .call = call_wipe_columns_step, ALL_OUTPUTS, .fuzz = fuzz_wipe_columns_step},
   {.name = "decompress", .entry = 0x82FB70, .end = 0x82FFAB, .rtl = true, .source = "src/decompress.c",
    .needM16 = true, .needX16 = true, .call = call_decompress, ALL_OUTPUTS, .fuzz = fuzz_decompress,
    .holes = {{0x82FB8B, 0x82FC8B}, {0x82FD58, 0x82FD78}, {0x82FDD7, 0x82FDF7}, {0x82FE99, 0x82FEB9}}},
@@ -15804,14 +15804,14 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .call = call_decompress_near, ALL_OUTPUTS, .fuzz = fuzz_decompress},
   {.name = "clear_object_slots", .entry = 0x8AA47E, .end = 0x8AA48D, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_clear_object_slots, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_8AA469", .entry = 0x8AA469, .end = 0x8AA47E, .source = "src/misc.c", .needM16 = true,
-   .lowWramDb = true, .fixedD = true, .call = call_func_8AA469, ALL_OUTPUTS, .fuzz = fuzz_8aa469},
+  {.name = "menu_frame_target_set", .entry = 0x8AA469, .end = 0x8AA47E, .source = "src/misc.c", .needM16 = true,
+   .lowWramDb = true, .fixedD = true, .call = call_menu_frame_target_set, ALL_OUTPUTS, .fuzz = fuzz_8aa469},
   {.name = "string_list_nth", .entry = 0x8AA4CF, .end = 0x8AA4FB, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_string_list_nth, ALL_OUTPUTS, .fuzz = fuzz_string_list_nth},
   {.name = "take_nibble", .entry = 0x808542, .end = 0x80855A, .source = "src/misc.c", .needM16 = true,
    .call = call_take_nibble, ALL_OUTPUTS, .fuzz = fuzz_take_nibble},
-  {.name = "func_83FE9A", .entry = 0x83FE9A, .end = 0x83FEBD, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .call = call_func_83FE9A, ALL_OUTPUTS, .fuzz = fuzz_func_83FE9A},
+  {.name = "sound_request_cooldown", .entry = 0x83FE9A, .end = 0x83FEBD, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .call = call_sound_request_cooldown, ALL_OUTPUTS, .fuzz = fuzz_sound_request_cooldown},
   {.name = "sprite_text", .entry = 0x80841A, .end = 0x8084B0, .source = "src/text.c", .needM16 = true,
    .needX16 = true, .call = call_sprite_text, ALL_OUTPUTS, .fuzz = fuzz_sprite_text,
    .m8At = {0x808435}},
@@ -15826,23 +15826,23 @@ const Routine routines[] = {
    .fuzz = fuzz_sprite_number},
   {.name = "sprite_group", .entry = 0x80B49E, .end = 0x80B535, .source = "src/text.c", .needM16 = true,
    .needX16 = true, .call = call_sprite_group, ALL_OUTPUTS, .fuzz = fuzz_sprite_group},
-  {.name = "func_83EA9B", .entry = 0x83EA9B, .end = 0x83EAC6, .source = "src/misc.c", .needM16 = true,
-   .lowWramDb = true, .call = call_func_83EA9B, ALL_OUTPUTS, .fuzz = fuzz_func_83EA9B},
+  {.name = "car_handling_load", .entry = 0x83EA9B, .end = 0x83EAC6, .source = "src/misc.c", .needM16 = true,
+   .lowWramDb = true, .call = call_car_handling_load, ALL_OUTPUTS, .fuzz = fuzz_car_handling_load},
   {.name = "oam_high_table", .entry = 0x818101, .end = 0x818487, .source = "src/sprites.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .call = call_oam_high_table, ALL_OUTPUTS, .fuzz = fuzz_oam_high_table},
   // enters the packer above after its own prologue: the other entry's prologue is a hole
   {.name = "oam_high_table_0b00", .entry = 0x8180F6, .end = 0x818487, .source = "src/sprites.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .call = call_oam_high_table_0b00, ALL_OUTPUTS, .fuzz = fuzz_oam_high_table_0b00,
    .holes = {{0x818101, 0x81810A}}},
-  {.name = "func_8ABB5C", .entry = 0x8ABB5C, .end = 0x8ABB99, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_func_8ABB5C, ALL_OUTPUTS, .fuzz = fuzz_big_number},
+  {.name = "password_bits_pull", .entry = 0x8ABB5C, .end = 0x8ABB99, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_password_bits_pull, ALL_OUTPUTS, .fuzz = fuzz_big_number},
   {.name = "password_encode", .entry = 0x8ABC8A, .end = 0x8ABCEA, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .db = 0x8A, .call = call_password_encode, ALL_OUTPUTS,
    .fuzz = fuzz_password_encode},
-  {.name = "func_8ABBF4", .entry = 0x8ABBF4, .end = 0x8ABC32, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_func_8ABBF4, ALL_OUTPUTS, .fuzz = fuzz_big_number},
-  {.name = "func_81FBB1", .entry = 0x81FBB1, .end = 0x81FC72, .source = "src/track.c", .needM16 = true,
-   .needX16 = true, .db = 0x7E, .fixedD = true, .call = call_func_81FBB1, ALL_OUTPUTS, .fuzz = fuzz_func_81FBB1},
+  {.name = "password_bits_push", .entry = 0x8ABBF4, .end = 0x8ABC32, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_password_bits_push, ALL_OUTPUTS, .fuzz = fuzz_big_number},
+  {.name = "car_segments_follow", .entry = 0x81FBB1, .end = 0x81FC72, .source = "src/track.c", .needM16 = true,
+   .needX16 = true, .db = 0x7E, .fixedD = true, .call = call_car_segments_follow, ALL_OUTPUTS, .fuzz = fuzz_car_segments_follow},
   {.name = "car_road_step", .entry = 0x81F887, .end = 0x81FA8F, .source = "src/track.c", .needM16 = true,
    .needX16 = true, .db = 0x7E, .fixedD = true, .call = call_car_road_step, .fuzz = fuzz_car_road_step},
   {.name = "player_road_limits", .entry = 0x83E8AB, .end = 0x83EA9B, .source = "src/track.c", .needM16 = true,
@@ -16013,10 +16013,10 @@ const Routine routines[] = {
   {.name = "fade_out_on_confirm_once", .entry = 0x8A8181, .end = 0x8A81BA, .source = "src/misc.c", .needM16 = true,
    .lowWramDb = true, .fixedD = true, .call = call_fade_out_on_confirm_once, ALL_OUTPUTS, .fuzz = fuzz_fade_out_on_confirm,
    .holes = {{0x8A8196, 0x8A81B0}}},  // (verify-cover-1: its tail; between, not its code)
-  {.name = "func_8A99D0", .entry = 0x8A99D0, .end = 0x8A99D6, .source = "src/misc.c", .needM16 = true,
-   .fixedD = true, .call = call_func_8A99D0, ALL_OUTPUTS, .fuzz = fuzz_dp_40_66},
-  {.name = "func_8A96C2", .entry = 0x8A96C2, .end = 0x8A96C8, .source = "src/misc.c", .needM16 = true,
-   .fixedD = true, .call = call_func_8A96C2, ALL_OUTPUTS, .fuzz = fuzz_dp_40_66},
+  {.name = "slot_end_default", .entry = 0x8A99D0, .end = 0x8A99D6, .source = "src/misc.c", .needM16 = true,
+   .fixedD = true, .call = call_slot_end_default, ALL_OUTPUTS, .fuzz = fuzz_dp_40_66},
+  {.name = "results_frame_count", .entry = 0x8A96C2, .end = 0x8A96C8, .source = "src/misc.c", .needM16 = true,
+   .fixedD = true, .call = call_results_frame_count, ALL_OUTPUTS, .fuzz = fuzz_dp_40_66},
   {.name = "shop_item_view_g", .entry = 0x80ABF6, .end = 0x80AC37, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .db = 0x81, .call = call_shop_item_view_g, .fuzz = fuzz_shop_item_view_g},
   {.name = "interrupt_vectors_init", .entry = 0x8080E4, .end = 0x808119, .source = "src/frame.c", .needM16 = true,
@@ -16172,8 +16172,8 @@ const Routine routines[] = {
    .needX16 = true, .fixedD = true, .call = call_race_message_update, .fuzz = fuzz_race_message_update},
   {.name = "vs_message_update", .entry = 0x82A0C6, .end = 0x82A134, .source = "src/text.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .call = call_vs_message_update, .fuzz = fuzz_race_message_update},
-  {.name = "func_82B769", .entry = 0x82B769, .end = 0x82B78D, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .call = call_func_82B769, ALL_OUTPUTS, .fuzz = fuzz_func_82B769},
+  {.name = "track_map_dot_put", .entry = 0x82B769, .end = 0x82B78D, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .call = call_track_map_dot_put, ALL_OUTPUTS, .fuzz = fuzz_track_map_dot_put},
   {.name = "empty_80B94F", .entry = 0x80B94F, .end = 0x80B950, .source = "src/misc.c", .call = call_empty, ALL_OUTPUTS},
   {.name = "sprite_number_point", .entry = 0x80855A, .end = 0x8085CA, .source = "src/text.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x81, .call = call_sprite_number_point, ALL_OUTPUTS,
@@ -16893,58 +16893,58 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .lowWramDb = true, .call = call_oam_finish, ALL_OUTPUTS, .fuzz = fuzz_oam_finish},
   {.name = "take_nibble16", .entry = 0x8085CA, .end = 0x8085DA, .source = "src/misc.c", .needM16 = true,
    .fixedD = true, .call = call_take_nibble16, ALL_OUTPUTS, .fuzz = fuzz_take_nibble16},
-  {.name = "func_82B78D", .entry = 0x82B78D, .end = 0x82B7B0, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .call = call_func_82B78D, ALL_OUTPUTS, .fuzz = fuzz_func_82B78D},
-  {.name = "func_82B7B0", .entry = 0x82B7B0, .end = 0x82B838, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .db = 0x83, .fixedD = true, .call = call_func_82B7B0, ALL_OUTPUTS, .fuzz = fuzz_func_82B7B0},
-  {.name = "func_82B838", .entry = 0x82B838, .end = 0x82B87A, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .call = call_func_82B838, ALL_OUTPUTS, .fuzz = fuzz_func_82B838},
-  {.name = "func_80DC5A", .entry = 0x80DC5A, .end = 0x80DCBB, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .db = 0x7F, .fixedD = true, .call = call_func_80DC5A, ALL_OUTPUTS, .fuzz = fuzz_func_80DC5A},
-  {.name = "func_8A9BB5", .entry = 0x8A9BB5, .end = 0x8A9BE2, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_8A9BB5, ALL_OUTPUTS, .fuzz = fuzz_func_8A9BB5},
-  {.name = "func_8A8EEF", .entry = 0x8A8EEF, .end = 0x8A8F02, .rtl = true, .source = "src/misc.c",
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_func_8A8EEF, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_8A9BAA", .entry = 0x8A9BAA, .end = 0x8A9BB5, .source = "src/misc.c", .needM16 = true,
-   .fixedD = true, .call = call_func_8A9BAA, ALL_OUTPUTS, .fuzz = fuzz_func_8A9BAA},
+  {.name = "track_map_dot_position", .entry = 0x82B78D, .end = 0x82B7B0, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .call = call_track_map_dot_position, ALL_OUTPUTS, .fuzz = fuzz_track_map_dot_position},
+  {.name = "track_map_dot_draw", .entry = 0x82B7B0, .end = 0x82B838, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .db = 0x83, .fixedD = true, .call = call_track_map_dot_draw, ALL_OUTPUTS, .fuzz = fuzz_track_map_dot_draw},
+  {.name = "track_map_block_restore", .entry = 0x82B838, .end = 0x82B87A, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .call = call_track_map_block_restore, ALL_OUTPUTS, .fuzz = fuzz_track_map_block_restore},
+  {.name = "window_table_head", .entry = 0x80DC5A, .end = 0x80DCBB, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .db = 0x7F, .fixedD = true, .call = call_window_table_head, ALL_OUTPUTS, .fuzz = fuzz_window_table_head},
+  {.name = "slot_take_best", .entry = 0x8A9BB5, .end = 0x8A9BE2, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .call = call_slot_take_best, ALL_OUTPUTS, .fuzz = fuzz_slot_take_best},
+  {.name = "objects_clear_all", .entry = 0x8A8EEF, .end = 0x8A8F02, .rtl = true, .source = "src/misc.c",
+   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_objects_clear_all, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+  {.name = "text_line_next", .entry = 0x8A9BAA, .end = 0x8A9BB5, .source = "src/misc.c", .needM16 = true,
+   .fixedD = true, .call = call_text_line_next, ALL_OUTPUTS, .fuzz = fuzz_text_line_next},
   {.name = "func_8A9BE2", .entry = 0x8A9BE2, .end = 0x8A9BF6, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .call = call_func_8A9BE2, ALL_OUTPUTS, .fuzz = fuzz_func_8A9BE2},
-  {.name = "func_8AB680", .entry = 0x8AB680, .end = 0x8AB6AA, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .db = 0x8A, .fixedD = true, .call = call_func_8AB680, ALL_OUTPUTS, .fuzz = fuzz_func_8AB680},
-  {.name = "func_83FC05", .entry = 0x83FC05, .end = 0x83FC65, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .call = call_func_83FC05, ALL_OUTPUTS, .fuzz = fuzz_func_83FC05},
+  {.name = "menu_flags_init", .entry = 0x8AB680, .end = 0x8AB6AA, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .db = 0x8A, .fixedD = true, .call = call_menu_flags_init, ALL_OUTPUTS, .fuzz = fuzz_menu_flags_init},
+  {.name = "track_object_in_reach", .entry = 0x83FC05, .end = 0x83FC65, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .call = call_track_object_in_reach, ALL_OUTPUTS, .fuzz = fuzz_track_object_in_reach},
   // its hit tail is at $83:FE16; $83:FDCD-$83:FE15 (another routine and unknown bytes) is a hole
-  {.name = "func_83FD8A", .entry = 0x83FD8A, .end = 0x83FE9A, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .call = call_func_83FD8A, ALL_OUTPUTS, .fuzz = fuzz_func_83FD8A,
+  {.name = "track_object_hit", .entry = 0x83FD8A, .end = 0x83FE9A, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .call = call_track_object_hit, ALL_OUTPUTS, .fuzz = fuzz_track_object_hit,
    .holes = {{0x83FDCD, 0x83FE16}}},
   // the bytes after its BRA are never run (a disabled test): a hole
-  {.name = "func_83FDCD", .entry = 0x83FDCD, .end = 0x83FDF7, .source = "src/misc.c", .needM16 = true,
-   .lowWramDb = true, .call = call_func_83FDCD, ALL_OUTPUTS, .fuzz = fuzz_func_83FDCD,
+  {.name = "track_object_hit_none", .entry = 0x83FDCD, .end = 0x83FDF7, .source = "src/misc.c", .needM16 = true,
+   .lowWramDb = true, .call = call_track_object_hit_none, ALL_OUTPUTS, .fuzz = fuzz_track_object_hit_none,
    .holes = {{0x83FDD4, 0x83FDF5}}},
-  {.name = "func_82EA49_85", .entry = 0x85CD78, .end = 0x85CDAF, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_82EA49, ALL_OUTPUTS, .fuzz = fuzz_func_82EA49},  // (vs-race-32)
-  {.name = "func_82EA49", .entry = 0x82EA49, .end = 0x82EA80, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_82EA49, ALL_OUTPUTS, .fuzz = fuzz_func_82EA49},
-  {.name = "func_82AB3F", .entry = 0x82AB3F, .end = 0x82AB9D, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .db = 0x7E, .fixedD = true, .call = call_func_82AB3F, ALL_OUTPUTS, .fuzz = fuzz_func_82AB3F},
-  {.name = "func_82A9B7", .entry = 0x82A9B7, .end = 0x82AA7B, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_82A9B7, ALL_OUTPUTS, .fuzz = fuzz_func_82A9B7},
-  {.name = "func_82AA7B", .entry = 0x82AA7B, .end = 0x82AB3F, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_82AA7B, ALL_OUTPUTS, .fuzz = fuzz_func_82AA7B},
+  {.name = "road_height_at_85", .entry = 0x85CD78, .end = 0x85CDAF, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .call = call_road_height_at, ALL_OUTPUTS, .fuzz = fuzz_road_height_at},  // (vs-race-32)
+  {.name = "road_height_at", .entry = 0x82EA49, .end = 0x82EA80, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .call = call_road_height_at, ALL_OUTPUTS, .fuzz = fuzz_road_height_at},
+  {.name = "car_screen_xy", .entry = 0x82AB3F, .end = 0x82AB9D, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .db = 0x7E, .fixedD = true, .call = call_car_screen_xy, ALL_OUTPUTS, .fuzz = fuzz_car_screen_xy},
+  {.name = "target_marker_track", .entry = 0x82A9B7, .end = 0x82AA7B, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .call = call_target_marker_track, ALL_OUTPUTS, .fuzz = fuzz_target_marker_track},
+  {.name = "target_marker_track_view2", .entry = 0x82AA7B, .end = 0x82AB3F, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .call = call_target_marker_track_view2, ALL_OUTPUTS, .fuzz = fuzz_target_marker_track_view2},
   {.name = "shake_step2", .entry = 0x829064, .end = 0x829139, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .call = call_shake_step2, ALL_OUTPUTS, .fuzz = fuzz_shake_step2},  // (two-race-6)
-  {.name = "func_82AC52", .entry = 0x82AC52, .end = 0x82AD0E, .source = "src/misc.c", .needM16 = true,
-   .lowWramDb = true, .fixedD = true, .call = call_func_82AC52, ALL_OUTPUTS, .fuzz = fuzz_func_82AC52},
+  {.name = "engine_sound_update", .entry = 0x82AC52, .end = 0x82AD0E, .source = "src/misc.c", .needM16 = true,
+   .lowWramDb = true, .fixedD = true, .call = call_engine_sound_update, ALL_OUTPUTS, .fuzz = fuzz_engine_sound_update},
   {.name = "decompress_to_vram", .entry = 0x808381, .end = 0x8083AD, .source = "src/video_dma.c", .needM16 = true,
    .needX16 = true, .call = call_decompress_to_vram, ALL_OUTPUTS, .fuzz = fuzz_decompress_to_vram},
   {.name = "decompress_to_vram_long", .entry = 0x80837D, .end = 0x808381, .rtl = true, .source = "src/video_dma.c",
    .needM16 = true, .needX16 = true, .call = call_decompress_to_vram, ALL_OUTPUTS, .fuzz = fuzz_decompress_to_vram},
   {.name = "clear_vram", .entry = 0x8A8DEC, .end = 0x8A8E19, .rtl = true, .source = "src/video_dma.c",
    .call = call_clear_vram, ALL_OUTPUTS, .fuzz = fuzz_nothing},
-  {.name = "func_80F3C4", .entry = 0x80F3C4, .end = 0x80F3F4, .source = "src/video_dma.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_func_80F3C4, ALL_OUTPUTS, .fuzz = fuzz_upload_half},
-  {.name = "func_80F3F4", .entry = 0x80F3F4, .end = 0x80F424, .source = "src/video_dma.c", .needM16 = true,
-   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_func_80F3F4, ALL_OUTPUTS, .fuzz = fuzz_upload_half},
+  {.name = "intro_upload_part_a", .entry = 0x80F3C4, .end = 0x80F3F4, .source = "src/video_dma.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_intro_upload_part_a, ALL_OUTPUTS, .fuzz = fuzz_upload_half},
+  {.name = "intro_upload_part_b", .entry = 0x80F3F4, .end = 0x80F424, .source = "src/video_dma.c", .needM16 = true,
+   .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_intro_upload_part_b, ALL_OUTPUTS, .fuzz = fuzz_upload_half},
   // 16 entries, 12 bytes apart, sharing the tail at $80:F56D: the entries after each one are a hole
   {.name = "upload_slice_0", .entry = 0x80F4AD, .end = 0x80F595, .source = "src/video_dma.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_upload_slice_0, ALL_OUTPUTS, .fuzz = fuzz_upload_half, .holes = {{0x80F4B9, 0x80F56D}}},
@@ -17057,7 +17057,7 @@ static void call_password_show(const Regs* in, Regs* out) {
 // The password entry whole ($8A:B232): the caret's slide, the typing, the check (the codes'
 // handlers, the menus' submenu after a star name, a wrong one's message: two-race-45's password_wrong)
 // (exit: a valid password returns after its last STA of $03DC, A = $03DC, V clear and C
-// func_8ABF76's; after a code, at the found test's RTS, A = D+$52 and C set by the search)
+// money_to_bcd's; after a code, at the found test's RTS, A = D+$52 and C set by the search)
 static void call_password_entry(const Regs* in, Regs* out) {
   (void)in;
   bool carry;

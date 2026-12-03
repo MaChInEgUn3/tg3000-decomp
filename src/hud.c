@@ -62,7 +62,7 @@ void race_lights_draw(uint16_t dp) {
       wr16(dp + 0x3C, (uint16_t)(count - 1));
       if(rd16(dp + 0x3C) == 0) {
         uint16_t keep = rd16(dp + 0x14);
-        func_80D6F3(rom16(0x81CB14 + (uint32_t)(uint16_t)(n << 1)));
+        velocity_toward_target(rom16(0x81CB14 + (uint32_t)(uint16_t)(n << 1)));
         wr16(dp + 0x14, keep);
         count = 0;
       }

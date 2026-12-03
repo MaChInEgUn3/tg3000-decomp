@@ -45,7 +45,7 @@ a port needs no `dsp4.rom`. Known limits are listed in `src/dsp4.h` and `docs/DE
 | Code bytes | 118,896 (`0x1D070`) |
 | Data bytes | 826,023 (`0xC9AA7`) |
 | Routine entry points in C, verified by the differential test | **927** |
-| Last full re-verification of every routine | 2026-12-03T03:33:49Z |
+| Last full re-verification of every routine | 2026-12-03T04:28:30Z |
 | Of those, verified at an earlier commit, the code only added to since | 0 (all against this code) |
 | Code bytes inside verified C routines | **114,719 / 118,896 (96.49%)** |
 

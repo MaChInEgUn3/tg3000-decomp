@@ -12,7 +12,7 @@
 #define LINES_B 0x0D40
 
 // Build both tables into the back buffer and swap buffers. Returns the old back offset.
-uint16_t func_80F745(void);
+uint16_t zoom_line_tables_build(void);
 
 // $80:FA5B: a curved two-edge line table at $1500 (D = $0100; r = the byte D+$42). The step
 // q = $A000 / r (the CPU divider: $FFFF for 0) is kept in D+$17; a position p (D+$14, from

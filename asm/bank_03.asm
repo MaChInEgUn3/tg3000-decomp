@@ -438,7 +438,7 @@ CODE_838949:
     sta.w $1546,x               ; $838985
 CODE_838988:
     rts                         ; $838988
-func_838989:
+race_view_scrolls:
     ldx.b $E2                   ; $838989
     lda.w $0026                 ; $83898B
     bit.w #$0010                ; $83898E
@@ -702,8 +702,8 @@ pads_read_long_2:
 race_upload_queue_drain_long:
     jsr.w race_upload_queue_drain; $8396D1
     rtl                         ; $8396D4
-func_838989_long:
-    jsr.w func_838989           ; $8396D5
+race_view_scrolls_long:
+    jsr.w race_view_scrolls     ; $8396D5
     rtl                         ; $8396D8
     jsr.w mode1_view_scrolls    ; $8396D9
     rtl                         ; $8396DC
@@ -3898,7 +3898,7 @@ player_frame_setup:
     clc                         ; $83E2EF
     adc.l $86DAD9,x             ; $83E2F0
     tax                         ; $83E2F4
-    jsr.w func_83EA9B           ; $83E2F5
+    jsr.w car_handling_load     ; $83E2F5
     sta.w $022B                 ; $83E2F8
     lda.w $0393                 ; $83E2FB
     and.w #$00FF                ; $83E2FE
@@ -4048,7 +4048,7 @@ mode1_player2_frame_setup:
     clc                         ; $83E449
     adc.l $86DAD9,x             ; $83E44A
     tax                         ; $83E44E
-    jsr.w func_83EA9B           ; $83E44F
+    jsr.w car_handling_load     ; $83E44F
     sta.w $02DE                 ; $83E452
     lda.w $03C2                 ; $83E455
     and.w #$00FF                ; $83E458
@@ -4202,7 +4202,7 @@ vs_player1_frame_setup:
     clc                         ; $83E5BB
     adc.l $86DAD9,x             ; $83E5BC
     tax                         ; $83E5C0
-    jsr.w func_83EA9B           ; $83E5C1
+    jsr.w car_handling_load     ; $83E5C1
     sta.w $022B                 ; $83E5C4
     jsr.w vs_car_parts          ; $83E5C7
     lda.l $86DD45               ; $83E5CA
@@ -4277,7 +4277,7 @@ vs_player2_frame_setup:
     clc                         ; $83E671
     adc.l $86DAD9,x             ; $83E672
     tax                         ; $83E676
-    jsr.w func_83EA9B           ; $83E677
+    jsr.w car_handling_load     ; $83E677
     sta.w $02DE                 ; $83E67A
     jsr.w vs_car_parts          ; $83E67D
     lda.l $86DD45               ; $83E680
@@ -4326,7 +4326,7 @@ vs_player3_frame_setup:
     clc                         ; $83E72A
     adc.l $86DAD9,x             ; $83E72B
     tax                         ; $83E72F
-    jsr.w func_83EA9B           ; $83E730
+    jsr.w car_handling_load     ; $83E730
     sta.w $028D                 ; $83E733
     jsr.w vs_car_parts          ; $83E736
     lda.l $86DD45               ; $83E739
@@ -4375,7 +4375,7 @@ vs_player4_frame_setup:
     clc                         ; $83E7E3
     adc.l $86DAD9,x             ; $83E7E4
     tax                         ; $83E7E8
-    jsr.w func_83EA9B           ; $83E7E9
+    jsr.w car_handling_load     ; $83E7E9
     sta.w $0340                 ; $83E7EC
     jsr.w vs_car_parts          ; $83E7EF
     lda.l $86DD45               ; $83E7F2
@@ -4665,7 +4665,7 @@ CODE_83EA93:
 CODE_83EA99:
     plb                         ; $83EA99
     rts                         ; $83EA9A
-func_83EA9B:
+car_handling_load:
     lda.l $86DB47,x             ; $83EA9B
     sta.w $1EA2                 ; $83EA9F
     lda.l $86DB99,x             ; $83EAA2
@@ -4746,13 +4746,13 @@ CODE_83EB31:
     lda.w #$FF1B                ; $83EB51
     ldx.w $1EBE                 ; $83EB54
     ldy.w #$003C                ; $83EB57
-    jsr.w func_83FE9A           ; $83EB5A
+    jsr.w sound_request_cooldown; $83EB5A
     bra CODE_83EB6B             ; $83EB5D
 CODE_83EB5F:
     lda.w #$FF1C                ; $83EB5F
     ldx.w $1EBE                 ; $83EB62
     ldy.w #$0000                ; $83EB65
-    jsr.w func_83FE9A           ; $83EB68
+    jsr.w sound_request_cooldown; $83EB68
 CODE_83EB6B:
     lda.b $31                   ; $83EB6B
     sec                         ; $83EB6D
@@ -4780,7 +4780,7 @@ CODE_83EB76:
     lda.w #$FF29                ; $83EB9E
     ldx.w $1EBE                 ; $83EBA1
     ldy.w #$0000                ; $83EBA4
-    jsr.w func_83FE9A           ; $83EBA7
+    jsr.w sound_request_cooldown; $83EBA7
     ldx.w $1EBA                 ; $83EBAA
     lda.w #$0008                ; $83EBAD
     ora.l $7EFADE,x             ; $83EBB0
@@ -4807,7 +4807,7 @@ CODE_83EBC3:
     lda.w #$FF1D                ; $83EBE1
     ldx.w $1EBE                 ; $83EBE4
     ldy.w #$0000                ; $83EBE7
-    jsr.w func_83FE9A           ; $83EBEA
+    jsr.w sound_request_cooldown; $83EBEA
 CODE_83EBED:
     bit.w $1F31                 ; $83EBED
     bmi CODE_83EC1D             ; $83EBF0
@@ -4830,7 +4830,7 @@ CODE_83EC11:
     ldx.w $1EBE                 ; $83EC11
     lda.w #$7F21                ; $83EC14
     ldy.w #$0000                ; $83EC17
-    jsr.w func_83FE9A           ; $83EC1A
+    jsr.w sound_request_cooldown; $83EC1A
 CODE_83EC1D:
     lda.w #$0040                ; $83EC1D
     bit.w $1E9C                 ; $83EC20
@@ -5176,7 +5176,7 @@ CODE_83EF1F:
     clc                         ; $83EF2A
     adc.l $86DAD9,x             ; $83EF2B
     tax                         ; $83EF2F
-    jsr.w func_83EA9B           ; $83EF30
+    jsr.w car_handling_load     ; $83EF30
     sta.b $2B                   ; $83EF33
     bit.w $1F31                 ; $83EF35
     bmi CODE_83EF3F             ; $83EF38
@@ -5647,7 +5647,7 @@ CODE_83F32F:
     ldx.w $1EBE                 ; $83F34C
     lda.w #$4F21                ; $83F34F
     ldy.w #$0000                ; $83F352
-    jsr.w func_83FE9A           ; $83F355
+    jsr.w sound_request_cooldown; $83F355
     bra CODE_83F35C             ; $83F358
 CODE_83F35A:
     stz.b $46                   ; $83F35A
@@ -5929,7 +5929,7 @@ CODE_83F590:
     ldx.w $1EBE                 ; $83F5A9
     lda.w #$FF20                ; $83F5AC
     ldy.w #$0000                ; $83F5AF
-    jsr.w func_83FE9A           ; $83F5B2
+    jsr.w sound_request_cooldown; $83F5B2
 CODE_83F5B5:
     jmp.w $F647                 ; $83F5B5
     lda.w #$003B                ; $83F5B8
@@ -5965,7 +5965,7 @@ CODE_83F5EA:
     ldx.w $1EBE                 ; $83F603
     lda.w #$FF14                ; $83F606
     ldy.w #$0000                ; $83F609
-    jsr.w func_83FE9A           ; $83F60C
+    jsr.w sound_request_cooldown; $83F60C
     bra CODE_83F647             ; $83F60F
     lda.w #$0258                ; $83F611
     sta.b $48                   ; $83F614
@@ -5984,7 +5984,7 @@ CODE_83F5EA:
     lda.w #$FF29                ; $83F637
     ldx.w $1EBE                 ; $83F63A
     ldy.w #$0000                ; $83F63D
-    jsr.w func_83FE9A           ; $83F640
+    jsr.w sound_request_cooldown; $83F640
     bra CODE_83F647             ; $83F643
     stz.b $4C                   ; $83F645
 CODE_83F647:
@@ -6013,7 +6013,7 @@ CODE_83F647:
     ldx.w $1EBE                 ; $83F681
     lda.w #$FF26                ; $83F684
     ldy.w #$0000                ; $83F687
-    jsr.w func_83FE9A           ; $83F68A
+    jsr.w sound_request_cooldown; $83F68A
 CODE_83F68D:
     lda.w #$0000                ; $83F68D
     sta.l $308000               ; $83F690
@@ -6267,7 +6267,7 @@ CODE_83F8D0:
     lda.w #$FF2A                ; $83F8DF
     ldx.w $1EBE                 ; $83F8E2
     ldy.w #$0000                ; $83F8E5
-    jsr.w func_83FE9A           ; $83F8E8
+    jsr.w sound_request_cooldown; $83F8E8
     dec.w $0120                 ; $83F8EB
     bra CODE_83F914             ; $83F8EE
     lda.b $44                   ; $83F8F0
@@ -6443,10 +6443,10 @@ CODE_83FA4D:
     jmp.w $FA63                 ; $83FA59
 CODE_83FA5C:
     lda.w $0128                 ; $83FA5C
-    jsr.w func_83FD8A           ; $83FA5F
+    jsr.w track_object_hit      ; $83FA5F
     rts                         ; $83FA62
     lda.w $0128                 ; $83FA63
-    jsr.w func_83FDCD           ; $83FA66
+    jsr.w track_object_hit_none ; $83FA66
     rts                         ; $83FA69
 track_object_bump:
     stz.w $012A                 ; $83FA6A
@@ -6477,7 +6477,7 @@ CODE_83FA83:
     lda.w #$FF1D                ; $83FAA2
     ldx.w $1EBE                 ; $83FAA5
     ldy.w #$0000                ; $83FAA8
-    jsr.w func_83FE9A           ; $83FAAB
+    jsr.w sound_request_cooldown; $83FAAB
     bra CODE_83FAD5             ; $83FAAE
 CODE_83FAB0:
     ldx.w $011C                 ; $83FAB0
@@ -6492,13 +6492,13 @@ CODE_83FAB0:
     lda.w #$FF1D                ; $83FAC7
     ldx.w $1EBE                 ; $83FACA
     ldy.w #$0000                ; $83FACD
-    jsr.w func_83FE9A           ; $83FAD0
+    jsr.w sound_request_cooldown; $83FAD0
     bra CODE_83FAD5             ; $83FAD3
 CODE_83FAD5:
     clc                         ; $83FAD5
     rts                         ; $83FAD6
 track_object_money:
-    jsr.w func_83FC05           ; $83FAD7
+    jsr.w track_object_in_reach ; $83FAD7
     bcc CODE_83FB14             ; $83FADA
     ldx.w $011A                 ; $83FADC
     lda.w #$0000                ; $83FADF
@@ -6516,7 +6516,7 @@ track_object_money:
     ldx.w $1EBE                 ; $83FAFE
     lda.w #$FF19                ; $83FB01
     ldy.w #$0000                ; $83FB04
-    jsr.w func_83FE9A           ; $83FB07
+    jsr.w sound_request_cooldown; $83FB07
     lda.w #$801E                ; $83FB0A
     sta.b $4A                   ; $83FB0D
     lda.w #$0047                ; $83FB0F
@@ -6524,7 +6524,7 @@ track_object_money:
 CODE_83FB14:
     rts                         ; $83FB14
 track_object_count:
-    jsr.w func_83FC05           ; $83FB15
+    jsr.w track_object_in_reach ; $83FB15
     bcc CODE_83FB49             ; $83FB18
     ldx.w $1F2E                 ; $83FB1A
     lda.b $4E                   ; $83FB1D
@@ -6538,7 +6538,7 @@ track_object_count:
     ldx.w $1EBE                 ; $83FB33
     lda.w #$FF19                ; $83FB36
     ldy.w #$0000                ; $83FB39
-    jsr.w func_83FE9A           ; $83FB3C
+    jsr.w sound_request_cooldown; $83FB3C
     lda.w #$801E                ; $83FB3F
     sta.b $4A                   ; $83FB42
     lda.w #$004C                ; $83FB44
@@ -6546,7 +6546,7 @@ track_object_count:
 CODE_83FB49:
     rts                         ; $83FB49
 track_object_random:
-    jsr.w func_83FC05           ; $83FB4A
+    jsr.w track_object_in_reach ; $83FB4A
     bcc CODE_83FB75             ; $83FB4D
     ldx.w $011A                 ; $83FB4F
     lda.w #$0000                ; $83FB52
@@ -6554,7 +6554,7 @@ track_object_random:
     ldx.w $1EBE                 ; $83FB59
     lda.w #$FF19                ; $83FB5C
     ldy.w #$0000                ; $83FB5F
-    jsr.w func_83FE9A           ; $83FB62
+    jsr.w sound_request_cooldown; $83FB62
     lda.w #$801E                ; $83FB65
     sta.b $4A                   ; $83FB68
     jsl.l rng_next_long         ; $83FB6A
@@ -6612,7 +6612,7 @@ CODE_83FBA7:
     lda.w #$004E                ; $83FBFF static
     sta.b $33                   ; $83FC02 static
     rts                         ; $83FC04 static
-func_83FC05:
+track_object_in_reach:
     ldx.w $011A                 ; $83FC05
     lda.l $7E8CB3,x             ; $83FC08
     and.w #$00FF                ; $83FC0C
@@ -6685,63 +6685,63 @@ CODE_83FC7E:
     jmp.w ($FC90,x)             ; $83FC8D
     incbin !baserom:$1FC90..$1FC98
     lda.w $0128                 ; $83FC98
-    jsr.w func_83FD8A           ; $83FC9B
+    jsr.w track_object_hit      ; $83FC9B
     bcs CODE_83FCCB             ; $83FC9E
     lda.w $0128                 ; $83FCA0
     eor.w #$FFFF                ; $83FCA3
     inc a                       ; $83FCA6
     sta.w $0128                 ; $83FCA7
-    jsr.w func_83FD8A           ; $83FCAA
+    jsr.w track_object_hit      ; $83FCAA
     bcs CODE_83FCCB             ; $83FCAD
     lda.w $0128                 ; $83FCAF
     sec                         ; $83FCB2
     sbc.w #$0080                ; $83FCB3
     sta.w $0128                 ; $83FCB6
-    jsr.w func_83FD8A           ; $83FCB9
+    jsr.w track_object_hit      ; $83FCB9
     bcs CODE_83FCCB             ; $83FCBC
     lda.w $0128                 ; $83FCBE
     eor.w #$FFFF                ; $83FCC1
     inc a                       ; $83FCC4
     sta.w $0128                 ; $83FCC5
-    jsr.w func_83FD8A           ; $83FCC8
+    jsr.w track_object_hit      ; $83FCC8
 CODE_83FCCB:
     rts                         ; $83FCCB
     lda.w $0128                 ; $83FCCC
-    jsr.w func_83FD8A           ; $83FCCF
+    jsr.w track_object_hit      ; $83FCCF
     bcs CODE_83FCF1             ; $83FCD2
     lda.w $0128                 ; $83FCD4
-    jsr.w func_83FDCD           ; $83FCD7
+    jsr.w track_object_hit_none ; $83FCD7
     bcs CODE_83FCF1             ; $83FCDA
     lda.w $0128                 ; $83FCDC
     eor.w #$FFFF                ; $83FCDF
     inc a                       ; $83FCE2
     sta.w $0128                 ; $83FCE3
-    jsr.w func_83FD8A           ; $83FCE6
+    jsr.w track_object_hit      ; $83FCE6
     bcs CODE_83FCF1             ; $83FCE9
     lda.w $0128                 ; $83FCEB
-    jsr.w func_83FDCD           ; $83FCEE
+    jsr.w track_object_hit_none ; $83FCEE
 CODE_83FCF1:
     rts                         ; $83FCF1
     lda.w $0128                 ; $83FCF2
-    jsr.w func_83FDCD           ; $83FCF5
+    jsr.w track_object_hit_none ; $83FCF5
     bcs CODE_83FD25             ; $83FCF8
     lda.w $0128                 ; $83FCFA
     eor.w #$FFFF                ; $83FCFD
     inc a                       ; $83FD00
     sta.w $0128                 ; $83FD01
-    jsr.w func_83FDCD           ; $83FD04
+    jsr.w track_object_hit_none ; $83FD04
     bcs CODE_83FD25             ; $83FD07
     lda.w $0128                 ; $83FD09
     sec                         ; $83FD0C
     sbc.w #$0080                ; $83FD0D
     sta.w $0128                 ; $83FD10
-    jsr.w func_83FDCD           ; $83FD13
+    jsr.w track_object_hit_none ; $83FD13
     bcs CODE_83FD25             ; $83FD16
     lda.w $0128                 ; $83FD18
     eor.w #$FFFF                ; $83FD1B
     inc a                       ; $83FD1E
     sta.w $0128                 ; $83FD1F
-    jsr.w func_83FDCD           ; $83FD22
+    jsr.w track_object_hit_none ; $83FD22
 CODE_83FD25:
     rts                         ; $83FD25
 car_set_53_1:
@@ -6793,7 +6793,7 @@ car_object_stop:
     sta.b $5E                   ; $83FD87
 CODE_83FD89:
     rts                         ; $83FD89
-func_83FD8A:
+track_object_hit:
     bit.w $0120                 ; $83FD8A
     bmi CODE_83FDAC             ; $83FD8D
     sec                         ; $83FD8F
@@ -6821,7 +6821,7 @@ CODE_83FDC1:
     cmp.l $83826E,x             ; $83FDC4
     bpl CODE_83FDAC             ; $83FDC8
     jmp.w $FE16                 ; $83FDCA
-func_83FDCD:
+track_object_hit_none:
     bit.w $0120                 ; $83FDCD
     bmi CODE_83FDF5             ; $83FDD0
     bra CODE_83FDF5             ; $83FDD2
@@ -6835,7 +6835,7 @@ CODE_83FDF5:
     ldx.w $1EBE                 ; $83FE1B
     lda.w #$FF23                ; $83FE1E
     ldy.w #$0000                ; $83FE21
-    jsr.w func_83FE9A           ; $83FE24
+    jsr.w sound_request_cooldown; $83FE24
     bit.w $1F31                 ; $83FE27
     bmi CODE_83FE55             ; $83FE2A
     lda.w #$0000                ; $83FE2C
@@ -6891,7 +6891,7 @@ CODE_83FE8A:
     ror.b $16                   ; $83FE96
     sec                         ; $83FE98
     rts                         ; $83FE99
-func_83FE9A:
+sound_request_cooldown:
     bit.w $047C                 ; $83FE9A
     bmi CODE_83FEB8             ; $83FE9D
     pha                         ; $83FE9F

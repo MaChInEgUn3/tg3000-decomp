@@ -73,19 +73,19 @@ void clear_vram(void) {
 }
 
 // Upload part of a picture built in WRAM, then step the frame counter $013E and rebuild
-// the line tables (inverse_scale, func_80F745).
+// the line tables (inverse_scale, zoom_line_tables_build).
 static uint16_t upload_half_sized(uint16_t vram_word, uint32_t src, uint32_t size) {
   video_upload_vram(vram_word, src, size);
   wr16(DP + 0x3E, (uint16_t)(rd16(DP + 0x3E) + 1));
   inverse_scale(DP);
-  return func_80F745();
+  return zoom_line_tables_build();
 }
 
-// TG3000_ROUTINE($80:F3C4) func_80F3C4
-uint16_t func_80F3C4(void) { return upload_half_sized(0x3100, 0x7E2000, 0x04A0); }
+// TG3000_ROUTINE($80:F3C4) intro_upload_part_a
+uint16_t intro_upload_part_a(void) { return upload_half_sized(0x3100, 0x7E2000, 0x04A0); }
 
-// TG3000_ROUTINE($80:F3F4) func_80F3F4
-uint16_t func_80F3F4(void) { return upload_half_sized(0x3350, 0x7E24A0, 0x04A0); }
+// TG3000_ROUTINE($80:F3F4) intro_upload_part_b
+uint16_t intro_upload_part_b(void) { return upload_half_sized(0x3350, 0x7E24A0, 0x04A0); }
 
 // TG3000_ROUTINE($80:F4AD) upload_slice: slice 0 (and $80:F4B9, $80:F4C5, ... every 12
 // bytes up to $80:F561 for slices 1-15; they share the tail at $80:F56D)
@@ -93,14 +93,14 @@ uint16_t upload_slice(int slice) {
   return upload_half_sized((uint16_t)(slice * 0x030A), 0x7E3040 + (uint32_t)slice * 0x0614, 0x0614);
 }
 
-// TG3000_ROUTINE($8A:B994) func_8AB994
-uint16_t func_8AB994(uint16_t dp) {
+// TG3000_ROUTINE($8A:B994) menu_bg_gfx_load
+uint16_t menu_bg_gfx_load(uint16_t dp) {
   decompress_to_vram(dp, 0x88, 0xFEC3, 0x0800);
   return decompress_to_vram(dp, 0x88, 0xF87F, 0x1000);
 }
 
-// TG3000_ROUTINE($8A:BA55) func_8ABA55
-void func_8ABA55(uint16_t dp) {
+// TG3000_ROUTINE($8A:BA55) menu_gfx_load
+void menu_gfx_load(uint16_t dp) {
   decompress_to_vram(dp, 0x96, 0xEE52, 0x4000);
   decompress_to_vram(dp, 0x85, 0xFA8B, 0x7000);
   upload_cgram_now(0x00, 0x8A, 0xC658, 0x0200);

@@ -57,12 +57,12 @@ bool race_upload_queue_drain(void) {
 // TG3000_ROUTINE($83:96D1) race_upload_queue_drain_long (long)
 bool race_upload_queue_drain_long(void) { return race_upload_queue_drain(); }
 
-// TG3000_ROUTINE($83:8989) func_838989
+// TG3000_ROUTINE($83:8989) race_view_scrolls
 //
 // Unless the game is paused ($0026 bit 4), adds the signed word $01CC to the 24-bit value
 // at $00D4. Then writes its upper word + $3C to the two words at $1536 and $1556 (indexed
 // by $00E2); when $1F32 is negative, the first gets that word less an eighth instead.
-void func_838989(void) {
+void race_view_scrolls(void) {
   uint16_t x = rd16(0x00E2);
   if(!(rd16(0x0026) & 0x0010)) {
     uint16_t step = rd16(0x01CC);
@@ -76,8 +76,8 @@ void func_838989(void) {
   if(rd16(0x1F32) & 0x8000) wr16((uint16_t)(0x1536 + x), (uint16_t)(pos - (pos >> 3)));
 }
 
-// TG3000_ROUTINE($83:96D5) func_838989_long (long)
-void func_838989_long(void) { func_838989(); }
+// TG3000_ROUTINE($83:96D5) race_view_scrolls_long (long)
+void race_view_scrolls_long(void) { race_view_scrolls(); }
 
 // The 24-bit value at `at` plus the signed word `step` (the original's 16-bit ADC, then its
 // carry and the step's sign into the high byte).
@@ -89,7 +89,7 @@ static void add24_signed(uint16_t at, uint16_t step) {
 
 // TG3000_ROUTINE($83:886A) vs_view_scrolls
 //
-// func_838989 for the VS race's split screen: unless the game is paused ($0026 bit 4), four
+// race_view_scrolls for the VS race's split screen: unless the game is paused ($0026 bit 4), four
 // 24-bit values move by their signed steps ($00D4 by $01CC, $00D7 by $01D4, $00DA by $01D0,
 // $00DD by $01D8). Then their upper words go to the views' words, indexed by $00E2: the
 // first two + $3C at $1536 and $1546, the last two - $4C at $1556 and $1566.
@@ -113,7 +113,7 @@ void vs_view_scrolls(void) {
 // ($0026 bit 4), two 24-bit values move by their signed steps ($00D4 by $01CC, $00D7 by $01D0).
 // Their upper words + $3C go to the views' words, indexed by $00E2: the first to $1536 and
 // $1556, the second to $1546 and $1566. When $1F32 is negative (never run; two-race-50, from its
-// bytes), $1536 and $1546 get their upper words less an eighth instead, as func_838989's first.
+// bytes), $1536 and $1546 get their upper words less an eighth instead, as race_view_scrolls's first.
 void mode1_view_scrolls(void) {
   const uint16_t x = rd16(0x00E2);
   if(!(rd16(0x0026) & 0x0010)) {
@@ -125,7 +125,7 @@ void mode1_view_scrolls(void) {
   wr16((uint16_t)(0x1556 + x), first);
   wr16((uint16_t)(0x1546 + x), second);
   wr16((uint16_t)(0x1566 + x), second);
-  if(rd16(0x1F32) & 0x8000) {  // (two-race-50, from its bytes; never run) as func_838989's, for both
+  if(rd16(0x1F32) & 0x8000) {  // (two-race-50, from its bytes; never run) as race_view_scrolls's, for both
     const uint16_t a = rd16(0x00D5), b = rd16(0x00D8);
     wr16((uint16_t)(0x1536 + x), (uint16_t)(a - (a >> 3)));
     wr16((uint16_t)(0x1546 + x), (uint16_t)(b - (b >> 3)));
@@ -1357,7 +1357,7 @@ void nmi_race_full(void) {
   dma_hdma_set_indirect_bank(6, 0x83);
   dma_hdma_set_indirect_bank(4, 0x7E);
   video_hdma_enable(0x70);
-  func_838989_long();
+  race_view_scrolls_long();
   video_set_window_bg12(rd8(0x01B0));
   video_set_window_obj(rd8(0x01B1));
   video_set_fixed_color(rd8(0x01B4));

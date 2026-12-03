@@ -25,8 +25,8 @@
 #include "track.h"
 #include "util.h"
 
-// TG3000_ROUTINE($81:F251) func_81F251
-void func_81F251(void) {}
+// TG3000_ROUTINE($81:F251) cars_order_nop
+void cars_order_nop(void) {}
 
 // TG3000_ROUTINE($8A:8001) clear_dp_scratch (long call)
 void clear_dp_scratch(void) {
@@ -37,8 +37,8 @@ void clear_dp_scratch(void) {
 #define ORDER_LAST 0x1E90
 #define ORDER_NEXT 0xFACD   // in bank $7E
 
-// TG3000_ROUTINE($81:F1FC) func_81F1FC
-uint16_t func_81F1FC(void) {
+// TG3000_ROUTINE($81:F1FC) cars_order_relink
+uint16_t cars_order_relink(void) {
   uint16_t index = rd16(ORDER_LIST);
   for(uint16_t i = 0; i < 0x26; i += 2) {
     uint16_t value = rd16(ORDER_LIST + 2 + i);
@@ -50,8 +50,8 @@ uint16_t func_81F1FC(void) {
   return first;
 }
 
-// TG3000_ROUTINE($8A:A216) func_8AA216
-void func_8AA216(uint16_t entry) {
+// TG3000_ROUTINE($8A:A216) sprite_frame_column
+void sprite_frame_column(uint16_t entry) {
   uint16_t slot = take_slot(DP + 0x8C);
   wr16(0x0500 + slot, 0xFFFF);
   wr16(0x0600 + slot, rd16(0x0D60 + entry));
@@ -65,8 +65,8 @@ void func_8AA216(uint16_t entry) {
   wr16(0x0D60 + entry, (uint16_t)(rd16(0x0D60 + entry) + 8));
 }
 
-// TG3000_ROUTINE($8A:92CF) func_8A92CF
-uint16_t func_8A92CF(uint16_t slot) {
+// TG3000_ROUTINE($8A:92CF) scene_object_small
+uint16_t scene_object_small(uint16_t slot) {
   uint16_t x = rd16(DP + 0x7A), y = rd16(DP + 0x7C);
   wr16(0x06C0 + slot, x);
   wr16(0x06C2 + slot, (uint16_t)(x + 0x10));
@@ -86,8 +86,8 @@ uint16_t tilemap_offset(void) {
   return (uint16_t)((rd16(DP + 0x38) << 6) + column);
 }
 
-// TG3000_ROUTINE($8A:B700) func_8AB700
-void func_8AB700(void) {
+// TG3000_ROUTINE($8A:B700) text_odd_half_shift
+void text_odd_half_shift(void) {
   int16_t i = (int16_t)(rd16(DP + 0x3C) - 10);
   if(i < 0) return;
   wr16(0x0D04 + (uint16_t)i, (rd16(DP + 0x5A) & 1) ? 4 : 0);
@@ -114,8 +114,8 @@ void byte_buffer_push(uint8_t b) {
   wr8(DP + 0x60, (uint8_t)(rd8(DP + 0x60) + 1));
 }
 
-// TG3000_ROUTINE($8A:B942) func_8AB942
-void func_8AB942(void) {
+// TG3000_ROUTINE($8A:B942) wipe_columns_step
+void wipe_columns_step(void) {
   uint16_t base = rd16(DP + 0x70);
   for(int row = 0; row < 0x1C; row++) {
     uint32_t ptr = ((uint32_t)rd8(DP + 0x72) << 16) | rd16(DP + 0x70);
@@ -137,8 +137,8 @@ void clear_object_slots(void) {
   for(int i = 0xF6; i >= 0; i -= 2) wr16(0x0500 + i, 0);
 }
 
-// TG3000_ROUTINE($8A:A469) func_8AA469
-void func_8AA469(void) {
+// TG3000_ROUTINE($8A:A469) menu_frame_target_set
+void menu_frame_target_set(void) {
   wr16(0x0D90, (uint16_t)((rd16(DP + 0x3C) << 3) - 0x1C));
   wr16(0x0D78, (uint16_t)(rd16(DP + 0x5A) << 3));
 }
@@ -162,8 +162,8 @@ uint16_t take_nibble(uint16_t dp) {
   return (uint16_t)(v >> 28);
 }
 
-// TG3000_ROUTINE($83:FE9A) func_83FE9A
-bool func_83FE9A(uint16_t dp, uint16_t a, uint16_t x, uint16_t y) {
+// TG3000_ROUTINE($83:FE9A) sound_request_cooldown
+bool sound_request_cooldown(uint16_t dp, uint16_t a, uint16_t x, uint16_t y) {
   if(rd16(0x047C) & 0x8000) return false;
   if(rd16(dp + 0x23) != 0) {
     uint16_t left = (uint16_t)(rd16(dp + 0x23) - rd16(0x1E9E));
@@ -204,7 +204,7 @@ void sprite_frame(uint16_t entry) {
   wr16(0x0D60 + entry, (uint16_t)(left + 8));
   while(rd16(0x0D70 + entry) >= 8) {  // middle columns, 8 pixels each
     wr16(0x0D70 + entry, (uint16_t)(rd16(0x0D70 + entry) - 8));
-    func_8AA216(entry);
+    sprite_frame_column(entry);
   }
   uint16_t right = (uint16_t)(rd16(0x0D70 + entry) + rd16(0x0D60 + entry) - 8);
   wr16(0x0D60 + entry, right);
@@ -219,8 +219,8 @@ void sprite_frame(uint16_t entry) {
 #define MASK_OBJECTS 0x8A9FE9  // object offsets into $1516, $FFFF-terminated
 #define MASK_TABLE   0x8A9FF9  // one mask word per value of $0158
 
-// TG3000_ROUTINE($8A:9FA1) func_8A9FA1
-void func_8A9FA1(void) {
+// TG3000_ROUTINE($8A:9FA1) menu_items_mask_apply
+void menu_items_mask_apply(void) {
   uint16_t mask = rom16(MASK_TABLE + 2 * rd16(DP + 0x58));
   for(uint16_t i = 0;; i += 2, mask >>= 1) {
     uint16_t object = rom16(MASK_OBJECTS + i);
@@ -235,16 +235,16 @@ void clear_tilemap_7f(void) {
   for(uint32_t i = 0; i < 0x1000; i += 2) wr16(0x10000 + i, 0x003D);
 }
 
-// TG3000_ROUTINE($8A:BC32) func_8ABC32
-void func_8ABC32(void) { wr16(DP + 0x92, (uint16_t)(rd16(DP + 0x92) + rd16(0x0DCA))); }
+// TG3000_ROUTINE($8A:BC32) password_checksum_add
+void password_checksum_add(void) { wr16(DP + 0x92, (uint16_t)(rd16(DP + 0x92) + rd16(0x0DCA))); }
 
-// TG3000_ROUTINE($8A:BC7F) func_8ABC7F
-void func_8ABC7F(void) {
+// TG3000_ROUTINE($8A:BC7F) password_bits_clear
+void password_bits_clear(void) {
   for(uint16_t i = 0; i < 0x20; i += 2) wr16(0x0DAC + i, 0);
 }
 
-// TG3000_ROUTINE($82:EC09) func_82EC09
-uint16_t func_82EC09(uint16_t x) {
+// TG3000_ROUTINE($82:EC09) track_entry_span
+uint16_t track_entry_span(uint16_t x) {
   uint16_t b = rd8(0x8CB5 + (uint32_t)x);
   uint16_t a = (uint16_t)(rd8(0x8CB3 + (uint32_t)x) << 4);
   if(a & 0x0800) a |= 0xF000;  // the byte is the top of a signed 12-bit value
@@ -261,7 +261,7 @@ uint16_t wipe_columns(void) {
   uint16_t last = 0;
   for(int step = 0; step < 16; step++) {
     wr16(DP + 0x78, 0);
-    func_8AB942();
+    wipe_columns_step();
     last = 0;
     if(rd16(DP + 0x78) != 0) last = wait_frames(1);
   }
@@ -273,22 +273,22 @@ static void set_mode_fb(uint8_t mode) {
   wr16(0x0D7E, 0x0A8C);
 }
 
-// TG3000_ROUTINE($8A:A48D) func_8AA48D
-void func_8AA48D(void) { set_mode_fb(0x11); }
+// TG3000_ROUTINE($8A:A48D) menu_sfx_click
+void menu_sfx_click(void) { set_mode_fb(0x11); }
 
-// TG3000_ROUTINE($8A:A49E) func_8AA49E
-void func_8AA49E(void) { set_mode_fb(0x13); }
+// TG3000_ROUTINE($8A:A49E) menu_sfx_confirm
+void menu_sfx_confirm(void) { set_mode_fb(0x13); }
 
-// TG3000_ROUTINE($8A:A4AF) func_8AA4AF (A not kept: $0A8C)
-void func_8AA4AF(void) { set_mode_fb(0x12); }
+// TG3000_ROUTINE($8A:A4AF) menu_sfx_error (A not kept: $0A8C)
+void menu_sfx_error(void) { set_mode_fb(0x12); }
 
 // TG3000_ROUTINE($8A:8F02) clear_sprites (long call)
 void clear_sprites(void) {
   for(uint16_t i = 0; i < 0x200; i += 4) wr16(0x0900 + i, 0xE000);
 }
 
-// TG3000_ROUTINE($83:EA9B) func_83EA9B
-uint16_t func_83EA9B(uint16_t i) {
+// TG3000_ROUTINE($83:EA9B) car_handling_load
+uint16_t car_handling_load(uint16_t i) {
   wr16(0x1EA2, rom16(0x86DB47 + i));
   wr16(0x1EA4, rom16(0x86DB99 + i));
   wr16(0x1EA6, rom16(0x86DBEB + i));
@@ -302,8 +302,8 @@ uint16_t func_83EA9B(uint16_t i) {
 #define BIG_NUMBER 0x0DAC  // 16 words, $0DAC the most significant: a 256-bit number
 #define BIG_WORDS 16
 
-// TG3000_ROUTINE($8A:BB5C) func_8ABB5C
-uint16_t func_8ABB5C(uint16_t count, bool* carry) {
+// TG3000_ROUTINE($8A:BB5C) password_bits_pull
+uint16_t password_bits_pull(uint16_t count, bool* carry) {
   uint16_t out = 0;
   bool in = *carry;
   do {
@@ -321,8 +321,8 @@ uint16_t func_8ABB5C(uint16_t count, bool* carry) {
   return out;
 }
 
-// TG3000_ROUTINE($8A:BBF4) func_8ABBF4
-void func_8ABBF4(uint16_t bits, uint16_t count) {
+// TG3000_ROUTINE($8A:BBF4) password_bits_push
+void password_bits_push(uint16_t bits, uint16_t count) {
   do {
     bool in = bits & 1;
     bits >>= 1;
@@ -332,7 +332,7 @@ void func_8ABBF4(uint16_t bits, uint16_t count) {
       in = (v & 0x8000) != 0;
     }
     wr16(DP + 0x84, (uint16_t)(rd16(DP + 0x84) + 1));
-    func_8ABC32();
+    password_checksum_add();
   } while(--count != 0);
 }
 
@@ -344,13 +344,13 @@ uint16_t take_nibble16(uint16_t dp) {
 }
 
 #define BLOCK_MAP 0x230C      // bank $7E: blocks of 2 rows x 5 words, rows $50 bytes apart
-#define BLOCK_SOURCE 0x217C   // bank $7E: the same layout, copied in by func_82B838
+#define BLOCK_SOURCE 0x217C   // bank $7E: the same layout, copied in by track_map_block_restore
 #define BLOCK_ROW 0x50
-#define BLOCK_COLUMN 0x0156   // set by func_82B78D
+#define BLOCK_COLUMN 0x0156   // set by track_map_dot_position
 #define BLOCK_ROW_INDEX 0x0158
 
-// TG3000_ROUTINE($82:B78D) func_82B78D
-uint16_t func_82B78D(uint16_t a) {
+// TG3000_ROUTINE($82:B78D) track_map_dot_position
+uint16_t track_map_dot_position(uint16_t a) {
   uint32_t at = 0x4F31 + (uint32_t)((uint16_t)(a >> 2) & 0xFFFC);
   wr16(BLOCK_COLUMN, (uint16_t)((rd16(at) - 2) & 0xFF));
   uint16_t row = (uint16_t)((rd16(at + 1) - 2) & 0xFF);
@@ -358,8 +358,8 @@ uint16_t func_82B78D(uint16_t a) {
   return row;
 }
 
-// TG3000_ROUTINE($82:B7B0) func_82B7B0
-void func_82B7B0(void) {
+// TG3000_ROUTINE($82:B7B0) track_map_dot_draw
+void track_map_dot_draw(void) {
   uint16_t column = rd16(BLOCK_COLUMN), row = rd16(BLOCK_ROW_INDEX);
   uint16_t at = (uint16_t)(2 * row + rom16(0x838C65 + (column & 0xFFFE)));
   uint16_t mask = rom16(0x838C55 + 2 * (column & 7));  // one of 8 masks, in bank $83
@@ -369,8 +369,8 @@ void func_82B7B0(void) {
   }
 }
 
-// TG3000_ROUTINE($82:B838) func_82B838
-uint16_t func_82B838(uint16_t at) {
+// TG3000_ROUTINE($82:B838) track_map_block_restore
+uint16_t track_map_block_restore(uint16_t at) {
   uint16_t last = 0;
   for(int i = 0; i < 10; i++) {
     uint16_t off = (uint16_t)(at + (i < 5 ? 2 * i : BLOCK_ROW + 2 * (i - 5)));
@@ -380,8 +380,8 @@ uint16_t func_82B838(uint16_t at) {
   return last;
 }
 
-// TG3000_ROUTINE($80:DC5A) func_80DC5A
-uint32_t func_80DC5A(uint32_t table, uint16_t a) {
+// TG3000_ROUTINE($80:DC5A) window_table_head
+uint32_t window_table_head(uint32_t table, uint16_t a) {
   // entries of 3 bytes (line count, word); each written as two overlapping words, as the
   // original does
   wr16(DP + 0x14, a);
@@ -409,8 +409,8 @@ uint32_t func_80DC5A(uint32_t table, uint16_t a) {
 #define SLOT_USED 0x17FBC   // $7F:7FBC, one word per slot: 0 free, $FFFF taken
 #define SLOT_KIND 0x81041C  // the slots' kinds (low WRAM $041C through bank $81)
 
-// TG3000_ROUTINE($8A:9BB5) func_8A9BB5
-bool func_8A9BB5(uint16_t* slot) {
+// TG3000_ROUTINE($8A:9BB5) slot_take_best
+bool slot_take_best(uint16_t* slot) {
   for(;;) {
     uint16_t want = rd16(DP + 0x68), end = rd16(DP + 0x66);
     for(uint16_t x = 0; x != end; x = (uint16_t)(x + 2)) {
@@ -428,15 +428,15 @@ bool func_8A9BB5(uint16_t* slot) {
   }
 }
 
-// TG3000_ROUTINE($8A:8EEF) func_8A8EEF (long call)
-void func_8A8EEF(void) {
+// TG3000_ROUTINE($8A:8EEF) objects_clear_all (long call)
+void objects_clear_all(void) {
   wr16(DP + 0x30, 0);
   for(uint16_t i = 0; i < 0x100; i += 2) wr16(0x0500 + i, 0);
   clear_sprites();
 }
 
-// TG3000_ROUTINE($8A:9BAA) func_8A9BAA
-void func_8A9BAA(void) {
+// TG3000_ROUTINE($8A:9BAA) text_line_next
+void text_line_next(void) {
   wr16(DP + 0x54, (uint16_t)(rd16(DP + 0x54) + 0x10));
   wr16(DP + 0x56, (uint16_t)(rd16(DP + 0x56) - 1));
 }
@@ -453,8 +453,8 @@ uint16_t func_8A9BE2(void) {
   return rd16(DP + 0x68);
 }
 
-// TG3000_ROUTINE($8A:B680) func_8AB680
-void func_8AB680(uint32_t list) {
+// TG3000_ROUTINE($8A:B680) menu_flags_init
+void menu_flags_init(uint32_t list) {
   uint32_t bank = list & 0xFF0000;
   uint16_t at = (uint16_t)list;
   wr16(DP + 0x60, at);
@@ -466,8 +466,8 @@ void func_8AB680(uint32_t list) {
   }
 }
 
-// TG3000_ROUTINE($83:FC05) func_83FC05
-bool func_83FC05(uint16_t dp) {
+// TG3000_ROUTINE($83:FC05) track_object_in_reach
+bool track_object_in_reach(uint16_t dp) {
   uint16_t x = rd16(0x011A), kind = rd16(0x011C);
   uint16_t v = (uint16_t)(rd8(0x8CB3 + (uint32_t)x) << 4);
   if(v & 0x0800) v |= 0xF000;  // a signed 12-bit value
@@ -485,11 +485,11 @@ bool func_83FC05(uint16_t dp) {
   return !((uint16_t)(e - bus_rd16(0x83826C + kind)) & 0x8000);
 }
 
-// TG3000_ROUTINE($83:FD8A) func_83FD8A
-bool func_83FD8A(uint16_t dp, uint16_t a) {
+// TG3000_ROUTINE($83:FD8A) track_object_hit
+bool track_object_hit(uint16_t dp, uint16_t a) {
   if(rd16(0x0120) & 0x8000) return false;
   uint16_t kind = rd16(0x011C);
-  // the same limits as func_83FC05, judged by the sign of each difference
+  // the same limits as track_object_in_reach, judged by the sign of each difference
   uint16_t d = (uint16_t)(a - rd16(dp + 0x06));
   if(!(d & 0x8000)) {
     if(!((uint16_t)(d - bus_rd16(0x8380CE + kind)) & 0x8000)) return false;
@@ -501,7 +501,7 @@ bool func_83FD8A(uint16_t dp, uint16_t a) {
 
   // a hit
   wr16(dp + 0x7C, (uint16_t)(rd16(dp + 0x7C) & ~0x0008));
-  func_83FE9A(dp, 0xFF23, rd16(0x1EBE), 0);
+  sound_request_cooldown(dp, 0xFF23, rd16(0x1EBE), 0);
   if(!(rd16(0x1F31) & 0x8000)) {
     // D+$5A += (D+$0F / 2) * $1F30 / 32768, saturating at $FFFF (the product's bits 15-30,
     // with bit 31 as the carry in)
@@ -520,12 +520,12 @@ bool func_83FD8A(uint16_t dp, uint16_t a) {
   return true;
 }
 
-// TG3000_ROUTINE($83:FDCD) func_83FDCD
-bool func_83FDCD(void) { return false; }
+// TG3000_ROUTINE($83:FDCD) track_object_hit_none
+bool track_object_hit_none(void) { return false; }
 
-// TG3000_ROUTINE($82:EA49) func_82EA49
-// TG3000_ROUTINE($85:CD78) func_82EA49 (its copy in bank $85, the VS road rows' JSR)
-uint16_t func_82EA49(uint16_t a) {
+// TG3000_ROUTINE($82:EA49) road_height_at
+// TG3000_ROUTINE($85:CD78) road_height_at (its copy in bank $85, the VS road rows' JSR)
+uint16_t road_height_at(uint16_t a) {
   uint16_t row = (uint16_t)((a >> 6) & 0xFF);
   uint16_t lo = (uint16_t)dsp4_multiply((int16_t)row, 10);  // only the product's low word is used
   uint32_t at = (uint32_t)lo + rd16(DP + 0x98);
@@ -543,8 +543,8 @@ static uint16_t lerp(uint16_t start, uint16_t end, uint16_t frac) {
   return (uint16_t)(start + high);
 }
 
-// TG3000_ROUTINE($82:AB3F) func_82AB3F
-uint16_t func_82AB3F(uint16_t x, uint16_t y) {
+// TG3000_ROUTINE($82:AB3F) car_screen_xy
+uint16_t car_screen_xy(uint16_t x, uint16_t y) {
   uint16_t frac = (uint16_t)((rd16(0xFAB4 + (uint32_t)x) & 0xFF00) >> 1);  // the byte $FAB5,x / 256, as 1.15
   wr16(DP + 0x14, frac);
   uint16_t a = lerp(rd16(0x34EC + (uint32_t)y), rd16(0x34EE + (uint32_t)y), frac);
@@ -565,13 +565,13 @@ static uint16_t approach(uint16_t cur, uint16_t target, uint16_t step) {
   return ((uint16_t)(t - target) & 0x8000) ? t : target;
 }
 
-// TG3000_ROUTINE($82:A9B7) func_82A9B7
-uint16_t func_82A9B7(void) {
+// TG3000_ROUTINE($82:A9B7) target_marker_track
+uint16_t target_marker_track(void) {
   if(rd16(0x0281) & 0x8000) {
     wr16(DP + 0x18, 0xFFD0);
     wr16(DP + 0x16, 0);
   } else {
-    func_82AB3F(rd16(0x0281), rd16(0x0283));
+    car_screen_xy(rd16(0x0281), rd16(0x0283));
     int16_t scale = (int16_t)rd16(0x0293);
     uint16_t h1 = (uint16_t)((uint32_t)dsp4_multiply((int16_t)(rd16(DP + 0x16) << 1), scale) >> 16);
     wr16(DP + 0x16, (uint16_t)-h1);
@@ -584,14 +584,14 @@ uint16_t func_82A9B7(void) {
   return rd16(0x028D);
 }
 
-// map-fw-16: func_82A9B7 for mode 1's second car (its record's $0334/$0336/$0346 and $033E/$0340)
-// TG3000_ROUTINE($82:AA7B) func_82AA7B
-uint16_t func_82AA7B(void) {
+// map-fw-16: target_marker_track for mode 1's second car (its record's $0334/$0336/$0346 and $033E/$0340)
+// TG3000_ROUTINE($82:AA7B) target_marker_track_view2
+uint16_t target_marker_track_view2(void) {
   if(rd16(0x0334) & 0x8000) {
     wr16(DP + 0x18, 0xFFD0);
     wr16(DP + 0x16, 0);
   } else {
-    func_82AB3F(rd16(0x0334), rd16(0x0336));
+    car_screen_xy(rd16(0x0334), rd16(0x0336));
     int16_t scale = (int16_t)rd16(0x0346);
     uint16_t h1 = (uint16_t)((uint32_t)dsp4_multiply((int16_t)(rd16(DP + 0x16) << 1), scale) >> 16);
     wr16(DP + 0x16, (uint16_t)-h1);
@@ -607,8 +607,8 @@ uint16_t func_82AA7B(void) {
 // v unless v - $3000 is non-negative (by sign, as the original's BMI), then $3000.
 static uint16_t cap_3000(uint16_t v) { return ((uint16_t)(v - 0x3000) & 0x8000) ? v : 0x3000; }
 
-// TG3000_ROUTINE($82:AC52) func_82AC52
-void func_82AC52(void) {
+// TG3000_ROUTINE($82:AC52) engine_sound_update
+void engine_sound_update(void) {
   uint32_t p = (uint32_t)dsp4_multiply((int16_t)rd16(0x0213), 0x0300);
   wr16(DP + 0x14, (uint16_t)((p >> 8) & 0xFF));  // scratch: the product's byte 1
   wr16(0x4E2D, cap_3000((uint16_t)((uint16_t)(p >> 8) - 0x0B00)));  // bits 8-23 of the product
@@ -636,8 +636,8 @@ void func_82AC52(void) {
 // TG3000_ROUTINE($8A:9A99) byte_buffer_space
 void byte_buffer_space(void) { byte_buffer_push(0x20); }
 
-// TG3000_ROUTINE($80:B537) func_80B537
-uint16_t func_80B537(uint16_t dp, uint16_t a, uint16_t x, uint16_t y) {
+// TG3000_ROUTINE($80:B537) vram_queue_push_dp
+uint16_t vram_queue_push_dp(uint16_t dp, uint16_t a, uint16_t x, uint16_t y) {
   uint16_t i = rd16(dp + 0x8C);
   wr16(0x1900 + i, a);
   wr16(0x19C0 + i, y);
@@ -682,28 +682,28 @@ void byte_buffer_decimal(uint16_t value) {
   }
 }
 
-// TG3000_ROUTINE($80:E4C5) func_80E4C5
+// TG3000_ROUTINE($80:E4C5) sfx_click
 // (two-race-2: the two-player shop runs it on task 2's direct page, $0200)
-void func_80E4C5_at(uint16_t dp) { wr8(dp + 0xFB, 0x11); }  // (on its caller's direct page: two-race-2)
-void func_80E4C5(void) { func_80E4C5_at(DP); }
+void sfx_click_at(uint16_t dp) { wr8(dp + 0xFB, 0x11); }  // (on its caller's direct page: two-race-2)
+void sfx_click(void) { sfx_click_at(DP); }
 
-// TG3000_ROUTINE($80:E4DB) func_80E4DB
+// TG3000_ROUTINE($80:E4DB) sfx_confirm
 // (two-race-2: the two-player shop runs it on task 2's direct page, $0200)
-void func_80E4DB_at(uint16_t dp) { wr8(dp + 0xFB, 0x13); }  // (on its caller's direct page: two-race-2)
-void func_80E4DB(void) { func_80E4DB_at(DP); }
+void sfx_confirm_at(uint16_t dp) { wr8(dp + 0xFB, 0x13); }  // (on its caller's direct page: two-race-2)
+void sfx_confirm(void) { sfx_confirm_at(DP); }
 
-// TG3000_ROUTINE($80:B58D) func_80B58D
+// TG3000_ROUTINE($80:B58D) type_text_switch
 // (two-race-2: the two-player shop runs it on task 2's direct page, $0200)
-void func_80B58D_at(uint16_t dp, uint8_t a, uint16_t x) {  // (on its caller's direct page: two-race-2)
+void type_text_switch_at(uint16_t dp, uint8_t a, uint16_t x) {  // (on its caller's direct page: two-race-2)
   wr16(dp + 0xCC, x);
   wr8(dp + 0xCE, a);
   wr16(dp + 0xE3, 0);
   wr16(dp + 0xE1, 9);
 }
-void func_80B58D(uint8_t a, uint16_t x) { func_80B58D_at(DP, a, x); }
+void type_text_switch(uint8_t a, uint16_t x) { type_text_switch_at(DP, a, x); }
 
-// TG3000_ROUTINE($8A:BFBC) func_8ABFBC
-uint16_t func_8ABFBC(uint16_t low, bool* carry) {
+// TG3000_ROUTINE($8A:BFBC) bcd_digit_take
+uint16_t bcd_digit_take(uint16_t low, bool* carry) {
   uint16_t high = rd16(DP + 0x46), mid = rd16(DP + 0x44);
   for(int i = 0; i < 4; i++) {  // LSR high, ROR mid, ROR low
     low = (uint16_t)(low >> 1 | (mid & 1) << 15);
@@ -723,7 +723,7 @@ uint16_t bcd_to_binary(uint16_t a) {
   wr16(DP + 0x42, 0);
   for(uint16_t i = 0; i != 10; i = (uint16_t)(i + 2)) {
     bool carry;
-    uint16_t digit = func_8ABFBC(a, &carry);
+    uint16_t digit = bcd_digit_take(a, &carry);
     a = digit;
     for(; digit != 0; digit--) {
       sum = (uint16_t)(sum + rom16(BCD_WEIGHTS + i));
@@ -734,17 +734,17 @@ uint16_t bcd_to_binary(uint16_t a) {
   return a;
 }
 
-// TG3000_ROUTINE($80:899F) func_80899F
+// TG3000_ROUTINE($80:899F) sfx_queue_push
 // (Through DB = $81, as the original's STA $1B30,X: an index past 7, which the VS race leaves
 // in $1B24, reaches past low WRAM.)
-uint16_t func_80899F(uint8_t b, uint16_t x) {
+uint16_t sfx_queue_push(uint8_t b, uint16_t x) {
   if(b == 0) return x;
   bus_wr8(0x810000 | (uint16_t)(0x1B30 + x), b);
   return (uint16_t)((x + 1) & 7);
 }
 
-// TG3000_ROUTINE($8A:A022) func_8AA022
-uint16_t func_8AA022(uint16_t a) {
+// TG3000_ROUTINE($8A:A022) pad_present_bit
+uint16_t pad_present_bit(uint16_t a) {
   uint16_t bit = (uint16_t)((a ^ 1) & 1);
   wr16(DP + 0x56, (uint16_t)(rd16(DP + 0x56) << 1 | bit));
   uint16_t sum = (uint16_t)(rd16(DP + 0x58) + bit);
@@ -752,14 +752,14 @@ uint16_t func_8AA022(uint16_t a) {
   return sum;
 }
 
-// TG3000_ROUTINE($80:B7BB) func_80B7BB
+// TG3000_ROUTINE($80:B7BB) type_cells_unmark_cursor
 // (two-race-2: the two-player shop runs it on task 2's direct page, $0200)
-void func_80B7BB_at(uint16_t dp) {  // (on its caller's direct page: two-race-2)
+void type_cells_unmark_cursor_at(uint16_t dp) {  // (on its caller's direct page: two-race-2)
   uint16_t v = rd16(dp + 0xDD);
   for(uint16_t x = 14; x != 0; x = (uint16_t)(x - 2))
     if(rd16(dp + 0xCD + x) == v) wr16(dp + 0xCD + x, 0xFFFF);
 }
-void func_80B7BB(void) { func_80B7BB_at(DP); }
+void type_cells_unmark_cursor(void) { type_cells_unmark_cursor_at(DP); }
 
 // TG3000_ROUTINE($8A:9A81) byte_buffer_decimal2
 void byte_buffer_decimal2(void) {
@@ -768,11 +768,11 @@ void byte_buffer_decimal2(void) {
   byte_buffer_decimal(v);
 }
 
-// TG3000_ROUTINE($80:894E) func_80894E
-void func_80894E(void) {
+// TG3000_ROUTINE($80:894E) sfx_queue_send
+void sfx_queue_send(void) {
   static const uint16_t sources[4] = {0x01FB, 0x01FC, 0x02FB, 0x02FC};
   uint16_t w = rd16(0x1B24);
-  for(int i = 0; i < 4; i++) w = func_80899F(rd8(sources[i]), w);
+  for(int i = 0; i < 4; i++) w = sfx_queue_push(rd8(sources[i]), w);
   wr16(0x1B24, w);
   for(int i = 0; i < 4; i++) wr8(sources[i], 0);
   uint16_t r = rd16(0x1B26);
@@ -797,18 +797,18 @@ uint32_t binary_to_bcd(uint16_t dp, uint16_t value) {
   return bcd;
 }
 
-// TG3000_ROUTINE($8A:A005) func_8AA005
-uint16_t func_8AA005(void) {
+// TG3000_ROUTINE($8A:A005) pads_present_count
+uint16_t pads_present_count(void) {
   wr16(DP + 0x56, 0);
   wr16(DP + 0x58, 0);
-  func_8AA022(rd16(0x0018));
-  func_8AA022(rd16(0x0014));
-  func_8AA022(rd16(0x0010));
-  return func_8AA022(rd16(0x000C));
+  pad_present_bit(rd16(0x0018));
+  pad_present_bit(rd16(0x0014));
+  pad_present_bit(rd16(0x0010));
+  return pad_present_bit(rd16(0x000C));
 }
 
-// TG3000_ROUTINE($80:E0C8) func_80E0C8
-uint16_t func_80E0C8(uint16_t a) {
+// TG3000_ROUTINE($80:E0C8) scenery_column_address
+uint16_t scenery_column_address(uint16_t a) {
   uint16_t d = (uint16_t)(a << 1);
   return (uint16_t)(d < 0x40 ? d + 0xB990 : d + 0x2400);
 }
@@ -823,9 +823,9 @@ void oam_clear(void) {
 // TG3000_ROUTINE($80:FBD8) oam_clear_long
 void oam_clear_long(void) { oam_clear(); }
 
-// TG3000_ROUTINE($80:8FFC) func_808FFC
+// TG3000_ROUTINE($80:8FFC) shop_level_marks_return
 // (two-race-2: the two-player shop runs it on task 2's direct page, $0200)
-uint16_t func_808FFC_at(uint16_t dp) {  // (on its caller's direct page: two-race-2)
+uint16_t shop_level_marks_return_at(uint16_t dp) {  // (on its caller's direct page: two-race-2)
   uint16_t x = rd16(dp + 0x74), count = rd16(dp + 0xEE);
   if(count != 0) wr16(dp + 0xEE, --count);
   // absolute,X past $FFFF carries into DB + 1, whose low 8 KB is the same WRAM: 16 bits
@@ -838,10 +838,10 @@ uint16_t func_808FFC_at(uint16_t dp) {  // (on its caller's direct page: two-rac
   wr16(dp + 0x74, (uint16_t)(x + 8));
   return (uint16_t)(x + 8);
 }
-uint16_t func_808FFC(void) { return func_808FFC_at(DP); }
+uint16_t shop_level_marks_return(void) { return shop_level_marks_return_at(DP); }
 
-// TG3000_ROUTINE($8A:A4BE) func_8AA4BE
-void func_8AA4BE(uint32_t table) {
+// TG3000_ROUTINE($8A:A4BE) menus_flags_init
+void menus_flags_init(uint32_t table) {
   uint32_t bank = table & 0xFF0000;
   wr16(DP + 0x4A, (uint16_t)table);
   for(uint16_t y = 0;; y = (uint16_t)(y + 2)) {
@@ -849,19 +849,19 @@ void func_8AA4BE(uint32_t table) {
     // into the next bank
     uint16_t p = bus_rd16((bank | rd16(DP + 0x4A)) + y);
     if(p == 0) return;
-    func_8AB680(bank | (uint16_t)(p + 4));
+    menu_flags_init(bank | (uint16_t)(p + 4));
   }
 }
 
-// TG3000_ROUTINE($8A:8232) func_8A8232
-uint16_t func_8A8232(void) {
+// TG3000_ROUTINE($8A:8232) title_view_line_a
+uint16_t title_view_line_a(void) {
   uint16_t v = (uint16_t)((rd16(DP + 0x36) >> 2) + 0x0108);
   wr16(DP + 0x4A, v);
   return v;
 }
 
-// TG3000_ROUTINE($82:AD12) func_82AD12
-void func_82AD12(uint16_t a, uint16_t x) {
+// TG3000_ROUTINE($82:AD12) sound_request
+void sound_request(uint16_t a, uint16_t x) {
   if(rd16(0x047C) & 0x8000) return;
   wr16(0x0466, 0);
   wr16(0x0465, x);
@@ -913,22 +913,22 @@ static bool shift32(uint16_t lo_adr, uint16_t hi_adr, bool left) {
   return out;
 }
 
-// TG3000_ROUTINE($8A:C03D) func_8AC03D
-bool func_8AC03D(void) {
+// TG3000_ROUTINE($8A:C03D) money_shift_up12
+bool money_shift_up12(void) {
   shift32(0x038E, 0x0390, true);
   return shift32(0x03BD, 0x03BF, true);
 }
 
-// TG3000_ROUTINE($8A:C024) func_8AC024
-bool func_8AC024(void) {
+// TG3000_ROUTINE($8A:C024) money_shift_down12
+bool money_shift_down12(void) {
   shift32(0x038E, 0x0390, false);
   return shift32(0x03BD, 0x03BF, false);
 }
 
-// TG3000_ROUTINE($8A:A32B) func_8AA32B
+// TG3000_ROUTINE($8A:A32B) menu_item_colour_set
 //
 // The bit-7 path ($8A:A345) runs in the options movie (VS MODE's menu) and in the fuzz.
-uint8_t func_8AA32B(uint16_t x) {
+uint8_t menu_item_colour_set(uint16_t x) {
   uint8_t i = rom8(0x8AC599 + (uint8_t)(rd8(DP + 0x3C) - 10));
   uint8_t flags = rd8((uint16_t)(0x1516 + x)), v;
   if(flags & 0x80) {
@@ -950,14 +950,14 @@ static void object_flags_41(uint16_t x, uint16_t set_at) {
   wr16(DP + 0x64, 0);
   wr16(DP + 0x66, 0);
   wr16(DP + 0x6E, 0);
-  func_8AA48D();
+  menu_sfx_click();
 }
 
-// TG3000_ROUTINE($8A:A381) func_8AA381
+// TG3000_ROUTINE($8A:A381) menu_focus_updown
 //
 // The bit-11 path ($8A:A3C2) runs in no recorded movie; it is checked by the fuzz. The
 // original lowers D+$4A by 2 to read the word before it and puts it back afterwards.
-int func_8AA381(uint16_t x) {
+int menu_focus_updown(uint16_t x) {
   static const uint16_t words[4] = {0x000E, 0x0012, 0x0016, 0x001A};
   for(int bit = 11; bit >= 10; bit--) {
     uint16_t mask = (uint16_t)(1u << bit);
@@ -977,11 +977,11 @@ int func_8AA381(uint16_t x) {
   return 0;
 }
 
-// TG3000_ROUTINE($8A:8290) func_8A8290
+// TG3000_ROUTINE($8A:8290) title_bob_step
 //
 // Everything past the first test ($8A:8295) runs in no recorded movie; it is checked by
 // the fuzz.
-uint16_t func_8A8290(void) {
+uint16_t title_bob_step(void) {
   if(rd16(DP + 0x54) == 0) return 0;
   uint16_t count = (uint16_t)(rd16(DP + 0x52) + 1);
   wr16(DP + 0x52, count);
@@ -994,8 +994,8 @@ uint16_t func_8A8290(void) {
   return v;
 }
 
-// TG3000_ROUTINE($85:CDAF) func_85CDAF (long)
-bool func_85CDAF(uint16_t y) {
+// TG3000_ROUTINE($85:CDAF) road_objects_mark_dupes (long)
+bool road_objects_mark_dupes(uint16_t y) {
   wr16(DP + 0x14, y);
   uint16_t a = rd16((uint16_t)(0xF533 + y)), b = rd16((uint16_t)(0xF733 + y));
   wr16(DP + 0x16, a);
@@ -1010,31 +1010,31 @@ bool func_85CDAF(uint16_t y) {
   return true;
 }
 
-// TG3000_ROUTINE($8A:869A) func_8A869A
-uint16_t func_8A869A(void) {
+// TG3000_ROUTINE($8A:869A) title_bg2_scroll
+uint16_t title_bg2_scroll(void) {
   uint16_t v = (uint16_t)(0x2A - (rd16(DP + 0x3C) >> 4));
   wr16(DP + 0x3A, v);
   return v;
 }
 
-// TG3000_ROUTINE($8A:823D) func_8A823D
-uint16_t func_8A823D(void) {
+// TG3000_ROUTINE($8A:823D) title_view_line_b
+uint16_t title_view_line_b(void) {
   uint16_t v = (uint16_t)((rd16(DP + 0x38) >> 2) + 0xFFB7 + rd16(DP + 0x64));
   wr16(DP + 0x4C, v);
   return v;
 }
 
-// TG3000_ROUTINE($8A:8325) func_8A8325
-uint16_t func_8A8325(void) {
+// TG3000_ROUTINE($8A:8325) scene_lead_sprite_place
+uint16_t scene_lead_sprite_place(void) {
   wr16(0x0600, (uint16_t)((rd16(DP + 0x3C) >> 2) - 0xCA));
   uint16_t v = (uint16_t)((rd16(DP + 0x3E) >> 2) + 0x1B);
   wr16(0x0700, v);
   return v;
 }
 
-// TG3000_ROUTINE($80:B556) func_80B556
+// TG3000_ROUTINE($80:B556) type_text_start
 // (two-race-2: the two-player shop runs it on task 2's direct page, $0200)
-void func_80B556_at(uint16_t dp, uint8_t a, uint16_t x, uint16_t y) {  // (on its caller's direct page: two-race-2)
+void type_text_start_at(uint16_t dp, uint8_t a, uint16_t x, uint16_t y) {  // (on its caller's direct page: two-race-2)
   wr16(dp + 0xCC, x);
   wr8(dp + 0xCE, a);
   wr16(dp + 0xC8, y);
@@ -1048,10 +1048,10 @@ void func_80B556_at(uint16_t dp, uint8_t a, uint16_t x, uint16_t y) {  // (on it
   wr16(dp + 0xF8, 0);
   wr16(dp + 0xF9, 0x0019);
 }
-void func_80B556(uint8_t a, uint16_t x, uint16_t y) { func_80B556_at(DP, a, x, y); }
+void type_text_start(uint8_t a, uint16_t x, uint16_t y) { type_text_start_at(DP, a, x, y); }
 
-// TG3000_ROUTINE($8A:BF76) func_8ABF76
-bool func_8ABF76(void) {
+// TG3000_ROUTINE($8A:BF76) money_to_bcd
+bool money_to_bcd(void) {
   static const uint16_t words[2] = {0x038E, 0x03BD};
   for(int i = 0; i < 2; i++) {
     wr16(DP + 0x42, rd16(words[i]));
@@ -1059,13 +1059,13 @@ bool func_8ABF76(void) {
     wr16(words[i], rd16(DP + 0x44));
     wr16((uint16_t)(words[i] + 2), rd16(DP + 0x46));
   }
-  return func_8AC03D();
+  return money_shift_up12();
 }
 
-// TG3000_ROUTINE($8A:BF4E) func_8ABF4E
-uint16_t func_8ABF4E(void) {
+// TG3000_ROUTINE($8A:BF4E) money_from_bcd
+uint16_t money_from_bcd(void) {
   static const uint16_t words[2] = {0x038E, 0x03BD};
-  func_8AC024();
+  money_shift_down12();
   uint16_t a = 0;
   for(int i = 0; i < 2; i++) {
     wr16(DP + 0x44, rd16(words[i]));
@@ -1077,8 +1077,8 @@ uint16_t func_8ABF4E(void) {
   return a;
 }
 
-// TG3000_ROUTINE($8A:9202) func_8A9202
-uint16_t func_8A9202(uint16_t x) {
+// TG3000_ROUTINE($8A:9202) scene_object_large
+uint16_t scene_object_large(uint16_t x) {
   static const uint16_t tiles[10] = {0x04AA, 0x04AC, 0x04AE, 0x04C0, 0x04C2, 0x04C4, 0x04C6, 0x04C8, 0x04CA, 0x04CC};
   uint16_t base = rd16(DP + 0x7A), y = rd16(DP + 0x7C), a = base;
   uint32_t carry = 0;
@@ -1097,21 +1097,21 @@ uint16_t func_8A9202(uint16_t x) {
   return (uint16_t)(x + 0x14);
 }
 
-// TG3000_ROUTINE($8A:8000) func_8A8000
-void func_8A8000(void) {}
+// TG3000_ROUTINE($8A:8000) title_nmi_none
+void title_nmi_none(void) {}
 
-// TG3000_ROUTINE($8A:987F) func_8A987F
-void func_8A987F(void) {}
+// TG3000_ROUTINE($8A:987F) results_nmi_none
+void results_nmi_none(void) {}
 
 static uint16_t divide16by8(uint16_t dividend, uint8_t divisor) {  // the CPU divider
   return divisor ? (uint16_t)(dividend / divisor) : 0xFFFF;
 }
 
-// TG3000_ROUTINE($80:D6F3) func_80D6F3
+// TG3000_ROUTINE($80:D6F3) velocity_toward_target
 //
 // Its four negations ($80:D700, $80:D712, $80:D767, $80:D773) run in no recorded movie;
 // they are checked by the fuzz.
-uint16_t func_80D6F3(uint16_t target) {
+uint16_t velocity_toward_target(uint16_t target) {
   wr16(DP + 0x26, target);
   uint16_t dx = (uint16_t)(((target & 0xFF) << 8) - rd16(DP + 0x34));
   wr16(DP + 0x16, dx);
@@ -1142,8 +1142,8 @@ uint16_t func_80D6F3(uint16_t target) {
   return a;
 }
 
-// TG3000_ROUTINE($8A:A050) func_8AA050 (long)
-uint16_t func_8AA050(void) {
+// TG3000_ROUTINE($8A:A050) menu_vblank (long)
+uint16_t menu_vblank(void) {
   if(rd16(DP + 0x8E) != 0) {
     upload_7f_to_3000();
     oam_from_objects();
@@ -1151,7 +1151,7 @@ uint16_t func_8AA050(void) {
     wr16(0x0164, n);
     if((n & 7) == 0) wr16(0x0166, (uint16_t)(rd16(0x0166) + 1));
   }
-  return func_8AA005();
+  return pads_present_count();
 }
 
 // TG3000_ROUTINE($8A:BAF2) fade_in_start
@@ -1187,7 +1187,7 @@ uint16_t password_encode(uint16_t bits, uint16_t* x, uint16_t* y) {
   uint16_t at = 0;
   uint16_t left;
   do {
-    uint16_t index = func_8ABB5C(5, &carry);
+    uint16_t index = password_bits_pull(5, &carry);
     wr8((uint32_t)(0x0D40 + at), rom8(0x8ABC5F + index));
     at++;
     left = (uint16_t)(rd16(DP + 0x42) - 1);
@@ -1242,11 +1242,11 @@ void fade_out_on_confirm_once(void) {
   wr16(DP + 0x8C, (uint16_t)(rd16(DP + 0x8C) + 1));
 }
 
-// TG3000_ROUTINE($8A:99D0) func_8A99D0
-void func_8A99D0(void) { wr16(DP + 0x66, 0x0028); }
+// TG3000_ROUTINE($8A:99D0) slot_end_default
+void slot_end_default(void) { wr16(DP + 0x66, 0x0028); }
 
-// TG3000_ROUTINE($8A:96C2) func_8A96C2
-uint16_t func_8A96C2(void) {
+// TG3000_ROUTINE($8A:96C2) results_frame_count
+uint16_t results_frame_count(void) {
   wr16(DP + 0x40, (uint16_t)(rd16(DP + 0x40) + 1));
   return rd16(DP + 0x40);
 }
@@ -1293,7 +1293,7 @@ void table_062a_fill(uint16_t x) {
 
 // TG3000_ROUTINE($8A:BB99) password_pack
 uint16_t password_pack(void) {
-  func_8ABC7F();
+  password_bits_clear();
   wr16(DP + 0x48, 0);
   wr16(DP + 0x92, 0);
   wr16(DP + 0x84, 0);
@@ -1307,7 +1307,7 @@ uint16_t password_pack(void) {
     uint16_t value = bus_rd16(field);
     bool carry;
     value = lsr_n(value, (uint16_t)(shape & 0x00FF), &carry);
-    func_8ABBF4((uint16_t)(value ^ rom16(0x8ABC3D + (uint32_t)width)), width);
+    password_bits_push((uint16_t)(value ^ rom16(0x8ABC3D + (uint32_t)width)), width);
   }
   return rd16(DP + 0x84);
 }
@@ -1487,7 +1487,7 @@ uint16_t text_line_put(uint16_t at, uint16_t bank) {
     if(c == 0) break;
     n++;
   }
-  func_8A9BAA();
+  text_line_next();
   return n;
 }
 
@@ -1534,7 +1534,7 @@ void race_countdown(void) {
   wr16(0x0348, light);
   if(light == 0) return;
   uint16_t volume = rd16(DP + 0x14);
-  func_82AD12((uint16_t)(volume | 0xFF00), (uint16_t)(0x2000 | (volume >> 8)));
+  sound_request((uint16_t)(volume | 0xFF00), (uint16_t)(0x2000 | (volume >> 8)));
 }
 
 // TG3000_ROUTINE($82:ECF1) race_scroll_commit
@@ -1574,11 +1574,11 @@ void car_lap_check(uint16_t dp) {
   wr16(dp + 0x44, (uint16_t)((rd16(dp + 0x44) | 0x0004) & ~0x0008));
 }
 
-// TG3000_ROUTINE($82:B769) func_82B769
-void func_82B769(uint16_t a, uint16_t y) {
+// TG3000_ROUTINE($82:B769) track_map_dot_put
+void track_map_dot_put(uint16_t a, uint16_t y) {
   if((rom16(0x82DC68 + (uint32_t)rd16(0x047B)) & 0x8000) && y != 0) a = (y & 0x8000) ? 0 : (uint16_t)(rd16(0x019A) - 1);
-  func_82B78D(a);
-  func_82B7B0();
+  track_map_dot_position(a);
+  track_map_dot_draw();
 }
 
 // TG3000_ROUTINE($80:B94F) empty_80B94F
@@ -1604,7 +1604,7 @@ void empty_80F225(void) {}
 #define WINDOW_BANK 0x10000  // $7F:0000
 
 static void window_shape(uint16_t dp, uint16_t a, uint16_t x, uint32_t widths) {
-  uint16_t y = (uint16_t)((uint16_t)func_80DC5A(0x7F0000 | x, a) + 0x0033);
+  uint16_t y = (uint16_t)((uint16_t)window_table_head(0x7F0000 | x, a) + 0x0033);
   const uint16_t start = y;
   wr16(dp + 0x14, 0x001A);
   uint16_t row = rom16(0x81C852 + (uint32_t)(rd16(dp + 0x1E) & 0xFFFE));
@@ -1689,7 +1689,7 @@ uint16_t track_event_clear(void) {
 // TG3000_ROUTINE($82:EB1A) track_event_set (their shared tail: the pattern in A)
 uint16_t track_event_set(uint16_t pattern, uint16_t y) {
   wr16(0x1F0A, pattern);
-  uint16_t at = func_82EC09(y);
+  uint16_t at = track_entry_span(y);
   const uint32_t x = rd16(DP + 0x1A);
   wr16(0x1F0E, at);
   wr16(0x3C6C + x, at);
@@ -1737,14 +1737,14 @@ uint16_t track_event_20c7(uint16_t y) {
 
 // TG3000_ROUTINE($82:EAFE) track_event_place_only
 uint16_t track_event_place_only(uint16_t y) {
-  const uint16_t at = func_82EC09(y);
+  const uint16_t at = track_entry_span(y);
   return track_event_rows(0, 0, 0x1F0E, 0x1F10, 0x3C6C, 0x3F6C, at, (uint16_t)(at + rd16(DP + 0x1E)));
 }
 
 // TG3000_ROUTINE($82:EBDE) track_event2_set (its entries $82:EB45 $2007, $EB4B $2047, $EB51 $2087,
 // $EB57 $C2E7, $EB98 $2107)
 uint16_t track_event2_set(uint16_t pattern, uint16_t y) {
-  const uint16_t at = func_82EC09(y);
+  const uint16_t at = track_entry_span(y);
   track_event_rows(0x1F0C, pattern, 0x1F12, 0x1F14, 0x41EC, 0x44EC, at, (uint16_t)(at + rd16(DP + 0x1E)));
   return track_event_flag(0x42EC);
 }
@@ -1765,7 +1765,7 @@ uint16_t track_event2_clear(void) {
 
 // TG3000_ROUTINE($82:EBC2) track_event2_place_only
 uint16_t track_event2_place_only(uint16_t y) {
-  const uint16_t at = func_82EC09(y);
+  const uint16_t at = track_entry_span(y);
   return track_event_rows(0, 0, 0x1F12, 0x1F14, 0x41EC, 0x44EC, at, (uint16_t)(at + rd16(DP + 0x1E)));
 }
 
@@ -1877,8 +1877,8 @@ static uint16_t track_object_x(void) {
 // TG3000_ROUTINE($83:FA34) track_object_test
 bool track_object_test(uint16_t dp) {
   uint16_t v = track_object_x();
-  if(rd8(0x8CB5 + (uint32_t)rd16(0x011A)) & 0x30) return func_83FDCD();
-  return func_83FD8A(dp, v);
+  if(rd8(0x8CB5 + (uint32_t)rd16(0x011A)) & 0x30) return track_object_hit_none();
+  return track_object_hit(dp, v);
 }
 
 // TG3000_ROUTINE($83:FA6A) track_object_bump
@@ -1891,7 +1891,7 @@ void track_object_bump(uint16_t dp) {
   if(rd16(dp + 0x1A) != 0) return;
   wr16(dp + 0x7E, 0x0008);
   wr16(dp + 0x1A, 0x0006);
-  func_83FE9A(dp, 0xFF1D, rd16(0x1EBE), 0x0000);
+  sound_request_cooldown(dp, 0xFF1D, rd16(0x1EBE), 0x0000);
 }
 
 // One BCD digit group add (the 65816's ADC in decimal mode, for valid BCD): the four
@@ -1911,13 +1911,13 @@ static uint16_t bcd_add4(uint16_t a, uint16_t b, bool* carry) {
 
 // TG3000_ROUTINE($83:FAD7) track_object_money
 bool track_object_money(uint16_t dp) {
-  if(!func_83FC05(dp)) return false;
+  if(!track_object_in_reach(dp)) return false;
   wr16(0x8CB3 + (uint32_t)rd16(0x011A), 0);
   const uint32_t car = rd16(0x1ECC);
   bool carry = false;
   wr16(0x038E + car, bcd_add4(rd16(0x038E + car), 0x4000, &carry));
   wr16(0x0390 + car, bcd_add4(rd16(0x0390 + car), 0x0000, &carry));
-  bool refused = func_83FE9A(dp, 0xFF19, rd16(0x1EBE), 0x0000);
+  bool refused = sound_request_cooldown(dp, 0xFF19, rd16(0x1EBE), 0x0000);
   wr16(dp + 0x4A, 0x801E);
   wr16(dp + 0x33, 0x0047);
   return refused;
@@ -1943,7 +1943,7 @@ void variant_5a(void) { wr16(DP + 0x5A, variant_2() ? 0x0004 : 0x000A); }
 // TG3000_ROUTINE($8A:99BE) variant_66
 void variant_66(void) {
   if(variant_2()) wr16(DP + 0x66, 0x0008);
-  else func_8A99D0();
+  else slot_end_default();
 }
 
 // TG3000_ROUTINE($8A:9AC9) text_lines_copy
@@ -1966,11 +1966,11 @@ void text_lines_copy(void) {
 
 // TG3000_ROUTINE($83:FB15) track_object_count
 bool track_object_count(uint16_t dp) {
-  if(!func_83FC05(dp)) return false;
+  if(!track_object_in_reach(dp)) return false;
   if(rd8(dp + 0x4E) == 0x0A) return true;
   wr16(dp + 0x4E, (uint16_t)(rd16(dp + 0x4E) + 1));
   wr16(0x8CB3 + (uint32_t)rd16(0x011A), 0);
-  bool refused = func_83FE9A(dp, 0xFF19, rd16(0x1EBE), 0x0000);
+  bool refused = sound_request_cooldown(dp, 0xFF19, rd16(0x1EBE), 0x0000);
   wr16(dp + 0x4A, 0x801E);
   wr16(dp + 0x33, 0x004C);
   return refused;
@@ -2418,7 +2418,7 @@ void player_frame_setup(void) {
   wr16(0x1EBE, 0x8000);
   const uint16_t t = rd8(0x0395);
   wr16(0x1EB2, t);
-  wr16(0x022B, func_83EA9B((uint16_t)((rd16(0x021F) << 1) + bus_rd16(0x86DAD9 + (uint32_t)((t & 0x7F) << 1)))));
+  wr16(0x022B, car_handling_load((uint16_t)((rd16(0x021F) << 1) + bus_rd16(0x86DAD9 + (uint32_t)((t & 0x7F) << 1)))));
   uint32_t x = (uint32_t)rd8(0x0393) << 1;
   wr16(0x1EA8, bus_rd16(0x86DCE1 + x));
   wr16(0x1EC0, bus_rd16(0x86DCED + x));
@@ -2461,25 +2461,25 @@ uint16_t scene_objects_place(void) {
   wr16(DP + 0x88, neg);
   uint16_t x = 0;
   scene_object_at(0x0010, 0x7E, 0x0014);
-  x = func_8A9202(x);
+  x = scene_object_large(x);
   scene_object_at(0x0020, 0x7E, 0x00C8);
-  x = func_8A9202(x);
+  x = scene_object_large(x);
   wr16(DP + 0x7C, rd16(DP + 0x84));  // no add: the carry stays clear
   wr16(DP + 0x7A, (uint16_t)(rd16(DP + 0x80) + 0x000A));
-  x = func_8A92CF(x);
+  x = scene_object_small(x);
   scene_object_at(0x0032, 0x82, 0x0012);
-  x = func_8A92CF(x);
+  x = scene_object_small(x);
   scene_object_at(0x0028, 0x80, 0x00F0);
-  x = func_8A92CF(x);
+  x = scene_object_small(x);
   scene_object_at(0x0032, 0x82, 0x00C8);
-  x = func_8A92CF(x);
+  x = scene_object_small(x);
   scene_object_at(0x0019, 0x82, 0x0080);
-  x = func_8A92CF(x);
+  x = scene_object_small(x);
   // CLC then SBC #$0A: $0B less; its carry (no borrow) goes into the ADC
   const uint16_t y = rd16(DP + 0x84);
   wr16(DP + 0x7C, (uint16_t)(y - 0x000B));
   wr16(DP + 0x7A, (uint16_t)(rd16(DP + 0x80) + 0x0140 + (y >= 0x000B)));
-  return func_8A92CF(x);
+  return scene_object_small(x);
 }
 
 // The results table by variant (bits 8-9 of $03DC), and the offset result_tally adds.
@@ -2636,7 +2636,7 @@ void results_screen_show(void) {
   for(;;) {
     wait_frames(1);
     video_upload_vram(0x4000, 0x7F0800, 0x0800);
-    func_8A96C2();
+    results_frame_count();
     stars_draw_8a(rd16(DP + 0x7C), (uint16_t)(rd16(DP + 0x86) >> 8));
     oam_finish_0b00(DP);
     wr16(0x0026, (uint16_t)(rd16(0x0026) | 0x0002));
@@ -2776,9 +2776,9 @@ bool prize_money_award(bool carry, bool* overflow) {
 uint16_t slot_order_fill(void) {
   for(uint32_t x = 0; x <= 0x26; x += 2) wr16(0x17FBC + x, 0);
   func_8A9BE2();
-  func_8A99D0();
+  slot_end_default();
   uint16_t y = 0, slot;
-  while(func_8A9BB5(&slot)) {
+  while(slot_take_best(&slot)) {
     wr16(0x0D00 + (uint32_t)y, (uint16_t)(slot >> 1));
     y = (uint16_t)(y + 2);
   }
@@ -2999,7 +2999,7 @@ uint16_t track_snap(bool* overflow) {
 }
 
 // TG3000_ROUTINE($81:F48B) effect_request_p1
-bool effect_request_p1(uint16_t a, uint16_t x, uint16_t y) { return func_83FE9A(0x0200, a, x, y); }
+bool effect_request_p1(uint16_t a, uint16_t x, uint16_t y) { return sound_request_cooldown(0x0200, a, x, y); }
 
 // TG3000_ROUTINE($8A:8600) anim_tiles_put
 void anim_tiles_put(uint16_t x) {
@@ -3328,15 +3328,15 @@ bool track_object_test_sides(uint16_t dp) {
   const uint16_t x = track_object_x();
   const uint16_t sel = (uint16_t)((rd8(0x8CB5 + (uint32_t)rd16(0x011A)) & 0x30) >> 4);
   if(sel == 1) {
-    if(func_83FD8A(dp, x) || func_83FDCD()) return true;
+    if(track_object_hit(dp, x) || track_object_hit_none()) return true;
     wr16(0x0128, (uint16_t)-x);
-    return func_83FD8A(dp, (uint16_t)-x) || func_83FDCD();
+    return track_object_hit(dp, (uint16_t)-x) || track_object_hit_none();
   }
   // x, -x, -x - $80, x + $80: each step works on $0128
   for(int step = 0; step < 4; step++) {
     if(step == 1 || step == 3) wr16(0x0128, (uint16_t)-rd16(0x0128));
     if(step == 2) wr16(0x0128, (uint16_t)(rd16(0x0128) - 0x0080));
-    const bool hit = sel == 2 ? func_83FDCD() : func_83FD8A(dp, rd16(0x0128));
+    const bool hit = sel == 2 ? track_object_hit_none() : track_object_hit(dp, rd16(0x0128));
     if(hit) return true;
   }
   return false;
@@ -3589,7 +3589,7 @@ void scenery_build(uint16_t dp) {
     const uint16_t a7a = rd16(dp + 0x7A);
     wr16(dp + 0x84, (uint16_t)(((a7a << 1) & 0x001C) << 8));
     const uint16_t src = from[k / 2 - 2][a7a & 1];
-    const uint16_t at = func_80E0C8(column);
+    const uint16_t at = scenery_column_address(column);
     if(k == 4 || k == 6) scenery_block(dp, src, at, 4, 4);
     else if(k == 8) scenery_block(dp, src, at, 4, 3);
     else scenery_block(dp, src, (uint16_t)(at + 0x40), 2, 2);
@@ -3702,7 +3702,7 @@ bool ticker_scene_step(uint16_t dp) {
     if(rd16(dp + 0x4C) == 0) wr16(dp + 0x46, (uint16_t)(rd16(dp + 0x46) + 1));
   }
   if(rd16(0x03A8 + (uint32_t)rd16(dp + 0x94)) == 0) spark_step(dp);
-  func_80EB66(dp);
+  ticker_sprite_draw(dp);
   oam_finish_near(dp);
   wr16(dp + 0x86, (uint16_t)(rd16(dp + 0x86) + 1));
   const uint16_t s = rd16(dp + 0x46);
@@ -3900,11 +3900,11 @@ uint16_t title_card_show(void) {
   wr16(DP + 0x8E, 0);
   video_load_screen_long(0x8AC4B0);
   clear_vram();
-  func_8ABA55(DP);
+  menu_gfx_load(DP);
   decompress_to_vram(DP, 0x87, 0xF861, 0x0800);
   text_palettes_load();
   decompress_to_vram(DP, 0x87, 0xF5BC, 0x0000);
-  func_8A8EEF();
+  objects_clear_all();
   clear_tilemap_7f();
   wr16(0x0008, 0xFC5F);
   wr16(DP + 0x8E, (uint16_t)(rd16(DP + 0x8E) + 1));
@@ -3912,7 +3912,7 @@ uint16_t title_card_show(void) {
   wr16(DP + 0x42, 0x0058);
   wr16(DP + 0x44, 0x0014);
   sprite_slots_six();
-  func_8AC0F2();
+  title_card_text();
   wr16(0x0198, 0x0F00);
   wr16(0x0196, 0x0080);
   uint16_t frame = 0;
@@ -4143,7 +4143,7 @@ static void hud_bar_cell(uint16_t n, uint16_t first) {
   }
 }
 
-// The offset of the block func_82B7B0 masked (the X it leaves): 2 * $0158 + the word at
+// The offset of the block track_map_dot_draw masked (the X it leaves): 2 * $0158 + the word at
 // $83:8C65 + ($0156 & ~1).
 static uint16_t hud_block_offset(void) {
   return (uint16_t)(2 * rd16(DP + 0x58) + bus_rd16(0x838C65 + (uint32_t)(rd16(DP + 0x56) & 0xFFFE)));
@@ -4213,15 +4213,15 @@ void race_hud_digits(void) {
     for(uint32_t i = 0; i < 8; i += 2) wr16(0x00A4 + i, bus_rd16(0x83A4D4 + row + i));
   }
   if(rd16(0x03DC) & 0x0003) {  // never run: both players' blocks
-    func_82B838(rd16(DP + 0x50));
-    func_82B838(rd16(DP + 0x52));
-    func_82B769(rd16(0x0226), rd16(0x0235));
+    track_map_block_restore(rd16(DP + 0x50));
+    track_map_block_restore(rd16(DP + 0x52));
+    track_map_dot_put(rd16(0x0226), rd16(0x0235));
     wr16(DP + 0x50, hud_block_offset());
-    func_82B769(rd16(0x02D9), rd16(0x02E8));
+    track_map_dot_put(rd16(0x02D9), rd16(0x02E8));
     wr16(DP + 0x52, hud_block_offset());
   } else {
-    func_82B838(rd16(DP + 0x50));
-    func_82B769(rd16(0x0226), rd16(0x0235));
+    track_map_block_restore(rd16(DP + 0x50));
+    track_map_dot_put(rd16(0x0226), rd16(0x0235));
     wr16(DP + 0x50, hud_block_offset());
   }
   wr16(DP + 0x14, rd16(0x4E3D));
@@ -4530,9 +4530,9 @@ void mode1_track_start_tail(void) {
   wait_frames(1);
   wr16(0x00BA, 0);
   wr16(0x1E9E, 1);
-  func_82AD12(0x0011, 0x1000);
+  sound_request(0x0011, 0x1000);
   wait_frames(1);
-  func_82AD12(0x0011, 0x4000);
+  sound_request(0x0011, 0x4000);
 }
 
 // TG3000_ROUTINE($82:8BD5) mode1_first_frame
@@ -4759,9 +4759,9 @@ void race_mode_1(void) {
 
 // TG3000_ROUTINE($83:FB4A) track_object_random
 void track_object_random(uint16_t dp) {
-  if(!func_83FC05(dp)) return;
+  if(!track_object_in_reach(dp)) return;
   wr16(0x8CB3 + (uint32_t)rd16(0x011A), 0);
-  func_83FE9A(dp, 0xFF19, rd16(0x1EBE), 0x0000);
+  sound_request_cooldown(dp, 0xFF19, rd16(0x1EBE), 0x0000);
   wr16(dp + 0x4A, 0x801E);
   const uint32_t car = rd16(0x1ECC);
   uint16_t lo = 0, hi = 0, shown = 0;
@@ -4895,7 +4895,7 @@ void car_track_step(uint16_t dp) {
   if(end) {
     wr16(dp + 0x44, (uint16_t)((rd16(dp + 0x44) & ~0x0120) | 0x0080));
     wr16(dp + 0x1A, 0x0004);
-    func_83FE9A(dp, 0xFF2A, rd16(0x1EBE), 0x0000);
+    sound_request_cooldown(dp, 0xFF2A, rd16(0x1EBE), 0x0000);
     wr16(0x0120, (uint16_t)(rd16(0x0120) - 1));
   }
   car_lap_check(dp);
@@ -5365,7 +5365,7 @@ void results_text(void) {
   wr16(DP + 0x5E, 0);
   variant_66();
   uint16_t slot;
-  while(func_8A9BB5(&slot)) {
+  while(slot_take_best(&slot)) {
     wr16(DP + 0x5E, (uint16_t)(rd16(DP + 0x5E) + 1));
     byte_buffer_decimal2();
     byte_buffer_space();
@@ -5385,7 +5385,7 @@ void results_text(void) {
     wr16(DP + 0x5E, 0);
     wr16(DP + 0x66, 0x0008);
     for(uint32_t i = 0; i < 8; i += 2) wr16(0x17FBC + i, 0);
-    func_8A9BB5(&slot);
+    slot_take_best(&slot);
     byte_buffer_end();
     byte_buffer_end();
     text_line_centered(slot);
@@ -5862,7 +5862,7 @@ void race_mode_one(void) {
 // The race left on Select with the INFODATA code on ($03E2 bit 2; two-race-55, from its bytes): a
 // track select. $1E94 starts at the track ($047B); each frame the HUD's digits (once $00B8 bit 2 is
 // clear, which then sets it); R the next track (past $2E: 0), L the one before (below 0: $2E), X
-// shows the number (func_82AD12, $1E94 | $FF00 at $1000); Select takes it: $047B, a fade-out and
+// shows the number (sound_request, $1E94 | $FF00 at $1000); Select takes it: $047B, a fade-out and
 // its wait, the frame's flags' wait, a frame; the race's vectors (NMI $83:838A, IRQ trampoline
 // $83:8B8E), $0446-$0458 = $0100, $0302, ... ; a frame. Then the original JMPs to race_load.
 static bool pad_take(uint16_t bit) {  // LDA #bit; TRB $000E; BEQ
@@ -5934,7 +5934,7 @@ void race_debug_select(void) {
       wr16(0x1E94, (uint16_t)(rd16(0x1E94) - 1));
       if(rd16(0x1E94) & 0x8000) wr16(0x1E94, 0x002E);
     }
-    if(pad_take(0x0040)) func_82AD12((uint16_t)(rd16(0x1E94) | 0xFF00), 0x1000);
+    if(pad_take(0x0040)) sound_request((uint16_t)(rd16(0x1E94) | 0xFF00), 0x1000);
     if(pad_take(0x2000)) break;
     race_debug_select_hud();  // the next pass's head
     // the original polls: the pads and $00B8 change at the NMI, which lands in the pad tests
@@ -6110,7 +6110,7 @@ void race_track_start_tail(void) {
   wr16(0x00BA, 0);
   wr16(0x1E9E, 1);
   wait_frames(1);
-  func_82AD12(0x0012, 0x4000);  // then CLI
+  sound_request(0x0012, 0x4000);  // then CLI
   wr16(0x0233, (rd16(0x047C) & 0x8000) ? 0x0043 : 0x003D);
 }
 
@@ -6127,7 +6127,7 @@ void race_frame_head(void) {
   race_countdown();
   player1_frame();
   race_cars_frame();
-  func_82AC52();
+  engine_sound_update();
 }
 
 // TG3000_ROUTINE($82:8656) race_frame_wait
@@ -6458,7 +6458,7 @@ static void track_event_run(uint16_t kind, uint16_t y) {
 
 // One road object spawned from the stream at $7E:5B91 + x into slot y (the tables at
 // $7E:F433-$F933): its kind's entry (`table`, `field` its offsets), its graphics slot's
-// place added, its lane and row from the stream's bytes; func_85CDAF. Returns the next slot.
+// place added, its lane and row from the stream's bytes; road_objects_mark_dupes. Returns the next slot.
 static uint16_t road_object_spawn(uint32_t x, uint16_t y, uint16_t kind2, uint32_t table, uint32_t field, uint16_t base) {
   const uint32_t t = bus_rd16(table + kind2);
   const uint32_t s = y;
@@ -6470,7 +6470,7 @@ static uint16_t road_object_spawn(uint32_t x, uint16_t y, uint16_t kind2, uint32
   wr16(0xF633 + s, (uint16_t)(lane << 5));
   wr16(0xF933 + s, (uint16_t)(lane << 1));
   wr16(0xF833 + s, (uint16_t)((rd8(0x5B94 + x) << 1) + base));
-  func_85CDAF(y);
+  road_objects_mark_dupes(y);
   return (uint16_t)((y + 2) & 0x00FF);
 }
 
@@ -6693,11 +6693,11 @@ void road_rows_build(void) {
   // $E497: the road's tilt $0237 from the heights a row ahead and three behind
   uint16_t a = (uint16_t)(rd16(0x0226) + 1);
   if(a >= rd16(0x019A)) a = (uint16_t)(a - rd16(0x019A));
-  wr16(DP + 0x14, func_82EA49(a));
+  wr16(DP + 0x14, road_height_at(a));
   a = rd16(0x0226);
   if(a < 3) a = (uint16_t)(a - 3 + rd16(0x019A));
   else a = (uint16_t)(a - 3);
-  wr16(DP + 0x16, func_82EA49(a));
+  wr16(DP + 0x16, road_height_at(a));
   const uint16_t d16 = rd16(DP + 0x16);
   const uint32_t p = (uint32_t)dsp4_multiply((int16_t)(uint16_t)(rd16(DP + 0x14) - d16), (int16_t)(uint16_t)((rd16(0x0225) + 0x0100) & 0x03FF));
   const uint16_t top = (d16 & 0x8000) ? 3 : 0;
@@ -6724,7 +6724,7 @@ static uint16_t road_object_spawn_view2(uint32_t x, uint16_t y, uint16_t kind2, 
   wr16(0xF633 + s, (uint16_t)((lane << 5) + 0x1000));  // the LSRs' carry is 0 (lane << 8's low bits)
   wr16(0xF933 + s, (uint16_t)(lane << 1));
   wr16(0xF833 + s, (uint16_t)((rd8(0x5B94 + x) << 1) + base));
-  func_85CDAF(y);
+  road_objects_mark_dupes(y);
   return (uint16_t)((y + 2) & 0x00FF);
 }
 
@@ -6967,11 +6967,11 @@ void mode1_road_rows_view2(void) {
   // $E9DD: the road's tilt $02EA from the heights a row ahead and three behind
   uint16_t a = (uint16_t)(rd16(0x02D9) + 1);
   if(a >= rd16(0x019A)) a = (uint16_t)(a - rd16(0x019A));
-  wr16(DP + 0x14, func_82EA49(a));
+  wr16(DP + 0x14, road_height_at(a));
   a = rd16(0x02D9);
   if(a < 3) a = (uint16_t)(a - 3 + rd16(0x019A));
   else a = (uint16_t)(a - 3);
-  wr16(DP + 0x16, func_82EA49(a));
+  wr16(DP + 0x16, road_height_at(a));
   const uint16_t d16 = rd16(DP + 0x16);
   const uint32_t p = (uint32_t)dsp4_multiply((int16_t)(uint16_t)(rd16(DP + 0x14) - d16), (int16_t)(uint16_t)((rd16(0x02D8) + 0x0100) & 0x03FF));
   const uint16_t top = (d16 & 0x8000) ? 3 : 0;
@@ -7051,7 +7051,7 @@ Grouped, from a script pairing the two listings line by line (normalised operand
            C calls track_event_run(kind + $68, obj) (kind is a byte: no overflow)
   shapes:  JMP ($E261,x) -> JMP ($E7B7,x) (E25E->E7B4)
   same in both (checked): $019A, $0100, D+$98, D+$9C, $5391, $6591, $8CB4, $5B91-$5B94,
-           $84/$85/$86 tables, func_85CDAF, func_82EA49, the DSP-4 sequences, every SEP/REP (none;
+           $84/$85/$86 tables, road_objects_mark_dupes, road_height_at, the DSP-4 sequences, every SEP/REP (none;
            the routine stays 16-bit), every carry.
   The brief's "E503 adds $1EE8 where the race does not" is not so: the race adds $1EE6 at the
   same two places (DFB5, E071); only the address differs. Likewise $E5F2 `lda $1EE2; sta $22` is
@@ -7083,7 +7083,7 @@ Unsure:
 Bench adapter (mirroring call_road_rows_build): no register outputs but DB = $83 (the PLB at
 $EA47 pulls the $83 the PEA at $E503 left; the PEA/PLB pair at $E874/$E985 nets to the same);
 flags judged by the bench as for the race. At the RTS: A = the word stored to $02EA, X = the second
-func_82EA49's last TAX (its row entry's $85 offset), Y = its TAY (the row it was given), N=1 Z=0 from the
+road_height_at's last TAX (its row entry's $85 offset), Y = its TAY (the row it was given), N=1 Z=0 from the
 PLB of $83, C from the CLC/ADC #$0009 chain (EOR/INC do not touch C); M/X 16-bit, DB $83. None
 of A/X/Y is compared by the race row (no ALL_OUTPUTS). Row:
   {.name = "mode1_road_rows_view2", .entry = 0x82E503, .end = 0x82EA49, .source = "src/misc.c",
@@ -7150,14 +7150,14 @@ static void cars_order_sort(void) {
     else {
       wr16(DP + 0x3C, 0);
       if(hi & 0x8000) {
-        func_81F251();
+        cars_order_nop();
         swap = hi_y < hi_x + borrow;  // the SBC's carry clear
       }
     }
     if(swap) {
       cars_order_set(k, y);
       cars_order_set(k + 1, x);
-      (void)func_81F1FC();
+      (void)cars_order_relink();
       if(k != 18) {
         k++;  // the same car against the next one up
         continue;
@@ -8767,13 +8767,13 @@ void scene_step(void) {
         wr16(SCENE(0x46), 0x0040);
         wr16(SCENE(0x44), 0x82EC);
       }
-      (void)func_8A8325();
+      (void)scene_lead_sprite_place();
       break;
     case 0x82EC:
       scene_slide();
       scene_inc(SCENE(0x60));
       if(!(rd16(SCENE(0x60)) & 1) && rd16(SCENE(0x56)) != 0) wr16(SCENE(0x56), (uint16_t)(rd16(SCENE(0x56)) - 1));
-      (void)func_8A8325();
+      (void)scene_lead_sprite_place();
       if(scene_dec(SCENE(0x46))) {
         wr16(SCENE(0x48), 0x0008);
         wr16(SCENE(0x46), 0x0036);
@@ -9037,7 +9037,7 @@ static void car_step_product(void) {
 }
 
 // $83:F590 / $83:F5EA: D+$4C counts the frames down; at 0, with no sound request queued
-// ($0463), D+$4C = $10 and func_83FE9A(message)
+// ($0463), D+$4C = $10 and sound_request_cooldown(message)
 static void scene_timer_ping(uint16_t dp, uint16_t message) {
   const uint32_t at = (uint32_t)dp + 0x4C;
   const uint16_t t = (uint16_t)(rd16(at) - rd16(0x1E9E));
@@ -9046,7 +9046,7 @@ static void scene_timer_ping(uint16_t dp, uint16_t message) {
   wr16(at, 0);
   if(rd16(0x0463) & 0x00FF) return;
   wr16(at, 0x0010);
-  (void)func_83FE9A(dp, message, rd16(0x1EBE), 0);
+  (void)sound_request_cooldown(dp, message, rd16(0x1EBE), 0);
 }
 
 // TG3000_ROUTINE($83:EAC6) player_car_frame
@@ -9078,8 +9078,8 @@ void player_car_frame(uint16_t dp) {
     if(rd8(P(0x4E)) != 0) {
       wr16(P(0x4E), (uint16_t)(rd16(P(0x4E)) - 1));
       wr16(P(0x31), rd16(0x1EB6));
-      (void)func_83FE9A(dp, 0xFF1B, rd16(0x1EBE), 0x003C);
-    } else (void)func_83FE9A(dp, 0xFF1C, rd16(0x1EBE), 0);
+      (void)sound_request_cooldown(dp, 0xFF1B, rd16(0x1EBE), 0x003C);
+    } else (void)sound_request_cooldown(dp, 0xFF1C, rd16(0x1EBE), 0);
   }
   {
     const uint16_t a = (uint16_t)(rd16(P(0x31)) - rd16(0x1E9E));
@@ -9092,7 +9092,7 @@ void player_car_frame(uint16_t dp) {
       if(!(rd16(P(0x44)) & 0x0020)) {
         wr16(P(0x44), (uint16_t)(rd16(P(0x44)) | 0x0120));
         wr16(P(0x1A), 5);
-        (void)func_83FE9A(dp, 0xFF29, rd16(0x1EBE), 0);
+        (void)sound_request_cooldown(dp, 0xFF29, rd16(0x1EBE), 0);
         const uint32_t car = rd16(0x1EBA);
         wr16(0xFADE + car, (uint16_t)(rd16(0xFADE + car) | 0x0008));
         wr16(P(0x5E), 0x0020);
@@ -9106,14 +9106,14 @@ void player_car_frame(uint16_t dp) {
     if(rd16(P(0x1A)) == 0) {  // (its AND #$7FFF / DEC / CMP #5 tests see A = 0)
       wr16(P(0x7E), 0);
       wr16(P(0x1A), 1);
-      (void)func_83FE9A(dp, 0xFF1D, rd16(0x1EBE), 0);
+      (void)sound_request_cooldown(dp, 0xFF1D, rd16(0x1EBE), 0);
     }
   }
   if(!(rd16(0x1F31) & 0x8000) && !(rd16(P(0x7E)) & 0x8000)) {
     const uint16_t x = rd16(P(0x7E)), a = (uint16_t)(x + rd16(0x1E9E));
     wr16(P(0x7E), a);
     if((x < 0x0054 && a >= 0x0054) || (x >= 0x0054 && x < 0x0058 && a >= 0x0058))
-      (void)func_83FE9A(dp, 0x7F21, rd16(0x1EBE), 0);
+      (void)sound_request_cooldown(dp, 0x7F21, rd16(0x1EBE), 0);
   }
   if((rd16(0x1E9C) & 0x0040) && (rd16(P(0x50)) & 0x007F) && !(rd16(P(0x81)) & 0x8000)) {  // (EC33)
     const uint8_t s = (uint8_t)(rd8(0x1E9E) << 3);
@@ -9253,7 +9253,7 @@ void player_car_frame(uint16_t dp) {
     else wr16(P(0x1F), (uint16_t)(rd16(P(0x1F)) - 1));
     if(step) {
       const uint32_t x = (uint32_t)((rd16(0x1EB2) & 0x007F) << 1);
-      wr16(P(0x2B), func_83EA9B((uint16_t)((uint16_t)(rd16(P(0x1F)) << 1) + bus_rd16(0x86DAD9 + x))));
+      wr16(P(0x2B), car_handling_load((uint16_t)((uint16_t)(rd16(P(0x1F)) << 1) + bus_rd16(0x86DAD9 + x))));
       if(!(rd16(0x1F31) & 0x8000)) wr16(P(0x95), rd16(0x1EA2));
       // EF3F: (D+$10:D+$0E) * 2 divided by $1EA0, bit by bit (40 steps) -> D+$16/D+$18
       uint16_t q0 = (uint16_t)(rd16(P(0x0E)) << 1), q1 = (uint16_t)(rd16(P(0x10)) << 1 | rd16(P(0x0E)) >> 15);
@@ -9418,7 +9418,7 @@ void player_car_frame(uint16_t dp) {
         wr16(P(0x46), t);
         if(t & 0x8000) {
           wr16(P(0x46), (uint16_t)(t + 4));
-          (void)func_83FE9A(dp, 0x4F21, rd16(0x1EBE), 0);
+          (void)sound_request_cooldown(dp, 0x4F21, rd16(0x1EBE), 0);
         }
       }
     }
@@ -9540,7 +9540,7 @@ void player_car_frame(uint16_t dp) {
         wr16(P(0x1A), 5);
         const uint32_t car = rd16(0x1EBA);
         wr16(0xFADE + car, (uint16_t)(rd16(0xFADE + car) | 0x0008));
-        (void)func_83FE9A(dp, 0xFF29, rd16(0x1EBE), 0);
+        (void)sound_request_cooldown(dp, 0xFF29, rd16(0x1EBE), 0);
       }
       break;
     default:  // no item the game places
@@ -9551,7 +9551,7 @@ void player_car_frame(uint16_t dp) {
     const uint32_t t = (uint32_t)rd16(P(0x97)) + lo;
     wr16(P(0x97), (uint16_t)t);
     if((t >> 16) && rd16(P(0x58)) != 0 && rd16(P(0x58)) < 0x0009 && !(rd16(P(0x44)) & 0x0004))
-      (void)func_83FE9A(dp, 0xFF26, rd16(0x1EBE), 0);
+      (void)sound_request_cooldown(dp, 0xFF26, rd16(0x1EBE), 0);
   }
   {  // F68D: D+$1E's byte moves on by the speed, at most $80
     mul32(rd16(P(0x10)), 0x0100, &lo, &hi);
@@ -9573,7 +9573,7 @@ void mode1_player2_frame_setup(void) {
   wr16(0x1EBE, 0x2000);
   const uint16_t t = rd8(0x03C4);
   wr16(0x1EB2, t);
-  wr16(0x02DE, func_83EA9B((uint16_t)((rd16(0x02D2) << 1) + bus_rd16(0x86DAD9 + (uint32_t)((t & 0x7F) << 1)))));
+  wr16(0x02DE, car_handling_load((uint16_t)((rd16(0x02D2) << 1) + bus_rd16(0x86DAD9 + (uint32_t)((t & 0x7F) << 1)))));
   uint32_t x = (uint32_t)rd8(0x03C2) << 1;
   wr16(0x1EA8, bus_rd16(0x86DCE1 + x));
   wr16(0x1EC0, bus_rd16(0x86DCED + x));
@@ -10455,7 +10455,7 @@ void race_frame_draw_body(void) {
   (void)road_rows_stream();
   shake_step();
   object_sprites_stream();
-  (void)func_82A9B7();
+  (void)target_marker_track();
 }
 
 // map-fw-17: race_frame_draw for mode 1's two views ($82:8F47 top, $82:8F6B bottom): each view's
@@ -10471,7 +10471,7 @@ void mode1_frame_draw_view1_body(void) {
   (void)mode1_window_view1();
   shake_step();
   mode1_view1_sprites();
-  (void)func_82A9B7();
+  (void)target_marker_track();
 }
 
 // TG3000_ROUTINE($82:8F47) mode1_frame_draw_view1
@@ -10491,7 +10491,7 @@ void mode1_frame_draw_view2_body(void) {
   (void)mode1_window_view2();
   shake_step2();
   mode1_view2_sprites();
-  (void)func_82AA7B();
+  (void)target_marker_track_view2();
 }
 
 // TG3000_ROUTINE($82:8F6B) mode1_frame_draw_view2
@@ -10538,7 +10538,7 @@ void title_screen_scene(void) {
   track_preview_maybe();
   hdma_gradients_init();
   clear_dp_scratch();
-  func_8A8EEF();
+  objects_clear_all();
   vram_planes_build();
   title_scene_load();
   mode7_view(DP);
@@ -10551,12 +10551,12 @@ void title_screen_scene(void) {
   wr16(0x050A, 0x0001);
   wr16(0x050C, 0x0001);
   scene_step();
-  func_8A8232();
-  func_8A823D();
-  func_8A8290();
+  title_view_line_a();
+  title_view_line_b();
+  title_bob_step();
   title_sprites_place();
   rotation_from_angle();
-  func_8A869A();
+  title_bg2_scroll();
   scene_objects_place();
   screen_objects_place();
   oam_from_objects();
@@ -10592,14 +10592,14 @@ void title_screen_show(void) {
     tile_anim_step();
     wr16(0x0026, (uint16_t)(rd16(0x0026) | 0x0002));
     scene_step();
-    func_8A8232();
-    func_8A823D();
-    func_8A8290();
+    title_view_line_a();
+    title_view_line_b();
+    title_bob_step();
     title_sprites_place();
     rotation_from_angle();
     scene_objects_place();
     screen_objects_place();
-    func_8A869A();
+    title_bg2_scroll();
     oam_from_objects();
     if(rd16(DP + 0x58) != 0) break;
     if(rd16(DP + 0x8C) != 0 && rd16(DP + 0x9A) == 0) break;
@@ -10697,7 +10697,7 @@ bool ticker_screen_show(uint16_t dp, bool carry) {
   wr16(dp + 0x7A, 0);
   wr16(dp + 0x7C, 0);
   wr16(dp + 0x7E, 0);
-  func_80EB66(dp);
+  ticker_sprite_draw(dp);
   oam_finish_near(dp);
   // three MVNs into bank $81: $20 bytes from $9C:9073, the car's $1E bytes from $89 (after
   // a word from $9D:9F0A), $20 bytes from $9F:8BFB
@@ -10869,7 +10869,7 @@ void intro_screen_load(void) {
     for(uint16_t i = 0; i < moves[m].n; i++) wr8((uint16_t)(moves[m].dst + i), bus_rd8(moves[m].src + i));
   wr16(0x0500, 0x17E5);
   stars_scatter_8a();  // (the bank $80 copy, stars_scatter)
-  func_80B556(0x81, 0xD750, 0x05C4);
+  type_text_start(0x81, 0xD750, 0x05C4);
   wr16(DP + 0xE5, 0x0080);
   wr16(DP + 0xF9, 0x001C);
   video_set_bg_mode(0x07);
@@ -10906,7 +10906,7 @@ void intro_screen_load(void) {
   wr16(DP + 0x36, 0x0100);
   wr16(DP + 0x34, 0);
   wr16(DP + 0x32, 0);
-  func_80F745();
+  zoom_line_tables_build();
   wr16(DP + 0x30, 0);
   wr16(0x0198, 0x0F00);
   wr16(0x0196, 0x0080);
@@ -10934,8 +10934,8 @@ static bool intro_step(uint16_t step, bool carry) {
     case 2: title_zoom_pan(&done); return false;
     case 3: title_zoom_cycle(); return false;
     case 4: title_zoom_settle(); return false;
-    case 5: func_80F3C4(); return false;
-    case 6: func_80F3F4(); return false;
+    case 5: intro_upload_part_a(); return false;
+    case 6: intro_upload_part_b(); return false;
     case 7: title_mode7_setup(); return false;
     case 24: title_zoom_drop(); return false;
     case 26: title_zoom_count(); return false;
@@ -10986,7 +10986,7 @@ bool intro_screen_show(void) {
     if(press) {
       wr16(0x0198, 0);
       wr16(0x0196, 0xFF80);
-      func_80E4DB();
+      sfx_confirm();
     }
     pads_read_long();  // (with D = 0)
     if(rd16(0x019A) == 0) break;
@@ -11248,13 +11248,13 @@ bool menu_button_assign(uint16_t dp, uint16_t button) {
   if(rd16(dp + 0x48) == 0x0005) {
     if(!(button & 0xC0C0)) return false;
     if(rd16(dp + 0x4C) != 0) {  // never run
-      func_80E4DB_at(dp);
+      sfx_confirm_at(dp);
       return false;
     }
     wr16(dp + 0x4E, 0x0004);
     return true;
   }
-  func_80E4C5_at(dp);
+  sfx_click_at(dp);
   uint16_t a = button, n = 16;
   for(;;) {  // the lowest set bit ...
     const bool bit = a & 1;
@@ -11365,7 +11365,7 @@ bool name_entry_key(uint16_t dp) {
   const uint16_t key = rd16(dp + 0x48);
   if(key == 0x001F || key == 0x0020) {
     if(rd16(dp + 0x4C) != 0) return false;
-    func_80E4DB_at(dp);
+    sfx_confirm_at(dp);
     for(uint16_t x = rd16(dp + 0x3E);;) {
       wait_frames(1);
       menu_frame_sprites(dp);
@@ -11402,7 +11402,7 @@ bool name_entry_key(uint16_t dp) {
       shop_flag_fb(dp);
       return false;
     }
-    func_80E4C5_at(dp);
+    sfx_click_at(dp);
     const uint16_t x = (uint16_t)(rd16(dp + 0x40) - 1);
     wr8((uint16_t)(0x037E + x), 0x5F);
     wr8((uint16_t)(0x037F + x), 0x00);
@@ -11416,7 +11416,7 @@ bool name_entry_key(uint16_t dp) {
     return false;
   }
   wr16(dp + 0x42, (uint16_t)(rd16(dp + 0x42) + 1));
-  func_80E4C5_at(dp);
+  sfx_click_at(dp);
   uint16_t x = rd16(dp + 0x40);
   wr8((uint16_t)(0x037E + x), rom8(0x81C16C + (uint32_t)key));
   x = (uint16_t)(x + 1);
@@ -11461,11 +11461,11 @@ void menu_controls_lines(uint16_t dp) {
 // The three panels (`len` bytes from D+$5E + $2000, then two of $200), the palette's $20
 // bytes from $98:9FCB (MVN into bank $81), the sprites, the colours.
 void menu_controls_setup(uint16_t dp, uint16_t len) {
-  func_80B537(dp, len, (uint16_t)(rd16(dp + 0x5E) + 0x2000), (uint16_t)(rd16(dp + 0x5C) + 0x1200));
+  vram_queue_push_dp(dp, len, (uint16_t)(rd16(dp + 0x5E) + 0x2000), (uint16_t)(rd16(dp + 0x5C) + 0x1200));
   wr16(dp + 0x14, 0x007F);
-  func_80B537(dp, 0x0200, (uint16_t)(rd16(dp + 0x5E) + 0x08C4), (uint16_t)(rd16(dp + 0x5C) + 0x0462));
+  vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16(dp + 0x5E) + 0x08C4), (uint16_t)(rd16(dp + 0x5C) + 0x0462));
   wr16(dp + 0x14, 0x007F);
-  func_80B537(dp, 0x0200, (uint16_t)(rd16(dp + 0x5E) + 0x11C0), (uint16_t)(rd16(dp + 0x5C) + 0x0060));
+  vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16(dp + 0x5E) + 0x11C0), (uint16_t)(rd16(dp + 0x5C) + 0x0060));
   wr16(dp + 0xBC, 0x0013);
   const uint16_t c4 = rd16(dp + 0xC4);
   for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(c4 + 0x0020 + i), rom8(0x989FCB + i));
@@ -11488,13 +11488,13 @@ bool menu_controls_frame(uint16_t dp) {
   wr16(dp + 0x0E, (uint16_t)(p & ~0x0800));
   if((p & 0x0800) && rd16(dp + 0x48) != 0) {
     wr16(dp + 0x48, (uint16_t)(rd16(dp + 0x48) - 1));
-    func_80E4C5_at(dp);
+    sfx_click_at(dp);
   }
   p = rd16(dp + 0x0E);
   wr16(dp + 0x0E, (uint16_t)(p & ~0x0400));
   if((p & 0x0400) && rd16(dp + 0x48) != 0x0005) {
     wr16(dp + 0x48, (uint16_t)(rd16(dp + 0x48) + 1));
-    func_80E4C5_at(dp);
+    sfx_click_at(dp);
   }
   p = rd16(dp + 0x0E);
   wr16(dp + 0x0E, (uint16_t)(p & ~0xC0F0));
@@ -11532,9 +11532,9 @@ void name_entry_lines(uint16_t dp) { wr16(dp + 0x14, 0x007F); }
 // the cursor on END ($1F) with the frame's place and size ($81:C054, C096, C0D8), the sprites,
 // four colour words; D+$40/D+$42 at the name's end (the cursor, the length).
 void name_entry_setup(uint16_t dp, uint16_t len) {
-  func_80B537(dp, len, (uint16_t)(rd16(dp + 0x5E) + 0x2000), (uint16_t)(rd16(dp + 0x5C) + 0x1200));
+  vram_queue_push_dp(dp, len, (uint16_t)(rd16(dp + 0x5E) + 0x2000), (uint16_t)(rd16(dp + 0x5C) + 0x1200));
   wr16(dp + 0x14, 0x007F);
-  func_80B537(dp, 0x0200, (uint16_t)(rd16(dp + 0x5E) + 0x08C4), (uint16_t)(rd16(dp + 0x5C) + 0x0462));
+  vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16(dp + 0x5E) + 0x08C4), (uint16_t)(rd16(dp + 0x5C) + 0x0462));
   wr16(dp + 0xBC, 0x0012);
   const uint16_t c4 = rd16(dp + 0xC4);
   for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(c4 + 0x0020 + i), rom8(0x968000 + i));
@@ -11712,7 +11712,7 @@ void menu_gears_lines(uint16_t dp) {
 // TG3000_ROUTINE($80:CF4C) menu_gears_panel
 // The first panel (`len` bytes from D+$5E + $2000).
 void menu_gears_panel(uint16_t dp, uint16_t len) {
-  func_80B537(dp, len, (uint16_t)(rd16(dp + 0x5E) + 0x2000), (uint16_t)(rd16(dp + 0x5C) + 0x1200));
+  vram_queue_push_dp(dp, len, (uint16_t)(rd16(dp + 0x5E) + 0x2000), (uint16_t)(rd16(dp + 0x5C) + 0x1200));
   wr16(dp + 0x14, 0x007F);
 }
 
@@ -11721,9 +11721,9 @@ void menu_gears_panel(uint16_t dp, uint16_t len) {
 // from $9B:8060 twice (MVN into bank $81, at D+$C4 + $20 and + $120), two colour words, the
 // panel's targets for the player's choice ($81:C20E, $81:C212), its sprites.
 void menu_gears_setup(uint16_t dp, uint16_t len) {
-  func_80B537(dp, len, (uint16_t)(rd16(dp + 0x5E) + 0x4000), (uint16_t)(rd16(dp + 0x5C) + 0x2D00));
+  vram_queue_push_dp(dp, len, (uint16_t)(rd16(dp + 0x5E) + 0x4000), (uint16_t)(rd16(dp + 0x5C) + 0x2D00));
   wr16(dp + 0x14, 0x007F);
-  func_80B537(dp, 0x0200, (uint16_t)(rd16(dp + 0x5E) + 0x08C4), (uint16_t)(rd16(dp + 0x5C) + 0x0462));
+  vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16(dp + 0x5E) + 0x08C4), (uint16_t)(rd16(dp + 0x5C) + 0x0462));
   wr16(dp + 0xBC, 0x0012);
   const uint16_t c4 = rd16(dp + 0xC4);
   for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(c4 + 0x0020 + i), rom8(0x9B8060 + i));
@@ -11748,19 +11748,19 @@ bool menu_gears_frame(uint16_t dp) {
   wr16(dp + 0x0E, (uint16_t)(p & ~0x0400));
   if(p & 0x0400) {
     wr8((uint16_t)(0x03A7 + me), 0x01);
-    func_80E4C5_at(dp);
+    sfx_click_at(dp);
   }
   p = rd16(dp + 0x0E);
   wr16(dp + 0x0E, (uint16_t)(p & ~0x0800));
   if(p & 0x0800) {
     wr8((uint16_t)(0x03A7 + me), 0x00);
-    func_80E4C5_at(dp);
+    sfx_click_at(dp);
   }
   p = rd16(dp + 0x0E);
   wr16(dp + 0x0E, (uint16_t)(p & ~0xC0C0));
   if((p & 0xC0C0) && rd16(dp + 0x4C) == 0) {
     wr16(dp + 0x4E, 0x0005);
-    func_80E4DB_at(dp);
+    sfx_confirm_at(dp);
     return true;
   }
   return false;
@@ -11795,11 +11795,11 @@ void menu_choice_lines(uint16_t dp) { wr16(dp + 0x14, 0x007F); }
 
 // TG3000_ROUTINE($80:C57E) menu_choice_panels
 // Two of the menu's panels (`len` bytes from D+$5E + $2800, then $200); its third is the
-// func_80B537 call that follows (with D+$14 = $7F).
+// vram_queue_push_dp call that follows (with D+$14 = $7F).
 void menu_choice_panels(uint16_t dp, uint16_t len) {
-  func_80B537(dp, len, (uint16_t)(rd16(dp + 0x5E) + 0x2800), (uint16_t)(rd16(dp + 0x5C) + 0x1200));
+  vram_queue_push_dp(dp, len, (uint16_t)(rd16(dp + 0x5E) + 0x2800), (uint16_t)(rd16(dp + 0x5C) + 0x1200));
   wr16(dp + 0x14, 0x007F);
-  func_80B537(dp, 0x0200, (uint16_t)(rd16(dp + 0x5E) + 0x08C4), (uint16_t)(rd16(dp + 0x5C) + 0x0462));
+  vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16(dp + 0x5E) + 0x08C4), (uint16_t)(rd16(dp + 0x5C) + 0x0462));
   wr16(dp + 0x14, 0x007F);
 }
 
@@ -11907,7 +11907,7 @@ void race_start_setup(void) {
 // TG3000_ROUTINE($80:D3BA) race_start_setup_end
 // Four more graphics queued (the first `len` bytes, from the load), the steering state, the
 // meter, the HUD's sprites, the race's music choice ($0368: by $84:A240 + the track; first
-// func_80D6F3 with the old one's $81:CB14 word).
+// velocity_toward_target with the old one's $81:CB14 word).
 void race_start_setup_end(uint16_t len) {
   static const uint16_t q[4][3] = {{0, 0x6000, 0x1000}, {0x24E0, 0x1400, 0x2700}, {0x1A40, 0x7000, 0x4BE0}, {0x0020, 0x3000, 0x6620}};
   for(int i = 0; i < 4; i++) {
@@ -11920,7 +11920,7 @@ void race_start_setup_end(uint16_t len) {
   race_hud_sprites(DP);
   oam_finish_0b00_near(DP);
   wr16(0x0026, (uint16_t)(rd16(0x0026) | 0x0002));
-  func_80D6F3(rom16(0x81CB14 + (uint32_t)(uint16_t)(rd16(0x0368) << 1)));
+  velocity_toward_target(rom16(0x81CB14 + (uint32_t)(uint16_t)(rd16(0x0368) << 1)));
   wr16(0x0368, rom8(0x84A240 + (uint32_t)rd16(0x0444)));
 }
 
@@ -12025,7 +12025,7 @@ void race_start_frame_draw(uint16_t dp) {
   if(press) {
     wr16(0x0198, 0);
     wr16(0x0196, 0xFF80);
-    func_80E4DB_at(dp);
+    sfx_confirm_at(dp);
   }
   if(rd16(dp + 0x30) < 0x000D && rd16(dp + 0x26) != 0) {
     wr16(dp + 0x34, (uint16_t)(rd16(dp + 0x34) + rd16(dp + 0x38)));
@@ -12198,7 +12198,7 @@ static void champ_menu_back(uint16_t dp, uint16_t at48, uint16_t at4a) {
   champ_bar_wait(dp);
   menu_choice_lines(dp);
   menu_choice_panels(dp, len);
-  func_80B537(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(0x81BE08)), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0060));
+  vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(0x81BE08)), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0060));
   wr16((uint16_t)(dp + 0x4A), at4a);
   wr16((uint16_t)(dp + 0x48), at48);
   menu_choice_redraw(dp);
@@ -12236,7 +12236,7 @@ static void champ_menu(uint16_t dp) {
     const uint16_t press = rd16((uint16_t)(dp + 0x0E));
     wr16((uint16_t)(dp + 0x0E), (uint16_t)(press & ~0xC0C0));
     if((press & 0xC0C0) && rd16((uint16_t)(dp + 0x4C)) == 0) {
-      func_80E4DB_at(dp);
+      sfx_confirm_at(dp);
       const uint16_t at48 = rd16((uint16_t)(dp + 0x48)), at4a = rd16((uint16_t)(dp + 0x4A));  // its two PHAs
       switch(menu_choice_begin(dp)) {  // through $80:C5D5
       case 0: champ_name_entry(dp); break;
@@ -12397,7 +12397,7 @@ void champ_panel(uint16_t dp) {
   wr16((uint16_t)(dp + 0x16), 0);
   wr16((uint16_t)(dp + 0x1A), 0x0010);
   wr16((uint16_t)(dp + 0x14), 0x007F);
-  func_80B537(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(0x81BDF8)), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0060));
+  vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(0x81BDF8)), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0060));
   wr16((uint16_t)(dp + 0xBC), 0x0013);
 }
 
@@ -12416,7 +12416,7 @@ uint16_t champ_slide_step(uint16_t dp, uint16_t x) {
   wr16((uint16_t)(dp + 0x1A), (uint16_t)(rd16((uint16_t)(dp + 0x1A)) - 1));
   if(rd16((uint16_t)(dp + 0x1A)) == 0) {
     wr16((uint16_t)(dp + 0x14), 0x007F);
-    func_80B537(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(0x81BDF8 + (uint32_t)x)),
+    vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(0x81BDF8 + (uint32_t)x)),
                 (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0060));
     x = (uint16_t)(x + 2);
     wr16((uint16_t)(dp + 0x1A), 0x0004);
@@ -12437,7 +12437,7 @@ static void champ_clear_rows(uint16_t dp) {
 // The panel at D+$5E + $800 ($380 bytes) to D+$5C + $400.
 static void champ_big_panel(uint16_t dp) {
   wr16((uint16_t)(dp + 0x14), 0x007F);
-  func_80B537(dp, 0x0380, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + 0x0800), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0400));
+  vram_queue_push_dp(dp, 0x0380, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + 0x0800), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0400));
 }
 
 // TG3000_ROUTINE($80:C096) champ_clear_panels
@@ -12447,7 +12447,7 @@ void champ_clear_panels(uint16_t dp) {
   champ_clear_rows(dp);
   champ_big_panel(dp);
   wr16((uint16_t)(dp + 0x14), 0x007F);
-  func_80B537(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(0x81BE08)), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0060));
+  vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(0x81BE08)), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0060));
   for(uint16_t i = 0, at = rd16((uint16_t)(dp + 0x5E)); i < 8; i++, at = (uint16_t)(at + 2))
     for(uint16_t r = 0; r < 16; r++) wr16(0x7F0000 + (uint32_t)(uint16_t)(at + 0x20 * r), 0xFFFF);
   wr16((uint16_t)(dp + 0x16), 0x0008);
@@ -12470,7 +12470,7 @@ void champ_noise(uint16_t dp) {
 void champ_noise_panels(uint16_t dp) {
   champ_big_panel(dp);
   wr16((uint16_t)(dp + 0x14), 0x007F);
-  func_80B537(dp, 0x0200, rd16((uint16_t)(dp + 0x5E)), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x2600));
+  vram_queue_push_dp(dp, 0x0200, rd16((uint16_t)(dp + 0x5E)), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x2600));
 }
 
 // TG3000_ROUTINE($80:C261) champ_menu_ready
@@ -12510,21 +12510,21 @@ void champ_menu_frame(uint16_t dp) {
 
 // TG3000_ROUTINE($80:C2DD) champ_menu_pads
 // The championship menu pass's up/down test (up never run): the cursor moved, D+$1E reset, the
-// move's sound (func_80E4C5).
+// move's sound (sfx_click).
 void champ_menu_pads(uint16_t dp) {
   uint16_t p = rd16(dp + 0x0E);
   wr16(dp + 0x0E, (uint16_t)(p & ~0x0800));
   if((p & 0x0800) && rd16(dp + 0x48) != 0) {  // never run
     wr16(dp + 0x48, (uint16_t)(rd16(dp + 0x48) - 1));
     wr16(dp + 0x1E, 0);
-    func_80E4C5_at(dp);
+    sfx_click_at(dp);
   }
   p = rd16(dp + 0x0E);
   wr16(dp + 0x0E, (uint16_t)(p & ~0x0400));
   if((p & 0x0400) && rd16(dp + 0x48) != 0x0003) {
     wr16(dp + 0x48, (uint16_t)(rd16(dp + 0x48) + 1));
     wr16(dp + 0x1E, 0);
-    func_80E4C5_at(dp);
+    sfx_click_at(dp);
   }
 }
 
@@ -12542,15 +12542,15 @@ static int menu_items(void) {
     const uint16_t x = bus_rd16(0x8A0000 | (uint16_t)(item + 4));
     const uint16_t list = bus_rd16(0x8A0000 | item);
     if(list == 0) return 0;
-    func_8AA32B(x);
+    menu_item_colour_set(x);
     // (bit 1 with D+$66 bit 0 prints the item in the other colour, D+$68 = 1: never run)
     wr16(DP + 0x68, ((rd16((uint16_t)(0x1516 + x)) & 0x0002) && (rd16(DP + 0x66) & 0x0001)) ? 1 : 0);
     const uint16_t n = (uint16_t)((rd16((uint16_t)(0x1516 + x)) & 0x003C) >> 2);
     text_print_centered(0x8A0000 | string_list_nth(0x8A0000 | list, n));
     text_cursor_down3();
     if(rd16((uint16_t)(0x1516 + x)) & 0x0001) {
-      func_8AA469();
-      func_8AA381(x);
+      menu_frame_target_set();
+      menu_focus_updown(x);
       if(!(rd16((uint16_t)(0x1516 + x)) & 0x0080)) return 1;
     }
     wr16(DP + 0x4A, (uint16_t)(rd16(DP + 0x4A) + 8));
@@ -12580,7 +12580,7 @@ int menu_draw_rest(bool chose) {
 
 // TG3000_ROUTINE($8A:A419) menu_select
 // With the cursor on the item (`$0D90` = `$0D68`) and a B/Y/A/X press on any pad: the item's
-// action ready (D+$5E cleared, its word in D+$5C, func_8AA49E: the action in $015C); returns
+// action ready (D+$5E cleared, its word in D+$5C, menu_sfx_confirm: the action in $015C); returns
 // true then (the original saves D+$62, D+$4A, X and Y and jumps to the action).
 bool menu_select(void) {
   if(rd16(0x0D90) != rd16(0x0D68)) return false;
@@ -12593,7 +12593,7 @@ bool menu_select(void) {
   if(!press) return false;
   wr16(DP + 0x5E, 0);
   wr16(DP + 0x5C, bus_rd16(0x8A0000 | (uint16_t)(rd16(DP + 0x4A) + 2)));
-  func_8AA49E();
+  menu_sfx_confirm();
   return true;
 }
 
@@ -12805,7 +12805,7 @@ bool menu_submenu_chosen(void) {
   return true;
 }
 
-// A submenu ($8A:B659): the columns wiped, then a frame at a time ($8A:B66C: func_8A9FA1)
+// A submenu ($8A:B659): the columns wiped, then a frame at a time ($8A:B66C: menu_items_mask_apply)
 // its menu, until an item leaves it (the columns wiped again) or the menus are left.
 void menu_submenu(uint16_t menu) {
   menu_submenu_open(menu);
@@ -12813,7 +12813,7 @@ void menu_submenu(uint16_t menu) {
   for(;;) {
     if(menu_submenu_tick()) return;
     wait_frames(1);
-    func_8A9FA1();
+    menu_items_mask_apply();
     menu_run(rd16(DP + 0x62));
     if(menu_submenu_chosen()) {
       wipe_columns();
@@ -12840,21 +12840,21 @@ uint16_t options_screen_open(void) {
   video_load_screen_long(0x8AC4B0);
   hdma_window_setup();
   clear_vram();
-  func_8ABA55(DP);
-  func_8AB994(DP);
+  menu_gfx_load(DP);
+  menu_bg_gfx_load(DP);
   text_tiles_put_0();
   return handler;
 }
 
 // TG3000_ROUTINE($8A:9EC5) options_screen_setup
 void options_screen_setup(void) {
-  func_8A8EEF();
+  objects_clear_all();
   wr16(0x0008, 0xFC5F);
   video_hdma_enable(0x82);
   platform_set_interrupts(0x81);
   wr16(DP + 0x3A, 0);
   wr16(DP + 0x3C, 0);
-  wr16(0x0D88, 0);  // ($0D88,X with X 0, func_8A8EEF's)
+  wr16(0x0D88, 0);  // ($0D88,X with X 0, objects_clear_all's)
   wr16(DP + 0x7A, 0x0004);
   wr16(DP + 0x7C, 0x0004);
   wr16(DP + 0x7E, 0x0007);
@@ -12869,7 +12869,7 @@ void options_screen_setup(void) {
   wr16(0x0D68, 0x007C);
   wr16(0x0D78, 0x0040);
   wr16(DP + 0x4C, 0x0008);
-  func_8AA4BE(0x8ACAB0);
+  menus_flags_init(0x8ACAB0);
   wr16(DP + 0x6C, 0);
   variant_flags_apply();
   wr16(0x0D7E, 0x0A8C);
@@ -12916,9 +12916,9 @@ void qualify_failed_screen(void) {
   wr16(DP + 0x8E, 0);
   video_load_screen_long(0x8AC4B0);
   clear_vram();
-  func_8ABA55(DP);
-  (void)func_8AB994(DP);
-  func_8A8EEF();
+  menu_gfx_load(DP);
+  (void)menu_bg_gfx_load(DP);
+  objects_clear_all();
   clear_tilemap_7f();
   wr16(0x0008, 0xFC5F);
   wr16(DP + 0x8E, (uint16_t)(rd16(DP + 0x8E) + 1));

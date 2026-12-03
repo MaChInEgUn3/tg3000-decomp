@@ -25,8 +25,8 @@ static void entry(uint16_t table, uint16_t* x, uint16_t count, uint16_t value) {
   *x = (uint16_t)(*x + 3);
 }
 
-// TG3000_ROUTINE($80:F745) func_80F745
-uint16_t func_80F745(void) {
+// TG3000_ROUTINE($80:F745) zoom_line_tables_build
+uint16_t zoom_line_tables_build(void) {
   uint16_t x = rd16(BACK);
   uint16_t v3a = rd16(V3A);
   if(v3a == 0) {

@@ -86,25 +86,25 @@ void password_cursor_down(void) {
 void password_type_char(uint8_t ch) {
   const uint16_t count = rd16(DP + 0x80);
   if(count == TYPED_MAX) {
-    func_8AA4AF();
+    menu_sfx_error();
     return;
   }
   wr8(TYPED + (uint32_t)count, ch);
   wr8(DP + 0x80, (uint8_t)(rd8(DP + 0x80) + 1));  // an 8-bit INC
   password_text_draw();
-  func_8AA48D();
+  menu_sfx_click();
 }
 
 // TG3000_ROUTINE($8A:B420) password_delete
 void password_delete(void) {
   if(rd16(DP + 0x80) == 0) {
-    func_8AA4AF();
+    menu_sfx_error();
     return;
   }
   wr16(DP + 0x80, (uint16_t)(rd16(DP + 0x80) - 1));
   wr8(TYPED + (uint32_t)rd16(DP + 0x80), 0);
   password_text_draw();
-  func_8AA48D();
+  menu_sfx_click();
 }
 
 // TG3000_ROUTINE($8A:B43D) password_text_draw
@@ -139,7 +139,7 @@ bool password_press_last_column(void) {
   if(rd16(CURSOR_AT_X) != 0x0064) return false;
   switch(rd16(CURSOR_AT_Y)) {
     case 0x0094:  // EXIT
-      func_8AA49E();
+      menu_sfx_confirm();
       return true;
     case 0x007C:  // DEL (never pressed in a movie)
       password_delete();
@@ -187,13 +187,13 @@ static uint8_t typed_at(uint16_t x) { return rd8((uint16_t)(TYPED + x)); }
 void password_decode(void) {
   wr16(DP + 0x48, 0);
   wr16(DP + 0x92, 0);
-  func_8ABC7F();
+  password_bits_clear();
   wr16(DP + 0x84, 0);
   uint16_t x = 0;
   while(typed_at(x) != 0) x++;
   x = (uint16_t)(x - 3);  // the last character before the two of the checksum
   do {
-    func_8ABBF4(alphabet_index(typed_at(x)), 5);
+    password_bits_push(alphabet_index(typed_at(x)), 5);
     x--;
   } while(!(x & 0x8000));
 }
@@ -221,7 +221,7 @@ void password_unpack(bool carry) {
     const uint16_t shape = rom16(PASSWORD_FIELDS + 4 + (uint32_t)x);
     const uint16_t width = (uint16_t)(shape >> 8), shift = (uint16_t)(shape & 0x00FF);
     wr16(DP + 0x46, 0);
-    const uint16_t bits = func_8ABB5C(width, &carry);  // D+$46 is now the width's mask
+    const uint16_t bits = password_bits_pull(width, &carry);  // D+$46 is now the width's mask
     wr16(DP + 0x48, (uint16_t)((bits ^ rom16(0x8ABC3D + (uint32_t)width)) & rd16(DP + 0x46)));
     wr16(DP + 0x48, asl_n(rd16(DP + 0x48), shift, &carry));
     wr16(DP + 0x46, (uint16_t)~asl_n(rd16(DP + 0x46), shift, &carry));
@@ -252,7 +252,7 @@ void password_screen_open(void) {
   wr16(DP + 0x8E, 0);
   wait_one_frame();
   decompress_to_vram(DP, 0x88, 0x8601, 0x1000);
-  func_8ABA55(DP);
+  menu_gfx_load(DP);
   upload_cgram_now(0x60, 0x85, 0xFA37, 0x0040);
   wipe_columns();
   password_hdma_on();
@@ -269,8 +269,8 @@ void password_screen_close(void) {
   wipe_columns();
   wr16(DP + 0x8E, 0);
   decompress_to_vram(DP, 0x96, 0xEE52, 0x4000);
-  func_8ABA55(DP);
-  func_8AB994(DP);
+  menu_gfx_load(DP);
+  menu_bg_gfx_load(DP);
   wipe_columns();
   password_hdma_on();
   fade_in_start();
@@ -406,7 +406,7 @@ void password_entry_pads(void) {
 // TG3000_ROUTINE($8A:B2CE) password_entry_check
 // EXIT pressed: the typed text decoded; a valid password (its checksum) unpacked into the
 // game's state ($03DC's flags, the money as BCD), the menu left (D+$6C), $03DC bit 14; true
-// then (*carry: func_8ABF76's, which the original returns). Else false: the codes are searched
+// then (*carry: money_to_bcd's, which the original returns). Else false: the codes are searched
 // next (password_code_find).
 bool password_entry_check(bool* carry) {
   wr16(DP + 0x7A, 0x0004);
@@ -419,7 +419,7 @@ bool password_entry_check(bool* carry) {
   wr16(0x03DC, (uint16_t)(rd16(0x03DC) & ~0x79FF));
   password_unpack(false);
   wr16(0x03DC, (uint16_t)(rd16(0x03DC) | 0x0010));
-  *carry = func_8ABF76();
+  *carry = money_to_bcd();
   wr16(DP + 0x6C, (uint16_t)(rd16(DP + 0x6C) + 1));
   wr16(0x03DC, (uint16_t)(rd16(0x03DC) | 0x4000));
   return true;
@@ -478,7 +478,7 @@ void password_code_run(uint16_t handler) {
 // The password entry ($8A:B232) whole: the caret slides in, then a frame at a time the pads
 // move on the grid and A/B/X/Y types, until EXIT. A valid password is taken; else a code's
 // handler runs, and a star name's track goes on to the menu with CANCEL PASSWORD. Returns
-// true for a valid password (*carry: func_8ABF76's), false after a code.
+// true for a valid password (*carry: money_to_bcd's), false after a code.
 bool password_entry(bool* carry) {
   password_entry_open();
   for(;;) {
@@ -540,7 +540,7 @@ uint16_t password_show_open(void) {
 void password_show_graphics(void) {
   wr16(DP + 0x8E, 0);
   decompress_to_vram(DP, 0x88, 0x8601, 0x1000);
-  func_8ABA55(DP);
+  menu_gfx_load(DP);
   upload_cgram_now(0x60, 0x85, 0xFA37, 0x0040);
 }
 
@@ -548,14 +548,14 @@ void password_show_graphics(void) {
 void password_show_text(void) {
   wr16(DP + 0x8E, (uint16_t)(rd16(DP + 0x8E) + 1));
   wr16(TEXT_FONT_SEL, (uint16_t)(rd16(TEXT_FONT_SEL) + 1));
-  func_8A8EEF();
+  objects_clear_all();
   clear_tilemap_7f();
-  func_8ABF4E();
+  money_from_bcd();
   wr16(0x0008, 0xFC5F);
   wr16(DP + 0x8E, (uint16_t)(rd16(DP + 0x8E) + 1));
   uint16_t x, y;
   password_encode(password_pack(), &x, &y);
-  func_8ABF76();
+  money_to_bcd();
   wr16(DP + 0x3E, 0x0000);
   wr16(DP + 0x40, 0x001F);
   wr16(DP + 0x3C, 0x0010);

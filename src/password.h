@@ -26,8 +26,8 @@ void password_cursor_up(void);
 void password_cursor_down(void);
 
 // The typed text: up to $15 characters at $0D40, their count at D+$80.
-// $8A:B403: `ch` typed (a refusal, func_8AA4AF, when the text is full), the text redrawn and
-// a beep (func_8AA48D).
+// $8A:B403: `ch` typed (a refusal, menu_sfx_error, when the text is full), the text redrawn and
+// a beep (menu_sfx_click).
 void password_type_char(uint8_t ch);
 // $8A:B420: the last character taken off (a refusal when there is none).
 void password_delete(void);
@@ -38,7 +38,7 @@ void password_text_draw(void);
 // $8A:B47C: whether none of the first four typed characters is A, E, I, O or U.
 bool password_no_vowel(void);
 // $8A:B4A4: A on the last column: SPACE types a space, DEL deletes, EXIT beeps
-// (func_8AA49E). Returns whether it was EXIT.
+// (menu_sfx_confirm). Returns whether it was EXIT.
 bool password_press_last_column(void);
 
 // $8A:B339: A, B, X or Y newly pressed on a pad (the press taken off it): on the last column
@@ -47,8 +47,8 @@ bool password_press_last_column(void);
 bool password_press_a(void);
 
 // The typed password read back. $8A:BCEA: the 256-bit number ($0DAC) is cleared
-// (func_8ABC7F) and every character but the last two is pushed in, five bits each (its index
-// in the alphabet at $8A:BC5F), from the end to the first (func_8ABBF4, which also sums the
+// (password_bits_clear) and every character but the last two is pushed in, five bits each (its index
+// in the alphabet at $8A:BC5F), from the end to the first (password_bits_push, which also sums the
 // checksum D+$92); D+$48, D+$92 and the bit count D+$84 start at 0.
 void password_decode(void);
 // $8A:BD25: whether the last two characters (index + index * 32) match the checksum D+$92,
@@ -56,7 +56,7 @@ void password_decode(void);
 bool password_checksum_ok(void);
 
 // $8A:BAFF: password_pack undone. The fields of the table at $8A:CF61 come back out of the
-// 256-bit number, last field first: `width` bits shifted out (func_8ABB5C, which also leaves
+// 256-bit number, last field first: `width` bits shifted out (password_bits_pull, which also leaves
 // the width's mask in D+$46), XOR the width's mask ($8A:BC3D), shifted back into place and
 // written over those bits of the field's word. `carry` is the first bit shifted in at the
 // top (the caller's carry: clear, after password_checksum_ok).
@@ -68,10 +68,10 @@ void password_unpack(bool carry);
 void password_hdma_off(void);
 void password_hdma_on(void);
 // $8A:B1A5: the screen faded out, the password screen's tiles ($88:8601 to VRAM $1000), its
-// map and palettes (func_8ABA55, $85:FA37 into colours $60-$7F) loaded, faded in. D+$8E is
+// map and palettes (menu_gfx_load, $85:FA37 into colours $60-$7F) loaded, faded in. D+$8E is
 // 0 while it loads; $0D7C (the font select) counts up.
 void password_screen_open(void);
-// $8A:B1E2: the same back to the menu's tiles ($96:EE52 to VRAM $4000, func_8AB994);
+// $8A:B1E2: the same back to the menu's tiles ($96:EE52 to VRAM $4000, menu_bg_gfx_load);
 // $0D7C = 0.
 void password_screen_close(void);
 
