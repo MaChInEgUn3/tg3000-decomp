@@ -6409,6 +6409,22 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Rare cases, batch 2: the second road's three runs, measured further (two-race-94, 2026-12-03)
+
+**What was tried** (three more rules for the `$0796` value `b`, each on race_track17, race1_demos
+and race1's firmware tapes, with `src/dsp4.c` restored afterwards):
+- both ends held doubled in 16 bits, interpolated, then halved: 38 runs differ;
+- the same with the difference wrapped: 38;
+- 16-bit ends with the difference wrapped (two-race-81's window rule): 3, no change.
+
+**What the three runs share.** Their header word 7 is among the largest: `$750C`, `$7CA6`, `$7510`.
+- 36 of 4,945 runs have a word 7 above `$4000`, and the rest agree, so size alone is not it.
+- Five runs are at `$7000` or more, and three of those differ. That points to a 16-bit overflow near
+  the top, with word 8 (`$0180`) and the row's offset added.
+- Three cases are too few to fit a rule safely.
+
+**Open.** 3 runs in about 10,000. In a port it is a road-band value on a few rows, not a stop.
+
 ## Rare cases, batch 1: the launch's dropped VRAM words named; top_after_title left (two-race-93, 2026-12-03)
 
 **The owner's call (2026-12-03):** keep going after the rare cases, in batches.
