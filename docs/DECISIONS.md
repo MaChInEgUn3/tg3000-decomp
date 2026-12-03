@@ -6409,6 +6409,27 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Two open items measured: the second road's three runs, and the launch's dropped VRAM words (two-race-82, 2026-12-03)
+
+**The second road (`$07`).** On race_track17's firmware tape, 3 of 4,945 runs differ (runs 1341,
+2098 and 3292).
+- Only each line's third word differs, the `$0796` value `b`. The chip gives `FF80` (−128) on every
+  line of the run. The C gives 896 (its upper clamp) on the first row, then about 260 to 414.
+- The header is `R7 0 33 33 FF5B BF DC F1CC 750C 180 50C C0`: a first end of 30,348
+  (`head[8] + head[7]`), then 26,109, then 414.
+- Two rules tried, on the three tapes (race_track17, race1_demos, race1), and both reverted:
+  - `b` held doubled in 16 bits: 38 runs differ;
+  - two-race-81's window rule applied to `b`: still 3 differ, and one main-road run breaks.
+- So the chip's first `b` for these runs comes from something else in the header. Open: 3 runs in
+  about 10,000.
+
+**The launch's VRAM words dropped by the console.** `title_screen_show`'s hole (`$8A:80F8`-`$8142`,
+the uploads chosen by D+`$5A`) runs 3 times in every launch movie. Without the hole, its one sample
+in launch_newgame.txt fails at step 18358: "VRAM word written while the screen is drawn (the
+console drops it)". The original writes VMDATA during the picture, which a console loses. The C has
+no scanlines and cannot reproduce that, so the hole stays. A port should know that the launch
+writes VRAM outside vblank, and that the console ignores those words.
+
 ## The window edges far off the road: fitted (two-race-81, 2026-12-02)
 
 **Why.** two-race-26 and two-race-39 left `$08`'s far-off edges open. two-race-80 found more real
