@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The interrupt handlers: the menus' and the race's frames, their tails, the NMI hooks.
 #include "frame.h"
 
 #include "ending.h"

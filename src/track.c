@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The cars' movement along the track (segments, distance, branches).
 #include "track.h"
 
 #include "dsp4.h"

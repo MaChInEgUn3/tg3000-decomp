@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Text and fonts: printing strings, the typewriter, the title card's text.
 #include "text.h"
 
 #include "misc.h"

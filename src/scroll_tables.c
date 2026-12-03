@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The views' scroll tables.
 #include "scroll_tables.h"
 
 #include "tg3000.h"

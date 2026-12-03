@@ -6409,6 +6409,16 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## A description line on every C file (two-race-91, 2026-12-03)
+
+**Why.** 22 of `src/`'s `.c` files opened with their licence line and went straight to the code.
+The five files split from `misc.c` already had a description.
+
+**The change.** Each now has one comment line, after the licence, saying what it holds, as in
+the README's map of `src/`. Comments only: no code changed.
+
+**Check.** The full gate, since each row's hash takes in its source file.
+
 ## misc.h split to match (two-race-90, 2026-12-03)
 
 **Why.** After two-race-89, `misc.h` still declared everything in one 1,887-line header.

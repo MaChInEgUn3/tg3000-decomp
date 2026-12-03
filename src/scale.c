@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Scaling and the inverse-scale tables (the title's mode 7 view).
 #include "scale.h"
 
 #include "line_tables.h"

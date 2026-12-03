@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The password screen: typing, the codes, encoding and decoding the game's state.
 #include "password.h"
 
 #include <stdbool.h>

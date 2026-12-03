@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The random number generator.
 #include "rng.h"
 
 #include <stddef.h>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The race HUD's pieces: digits, bars and markers.
 #include "hud.h"
 
 #include "misc.h"

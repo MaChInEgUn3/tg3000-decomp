@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The graphics decompressor (the game's packed streams) and its uploads.
 #include "decompress.h"
 
 #include "platform.h"

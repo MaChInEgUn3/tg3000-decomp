@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Power-on and the top loop: the title card, the intro, the menus and the games they start.
 #include "boot.h"
 
 #include "ending.h"

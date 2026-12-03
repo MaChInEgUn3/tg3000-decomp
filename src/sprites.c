@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The sprite tables (OAM) and their helpers.
 #include "sprites.h"
 
 #include "tg3000.h"

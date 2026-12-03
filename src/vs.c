@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The VS race (two to four players): its menus, panels, road and sprites.
 #include "vs.h"
 
 #include <stdbool.h>

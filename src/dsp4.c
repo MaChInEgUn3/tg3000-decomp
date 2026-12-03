@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The cartridge's DSP-4 chip as native C: every command the game sends, measured against the firmware's outputs.
 #include "dsp4.h"
 #include <stdbool.h>
 #include <stddef.h>

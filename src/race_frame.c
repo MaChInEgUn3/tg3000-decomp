@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The race's full NMI frames (one view, mode 1, VS): video uploads, HDMA, clocks and bands.
 #include <stdio.h>
 #include "race_frame.h"
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Per-line tables for the title's zoom (HDMA).
 #include "line_tables.h"
 
 #include "platform.h"

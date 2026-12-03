@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Sound: loading the sets into the driver, and the sound requests.
 #include "sound.h"
 
 #include "decompress.h"

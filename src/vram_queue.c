@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The VRAM transfer queue the NMI drains.
 #include "vram_queue.h"
 
 #include "platform.h"

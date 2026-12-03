@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// What fits none of the topic files: the VS race's projections and small shared pieces.
 #include "misc.h"
 #include <stddef.h>
 

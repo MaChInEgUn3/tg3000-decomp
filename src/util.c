@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Small helpers shared by the rest.
 #include "util.h"
 
 #include "tg3000.h"

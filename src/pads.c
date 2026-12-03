@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The pads: reading the controllers and the multitap.
 #include "pads.h"
 
 #include "platform.h"

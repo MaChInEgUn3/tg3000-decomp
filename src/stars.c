@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The star field.
 #include "stars.h"
 
 #include <stddef.h>

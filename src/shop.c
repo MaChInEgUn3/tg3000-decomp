@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The shop: its lists, item views and pictures, buying and selling.
 #include "shop.h"
 
 #include <stdbool.h>
