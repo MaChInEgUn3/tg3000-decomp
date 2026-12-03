@@ -7190,6 +7190,24 @@ static void call_race_frame_body(const Regs* in, Regs* out) { (void)in; (void)ou
 // race_frame_rest ($82:867B, harness-37): the body's short rest, after the frame drawn: the NMI
 // rarely lands in it, so its race-end paths (one frame a race, timed by the NMI's frame count)
 // are compared live
+// two-race-83: the demo's end on any button ($82:8689, run only by the title's fourth demo) and the
+// race over with $0244 bit 2 clear ($82:86F4): $047C bit 15, the four pads, $0244 bit 2, $1F08 and
+// $1ED0 at random; no pause ($014A not $0F00) and no debug select ($03E2 bit 2 clear), both wait for
+// the pads
+static void fuzz_race_frame_rest(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  const uint16_t demo = (rnd() & 1) ? 0x8000 : 0;
+  wr16ram(ram, 0x047C, (uint16_t)((ram[0x047C] | ram[0x047D] << 8) & 0x7FFF) | demo);
+  static const uint32_t pads[4] = {0x000C, 0x0010, 0x0014, 0x0018};
+  for(int i = 0; i < 4; i++) wr16ram(ram, pads[i], (rnd() & 3) ? 0 : (uint16_t)rnd());
+  wr16ram(ram, 0x000E, (uint16_t)(rnd() & 0xCFFF));
+  wr16ram(ram, 0x014A, (uint16_t)(rnd() & 0x0700));
+  wr16ram(ram, 0x03E2, (uint16_t)((ram[0x03E2] | ram[0x03E3] << 8) & ~0x0004));
+  const uint16_t was = (uint16_t)(ram[0x0244] | ram[0x0245] << 8);
+  wr16ram(ram, 0x0244, (rnd() & 1) ? (uint16_t)(was | 0x0004) : (uint16_t)(was & ~0x0004));
+  wr16ram(ram, 0x1F08, (uint16_t)(rnd() % 13));
+  wr16ram(ram, 0x1ED0, (rnd() & 1) ? 0 : (uint16_t)(1 + rnd() % 40));
+}
 static void call_race_frame_rest(const Regs* in, Regs* out) {
   (void)in;
   out->atEnd2 = race_frame_rest();  // the race over: on to race_end ($82:8776)
@@ -15124,8 +15142,8 @@ const Routine routines[] = {
    .manyEffects = true, .dsp4Tape = true, .replays = 32},
   {.name = "race_frame_rest", .entry = 0x82867B, .end = 0x828773, .endAt = 0x828773, .endAt2 = 0x828776,
    .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true,
-   .call = call_race_frame_rest, .manyEffects = true,
-   .holes = {{0x828689, 0x8286AB}, {0x8286B3, 0x8286BE}, {0x8286C6, 0x8286D1}, {0x8286F4, 0x8286FA}}},
+   .call = call_race_frame_rest, .manyEffects = true, .fuzz = fuzz_race_frame_rest,
+   .holes = {{0x8286B3, 0x8286BE}, {0x8286C6, 0x8286D1}}},  // (two-race-83: $8689 and $86F4 by the fuzz)
        // never run: the demo's end, the Start button's pause, the Select button's way out (two-race-55:
        // the debug track select, its composed row on race_debug.txt), a message (ported, untested)
   {.name = "race_end", .entry = 0x828776, .end = 0x82878A, .source = "src/misc.c", .needM16 = true,

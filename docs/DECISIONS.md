@@ -6409,6 +6409,27 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The race loop's demo end, by fuzz (two-race-83, 2026-12-03)
+
+**Why.** `race_frame_rest` had holes at `$82:8689`-`$86AB` (the demo's end on any button) and
+`$82:86F4`-`$86FA` (the race over with `$0244` bit 2 clear: `$0233 = $3C`). Only the TAS ran them.
+
+**Where real play runs them.**
+- Left alone, the title cycles its demos: a VS race, mode 1, then more. The fourth starts a
+  one-player race at step 76,899 (race1_demos.txt run to 100,000 steps, on the firmware), and
+  `$8689` runs from 77,001.
+- On the bench's own chip demo_race.txt never gets past its VS demo (5,742), so a gate movie would
+  be a 65,000-step job on the firmware.
+
+**Instead, a fuzz** (`fuzz_race_frame_rest`).
+- At random: `$047C` bit 15 (the demo), the four pads, `$0244` bit 2, `$1F08` (0-12) and `$1ED0`.
+- Kept off: the Start pause (`$014A` not `$0F00`) and the debug select (`$03E2` bit 2 clear), both
+  of which wait for the pads.
+- On race1: 300 of 300 cases pass, and 213 of 213 live samples. Both holes are reached, so both are
+  gone; the pause's and the select's stay.
+
+**Check.** The full gate, since `routines.c` changed.
+
 ## Two open items measured: the second road's three runs, and the launch's dropped VRAM words (two-race-82, 2026-12-03)
 
 **The second road (`$07`).** On race_track17's firmware tape, 3 of 4,945 runs differ (runs 1341,
