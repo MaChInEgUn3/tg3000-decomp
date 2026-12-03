@@ -6409,6 +6409,21 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Mode 1's race over with player 1 not done, by fuzz (two-race-84, 2026-12-03)
+
+**Why.** `mode1_frame_rest2`'s hole at `$82:8CD4`-`$8CDA` ran only in the TAS: the race over while
+player 1's `$0244` bit 2 is clear (`$0233 = $3C`). It is two-race-83's `$86F4`, in mode 1.
+
+**The fuzz** (`fuzz_mode1_frame_rest2`).
+- At random: `$0244` and `$02F7` bit 2 (both players), `$1F08` (0-12) and `$1ED0`.
+- Kept off: `$03E2` bit 2, whose debug select waits for the pads. Its incbin side (`$8C9A`) keeps its
+  hole.
+- `mode1_frame_rest`'s hole (`$8C87`) is the pause, which `mode1_pause`'s own row checks.
+
+**Check.**
+- two_race.txt on the firmware: 941 of 941 live samples, 300 of 300 fuzz cases, every path (75 of 75).
+- Then the full gate, since `routines.c` changed.
+
 ## The race loop's demo end, by fuzz (two-race-83, 2026-12-03)
 
 **Why.** `race_frame_rest` had holes at `$82:8689`-`$86AB` (the demo's end on any button) and

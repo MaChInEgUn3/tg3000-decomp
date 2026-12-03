@@ -7311,6 +7311,19 @@ static void call_mode1_frame_view1(const Regs* in, Regs* out) { (void)in; (void)
 static void call_mode1_frame_wait2(const Regs* in, Regs* out) { (void)in; (void)out; mode1_frame_wait2(); }
 static void call_mode1_frame_rest(const Regs* in, Regs* out) { (void)in; out->x = mode1_frame_start(); }
 static void call_mode1_frame_rest2(const Regs* in, Regs* out) { out->atEnd2 = mode1_frame_rest_at(in->x); }
+// two-race-84: the race over with player 1's $0244 bit 2 clear ($82:8CD4): both players' bit 2, $1F08
+// and $1ED0 at random; $03E2 bit 2 clear (its debug select waits for the pads)
+static void fuzz_mode1_frame_rest2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  wr16ram(ram, 0x03E2, (uint16_t)((ram[0x03E2] | ram[0x03E3] << 8) & ~0x0004));
+  static const uint32_t flags[2] = {0x0244, 0x02F7};
+  for(int i = 0; i < 2; i++) {
+    const uint16_t was = (uint16_t)(ram[flags[i]] | ram[flags[i] + 1] << 8);
+    wr16ram(ram, flags[i], (rnd() & 1) ? (uint16_t)(was | 0x0004) : (uint16_t)(was & ~0x0004));
+  }
+  wr16ram(ram, 0x1F08, (uint16_t)(rnd() % 13));
+  wr16ram(ram, 0x1ED0, (rnd() & 1) ? 0 : (uint16_t)(1 + rnd() % 40));
+}
 // two-race-7: mode 1's pause, race_pause's adapter on its last line (player 2's, $7E:4E95); its
 // TRB $0026 leaves A = $0010, its PLX N Z of X
 static void call_mode1_pause(const Regs* in, Regs* out) {
@@ -16569,9 +16582,10 @@ const Routine routines[] = {
    .holes = {{0x828C87, 0x828C92}}},  // (the pause: mode1_pause's row)
   {.name = "mode1_frame_rest2", .entry = 0x828C92, .end = 0x828D61, .endAt = 0x828D61, .endAt2 = 0x828D64,
    .source = "src/misc.c", .needM16 = true, .needX16 = true, .fixedD = true, .lowWramDb = true,
-   .call = call_mode1_frame_rest2, .manyEffects = true, .replays = 32,
-   // ($03E2 bit 2; player 1 not done at the end: incbin, ported from its bytes, port request AA)
-   .holes = {{0x828C9A, 0x828CA5}, {0x828CD4, 0x828CDA}}},
+   .call = call_mode1_frame_rest2, .manyEffects = true, .replays = 32, .fuzz = fuzz_mode1_frame_rest2,
+   // ($03E2 bit 2: incbin, ported from its bytes, port request AA; player 1 not done at the end,
+   // $82:8CD4, by the fuzz: two-race-84)
+   .holes = {{0x828C9A, 0x828CA5}}},
   {.name = "mode1_end", .entry = 0x828D64, .end = 0x828D78, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .lowWramDb = true, .waitsForInterrupts = true, .call = call_mode1_end},
    // (map-fw-31: reached by demo_mode1's Start; two-race-7: outside the demo on two_race)
