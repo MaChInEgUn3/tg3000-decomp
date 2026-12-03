@@ -158,7 +158,7 @@ job msub "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/m
   --movie tools/bench/movies/split_subrat.txt --dsp4-firmware "$firmware" --difftest-only mode1_load \
   --difftest "$tmp/msub.txt" --fuzz 10  # (two-race-78)
 job t17 "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/race_track17.txt)" \
-  --movie tools/bench/movies/race_track17.txt --dsp4-firmware "$firmware" --difftest-only minimap_car \
+  --movie tools/bench/movies/race_track17.txt --dsp4-firmware "$firmware" --difftest-only minimap_car,road_rows_stream \
   --difftest "$tmp/t17.txt" --fuzz 0  # (two-race-80)
 job rquit "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/race_quit.txt)" \
   --movie tools/bench/movies/race_quit.txt --difftest-only race_pause,race_frame_rest,race_end --difftest "$tmp/rquit.txt" --fuzz 0

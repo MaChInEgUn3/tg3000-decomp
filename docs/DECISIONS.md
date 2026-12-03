@@ -6409,6 +6409,37 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The window edges far off the road: fitted (two-race-81, 2026-12-02)
+
+**Why.** two-race-26 and two-race-39 left `$08`'s far-off edges open. two-race-80 found more real
+cases on race_track17's firmware tape: 20 of 4,943 window runs differ, 250 lines of 495,400. On
+those lines the chip answers `00FF` (full width) where `src/dsp4.c` gave `0000`.
+
+**The fit**, outputs only, on every line of the tapes. Scored offline, line by line: the chip's
+word against each candidate rule.
+- The rows that differ start from an end outside 16 bits (a car far off the road; −35,158, for
+  example). The chip's `FF` then lasts a few lines into the row and stops past about 33,000.
+- **Start and difference in 16 bits.** The line starts from the old end wrapped to 16 bits, and the
+  difference to the new end is wrapped too. That leaves 172 lines.
+- **The clamp tests "value − 256 ≥ 0" first, in 16 bits.** So `$8000`-`$80FF` (32,768 to 33,023
+  wrapped) gives `$FF`, and only then does a negative value give 0. 146 lines left.
+- **The difference is doubled in 16 bits** before the scale (`2·d · rec >> 15`). So one past `$4000`
+  changes sign, and the edge moves the other way. 0 lines left.
+- Below those sizes each step is the old rule exactly. The previous end is still carried in full.
+
+**Check.**
+- `dsp4_road_check.py` (200 random runs, and every `$08` run of each tape), with
+  `DSP4_ANY_HEADER=1` for mode 1's sites:
+  - race_track17: 4,943 of 4,943 window runs agree (20 differed);
+  - race1_demos (two-race-39's mode 1 cases): 5,614 of 5,614 (3 runs, 20 lines differed);
+  - race1: 584 of 584;
+  - demo_mode1 and the SUBRAT tape: every line, as before.
+- `road_rows_stream` on race_track17 with the firmware: 353 of 353 live samples; one failed at
+  step 10161 before. Job `t17` now runs it too.
+- Then the full gate, since `src/dsp4.c` changed.
+
+**Still open:** 3 of 4,945 second-road runs (`$07`) on race_track17.
+
 ## Track 17's minimap, and the hard level's track sequence (two-race-80, 2026-12-02)
 
 **Why.** `minimap_car` had a hole at `$82:D8D1`-`$D8EC`, run only by the TAS. The branch is taken

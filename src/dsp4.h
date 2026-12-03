@@ -101,6 +101,9 @@ void dsp4_round_set(int16_t edge2, int16_t edge3);
 // alone (word 3) and header word 39; road 1's x is unused. Measured on the firmware from
 // outputs only: exact when both roads' lines are equal, which is every run the game makes
 // (road 2's line is road 1's + a zero offset); with different lines, road 2's table differs.
+// An edge far off the road (two-race-81): the chip keeps the old end and the step to the new one
+// in 16 bits (the step doubled, so one past $4000 changes sign) and clamps a line in 16 bits
+// ($8000-$80FF gives $FF): exact on every line of the firmware tapes measured.
 typedef struct {
   int32_t x, base;
   int32_t prevL[2], prevR[2];

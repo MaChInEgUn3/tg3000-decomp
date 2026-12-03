@@ -190,6 +190,16 @@ static int32_t dsp4_clamp_byte(int32_t v) {
   return w < 0 ? 0 : w > 0xFF ? 0xFF : w;
 }
 
+// two-race-81: a window line's byte. The chip tests "value - 256 >= 0" first, in 16 bits, so a
+// value of $8000-$80FF (wrapped from past 32767) gives $FF; then a negative value gives 0.
+// Measured on firmware tapes, outputs only: race_track17 (495,400 lines) and race1_demos
+// (556,116), all agree; the plain clamp differed in 250 and 20.
+static int32_t dsp4_window_clamp(int32_t v) {
+  const int32_t w = (int16_t)(uint16_t)v;
+  if((int16_t)(uint16_t)(w - 256) >= 0) return 0xFF;
+  return w < 0 ? 0 : w;
+}
+
 uint16_t dsp4_window_begin(Dsp4Window* w, const uint16_t head[45]) {
   w->x = s16x(head[39]);
   w->base = 0x80 - w->x - 1;
@@ -221,13 +231,19 @@ void dsp4_window_row(Dsp4Window* w, const uint16_t words[9], uint16_t (*runs[2])
       const int32_t span = w->yPrev[k] - y;
       const int32_t rec = 16384 / span;
       const int32_t j0 = w->yPrev[k] - (w->m[k] < w->yPrev[k] ? w->m[k] : w->yPrev[k]);
+      // two-race-81: the chip keeps an edge's last end and the step to the new one in 16 bits:
+      // the line starts from the old end wrapped, the difference is wrapped and doubled in 16 bits
+      // (a difference past $4000 changes sign), and the line's clamp is dsp4_window_clamp
+      const int32_t stL = s16x((uint16_t)w->prevL[k]), stR = s16x((uint16_t)w->prevR[k]);
+      const int32_t dL = s16x((uint16_t)(2 * s16x((uint16_t)(endL - stL))));
+      const int32_t dR = s16x((uint16_t)(2 * s16x((uint16_t)(endR - stR))));
       for(int32_t c = 0; c < cnt; c++) {
         const int32_t j = j0 + c + 1;
-        const int32_t left = w->prevL[k] + floor_shift((int64_t)j * (endL - w->prevL[k]) * rec, 14);
-        const int32_t right = w->prevR[k] + floor_shift((int64_t)j * (endR - w->prevR[k]) * rec, 14);
+        const int32_t left = stL + floor_shift((int64_t)j * dL * rec, 15);
+        const int32_t right = stR + floor_shift((int64_t)j * dR * rec, 15);
         if((unsigned)c < max) {
           runs[k][c][0] = w->addr[k];
-          runs[k][c][1] = (uint16_t)(dsp4_clamp_byte(left) << 8 | dsp4_clamp_byte(right));
+          runs[k][c][1] = (uint16_t)(dsp4_window_clamp(left) << 8 | dsp4_window_clamp(right));
         }
         w->addr[k] = (uint16_t)(w->addr[k] - 4);
       }
