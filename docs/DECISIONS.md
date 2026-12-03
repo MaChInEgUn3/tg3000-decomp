@@ -6409,6 +6409,28 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Rare cases, batch 1: the launch's dropped VRAM words named; top_after_title left (two-race-93, 2026-12-03)
+
+**The owner's call (2026-12-03):** keep going after the rare cases, in batches.
+
+**The launch's VRAM words written during the picture** (two-race-82's open item). `--vram-dma` now
+also logs each CPU write to VMDATA's high byte (`$2119`) made outside vblank and forced blank, with
+its step, PC, VRAM address and line.
+- On launch_newgame.txt there is one such burst, at step 17099, scanline 9. The writer is
+  `anim_tiles_put` (`$8A:8600`), called by `tile_anim_step` (`$8A:85AF`) in `title_screen_show`.
+- It writes 15 words: 5 from each of VRAM `$0496`, `$0516` and `$0596`.
+- That frame's animation step ran late, past vblank. The console drops those words, and the next
+  step rewrites them.
+- The C cannot drop them (it has no scanlines), so `title_screen_show`'s hole stays. A port that
+  ignores VMDATA words written outside vblank matches the console.
+
+**`top_after_title`** (`$80:8B50`, the player not in the first five). Its one entry in race_lost.txt
+is interrupted. A replay is lost: with interrupts off it cannot finish, because the options screen it
+opens waits for frames.
+- Made a waiting row, it would enclose `qualify_failed_screen`, also a waiting row with its only
+  sample in the same movie. Only one row records interrupts at a time.
+- Left as it was.
+
 ## The VS race's projection and sprites moved to vs.c (two-race-92, 2026-12-03)
 
 **Why.** After two-race-89, `misc.c` kept 595 lines, about 470 of them the VS race's road projection

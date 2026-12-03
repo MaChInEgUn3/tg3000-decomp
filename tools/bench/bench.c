@@ -331,6 +331,11 @@ static void vramDmaNote(uint8_t mask) {
 
 static void benchAccess(uint32_t adr, uint8_t val, bool write) {
   if(vramDmaLog != NULL && write && (adr & 0x40FFFF) == 0x420B && val) vramDmaNote(val);
+  // two-race-93: a CPU write to VMDATA's high byte while the screen is drawn (not vblank, not forced
+  // blank): the console drops that word
+  if(vramDmaLog != NULL && write && (adr & 0x40FFFF) == 0x2119 && !snes->ppu->forcedBlank && !snes->inVblank)
+    fprintf(vramDmaLog, "%d %02X:%04X cpu VMDATA while drawing: vram %04X line %d\n", vramDmaStep, snes->cpu->k,
+            snes->cpu->pc, snes->ppu->vramPointer, snes->vPos);
   if(censusOn) census_on_access(adr, write);
   if(difftestOn) difftest_on_access(adr, val, write);
   if(hdmaOn) hdma_on_access(adr, val, write);

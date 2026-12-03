@@ -63,7 +63,7 @@ build/refbench/refbench TG3000.sfc "traces/tas/unpacked/Input Log.txt" --firmwar
 
 Movies drive the first pad; a line `<step> 2:<buttons>` drives the second (two-race-1), and
 `<step> RESET` presses the console's reset button (two-race-71: WRAM kept; `reset.txt`).
-`--vram-dma FILE` logs every general DMA to VRAM (step, PC, source, size, VRAM address; port request AL).
+`--vram-dma FILE` logs every general DMA to VRAM (step, PC, source, size, VRAM address; port request AL), and CPU VMDATA words written while the screen is drawn, which the console drops; two-race-93).
 `--pal` runs the bench as a 50 Hz console (two-race-72; gate job `pal`: `demo_mode1.txt` with the firmware).
 `build/bench/bench TG3000.sfc 16000 --movie tools/bench/movies/two_race.txt --dsp4-firmware ext/firmware/dsp4.rom --coverage traces/coverage.bin` adds the two-player race to the map.
 `tools/bench/movies/race1_demos.txt` (two-race-16) is race1 left alone into the title's demos, to mode 1 on its second track (gate job `r1d`, on the firmware).
