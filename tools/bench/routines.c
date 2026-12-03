@@ -5407,6 +5407,17 @@ static void call_top_race_prep(const Regs* in, Regs* out) { (void)in; (void)out;
 static void call_top_after_race(const Regs* in, Regs* out) { (void)in; (void)out; (void)top_after_race(); }
 // two-race-16: the flags at $80:8B12. $03E2 bit 0: N from its LDA, Z clear (the BIT #imm's),
 // C kept. Else C from the CMP #$30 of $03DC & $F0, N and Z from $03A8 (& $03D7 at $30).
+// two-race-85: $03DC's mode nibble at $30 (two players: $03A8 & $03D7), at random with $03E2 bit 0
+// and the two players' words
+static void fuzz_top_after_ticker(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+  (void)r;
+  const uint16_t dc = (uint16_t)(ram[0x03DC] | ram[0x03DD] << 8);
+  static const uint16_t modes[4] = {0x0000, 0x0010, 0x0020, 0x0030};
+  wr16ram(ram, 0x03DC, (uint16_t)((dc & ~0x00F0) | modes[rnd() & 3]));
+  wr16ram(ram, 0x03E2, (uint16_t)rnd());
+  wr16ram(ram, 0x03A8, (uint16_t)rnd());
+  wr16ram(ram, 0x03D7, (uint16_t)rnd());
+}
 static void call_top_after_ticker(const Regs* in, Regs* out) {
   const uint16_t e2 = rd16(0x03E2), dc = (uint16_t)(rd16(0x03DC) & 0x00F0);
   uint16_t v = rd16(0x03A8);
@@ -14789,10 +14800,11 @@ const Routine routines[] = {
   {.name = "top_after_race", .entry = 0x808ADF, .end = 0x808AEE, .endAt = 0x808AEE, .source = "src/boot.c",
    .needM16 = true, .needX16 = true, .call = call_top_after_race},
   {.name = "top_after_ticker", .entry = 0x808AF1, .end = 0x808B12, .endAt = 0x808B12, .source = "src/boot.c",
-   .needM16 = true, .needX16 = true, .call = call_top_after_ticker,
+   .needM16 = true, .needX16 = true, .call = call_top_after_ticker, .fuzz = fuzz_top_after_ticker,
    // (two-race-17) the test at $30: two_race runs it after its shop part, where no job compares
-   // this row; the RTS at $8B11 (the championship over) runs on race1_demos
-   .holes = {{0x808B09, 0x808B0F}}},
+   // this row; the RTS at $8B11 (the championship over) runs on race1_demos; two-race-85: the $30
+   // side by the fuzz
+   },
   {.name = "top_after_title", .entry = 0x808B25, .end = 0x808B55, .endAt = 0x808B55, .endAt2 = 0x808B59,
    .source = "src/boot.c", .needM16 = true, .needX16 = true, .call = call_top_after_title,
    .holes = {{0x808B50, 0x808B55}}},  // never run: the player not in the first five
@@ -15398,7 +15410,7 @@ const Routine routines[] = {
    .needM16 = true, .needX16 = true, .fixedD = true, .call = call_intro_screen},
   {.name = "intro_screen_show", .entry = 0x80F115, .end = 0x80F1E3, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x81, .waitsForInterrupts = true, .maxInsns = 40000000,
-   .call = call_intro_screen_show, .holes = {{0x80F1BD, 0x80F1CA}}},  // a button's fade (the movies let it run)
+   .call = call_intro_screen_show},  // (two-race-85: a button's fade, $80:F1BD, in intro_skip.txt, job iskip)
   // the ticker screen, cut around split_screen_setup; the show's unrun paths: D+$76 bit 5 set,
   // $03A8 from 10 up (two places, and its still view at $80:E88E), D+$84 below $FE3E
   {.name = "ticker_screen", .entry = 0x80E4E6, .end = 0x80E5F7, .endAt = 0x80E5F7, .source = "src/misc.c",

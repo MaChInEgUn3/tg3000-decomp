@@ -1,0 +1,5 @@
+# two-race-85: the intro skipped by a button: power-on, A at step 600, during intro_screen_show (from step 403):
+# its fade starts at once ($80:F1BD). Run it for 1200 steps.
+0 .
+600 A
+606 .

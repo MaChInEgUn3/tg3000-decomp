@@ -6409,6 +6409,31 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## A batch of small holes: the ticker's two-player test and the intro's button (two-race-85, 2026-12-03)
+
+**The owner's call (2026-12-03):** batch the small cases, several per full gate, instead of a
+45-minute gate for each.
+
+**`top_after_ticker`** (`$80:8B09`, the test at mode `$30`: `$03A8 & $03D7`). Only two_race ran it,
+where no job compares this row. Now a fuzz (`fuzz_top_after_ticker`) sets `$03DC`'s mode nibble,
+`$03E2`, `$03A8` and `$03D7` at random. On race_win: 1 of 1 live, 300 of 300 fuzz cases, every path
+(13 of 13). The hole is gone.
+
+**`intro_screen_show`** (`$80:F1BD`, A, B, X or Y during the intro: its fade at once). Every movie
+let the intro run. The new movie `intro_skip.txt` is power-on, then A at step 600 (the intro runs
+from 403); 1200 steps. The sample passes, and its one missing path (`$80:F1AE`) runs in the other
+movies. A new gate job, `iskip`. The hole is gone.
+
+**Tried and left, with the reason:**
+- `top_after_title` (`$80:8B50`, the player not in the first five). It runs in race_lost.txt, but
+  its one entry is interrupted and the row has no replays: a hard failure.
+- `object_sprites_stream` (`$82:CE5F`). It runs 24 times in race_track17.txt, never in a compared
+  sample.
+- `mode1_hud_draw`, `object_sprite_hover` and `object_sprite_flat`: one-instruction holes over tail
+  jumps out of the row.
+
+**Check.** The full gate.
+
 ## Mode 1's race over with player 1 not done, by fuzz (two-race-84, 2026-12-03)
 
 **Why.** `mode1_frame_rest2`'s hole at `$82:8CD4`-`$8CDA` ran only in the TAS: the race over while
