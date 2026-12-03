@@ -111,6 +111,28 @@ asm/           generated disassembly (asar), reassembles byte for byte
 src/           readable, portable C of the game logic
 ```
 
+### The C in `src/`
+
+| File | What it holds |
+|---|---|
+| `tg3000.h`, `platform.h` | memory access to the game's RAM; the calls a port implements (video, sound, pads, waits) |
+| `boot.c` | power-on, the top loop (title card, intro, menus, the games) |
+| `frame.c`, `race_frame.c` | the interrupt handlers: menu and race frames, the race's full NMI |
+| `race.c` | the one-player race: its loop and frame, cars, controls, HUD, sprites |
+| `mode1.c` | mode 1, the two-view race (1 PLAYER SPLIT) |
+| `vs.c` | the VS race (two to four players) and its menus |
+| `road.c`, `track.c` | the road's rows and edges, the track's objects and events; the cars' movement along the track |
+| `dsp4.c` | the cartridge's DSP-4 chip, as native C (no `dsp4.rom` needed) |
+| `menus.c`, `password.c`, `shop.c` | menus, championship, options, results, ticker; passwords and codes; the shop |
+| `title.c`, `ending.c`, `stars.c` | the title and its scenes, the intro; the game's ending and credits; the star field |
+| `hud.c`, `text.c`, `sprites.c` | the race HUD's pieces; text and fonts; sprite tables |
+| `sound.c`, `pads.c`, `rng.c` | sound sets and requests; the pads; the random numbers |
+| `video_dma.c`, `vram_queue.c`, `decompress.c` | video uploads, the VRAM transfer queue, the graphics decompressor |
+| `scale.c`, `line_tables.c`, `scroll_tables.c` | the title's zoom and per-line tables; the views' scroll tables |
+| `util.c`, `misc.c` | small helpers; what fits none of the above |
+
+Each routine names its ROM address (`TG3000_ROUTINE($BB:AAAA) name`); `map/symbols.txt` lists them all.
+
 ## Contributing
 
 PRs are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Never include ROM data,

@@ -111,6 +111,28 @@ asm/           disassembly gerado (asar), remonta byte a byte
 src/           C legível e portável da lógica do jogo
 ```
 
+### O C em `src/`
+
+| Arquivo | O que tem |
+|---|---|
+| `tg3000.h`, `platform.h` | acesso à memória do jogo; as chamadas que um port implementa (vídeo, som, controles, esperas) |
+| `boot.c` | o liga, o laço principal (cartão de título, introdução, menus, os jogos) |
+| `frame.c`, `race_frame.c` | as interrupções: quadros de menu e de corrida, o NMI completo da corrida |
+| `race.c` | a corrida de um jogador: laço e quadro, carros, controles, HUD, sprites |
+| `mode1.c` | o modo 1, a corrida de duas telas (1 PLAYER SPLIT) |
+| `vs.c` | a corrida VS (dois a quatro jogadores) e seus menus |
+| `road.c`, `track.c` | as linhas e bordas da estrada, os objetos e eventos da pista; o movimento dos carros na pista |
+| `dsp4.c` | o chip DSP-4 do cartucho, em C nativo (sem precisar do `dsp4.rom`) |
+| `menus.c`, `password.c`, `shop.c` | menus, campeonato, opções, resultados, ticker; senhas e códigos; a loja |
+| `title.c`, `ending.c`, `stars.c` | a abertura e suas cenas, a introdução; o final e os créditos; o campo de estrelas |
+| `hud.c`, `text.c`, `sprites.c` | peças do HUD da corrida; texto e fontes; tabelas de sprites |
+| `sound.c`, `pads.c`, `rng.c` | conjuntos e pedidos de som; os controles; os números aleatórios |
+| `video_dma.c`, `vram_queue.c`, `decompress.c` | envios de vídeo, a fila de transferências da VRAM, o descompressor de gráficos |
+| `scale.c`, `line_tables.c`, `scroll_tables.c` | o zoom da abertura e as tabelas por linha; as tabelas de rolagem das vistas |
+| `util.c`, `misc.c` | pequenas ajudas; o que não cabe nos anteriores |
+
+Cada rotina diz seu endereço na ROM (`TG3000_ROUTINE($BB:AAAA) nome`); `map/symbols.txt` lista todas.
+
 ## Contribuindo
 
 PRs são bem-vindos, veja o [CONTRIBUTING.md](CONTRIBUTING.md) (em inglês). Nunca
