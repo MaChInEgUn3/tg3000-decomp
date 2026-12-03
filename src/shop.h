@@ -57,7 +57,7 @@ uint16_t shop_money_after_refund_flags(uint16_t dp, uint16_t row, ShopMoneyFlags
 // $0393-$0397 + D+$94; bit 7: bought here). Already owned: a sound and the icon. Else the
 // money is taken and, if it covers the price, the panel rises with the money rolling, the
 // level byte becomes the row | $80, the upload is queued, and the panel falls with the money
-// rolling to its new value; else shop_flag_fb. A part bought here before is sold back first.
+// rolling to its new value; else sfx_error. A part bought here before is sold back first.
 // The panel rises to $78 for list 1, $B4 for the others.
 // Which way shop_buy_part went: the part already owned, the money short (a refund first: a
 // path the shop-buy movie runs once), or bought.
@@ -88,7 +88,7 @@ void shop_buy_dispatch(uint16_t dp);
 void shop_buy_colour(uint16_t dp);
 
 // $01FB = $12. ($80:E4D0, long)
-void shop_flag_fb(uint16_t dp);
+void sfx_error(uint16_t dp);
 
 // Queue the shop panel's VRAM upload: $03C0 bytes from $7F:$5E to VRAM $5C + $0400.
 // Returns vram_queue_push_dp's result. ($80:9DBC)

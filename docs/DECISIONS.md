@@ -6409,6 +6409,31 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Six names corrected: D+$FB is a sound request (two-race-88, 2026-12-03)
+
+**Why.** two-race-86's agent noted that `sfx_queue_send` (`$80:894E`) takes the bytes at `$01FB`,
+`$01FC`, `$02FB` and `$02FC` (D+`$FB` and D+`$FC` on the two tasks' direct pages), queues them and
+sends them to `$0463`, the sound request. Checked against the C: true.
+- So the routines that write `$11`, `$12` or `$13` there are sounds: click, error and confirm.
+- Some old names read them as screen or mode flags.
+
+**The renames.**
+
+| Address | Was | Now |
+|---|---|---|
+| `$8A:A72F` | `vs_panel_screens` | `vs_sfx_confirm` (`$13` into the player's D+`$FB` or D+`$FC`) |
+| `$8A:A728` | `vs_panel_screens_bg2_off` | `vs_sfx_click` (`$11`) |
+| `$8A:A721` | `vs_panel_screens_bg1_off` | `vs_sfx_error` (`$12`) |
+| `$80:E4D0` | `shop_flag_fb` | `sfx_error`, the twin of `sfx_click` and `sfx_confirm` |
+| (static) | `set_mode_fb` | `menu_sfx_set` |
+| `$8A:9BE2` | `func_8A9BE2` | `slot_kind_max` (the largest slot kind, in D+`$68`) |
+
+Their comments and `map/symbols.txt`'s descriptions say so now. No row's name changes.
+
+**Check.**
+- The bench builds, and `asm/` rebuilds the ROM byte for byte.
+- Then the full gate, since lines changed.
+
 ## Port request AM: a hook after each mode 1 view is flagged (two-race-87, 2026-12-03)
 
 **Why.** The port saw mode 1's top view flicker. It runs the NMI only at the loop's waits, so one NMI

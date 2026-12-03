@@ -51,8 +51,10 @@ uint16_t vs_letter_index(uint16_t x) {
   return i;
 }
 
-// TG3000_ROUTINE($8A:A72F) vs_panel_screens
-void vs_panel_screens(uint16_t x) {
+// TG3000_ROUTINE($8A:A72F) vs_sfx_confirm
+// (two-race-88: was vs_panel_screens) The confirm sound ($13) into the sound byte of player x's task:
+// D+$FB for x = 0 or 4, D+$FC for 2 or 6 (sfx_queue_send sends both).
+void vs_sfx_confirm(uint16_t x) {
   if(x == 0 || x == 4) wr8(DP + 0xFB, 0x13);
   else if(x == 2 || x == 6) wr8(DP + 0xFC, 0x13);
 }
@@ -143,8 +145,8 @@ void vs_all_ready(void) {
   wr16(0x0196, 0xFFC0);
 }
 
-// TG3000_ROUTINE($8A:A728) vs_panel_screens_bg2_off
-void vs_panel_screens_bg2_off(uint16_t x) {
+// TG3000_ROUTINE($8A:A728) vs_sfx_click
+void vs_sfx_click(uint16_t x) {
   if(x == 0 || x == 4) wr8(DP + 0xFB, 0x11);
   else if(x == 2 || x == 6) wr8(DP + 0xFC, 0x11);
 }
@@ -273,7 +275,7 @@ void vs_names_load(void) {
 
 // TG3000_ROUTINE($8A:AC73) vs_name_put
 void vs_name_put(uint16_t x, uint8_t c) {
-  vs_panel_screens_bg2_off(x);
+  vs_sfx_click(x);
   static const uint16_t names[4] = {0x03E4, 0x03F1, 0x03FE, 0x040B};
   const uint16_t name = (x <= 6 && !(x & 1)) ? names[x >> 1] : names[0];
   wr8((uint16_t)(name + rd16((uint16_t)(0x0DD4 + x))), c);
@@ -338,8 +340,8 @@ uint16_t vs_panel_marks(uint16_t panel) {
   return vs_put_sprite_char((uint16_t)(0x0063 + x), (uint16_t)(0x0048 + y), 'T');
 }
 
-// TG3000_ROUTINE($8A:A721) vs_panel_screens_bg1_off (never run)
-void vs_panel_screens_bg1_off(uint16_t x) {
+// TG3000_ROUTINE($8A:A721) vs_sfx_error (never run)
+void vs_sfx_error(uint16_t x) {
   if(x == 0 || x == 4) wr8(DP + 0xFB, 0x12);
   else if(x == 2 || x == 6) wr8(DP + 0xFC, 0x12);
 }
@@ -387,13 +389,13 @@ void vs_name_key(uint16_t x) {
     wr16((uint16_t)(0x0D38 + x), rd16((uint16_t)(0x0DDC + x)));
     wr16((uint16_t)(0x0DDC + x), 0xFFFE);
     vs_panel_reset(x);
-    vs_panel_screens(x);
+    vs_sfx_confirm(x);
     return;
   }
   vs_name_clear(x);
   if(c == 0x64) {  // DEL
     if(rd16(len) == 0) {
-      vs_panel_screens_bg1_off(x);
+      vs_sfx_error(x);
       return;
     }
     wr16(len, (uint16_t)(rd16(len) - 1));
@@ -401,7 +403,7 @@ void vs_name_key(uint16_t x) {
     return;
   }
   if(rd16(len) == 0x000C) {  // full
-    vs_panel_screens_bg1_off(x);
+    vs_sfx_error(x);
     return;
   }
   if(c == 0x73) {  // SPACE
@@ -497,7 +499,7 @@ void vs_car_confirm(uint16_t x) {
   vs_panel_text_clear(x);
   vs_name_default(x);
   wr16((uint16_t)(0x0DDC + x), 0xFFFD);
-  vs_panel_screens(x);
+  vs_sfx_confirm(x);
   const uint16_t panel = (x <= 6 && !(x & 1)) ? (uint16_t)(x >> 1) : 0;
   wr8((uint16_t)(0x0418 + panel), (uint8_t)rd16((uint16_t)(0x0DB4 + x)));
   vs_ready_check();

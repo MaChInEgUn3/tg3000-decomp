@@ -268,7 +268,7 @@ func    80DC5A   window_table_head         ; HDMA-style table at DB:X ($7F): $31
 func    8A9BB5   slot_take_best         ; take a free $7F:7FBC slot of kind $0168 (lowering it until 0); C = none -> src/misc.c
 func    8A8EEF   objects_clear_all         ; $0130 = 0, clear $0500-$05FF, clear_sprites (long) -> src/misc.c
 func    8A9BAA   text_line_next         ; $0154 += $10, $0156 -= 1 -> src/misc.c
-func    8A9BE2   func_8A9BE2         ; $0168 = largest slot kind at $041C (BMI compare) -> src/misc.c
+func    8A9BE2   slot_kind_max         ; $0168 = largest slot kind at $041C (BMI compare) -> src/misc.c
 func    8AB680   menu_flags_init         ; 8-byte records at DB:A+4: $1516+[4] = [6] -> src/misc.c
 func    83FC05   track_object_in_reach         ; overlap test of $7E:8CB3 entry $011A vs kind $011C limits (D=$0200); C = hit -> src/misc.c
 func    83FD8A   track_object_hit         ; hit test (A = position) + hit response with a DSP-4 multiply; C = hit -> src/misc.c
@@ -330,7 +330,7 @@ func    80993E   shop_money_take     ; player's money to $52/$54, $56 = $FFFF, $
 func    809957   shop_money_after_price ; the money less the item's price (BCD) to $52/$54; the settled leading digits -> src/shop.c
 func    8099D1   shop_money_roll     ; one step of the money rolling down to $52/$54 -> src/shop.c
 func    809ABB   shop_money_store    ; $52/$54 become the player's money -> src/shop.c
-func    80E4D0   shop_flag_fb        ; $01FB = $12 (long) -> src/shop.c
+func    80E4D0   sfx_error        ; the error sound $12 into D+$FB (long) -> src/shop.c
 func    809C47   shop_item_panel_1   ; the panel's pictures, list 1 (Engine) -> src/shop.c
 func    809C85   shop_item_panel_2   ; the panel's pictures, list 2 (Tires) -> src/shop.c
 func    809CC3   shop_item_panel_3   ; the panel's pictures, list 3 (Gearbox) -> src/shop.c
@@ -799,7 +799,7 @@ func    8AAD58   vs_cursor_moving    ; VS panel: C clear once its cursor has arr
 func    8AABCF   vs_panel_sprite     ; VS panel: its frame sprite (slot $F8 + X) -> src/vs.c
 func    8AAA58   vs_cursor_home      ; VS panel: the cursor back on its first letter -> src/vs.c
 func    8AACE4   vs_letter_index     ; VS panel: its letter's index (7 a row), D+$4E -> src/vs.c
-func    8AA72F   vs_panel_screens    ; VS panel: the split-screen byte $13 into D+$FB or D+$FC -> src/vs.c
+func    8AA72F   vs_sfx_confirm    ; VS panel: the confirm sound $13 into the player's sound byte D+$FB or D+$FC -> src/vs.c
 func    8AAEDA   vs_letter_next      ; VS panel: the cursor one letter on, past spaces -> src/vs.c
 func    8AAA0E   vs_cursor_column    ; VS panel: the cursor on its letter's column -> src/vs.c
 func    8AAAA2   vs_caret_blink      ; VS panel: its caret hidden or blinking -> src/vs.c
@@ -808,7 +808,7 @@ func    8AAA23   vs_cursor_step      ; VS panel: the cursor stepped along its ro
 func    8AAE20   vs_letter_find      ; VS panel: the cursor on a given letter (table $8A:AF57) -> src/vs.c
 func    8AAD34   vs_cursor_target    ; VS panel: where its cursor goes -> src/vs.c
 func    8AA795   vs_all_ready        ; VS screen: players in and ready counted; all ready fades out -> src/vs.c
-func    8AA728   vs_panel_screens_bg2_off ; VS panel: the split-screen byte $11 -> src/vs.c
+func    8AA728   vs_sfx_click ; VS panel: the click sound $11 -> src/vs.c
 func    8AAE6E   vs_panel_text_base  ; VS panel: its text offset in D+$70 -> src/vs.c
 func    8AA97F   vs_text_center      ; VS text: the column moved to centre a string -> src/vs.c
 func    8AAF08   vs_row_next         ; VS panel: the row start one on, past spaces -> src/vs.c
@@ -827,7 +827,7 @@ func    8AAB6B   vs_panel_marks      ; VS panel 0: its marks 'I' and 'T' as spri
 func    8AAB84   vs_panel_marks_1    ; VS panel 1: its marks -> src/vs.c
 func    8AAB9D   vs_panel_marks_2    ; VS panel 2: its marks -> src/vs.c
 func    8AABB6   vs_panel_marks_3    ; VS panel 3: its marks -> src/vs.c
-func    8AA721   vs_panel_screens_bg1_off ; VS panel: the split-screen byte $12 (never run) -> src/vs.c
+func    8AA721   vs_sfx_error ; VS panel: the error sound $12 (never run) -> src/vs.c
 func    8AAEB9   vs_letter_prev      ; VS panel: the cursor one letter back (never run) -> src/vs.c
 func    8AAF31   vs_row_prev         ; VS panel: the row start one back (never run) -> src/vs.c
 func    8AABEF   vs_name_key         ; VS panel: a press adds the cursor's letter to the name -> src/vs.c

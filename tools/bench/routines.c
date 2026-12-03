@@ -6347,8 +6347,8 @@ static void call_vs_letter_index(const Regs* in, Regs* out) {
   setNZ16(out, out->a);
   setAdc16(out, times, rd16((uint16_t)(0x0DAC + in->x)));
 }
-static void call_vs_panel_screens(const Regs* in, Regs* out) {
-  vs_panel_screens(in->x);
+static void call_vs_sfx_confirm(const Regs* in, Regs* out) {
+  vs_sfx_confirm(in->x);
   setNZ16(out, in->a);
   const uint16_t x = in->x;
   out->c = (x == 0 || x == 2 || x == 4 || x == 6) || x >= 6;  // (its last CPX)
@@ -6480,8 +6480,8 @@ static void call_vs_all_ready(const Regs* in, Regs* out) {
   out->c = n >= ready;
   setNZ16(out, in->x);
 }
-static void call_vs_panel_screens_bg2_off(const Regs* in, Regs* out) {
-  vs_panel_screens_bg2_off(in->x);
+static void call_vs_sfx_click(const Regs* in, Regs* out) {
+  vs_sfx_click(in->x);
   setNZ16(out, in->a);
   const uint16_t x = in->x;
   out->c = (x == 0 || x == 2 || x == 4 || x == 6) || x >= 6;
@@ -9415,7 +9415,7 @@ static void fuzz_shop_money_after_price(Regs* r, uint8_t* ram, uint32_t (*rnd)(v
 // ---- the buying handlers ($80:9053 ... $80:95C0, $80:930A) ----  waiting routines (the panel
 // moves a frame at a time): no fuzz. Lists 2-5 end in shop_item_icon_settle (JSR, RTS): its
 // flags (N set by its LDA #$8000, Z clear: shop_item_show_icon set D+$76 bit 15, C set);
-// list 1 ends at its JMP to it (endAt). The money short: shop_flag_fb's PLA of the A
+// list 1 ends at its JMP to it (endAt). The money short: sfx_error's PLA of the A
 // shop_item_affordable left, the redraw's last (oam_finish: the new D+$6C, $0900 or $0D00:
 // N and Z clear), C clear. Short after a refund: shop_money_after_price's exit.
 static void call_shop_buy(const Regs* in, Regs* out, uint16_t field, uint16_t height, bool price_first, bool settle) {
@@ -9428,7 +9428,7 @@ static void call_shop_buy(const Regs* in, Regs* out, uint16_t field, uint16_t he
       out->c = true;
       break;
     case SHOP_BUY_REFUNDED_SHORT:  // lists 2-5: shop_money_after_price last (A = 4); list 1:
-                                   // shop_flag_fb's PLA of that same A
+                                   // sfx_error's PLA of that same A
       out->n = out->z = false;
       out->c = f.c;
       out->v = f.v;
@@ -10034,7 +10034,7 @@ static void call_shop_buy_colour(const Regs* in, Regs* out) {
 }
 
 // A kept (PLA: N/Z from it)
-static void call_shop_flag_fb(const Regs* in, Regs* out) { shop_flag_fb(in->d); setNZ16(out, in->a); }
+static void call_sfx_error(const Regs* in, Regs* out) { sfx_error(in->d); setNZ16(out, in->a); }
 
 // as vram_queue_push_dp's adapter, with its inputs set here (Y ends as $5C + $0400)
 static void call_shop_panel_upload(const Regs* in, Regs* out) {
@@ -10926,9 +10926,9 @@ static void fuzz_text_line_next(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, DP + 0x56, (uint16_t)rnd());
 }
 
-// ---- func_8A9BE2 ($8A:9BE2) ----  A = the kind of slot 0 (the last loaded), X = $FFFE
+// ---- slot_kind_max ($8A:9BE2) ----  A = the kind of slot 0 (the last loaded), X = $FFFE
 // (N = 1 from the DEX), C of the last CMP with the running best.
-static void call_func_8A9BE2(const Regs* in, Regs* out) {
+static void call_slot_kind_max(const Regs* in, Regs* out) {
   (void)in;
   uint16_t best = 0;
   for(int x = 0x26; x > 0; x -= 2) {
@@ -10936,14 +10936,14 @@ static void call_func_8A9BE2(const Regs* in, Regs* out) {
     if(!((uint16_t)(k - best) & 0x8000)) best = k;
   }
   uint16_t k0 = bus_rd16(0x81041C);
-  func_8A9BE2();
+  slot_kind_max();
   out->a = k0;
   out->x = 0xFFFE;
   setNZ16(out, out->x);
   out->c = k0 >= best;
 }
 
-static void fuzz_func_8A9BE2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
+static void fuzz_slot_kind_max(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   for(int i = 0; i < 20; i++) wr16ram(ram, 0x041C + 2 * i, (uint16_t)((rnd() & 3) ? rnd() % 16 : rnd()));
 }
@@ -14980,8 +14980,8 @@ const Routine routines[] = {
    .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .call = call_vs_cursor_home},
   {.name = "vs_letter_index", .entry = 0x8AACE4, .end = 0x8AACFF, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareY = true, .call = call_vs_letter_index, .fuzz = fuzz_vs_panel},
-  {.name = "vs_panel_screens", .entry = 0x8AA72F, .end = 0x8AA764, .source = "src/vs.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .call = call_vs_panel_screens, .fuzz = fuzz_vs_panel},
+  {.name = "vs_sfx_confirm", .entry = 0x8AA72F, .end = 0x8AA764, .source = "src/vs.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .call = call_vs_sfx_confirm, .fuzz = fuzz_vs_panel},
   {.name = "vs_letter_next", .entry = 0x8AAEDA, .end = 0x8AAF08, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .compareY = true, .call = call_vs_letter_next, .fuzz = fuzz_vs_panel},
   {.name = "vs_cursor_column", .entry = 0x8AAA0E, .end = 0x8AAA23, .source = "src/vs.c", .needM16 = true,
@@ -14998,8 +14998,8 @@ const Routine routines[] = {
    .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .call = call_vs_cursor_target},
   {.name = "vs_all_ready", .entry = 0x8AA795, .end = 0x8AA7CD, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .call = call_vs_all_ready, .fuzz = fuzz_vs_ready},
-  {.name = "vs_panel_screens_bg2_off", .entry = 0x8AA728, .end = 0x8AA72F, .alsoIn = {{0x8AA734, 0x8AA764}}, .source = "src/vs.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .call = call_vs_panel_screens_bg2_off, .fuzz = fuzz_vs_panel},
+  {.name = "vs_sfx_click", .entry = 0x8AA728, .end = 0x8AA72F, .alsoIn = {{0x8AA734, 0x8AA764}}, .source = "src/vs.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .call = call_vs_sfx_click, .fuzz = fuzz_vs_panel},
   {.name = "vs_panel_text_base", .entry = 0x8AAE6E, .end = 0x8AAE9B, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x8A, .compareA = true, .call = call_vs_panel_text_base, .fuzz = fuzz_vs_panel},
   {.name = "vs_text_center", .entry = 0x8AA97F, .end = 0x8AA9A1, .source = "src/vs.c", .needM16 = true,
@@ -15905,7 +15905,7 @@ const Routine routines[] = {
    .holes = {{0x809509, 0x809522}, {0x809536, 0x809572}}},
   {.name = "shop_buy_list4", .entry = 0x80925C, .end = 0x80930A, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .waitsForInterrupts = true, .maxInsns = 40000000, .call = call_shop_buy_list4,
-   },  // (two-race-19: the money short with no refund, JSL shop_flag_fb and RTS, now in a
+   },  // (two-race-19: the money short with no refund, JSL sfx_error and RTS, now in a
         // compared sample)
   {.name = "shop_buy_colour", .entry = 0x80930A, .end = 0x80931A, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .fixedD = true, .db = 0x81, .call = call_shop_buy_colour, .fuzz = fuzz_shop_money},
@@ -15921,8 +15921,8 @@ const Routine routines[] = {
   {.name = "shop_money_store", .entry = 0x809ABB, .end = 0x809AC8, .source = "src/shop.c", .needM16 = true,
    .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_shop_money_store, ALL_OUTPUTS,
    .fuzz = fuzz_shop_money},
-  {.name = "shop_flag_fb", .entry = 0x80E4D0, .end = 0x80E4DB, .rtl = true, .source = "src/shop.c", .needM16 = true,
-   .fixedD = true, .call = call_shop_flag_fb, ALL_OUTPUTS, .fuzz = fuzz_nothing},
+  {.name = "sfx_error", .entry = 0x80E4D0, .end = 0x80E4DB, .rtl = true, .source = "src/shop.c", .needM16 = true,
+   .fixedD = true, .call = call_sfx_error, ALL_OUTPUTS, .fuzz = fuzz_nothing},
   {.name = "shop_panel_upload", .entry = 0x809DBC, .end = 0x809DD0, .source = "src/shop.c", .needM16 = true, .needX16 = true,
    .lowWramDb = true, .call = call_shop_panel_upload, ALL_OUTPUTS, .alsoIn = {{0x80B537, 0x80B556}},
    .fuzz = fuzz_shop_panel_upload},
@@ -16907,8 +16907,8 @@ const Routine routines[] = {
    .needX16 = true, .lowWramDb = true, .fixedD = true, .call = call_objects_clear_all, ALL_OUTPUTS, .fuzz = fuzz_nothing},
   {.name = "text_line_next", .entry = 0x8A9BAA, .end = 0x8A9BB5, .source = "src/misc.c", .needM16 = true,
    .fixedD = true, .call = call_text_line_next, ALL_OUTPUTS, .fuzz = fuzz_text_line_next},
-  {.name = "func_8A9BE2", .entry = 0x8A9BE2, .end = 0x8A9BF6, .source = "src/misc.c", .needM16 = true,
-   .needX16 = true, .fixedD = true, .call = call_func_8A9BE2, ALL_OUTPUTS, .fuzz = fuzz_func_8A9BE2},
+  {.name = "slot_kind_max", .entry = 0x8A9BE2, .end = 0x8A9BF6, .source = "src/misc.c", .needM16 = true,
+   .needX16 = true, .fixedD = true, .call = call_slot_kind_max, ALL_OUTPUTS, .fuzz = fuzz_slot_kind_max},
   {.name = "menu_flags_init", .entry = 0x8AB680, .end = 0x8AB6AA, .source = "src/misc.c", .needM16 = true,
    .needX16 = true, .db = 0x8A, .fixedD = true, .call = call_menu_flags_init, ALL_OUTPUTS, .fuzz = fuzz_menu_flags_init},
   {.name = "track_object_in_reach", .entry = 0x83FC05, .end = 0x83FC65, .source = "src/misc.c", .needM16 = true,

@@ -23,7 +23,7 @@ void vs_cursor_home(uint16_t x);
 // $8A:ACE4: the panel's letter (7 a row): its index, also in D+$4E.
 uint16_t vs_letter_index(uint16_t x);
 // $8A:A72F: the panel's split-screen byte ($13) into D+$FB (panels 0 and 4) or D+$FC (2, 6).
-void vs_panel_screens(uint16_t x);
+void vs_sfx_confirm(uint16_t x);
 // $8A:AEDA: the panel's cursor one letter on along its row, past the spaces ($20); a $3C
 // steps the row's start back. At the row's end ($0DB4 = 4) it stays where it was.
 void vs_letter_next(uint16_t x);
@@ -47,8 +47,8 @@ void vs_cursor_target(uint16_t x);
 // $8A:A795: the players in ($0DF4 = $FFFF) counted in D+$42, those of them ready ($0DDC =
 // $FFFD) in D+$44; when all are ready, the screen fades out ($0198 = 0, $0196 = $FFC0).
 void vs_all_ready(void);
-// $8A:A728: as vs_panel_screens, the byte $11 (BG2 off).
-void vs_panel_screens_bg2_off(uint16_t x);
+// $8A:A728: as vs_sfx_confirm, the click sound ($11) into the player's sound byte (two-race-88).
+void vs_sfx_click(uint16_t x);
 // $8A:AE6E: the panel's text offset in D+$70 (0, $22, $3C0, $3E2 for panels 0-6).
 void vs_panel_text_base(uint16_t x);
 // $8A:A97F: the text cursor's column D+$3A moved right by 6 less half the length of the
@@ -92,8 +92,8 @@ uint16_t vs_put_sprite_char(uint16_t x, uint16_t y, uint8_t c);
 uint16_t vs_put_string(uint16_t str);
 // $8A:AB6B, AB84, AB9D, ABB6: the panel's two marks, 'I' and 'T', as sprites (panel 0-3).
 uint16_t vs_panel_marks(uint16_t panel);
-// $8A:A721: as vs_panel_screens, the byte $12 (BG1 off).
-void vs_panel_screens_bg1_off(uint16_t x);
+// $8A:A721: as vs_sfx_confirm, the error sound ($12) (two-race-88).
+void vs_sfx_error(uint16_t x);
 // $8A:AEB9: the panel's cursor one letter back along its row, past spaces; at column 0 it
 // stays where it was.
 void vs_letter_prev(uint16_t x);

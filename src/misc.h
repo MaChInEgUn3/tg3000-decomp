@@ -563,7 +563,7 @@ uint16_t text_line_put(uint16_t at, uint16_t bank);
 
 // $0168 = the largest of the 20 slot kinds at $041C (largest by the sign of the
 // difference, as the original's BMI does), starting from 0. Returns it.
-uint16_t func_8A9BE2(void);
+uint16_t slot_kind_max(void);
 
 // For each 8-byte record of the list at bus address `list` (the original's A + 4, bank DB)
 // until a zero first word: the word at $1516 + (word 4) = word 6. $0160 follows the
@@ -844,7 +844,7 @@ void demo_track_pick(void);  // $84:A553
 // *overflow likewise becomes the V of the last decimal add (kept when there is none).
 bool prize_money_award(bool carry, bool* overflow);
 
-// $8A:9CF8: the slots' order. The 20 slot words at $7F:7FBC = 0; func_8A9BE2 (the largest
+// $8A:9CF8: the slots' order. The 20 slot words at $7F:7FBC = 0; slot_kind_max (the largest
 // kind) and slot_end_default (20 slots); then each slot slot_take_best takes (largest kind first)
 // goes to $0D00 + Y as its index (slot / 2), Y moving on by 2, until none is left.
 // Returns the final Y.
@@ -1315,11 +1315,11 @@ void track_setup_load(void);
 // columns: ($1C - its length) / 2 spaces first (none counted as 65536), then the line.
 void text_line_centered(uint16_t x);
 
-// $8A:9908: the results text (D = $0100, DB = $8A). results_text_build, func_8A9BE2 (the
+// $8A:9908: the results text (D = $0100, DB = $8A). results_text_build, slot_kind_max (the
 // largest kind), D+$5E = 0, variant_66; then for each slot slot_take_best takes, D+$5E + 1:
 // its rank (byte_buffer_decimal2), a space, its name (text_line_push), padding to $16, three
 // spaces, its value ($041C + slot, byte_buffer_decimal) and the line's end. With bit 15 of
-// $1B37 (never run): two line ends, the string at $8A:9DBF, the slots restarted (func_8A9BE2,
+// $1B37 (never run): two line ends, the string at $8A:9DBF, the slots restarted (slot_kind_max,
 // D+$66 = 8, the first four cleared), one taken and its name centred between two pairs of
 // line ends, and the string at $8A:9DD5. Last the string at $8A:9DBD (to $FF).
 void results_text(void);

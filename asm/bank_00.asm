@@ -1831,7 +1831,7 @@ CODE_809072:
 CODE_809090:
     jsr.w shop_item_affordable  ; $809090
     bcs CODE_80909A             ; $809093
-    jsl.l shop_flag_fb          ; $809095
+    jsl.l sfx_error             ; $809095
     rts                         ; $809099
 CODE_80909A:
     jsl.l sfx_confirm           ; $80909A
@@ -1901,7 +1901,7 @@ CODE_80911F:
 CODE_80913D:
     jsr.w shop_item_affordable  ; $80913D
     bcs CODE_809147             ; $809140
-    jsl.l shop_flag_fb          ; $809142
+    jsl.l sfx_error             ; $809142
     rts                         ; $809146
 CODE_809147:
     jsl.l sfx_confirm           ; $809147
@@ -1972,7 +1972,7 @@ CODE_8091CD:
 CODE_8091EB:
     jsr.w shop_item_affordable  ; $8091EB
     bcs CODE_8091F5             ; $8091EE
-    jsl.l shop_flag_fb          ; $8091F0
+    jsl.l sfx_error             ; $8091F0
     rts                         ; $8091F4
 CODE_8091F5:
     jsl.l sfx_confirm           ; $8091F5
@@ -2039,13 +2039,13 @@ CODE_80927B:
     jsr.w shop_money_after_refund; $809289
     jsr.w shop_item_affordable  ; $80928C
     bcs CODE_8092A3             ; $80928F
-    jsl.l shop_flag_fb          ; $809291
+    jsl.l sfx_error             ; $809291
     jsr.w shop_money_after_price; $809295
     rts                         ; $809298
 CODE_809299:
     jsr.w shop_item_affordable  ; $809299
     bcs CODE_8092A3             ; $80929C
-    jsl.l shop_flag_fb          ; $80929E
+    jsl.l sfx_error             ; $80929E
     rts                         ; $8092A2
 CODE_8092A3:
     jsl.l sfx_confirm           ; $8092A3
@@ -2306,7 +2306,7 @@ CODE_8095DF:
 CODE_8095FD:
     jsr.w shop_item_affordable  ; $8095FD
     bcs CODE_809607             ; $809600
-    jsl.l shop_flag_fb          ; $809602
+    jsl.l sfx_error             ; $809602
     rts                         ; $809606
 CODE_809607:
     jsl.l sfx_confirm           ; $809607
@@ -2434,7 +2434,7 @@ CODE_809770:
     jsr.w shop_money_after_refund; $809784 static
     jsr.w shop_item_affordable  ; $809787 static
     bcs CODE_8097B2             ; $80978A static
-    jsl.l shop_flag_fb          ; $80978C static
+    jsl.l sfx_error             ; $80978C static
     jsr.w shop_money_after_price; $809790 static
     rts                         ; $809793 static
 CODE_809794:
@@ -2449,7 +2449,7 @@ CODE_8097A8:
     jsr.w shop_item_affordable  ; $8097A8 static
     bcs CODE_8097B2             ; $8097AB static
 CODE_8097AD:
-    jsl.l shop_flag_fb          ; $8097AD static
+    jsl.l sfx_error             ; $8097AD static
     rts                         ; $8097B1 static
 CODE_8097B2:
     jsl.l sfx_confirm           ; $8097B2 static
@@ -11618,7 +11618,7 @@ sfx_click:
     rep.b #$20                  ; $80E4CC
     pla                         ; $80E4CE
     rtl                         ; $80E4CF
-shop_flag_fb:
+sfx_error:
     pha                         ; $80E4D0
     sep.b #$20                  ; $80E4D1
     lda.b #$12                  ; $80E4D3

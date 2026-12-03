@@ -2555,7 +2555,7 @@ CODE_8A9902:
     rts                         ; $8A9907
 results_text:
     jsr.w results_text_build    ; $8A9908
-    jsr.w func_8A9BE2           ; $8A990B
+    jsr.w slot_kind_max         ; $8A990B
     stz.b $5E                   ; $8A990E
     jsr.w variant_66            ; $8A9910
 CODE_8A9913:
@@ -2591,7 +2591,7 @@ CODE_8A9951:
     bra CODE_8A9951             ; $8A995A static
 CODE_8A995C:
     rep.b #$20                  ; $8A995C static
-    jsr.w func_8A9BE2           ; $8A995E static
+    jsr.w slot_kind_max         ; $8A995E static
     stz.b $5E                   ; $8A9961 static
     lda.w #$0008                ; $8A9963 static
     sta.b $66                   ; $8A9966 static
@@ -2954,7 +2954,7 @@ CODE_8A9BDF:
     ply                         ; $8A9BDF
     sec                         ; $8A9BE0
     rts                         ; $8A9BE1
-func_8A9BE2:
+slot_kind_max:
     stz.b $68                   ; $8A9BE2
     ldx.w #$0026                ; $8A9BE4
 CODE_8A9BE7:
@@ -3115,7 +3115,7 @@ CODE_8A9CFE:
     dex                         ; $8A9D02
     dex                         ; $8A9D03
     bpl CODE_8A9CFE             ; $8A9D04
-    jsr.w func_8A9BE2           ; $8A9D06
+    jsr.w slot_kind_max         ; $8A9D06
     jsr.w slot_end_default      ; $8A9D09
     ldy.w #$0000                ; $8A9D0C
 CODE_8A9D0F:
@@ -4157,17 +4157,17 @@ CODE_8AA712:
 CODE_8AA71D:
     rep.b #$20                  ; $8AA71D
     bra CODE_8AA6FE             ; $8AA71F
-vs_panel_screens_bg1_off:
+vs_sfx_error:
     pha                         ; $8AA721 static
     sep.b #$20                  ; $8AA722 static
     lda.b #$12                  ; $8AA724 static
     bra CODE_8AA734             ; $8AA726 static
-vs_panel_screens_bg2_off:
+vs_sfx_click:
     pha                         ; $8AA728
     sep.b #$20                  ; $8AA729
     lda.b #$11                  ; $8AA72B
     bra CODE_8AA734             ; $8AA72D
-vs_panel_screens:
+vs_sfx_confirm:
     pha                         ; $8AA72F
     sep.b #$20                  ; $8AA730
     lda.b #$13                  ; $8AA732
@@ -4354,7 +4354,7 @@ CODE_8AA8A1:
     jsr.w vs_name_default       ; $8AA8A4
     lda.w #$FFFD                ; $8AA8A7
     sta.w $0DDC,x               ; $8AA8AA
-    jsr.w vs_panel_screens      ; $8AA8AD
+    jsr.w vs_sfx_confirm        ; $8AA8AD
     lda.w $0DB4,x               ; $8AA8B0
     sep.b #$20                  ; $8AA8B3
     cpx.w #$0000                ; $8AA8B5
@@ -4793,7 +4793,7 @@ CODE_8AABF8:
     inc.w $0DD4,x               ; $8AAC25
     rts                         ; $8AAC28
 CODE_8AAC29:
-    jsr.w vs_panel_screens_bg1_off; $8AAC29 static
+    jsr.w vs_sfx_error          ; $8AAC29 static
     pla                         ; $8AAC2C static
     rts                         ; $8AAC2D static
 CODE_8AAC2E:
@@ -4809,7 +4809,7 @@ CODE_8AAC3A:
     lda.w #$FFFE                ; $8AAC43
     sta.w $0DDC,x               ; $8AAC46
     jsr.w vs_panel_reset        ; $8AAC49
-    jsr.w vs_panel_screens      ; $8AAC4C
+    jsr.w vs_sfx_confirm        ; $8AAC4C
     rts                         ; $8AAC4F
 CODE_8AAC50:
     jsr.w vs_name_clear         ; $8AAC50 static
@@ -4826,13 +4826,13 @@ CODE_8AAC5D:
     jsr.w vs_name_put           ; $8AAC6B static
     rts                         ; $8AAC6E static
 CODE_8AAC6F:
-    jsr.w vs_panel_screens_bg1_off; $8AAC6F static
+    jsr.w vs_sfx_error          ; $8AAC6F static
     rts                         ; $8AAC72 static
 vs_name_put:
     pha                         ; $8AAC73
     phx                         ; $8AAC74
     phy                         ; $8AAC75
-    jsr.w vs_panel_screens_bg2_off; $8AAC76
+    jsr.w vs_sfx_click          ; $8AAC76
     sep.b #$20                  ; $8AAC79
     ldy.w $0DD4,x               ; $8AAC7B
     cpx.w #$0000                ; $8AAC7E

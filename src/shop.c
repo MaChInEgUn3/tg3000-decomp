@@ -263,7 +263,7 @@ static void shop_buy_finish(uint16_t dp, uint32_t at, uint8_t level, bool settle
 
 // The buying of one part of the car, lists 1-5 (shop_buy_list1-5): the part's level byte at $0393 + `field` +
 // D+$94 (bit 7: bought here). Owned already: a sound, the icon shown and settled. Else the
-// money is taken; unless it covers the price (shop_item_affordable), shop_flag_fb and out.
+// money is taken; unless it covers the price (shop_item_affordable), sfx_error and out.
 // Bought: a sound, the panel rises (D+$42 by 6 a frame up to `height`, the money rolling,
 // the screen redrawn), the level byte becomes the row | $80, the upload is queued, the money
 // after the price, the panel falls (down to 0), the money stored, the icon settled.
@@ -287,15 +287,15 @@ ShopBuyEnd shop_buy_part(uint16_t dp, uint16_t field, uint16_t height, bool pric
     if(!shop_item_affordable(dp)) {
       if(price_first) {
         (void)shop_money_after_price_flags(dp, f);
-        shop_flag_fb(dp);
+        sfx_error(dp);
       } else {
-        shop_flag_fb(dp);
+        sfx_error(dp);
         (void)shop_money_after_price_flags(dp, f);
       }
       return SHOP_BUY_REFUNDED_SHORT;
     }
   } else if(!shop_item_affordable(dp)) {
-    shop_flag_fb(dp);
+    sfx_error(dp);
     return SHOP_BUY_SHORT;
   }
   sfx_confirm_at(dp);
@@ -333,7 +333,7 @@ ShopBuyEnd shop_buy_upgrade(uint16_t dp, uint16_t field, ShopMoneyFlags* f) {
   const uint16_t level = (uint16_t)(rd16(at) & 0x00FF);
   if(level == 0) {  // the first purchase: the panel is up at once
     if(!shop_item_affordable(dp)) {
-      shop_flag_fb(dp);
+      sfx_error(dp);
       return SHOP_BUY_SHORT;
     }
     sfx_confirm_at(dp);
@@ -347,12 +347,12 @@ ShopBuyEnd shop_buy_upgrade(uint16_t dp, uint16_t field, ShopMoneyFlags* f) {
     if(before & 0x0080) {  // bought here before: sold back first
       shop_money_after_refund(dp, (uint16_t)(before & 0x007F));
       if(!shop_item_affordable(dp)) {
-        shop_flag_fb(dp);
+        sfx_error(dp);
         (void)shop_money_after_price_flags(dp, f);
         return SHOP_BUY_REFUNDED_SHORT;
       }
     } else if(!shop_item_affordable(dp)) {
-      shop_flag_fb(dp);
+      sfx_error(dp);
       return SHOP_BUY_SHORT;
     }
     sfx_confirm_at(dp);
@@ -411,8 +411,8 @@ void shop_money_store(uint16_t dp) {
   wr16(0x0390 + car, rd16(dp + 0x54));
 }
 
-// TG3000_ROUTINE($80:E4D0) shop_flag_fb (long)
-void shop_flag_fb(uint16_t dp) { wr8(dp + 0xFB, 0x12); }
+// TG3000_ROUTINE($80:E4D0) sfx_error (long)
+void sfx_error(uint16_t dp) { wr8(dp + 0xFB, 0x12); }
 
 // TG3000_ROUTINE($80:9DBC) shop_panel_upload
 uint16_t shop_panel_upload(uint16_t dp) {

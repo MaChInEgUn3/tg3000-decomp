@@ -268,19 +268,21 @@ uint16_t wipe_columns(void) {
   return last;
 }
 
-static void set_mode_fb(uint8_t mode) {
-  wr8(DP + 0xFB, mode);
+// (two-race-88: was set_mode_fb) a menu sound into the task's sound byte D+$FB, sent by
+// sfx_queue_send; the idle timer $0D7E restarted
+static void menu_sfx_set(uint8_t sound) {
+  wr8(DP + 0xFB, sound);
   wr16(0x0D7E, 0x0A8C);
 }
 
 // TG3000_ROUTINE($8A:A48D) menu_sfx_click
-void menu_sfx_click(void) { set_mode_fb(0x11); }
+void menu_sfx_click(void) { menu_sfx_set(0x11); }
 
 // TG3000_ROUTINE($8A:A49E) menu_sfx_confirm
-void menu_sfx_confirm(void) { set_mode_fb(0x13); }
+void menu_sfx_confirm(void) { menu_sfx_set(0x13); }
 
 // TG3000_ROUTINE($8A:A4AF) menu_sfx_error (A not kept: $0A8C)
-void menu_sfx_error(void) { set_mode_fb(0x12); }
+void menu_sfx_error(void) { menu_sfx_set(0x12); }
 
 // TG3000_ROUTINE($8A:8F02) clear_sprites (long call)
 void clear_sprites(void) {
@@ -441,8 +443,8 @@ void text_line_next(void) {
   wr16(DP + 0x56, (uint16_t)(rd16(DP + 0x56) - 1));
 }
 
-// TG3000_ROUTINE($8A:9BE2) func_8A9BE2
-uint16_t func_8A9BE2(void) {
+// TG3000_ROUTINE($8A:9BE2) slot_kind_max
+uint16_t slot_kind_max(void) {
   wr16(DP + 0x68, 0);
   for(int x = 0x26; x >= 0; x -= 2) {
     uint16_t kind = bus_rd16(SLOT_KIND + (uint32_t)x);
@@ -2775,7 +2777,7 @@ bool prize_money_award(bool carry, bool* overflow) {
 // TG3000_ROUTINE($8A:9CF8) slot_order_fill
 uint16_t slot_order_fill(void) {
   for(uint32_t x = 0; x <= 0x26; x += 2) wr16(0x17FBC + x, 0);
-  func_8A9BE2();
+  slot_kind_max();
   slot_end_default();
   uint16_t y = 0, slot;
   while(slot_take_best(&slot)) {
@@ -5363,7 +5365,7 @@ void text_line_centered(uint16_t x) {
 // TG3000_ROUTINE($8A:9908) results_text
 void results_text(void) {
   results_text_build();
-  func_8A9BE2();
+  slot_kind_max();
   wr16(DP + 0x5E, 0);
   variant_66();
   uint16_t slot;
@@ -5383,7 +5385,7 @@ void results_text(void) {
     byte_buffer_end();
     byte_buffer_end();
     byte_buffer_string(0x9DBF, 0x00);
-    func_8A9BE2();
+    slot_kind_max();
     wr16(DP + 0x5E, 0);
     wr16(DP + 0x66, 0x0008);
     for(uint32_t i = 0; i < 8; i += 2) wr16(0x17FBC + i, 0);
@@ -11362,7 +11364,7 @@ void menu_controls_sprites(uint16_t dp) {
 // after a fresh start ($03A9 + D+$94 bit 15) clears the name. Ending (with D+$4C at 0):
 // the frame and the name redrawn a frame at a time while its colours run through $81:C124...
 // (from D+$3E), then D+$4E = 3, the cursor taken off; it leaves the caller too (PLA, RTS):
-// returns true then. A full name or an empty delete: sound $12 (shop_flag_fb, $80:E4D0; never run).
+// returns true then. A full name or an empty delete: sound $12 (sfx_error, $80:E4D0; never run).
 bool name_entry_key(uint16_t dp) {
   const uint16_t key = rd16(dp + 0x48);
   if(key == 0x001F || key == 0x0020) {
@@ -11401,7 +11403,7 @@ bool name_entry_key(uint16_t dp) {
   }
   if(key == 0x001D || key == 0x001E) {
     if(rd16(dp + 0x42) == 0) {  // never run
-      shop_flag_fb(dp);
+      sfx_error(dp);
       return false;
     }
     sfx_click_at(dp);
@@ -11414,7 +11416,7 @@ bool name_entry_key(uint16_t dp) {
     return false;
   }
   if(rd16(dp + 0x42) == 0x000D) {  // never run
-    shop_flag_fb(dp);
+    sfx_error(dp);
     return false;
   }
   wr16(dp + 0x42, (uint16_t)(rd16(dp + 0x42) + 1));
