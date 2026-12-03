@@ -16701,7 +16701,8 @@ const Routine routines[] = {
   {.name = "object_sprites_stream", .entry = 0x82CBD4, .end = 0x82D267, .source = "src/race.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_object_sprites_stream,  // command $03's prologue (the mini-map's dots)
    .holes = {{0x82CCC7, 0x82CDB7},    // a second entry (never run) that joins at $82:CDB7
-             {0x82CED7, 0x82CEDA}, {0x82CC59, 0x82CC5B}, {0x82CC7F, 0x82CC81}, {0x82CCB8, 0x82CCBE}, {0x82CDED, 0x82CDF0}, {0x82CE0F, 0x82CE12}, {0x82CE5F, 0x82CE70}, {0x82D00B, 0x82D058}}, .spriteList = true},  // a JMP $D1E7 after a BRA (dead)
+             {0x82CED7, 0x82CEDA}, {0x82CC59, 0x82CC5B}, {0x82CC7F, 0x82CC81}, {0x82CCB8, 0x82CCBE}, {0x82CDED, 0x82CDF0}, {0x82CE0F, 0x82CE12}, {0x82D00B, 0x82D058}}, .spriteList = true,  // a JMP
+   .replays = 32},  // (two-race-95: every entry sampled, so $82:CE5F's rare kind in race_track17.txt is compared) $D1E7 after a BRA (dead)
   {.name = "mode1_view1_sprites", .entry = 0x82CCC7, .end = 0x82CDB7, .alsoIn = {{0x82CDB7, 0x82D267}}, .source = "src/misc.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_mode1_view1_sprites, .spriteList = true,
    .replays = 32,  // (the raster IRQs land in most samples)

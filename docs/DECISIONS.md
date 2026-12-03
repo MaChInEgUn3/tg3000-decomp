@@ -6409,6 +6409,23 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Rare cases, batch 3: a sprite stream's rare kind compared (two-race-95, 2026-12-03)
+
+**Why.** `object_sprites_stream`'s hole at `$82:CE5F`-`$CE70` runs 24 times in race_track17.txt, but
+never in a compared sample. Past its first 32 entries the row samples one entry in three, and most
+of its entries are interrupted.
+
+**The change.** The row gets `.replays = 32`.
+- A row with replays samples every entry (harness-37).
+- Its interrupted entries are run again from their entry state in the fuzz phase.
+- The hole is gone.
+- A new gate job, `t17o`: race_track17 on the firmware, this row, `--fuzz 10` for the replays.
+
+**Check.**
+- On race_track17: 2,423 of 2,423 live samples, 22 of 22 replays, and `$82:CE5F` reached.
+- The paths that movie leaves are run by the others.
+- Then the full gate.
+
 ## Rare cases, batch 2: the second road's three runs, measured further (two-race-94, 2026-12-03)
 
 **What was tried** (three more rules for the `$0796` value `b`, each on race_track17, race1_demos
