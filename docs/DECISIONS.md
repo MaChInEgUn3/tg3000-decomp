@@ -6409,6 +6409,20 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Rare cases, batch 4: three sprite holes located, none reachable by a movie (two-race-96, 2026-12-03)
+
+- **`mode1_view1_sprites`, `$82:CE5F` and `$82:D00B`.** Not run by split_subrat, split_infra or two_race
+  on the firmware. `$CE5F` runs on track 17, and no star name or split-screen path reaches track 17.
+- **`object_sprites_stream`, `$82:D00B`.**
+  - The TAS first runs it at frame 161,959 (WRAM snapshot): the one-player race on track 17 at the hard
+    level (`$047B` = `$11`, `$03DC` = `$0210`), 174 frames after the minimap's case.
+  - The autopilot's whole track-17 race (race_track17's recording to step 26200, on the firmware) never
+    runs it. Like two-race-77's road edge, it needs a line or a spot the autopilot does not drive.
+- **`sprite_parts_stream_rom`, `$82:DF4C`-`$DF91`.**
+  - The TAS never runs it: `refbench --first-pc 82:DF4C` reaches the end of the log.
+  - race_track17, race_subrat, ending_hard and the 60k don't run it either.
+  - Its hole stays, covered by dsp4-09q's scripted fuzz as before.
+
 ## Rare cases, batch 3: a sprite stream's rare kind compared (two-race-95, 2026-12-03)
 
 **Why.** `object_sprites_stream`'s hole at `$82:CE5F`-`$CE70` runs 24 times in race_track17.txt, but
