@@ -305,6 +305,14 @@ void platform_task_join(void);
 // frame and the test never sees 0.
 void platform_frame_overrun(void);
 
+// Port request AM (two-race-87): mode 1 has just flagged one view for the NMI ($00B8 |= bit: $0002
+// the bottom view, at the end of mode1_frame_head; $0001 the top view, at the end of
+// mode1_frame_view1). On the console the NMI usually lands in the work that follows, so each NMI
+// takes one view (and $00E2, which picks the horizon slots, alternates between the views'
+// buffers). A port that runs NMIs only at the waits can run the pending one here. Empty on the
+// bench (the bench's NMIs come from the CPU).
+void platform_view_flagged(uint16_t bit);
+
 // Return after the next interrupt has run. On the console the NMI and IRQ handlers do
 // the frame's work; they are game code too (ported to C like the rest), so a port
 // presents the frame here and then runs the game's NMI code, and runs its IRQ code at

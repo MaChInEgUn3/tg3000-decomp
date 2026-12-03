@@ -246,6 +246,7 @@ void sound_upload_end(void) {
 void platform_wait_vblank_start(void) {}
 void platform_wait_dsp4_start(void) {}
 void platform_frame_overrun(void) {}  // (port request AI: the original takes its own NMIs here)
+void platform_view_flagged(uint16_t bit) { (void)bit; }  // (port request AM: the bench's NMIs come from the CPU)
 
 // port request D: the two-task screens' tasks are verified as rows (either D); no scheduler here
 void platform_task_split(void (*task)(uint16_t dp)) { (void)task; }

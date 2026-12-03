@@ -6409,6 +6409,24 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Port request AM: a hook after each mode 1 view is flagged (two-race-87, 2026-12-03)
+
+**Why.** The port saw mode 1's top view flicker. It runs the NMI only at the loop's waits, so one NMI
+took both views' requests (`$00B8` = 7 at `$85:8AF2`; on the bench 1 or 2, never both).
+- The NMI sets `$00E2` from the top view's buffer offset (`$01DC`) and then from the bottom's (`$01DE`).
+- `mode1_view_scrolls` writes the horizon slots `$1536`/`$1546`/`$1556`/`$1566` + `$00E2`.
+- So the top buffer's slots went stale every other frame.
+
+**The hook.** `platform_view_flagged(uint16_t bit)` (`src/platform.h`), empty on the bench like
+`platform_frame_overrun`.
+- Called right after mode 1's two flags: `$0002` at the end of `mode1_frame_head`, `$0001` at the end
+  of `mode1_frame_view1`.
+- A port runs the pending NMI there, as the console's NMI lands in the work that follows.
+- Mode 1 only; the port will ask for VS when it gets there.
+
+**Check.** Additions only (a declaration, an empty function, two calls), so `verify_new.sh` on the
+rows that contain the calls.
+
 ## 79 routines named (two-race-86, 2026-12-03)
 
 **Why.** The project's second aim is readable C. 82 routines in `src/` still carried only their

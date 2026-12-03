@@ -4581,6 +4581,7 @@ void mode1_frame_head(void) {
   }
   mode1_frame_draw_view2();
   wr16(0x00B8, (uint16_t)(rd16(0x00B8) | 0x0002));
+  platform_view_flagged(0x0002);  // (port request AM)
 }
 
 // TG3000_ROUTINE($82:8C3A) mode1_frame_wait
@@ -4594,6 +4595,7 @@ void mode1_frame_wait(void) {
 void mode1_frame_view1(void) {
   mode1_frame_draw_view1();
   wr16(0x00B8, (uint16_t)(rd16(0x00B8) | 0x0001));
+  platform_view_flagged(0x0001);  // (port request AM)
 }
 
 // TG3000_ROUTINE($82:8C4B) mode1_frame_wait2
