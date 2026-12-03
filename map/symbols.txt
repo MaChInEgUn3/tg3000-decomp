@@ -595,7 +595,7 @@ func    82A0C6   vs_message_update   ; VS race: race_message_update in the VS fo
 func    82A134   vs_centred_line     ; VS race: text_centred_line in the VS font -> src/text.c
 func    82A1D3   track_backdrop_load ; the track's backdrop: unpack, five VRAM uploads -> src/road.c
 func    82AD2C   race_positions_update ; both players' positions among 20 cars; position messages -> src/race.c
-func    85A471   vs_road_project     ; VS race: the four players' road projected by the DSP-4 (command $0D), HDMA list tails, then vs_bands_merge (RTL; a tape row) -> src/misc.c
+func    85A471   vs_road_project     ; VS race: the four players' road projected by the DSP-4 (command $0D), HDMA list tails, then vs_bands_merge (RTL; a tape row) -> src/vs.c
 func    85B1FF   race_bands_merge    ; the band table from the two players' line lists -> src/race.c
 func    85B2B7   race_bands_merge2   ; VS race: race_bands_merge for the second pair of views -> src/race.c
 func    85B1F9   vs_bands_merge      ; VS race: the two band merges in turn -> src/mode1.c
@@ -764,12 +764,12 @@ func    83EAC6   player_car_frame    ; the player's car for the frame: speed, dr
 func    83E241   player1_frame       ; player 1's car for the race frame: setup, player_car_frame, car_track_step (D = $0200; RTL) -> src/race.c
 func    83E25F   mode1_cars_frame    ; player1_frame for mode 1's two cars (RTL) -> src/mode1.c
 func    83E431   mode1_player2_frame_setup ; player_frame_setup for mode 1's second player (record $02B3; its controls never run) -> src/mode1.c
-func    82BE18   vs_sprites_view0    ; VS race: player 1's view's sprites streamed to the DSP-4 (record $0200; object_sprites_stream's counterpart; a tape row) -> src/misc.c
-func    82C170   vs_sprites_view1    ; the same for player 2 (record $02B3) -> src/misc.c
-func    82C489   vs_sprites_view2    ; the same for player 3 (record $0262) -> src/misc.c
-func    82C7BA   vs_sprites_view3    ; the same for player 4 (record $0315) -> src/misc.c
-func    82DD3B   vs_object_flat      ; VS race: a flat object's sprite (object_sprite_flat with rows c; through vs_sprites) -> src/misc.c
-func    82DD69   vs_object_group     ; VS race: an object group's four sprites (rows c; through vs_sprites) -> src/misc.c
+func    82BE18   vs_sprites_view0    ; VS race: player 1's view's sprites streamed to the DSP-4 (record $0200; object_sprites_stream's counterpart; a tape row) -> src/vs.c
+func    82C170   vs_sprites_view1    ; the same for player 2 (record $02B3) -> src/vs.c
+func    82C489   vs_sprites_view2    ; the same for player 3 (record $0262) -> src/vs.c
+func    82C7BA   vs_sprites_view3    ; the same for player 4 (record $0315) -> src/vs.c
+func    82DD3B   vs_object_flat      ; VS race: a flat object's sprite (object_sprite_flat with rows c; through vs_sprites) -> src/vs.c
+func    82DD69   vs_object_group     ; VS race: an object group's four sprites (rows c; through vs_sprites) -> src/vs.c
 func    82CBD4   object_sprites_stream ; the race's sprites streamed to the DSP-4: mini-map, track objects and cars row by row (a tape row) -> src/race.c
 func    82CCC7   mode1_view1_sprites ; object_sprites_stream for mode 1's top view (centre y $39, bottom $6C) -> src/mode1.c
 func    82D2CC   mode1_view2_sprites ; mode 1's bottom view's sprites (player 2's record and objects, rows from $40) -> src/mode1.c

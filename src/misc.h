@@ -26,19 +26,6 @@ void empty_80F225(void);
 
 // $80:B94F: a lone RTS (the shop's idle frame hook).
 void empty_80B94F(void);
-// $85:A471 (RTL): the VS race's road projection for the four players (DSP-4 command $0D; rows
-// $7E:34EC-$3AAC, bands, HDMA lists $D0/$D2), then vs_bands_merge (its Y returned).
-uint16_t vs_road_project(void);
-// $82:BE18, $C170, $C489, $C7BA: the VS race's four views' sprites streamed to the DSP-4
-// (object_sprites_stream's counterparts); each returns the carry the original leaves.
-bool vs_sprites_view0(void);
-// $82:DD3B, $82:DD69: the VS race's flat object and group of four (sprite_put_rows_c's shape;
-// x the kind * 2); true when the sprite buffer filled.
-bool vs_object_flat(uint16_t x);
-bool vs_object_group(uint16_t x);
-bool vs_sprites_view1(void);
-bool vs_sprites_view2(void);
-bool vs_sprites_view3(void);
 void demo_track_pick(void);  // $84:A553
 
 // $84:A388: the prize money, in decimal (BCD, eight digits: low word, high word), for both

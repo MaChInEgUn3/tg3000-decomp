@@ -6409,6 +6409,25 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The VS race's projection and sprites moved to vs.c (two-race-92, 2026-12-03)
+
+**Why.** After two-race-89, `misc.c` kept 595 lines, about 470 of them the VS race's road projection
+(`vs_road_project` and its `vs_proj_*` steps) and sprites (`vs_sprites_view0`-`3`, `vs_object_*`).
+They belong with the VS race.
+
+**The move.**
+- 18 items go, unchanged and in order, to the end of `src/vs.c`, which gains the includes they need
+  (`misc_internal.h` among them).
+- Their 7 declarations move from `misc.h` to `vs.h`.
+- 5 rows' `.source` and 7 `map/symbols.txt` entries follow.
+- `misc.c` is down to 121 lines: what is left is a few small routines that fit nowhere else.
+
+**Checks.**
+- The definitions are the same text. The one apparent difference is the new section comment,
+  which the parser attaches to the first moved item.
+- The bench builds with no warnings, and `asm/` rebuilds the ROM byte for byte.
+- Then the full gate.
+
 ## A description line on every C file (two-race-91, 2026-12-03)
 
 **Why.** 22 of `src/`'s `.c` files opened with their licence line and went straight to the code.

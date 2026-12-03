@@ -16684,18 +16684,18 @@ const Routine routines[] = {
   {.name = "race_frame_draw", .entry = 0x828923, .end = 0x828944, .source = "src/race.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_race_frame_draw, .endAt = 0x828944,  // its tail jump to oam_high_load
    .fuzzStack = 0x1FF1, .spriteList = true},                // the race's stack, as its road callees' rows
-  {.name = "vs_sprites_view0", .entry = 0x82BE18, .end = 0x82C170, .source = "src/misc.c", .needM16 = true,
+  {.name = "vs_sprites_view0", .entry = 0x82BE18, .end = 0x82C170, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_vs_sprites_view0, .spriteList = true,  // (dsp4-0e-2: native, no tape, no fuzz)
    .replays = 32, .fuzzStack = 0x1FF3,  // the VS raster IRQs land in its live samples
    .holes = {{0x82BF5D, 0x82BF60}, {0x82BFB1, 0x82BFC2}, {0x82C123, 0x82C168},
              {0x82BEE2, 0x82BEE5}, {0x82BF44, 0x82BF47}}},  // a dead JMP; two never-run paths
-  {.name = "vs_sprites_view1", .entry = 0x82C170, .end = 0x82C489, .source = "src/misc.c", .needM16 = true,
+  {.name = "vs_sprites_view1", .entry = 0x82C170, .end = 0x82C489, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_vs_sprites_view1, .spriteList = true,  // (dsp4-0e-2: native, no tape, no fuzz)
    .replays = 32, .fuzzStack = 0x1FF3, .holes = {{0x82C2B7, 0x82C2BA}, {0x82C30B, 0x82C31C}, {0x82C23C, 0x82C23F}, {0x82C29E, 0x82C2A1}}},
-  {.name = "vs_sprites_view2", .entry = 0x82C489, .end = 0x82C7BA, .source = "src/misc.c", .needM16 = true,
+  {.name = "vs_sprites_view2", .entry = 0x82C489, .end = 0x82C7BA, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_vs_sprites_view2, .spriteList = true,  // (dsp4-0e-2: native, no tape, no fuzz)
    .replays = 32, .fuzzStack = 0x1FF3, .holes = {{0x82C5E3, 0x82C5E6}, {0x82C637, 0x82C648}, {0x82C568, 0x82C56B}}},
-  {.name = "vs_sprites_view3", .entry = 0x82C7BA, .end = 0x82CAE5, .source = "src/misc.c", .needM16 = true,
+  {.name = "vs_sprites_view3", .entry = 0x82C7BA, .end = 0x82CAE5, .source = "src/vs.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_vs_sprites_view3, .spriteList = true,  // (dsp4-0e-2: native, no tape, no fuzz)
    .replays = 32, .fuzzStack = 0x1FF3, .holes = {{0x82C90E, 0x82C911}, {0x82C962, 0x82C973}, {0x82C893, 0x82C896}, {0x82C8F5, 0x82C8F8}}},
   {.name = "object_sprites_stream", .entry = 0x82CBD4, .end = 0x82D267, .source = "src/race.c", .needM16 = true,
@@ -16788,7 +16788,7 @@ const Routine routines[] = {
    // infrared race (infra_race, on the firmware)
    .holes = {{0x85B96F, 0x85B97C}, {0x85B990, 0x85B996}, {0x85B9AD, 0x85B9B3},
              {0x85B9D0, 0x85B9D7}, {0x85BBFC, 0x85BC09}}},
-  {.name = "vs_road_project", .entry = 0x85A471, .end = 0x85B1F9, .rtl = true, .source = "src/misc.c",
+  {.name = "vs_road_project", .entry = 0x85A471, .end = 0x85B1F9, .rtl = true, .source = "src/vs.c",
    .needM16 = true, .needX16 = true, .fixedD = true, .db = 0x83, .call = call_vs_road_project, ALL_OUTPUTS,
    .fuzz = fuzz_vs_road_project, .fuzzStack = 0x1FF1,  // dsp4-0d-1: $0D and its products native (no tape)
    .replays = 32,  // the VS raster IRQs land in every live sample (harness-34)

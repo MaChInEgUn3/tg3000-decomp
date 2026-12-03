@@ -45,7 +45,7 @@ a port needs no `dsp4.rom`. Known limits are listed in `src/dsp4.h` and `docs/DE
 | Code bytes | 118,896 (`0x1D070`) |
 | Data bytes | 826,023 (`0xC9AA7`) |
 | Routine entry points in C, verified by the differential test | **927** |
-| Last full re-verification of every routine | 2026-12-03T09:56:49Z |
+| Last full re-verification of every routine | 2026-12-03T10:36:49Z |
 | Of those, verified at an earlier commit, the code only added to since | 0 (all against this code) |
 | Code bytes inside verified C routines | **114,719 / 118,896 (96.49%)** |
 
@@ -120,7 +120,7 @@ src/           readable, portable C of the game logic
 | `frame.c`, `race_frame.c` | the interrupt handlers: menu and race frames, the race's full NMI |
 | `race.c` | the one-player race: its loop and frame, cars, controls, HUD, sprites |
 | `mode1.c` | mode 1, the two-view race (1 PLAYER SPLIT) |
-| `vs.c` | the VS race (two to four players) and its menus |
+| `vs.c` | the VS race (two to four players): its menus, road projection and sprites |
 | `road.c`, `track.c` | the road's rows and edges, the track's objects and events; the cars' movement along the track |
 | `dsp4.c` | the cartridge's DSP-4 chip, as native C (no `dsp4.rom` needed) |
 | `menus.c`, `password.c`, `shop.c` | menus, championship, options, results, ticker; passwords and codes; the shop |
@@ -129,7 +129,7 @@ src/           readable, portable C of the game logic
 | `sound.c`, `pads.c`, `rng.c` | sound sets and requests; the pads; the random numbers |
 | `video_dma.c`, `vram_queue.c`, `decompress.c` | video uploads, the VRAM transfer queue, the graphics decompressor |
 | `scale.c`, `line_tables.c`, `scroll_tables.c` | the title's zoom and per-line tables; the views' scroll tables |
-| `util.c`, `misc.c` | small helpers; what fits none of the above |
+| `util.c`, `misc.c` | small helpers; a few small routines that fit none of the above |
 
 Each routine names its ROM address (`TG3000_ROUTINE($BB:AAAA) name`); `map/symbols.txt` lists them all.
 
