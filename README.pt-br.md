@@ -27,8 +27,9 @@ por isso um port não precisa do `dsp4.rom`. Os limites conhecidos estão em `sr
 `docs/DECISIONS.md`:
 - algumas respostas que dependem do histórico do chip (umas linhas de sprite, o primeiro
   arredondamento da estrada antes de qualquer `$0A`);
-- as janelas da estrada quando uma borda fica muito longe da pista, ainda em aberto (algumas
-  passagens em milhares diferem numa linha de janela).
+- o valor da faixa da segunda estrada em 3 de cerca de 10.000 passagens (um valor de faixa em
+  poucas linhas). As bordas das janelas longe da pista, antes em aberto, agora batem com o chip em
+  toda linha medida.
 
 > [!IMPORTANT]
 > Este repositório **não contém nenhum dado do jogo**. Você precisa da sua própria ROM,
@@ -58,7 +59,7 @@ _Gerado por `tools/progress.py` a partir de `map/` e `src/`._
 | 1. Bancada: rodar a ROM original sem tela, como referência | ✅ liga, desenha, DSP-4 encaixado, determinística |
 | 2. Mapa: classificar cada byte da ROM como código ou dado, a partir de traces | ⏳ em andamento: os filmes cobrem os menus e as opções, o campeonato no piloto automático, a loja e as compras, senhas e códigos, as corridas de dois jogadores, VS e tela dividida, as demonstrações da abertura, os finais em todos os níveis, o campeonato perdido, o reset do console e um console de 50 Hz |
 | 3. Listagem: disassembly gerado, com nomes, que remonta byte a byte | ✅ remonta a ROM exata; cresce junto com o mapa |
-| 4. C: portar as rotinas, cada uma aprovada no teste diferencial | ⏳ em andamento: a maior parte do código, rotina por rotina (números acima). O C já roda o jogo inteiro sozinho, no port nativo |
+| 4. C: portar as rotinas, cada uma aprovada no teste diferencial | ✅ o jogo inteiro, rotina por rotina (números acima); o C roda o jogo sozinho no port nativo. O que falta são caminhos raros, cada um anotado em `docs/DECISIONS.md` |
 
 ## Como a fidelidade é comprovada
 
