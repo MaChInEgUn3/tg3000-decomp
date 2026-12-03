@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Port request Y: the championship menu's passes a frame in src/misc.c against the original's.
+"""Port request Y: the championship menu's passes a frame in src/menus.c (its constants in src/misc_internal.h) against the original's.
 
     python3 -I tools/menu_passes_check.py
 
@@ -26,7 +26,7 @@ MAX = 3
 
 
 def constants():
-    src = open(os.path.join(ROOT, 'src', 'misc.c')).read()
+    src = open(os.path.join(ROOT, 'src', 'misc_internal.h')).read()  # (two-race-89: moved from misc.c)
     get = lambda n: int(re.search(r'#define %s (\d+)' % n, src).group(1))
     return {0x0100: (get('CHAMP_PASSES_TASK1_P'), get('CHAMP_PASSES_TASK1_Q')),
             0x0200: (get('CHAMP_PASSES_TASK2_P'), get('CHAMP_PASSES_TASK2_Q'))}

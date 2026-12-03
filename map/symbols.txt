@@ -9,7 +9,7 @@ func    8088B9   vram_queue_drain    ; NMI part that sends queued transfers with
 func    8AA25D   take_slot           ; Y = word at D+$8C, then += 2 -> src/util.c
 func    8AB15E   lsr_n               ; A >>= Y, one bit at a time -> src/util.c
 func    8AB152   asl_n               ; A <<= Y, one bit at a time (Y kept) -> src/util.c
-func    8AB174   menu_action_rookie  ; an options menu action: $03DC = $10, the menu left -> src/misc.c
+func    8AB174   menu_action_rookie  ; an options menu action: $03DC = $10, the menu left -> src/menus.c
 func    8AB18C   password_hdma_off   ; a frame, then HDMA off ($420C/$420D = 0) -> src/password.c
 func    8AB197   password_hdma_on    ; a frame, then HDMA channels 1 and 7 on -> src/password.c
 func    8AB1A5   password_screen_open ; the password screen faded in (tiles, map, palettes) -> src/password.c
@@ -52,58 +52,58 @@ func    8A8B0A   mode7_view          ; Mode 7 matrix + centre, BG2 scroll, $0D00
 func    80DA5F   draw_meter          ; 10-tile bar at VRAM $00C2, length D+$28*10/256+2 eighths -> src/hud.c
 func    8089D1   oam_finish_0b00_near ; JSL oam_finish_0b00, RTS -> src/sprites.c
 func    8089D6   oam_finish_near     ; JSL oam_finish, RTS -> src/sprites.c
-func    80B537   vram_queue_push_dp         ; append (A, X, Y, D+$14) to the $1900-$19FF ring tables -> src/misc.c
+func    80B537   vram_queue_push_dp         ; append (A, X, Y, D+$14) to the $1900-$19FF ring tables -> src/menus.c
 func    808698   sprite_number_right ; sprite_number ending at x -> src/text.c
 func    80EB66   ticker_sprite_draw         ; place the $81:CBB8 sprite group -> src/text.c
-func    8A9A99   byte_buffer_space   ; byte_buffer_push($20), A kept -> src/misc.c
-func    8A99B4   byte_buffer_pad     ; push spaces until the count word $0160 = A -> src/misc.c
-func    8A99D6   byte_buffer_end     ; push $80, count = 0 -> src/misc.c
-func    8A9A33   byte_buffer_decimal ; push A in decimal -> src/misc.c
-func    80E4C5   sfx_click         ; $01FB = $11 (long) -> src/misc.c
-func    80E4DB   sfx_confirm         ; $01FB = $13 (long) -> src/misc.c
-func    80B58D   type_text_switch         ; $01CC = X, $01CE = A (byte), $01E3 = 0, $01E1 = 9 -> src/misc.c
-func    8ABFBC   bcd_digit_take         ; 48-bit >> 4 of D+$46:D+$44:A, then >> 12 -> src/misc.c
+func    8A9A99   byte_buffer_space   ; byte_buffer_push($20), A kept -> src/menus.c
+func    8A99B4   byte_buffer_pad     ; push spaces until the count word $0160 = A -> src/menus.c
+func    8A99D6   byte_buffer_end     ; push $80, count = 0 -> src/menus.c
+func    8A9A33   byte_buffer_decimal ; push A in decimal -> src/menus.c
+func    80E4C5   sfx_click         ; $01FB = $11 (long) -> src/menus.c
+func    80E4DB   sfx_confirm         ; $01FB = $13 (long) -> src/menus.c
+func    80B58D   type_text_switch         ; $01CC = X, $01CE = A (byte), $01E3 = 0, $01E1 = 9 -> src/menus.c
+func    8ABFBC   bcd_digit_take         ; 48-bit >> 4 of D+$46:D+$44:A, then >> 12 -> src/menus.c
 func    80B95D   queue_unpacked_upload ; wait for the slot, unpack to $7F, queue the VRAM upload -> src/decompress.c
-func    8ABF9E   bcd_to_binary       ; $0142 = the BCD digits of $0144/$0146 in binary -> src/misc.c
-func    80899F   sfx_queue_push         ; non-zero byte into the 8-byte ring at $1B30 -> src/misc.c
-func    8AA022   pad_present_bit         ; shift !bit0 into $0156, count it in $0158 -> src/misc.c
-func    80B7BB   type_cells_unmark_cursor         ; $01CF-$01DB words equal to $01DD -> $FFFF -> src/misc.c
-func    8A9A81   byte_buffer_decimal2 ; $015E in two columns -> src/misc.c
+func    8ABF9E   bcd_to_binary       ; $0142 = the BCD digits of $0144/$0146 in binary -> src/menus.c
+func    80899F   sfx_queue_push         ; non-zero byte into the 8-byte ring at $1B30 -> src/menus.c
+func    8AA022   pad_present_bit         ; shift !bit0 into $0156, count it in $0158 -> src/menus.c
+func    80B7BB   type_cells_unmark_cursor         ; $01CF-$01DB words equal to $01DD -> $FFFF -> src/menus.c
+func    8A9A81   byte_buffer_decimal2 ; $015E in two columns -> src/menus.c
 func    82841E   wait_frames_82      ; wait_frames, copy in bank $82 -> src/frame.c
-func    80894E   sfx_queue_send         ; queue $01FB/$01FC/$02FB/$02FC, hand one on to $0463 -> src/misc.c
-func    8086C9   binary_to_bcd       ; A -> 8 BCD digits in D+$16/D+$18 (CPU divider) -> src/misc.c
-func    8AA005   pads_present_count         ; pad_present_bit of $0018, $0014, $0010, $000C -> src/misc.c
-func    80E0C8   scenery_column_address         ; 2a + $B990 below $40, else 2a + $2400 -> src/misc.c
-func    8083E8   oam_clear           ; sprite table to $E0, slot indices 0 -> src/misc.c
+func    80894E   sfx_queue_send         ; queue $01FB/$01FC/$02FB/$02FC, hand one on to $0463 -> src/menus.c
+func    8086C9   binary_to_bcd       ; A -> 8 BCD digits in D+$16/D+$18 (CPU divider) -> src/menus.c
+func    8AA005   pads_present_count         ; pad_present_bit of $0018, $0014, $0010, $000C -> src/menus.c
+func    80E0C8   scenery_column_address         ; 2a + $B990 below $40, else 2a + $2400 -> src/road.c
+func    8083E8   oam_clear           ; sprite table to $E0, slot indices 0 -> src/race.c
 func    80B950   wait_flag_76        ; set bit 4 of D+$76, wait for bit 3 -> src/frame.c
-func    80FBA5   title_screen_run    ; the title screen from bank $80: track, graphics, screen, HDMA off (long) -> src/misc.c
-func    80FBC5   title_screen_run_close ; its epilogue: HDMA off, DB pulled -> src/misc.c
-func    80FBDC   results_screen_run  ; the results screen from bank $80, then HDMA off (long) -> src/misc.c
-func    80FBEC   results_screen_run_close ; its epilogue: DB pulled, HDMA off -> src/misc.c
-func    80FBD8   oam_clear_long      ; JSR oam_clear, RTL -> src/misc.c
+func    80FBA5   title_screen_run    ; the title screen from bank $80: track, graphics, screen, HDMA off (long) -> src/title.c
+func    80FBC5   title_screen_run_close ; its epilogue: HDMA off, DB pulled -> src/title.c
+func    80FBDC   results_screen_run  ; the results screen from bank $80, then HDMA off (long) -> src/menus.c
+func    80FBEC   results_screen_run_close ; its epilogue: DB pulled, HDMA off -> src/menus.c
+func    80FBD8   oam_clear_long      ; JSR oam_clear, RTL -> src/race.c
 func    808FFC   shop_level_marks_return         ; two sprites at the slot D+$74 -> src/misc.c
-func    8AA4BE   menus_flags_init         ; menu_flags_init for each pointer of a table -> src/misc.c
+func    8AA4BE   menus_flags_init         ; menu_flags_init for each pointer of a table -> src/menus.c
 func    8AC0F2   title_card_text         ; five lines of tile text from $8A:C44F.. -> src/text.c
 func    8AB994   menu_bg_gfx_load         ; two decompress_to_vram from bank $88 -> src/video_dma.c
 func    8AB212   wait_one_frame      ; wait_frames(1), A kept -> src/frame.c
 func    8A8D81   upload_tiles_c280   ; 512 bytes from $7F (table + $20 + A) to VRAM $C280 -> src/video_dma.c
 func    8A8DA0   upload_tiles_c680   ; 512 bytes from $7F (table + $20 + A) to VRAM $C680 -> src/video_dma.c
-func    8ABFD0   binary_to_bcd5      ; $0142 -> BCD in $0144/$0146 -> src/misc.c
-func    82AD12   sound_request         ; $0463/$0465 = A/X unless $047C bit 15 -> src/misc.c
-func    8A8232   title_view_line_a         ; $014A = ($0136 >> 2) + $0108 -> src/misc.c
+func    8ABFD0   binary_to_bcd5      ; $0142 -> BCD in $0144/$0146 -> src/menus.c
+func    82AD12   sound_request         ; $0463/$0465 = A/X unless $047C bit 15 -> src/race.c
+func    8A8232   title_view_line_a         ; $014A = ($0136 >> 2) + $0108 -> src/title.c
 func    82F380   func_82F380         ; empty (RTS) -> src/misc.c
-func    8AC03D   money_shift_up12         ; $0390:$038E and $03BF:$03BD <<= 12 -> src/misc.c
-func    8AC024   money_shift_down12         ; $0390:$038E and $03BF:$03BD >>= 12 -> src/misc.c
+func    8AC03D   money_shift_up12         ; $0390:$038E and $03BF:$03BD <<= 12 -> src/menus.c
+func    8AC024   money_shift_down12         ; $0390:$038E and $03BF:$03BD >>= 12 -> src/menus.c
 func    8ABA55   menu_gfx_load         ; two decompress_to_vram, palette from $8A:C658 -> src/video_dma.c
 func    82FB1C   func_82FB1C         ; empty (RTS) -> src/misc.c
-func    8AA2AF   menu_draw           ; an options menu drawn up to the focused item's selection test -> src/misc.c
-func    8AA31D   menu_draw_rest      ; the options menu's items after the selection test -> src/misc.c
-func    8AA32B   menu_item_colour_set         ; $0D23 + table[D+$3C - 10] from the object's flags -> src/misc.c
-func    8AA381   menu_focus_updown         ; bits 11/10 of $000E..$001A -> object flags, menu_sfx_click -> src/misc.c
-func    8A8290   title_bob_step         ; every 8th count: D+$64 through 1,2,3,4,3,2 -> src/misc.c
+func    8AA2AF   menu_draw           ; an options menu drawn up to the focused item's selection test -> src/menus.c
+func    8AA31D   menu_draw_rest      ; the options menu's items after the selection test -> src/menus.c
+func    8AA32B   menu_item_colour_set         ; $0D23 + table[D+$3C - 10] from the object's flags -> src/menus.c
+func    8AA381   menu_focus_updown         ; bits 11/10 of $000E..$001A -> object flags, menu_sfx_click -> src/menus.c
+func    8A8290   title_bob_step         ; every 8th count: D+$64 through 1,2,3,4,3,2 -> src/title.c
 func    809DD0   shop_money_draw         ; label + number sprites ($3C00 or $3E00 base) -> src/text.c
 func    82DF91   vs_road_rows        ; VS race: the four players' road rows in turn -> src/vs.c
-func    85CD78   road_height_at_85      ; road_height_at's copy in bank $85 (the VS road rows' JSR) -> src/misc.c
+func    85CD78   road_height_at_85      ; road_height_at's copy in bank $85 (the VS road rows' JSR) -> src/road.c
 func    8294B2   vs_race_frame_body  ; VS race: one frame of the race loop up to its wait (countdown, cars, road, sprites) -> src/vs.c
 func    829642   vs_race_end         ; VS race: the loop's way out (SEI, IRQ line $1FF, DMA/HDMA off, $047B - $2F; port request W) -> src/vs.c
 func    8295E8   vs_race_frame_tail  ; VS race: the frame's wait, the frames it took, the demo's end and the Start test -> src/vs.c
@@ -113,22 +113,22 @@ func    85BF78   vs_road_rows_view0  ; VS race: the road's rows for player 1 (re
 func    85C316   vs_road_rows_view1  ; the same for player 2 (record $02B3, tables $406C) -> src/vs.c
 func    85C6C2   vs_road_rows_view2  ; the same for player 3 (record $0262, tables $3DEC) -> src/vs.c
 func    85CA18   vs_road_rows_view3  ; the same for player 4 (record $0315, tables $436C) -> src/vs.c
-func    85CDAF   road_objects_mark_dupes         ; mark earlier copies of an entry of $7E:F533/$F733 (long) -> src/misc.c
-func    8A869A   title_bg2_scroll         ; $013A = $2A - ($013C >> 4) -> src/misc.c
-func    8A823D   title_view_line_b         ; $014C = ($0138 >> 2) - $49 + $0164 -> src/misc.c
-func    8A8325   scene_lead_sprite_place         ; $0600/$0700 from $013C/$013E -> src/misc.c
-func    80B556   type_text_start         ; reset the $01C6-$01FA block -> src/misc.c
-func    8ABF76   money_to_bcd         ; $038E, $03BD to 32-bit BCD in place, then money_shift_up12 -> src/misc.c
-func    8ABF4E   money_from_bcd         ; money_shift_down12, then bcd_to_binary of $038E and $03BD in place -> src/misc.c
-func    8A9202   scene_object_large         ; ten entries of the object tables at X (two rows of five) -> src/misc.c
-func    8A8000   title_nmi_none         ; empty (RTL) -> src/misc.c
-func    8A987F   results_nmi_none         ; empty (RTL) -> src/misc.c
-func    80D6F3   velocity_toward_target         ; step toward a target (CPU divider) -> src/misc.c
+func    85CDAF   road_objects_mark_dupes         ; mark earlier copies of an entry of $7E:F533/$F733 (long) -> src/road.c
+func    8A869A   title_bg2_scroll         ; $013A = $2A - ($013C >> 4) -> src/title.c
+func    8A823D   title_view_line_b         ; $014C = ($0138 >> 2) - $49 + $0164 -> src/title.c
+func    8A8325   scene_lead_sprite_place         ; $0600/$0700 from $013C/$013E -> src/title.c
+func    80B556   type_text_start         ; reset the $01C6-$01FA block -> src/menus.c
+func    8ABF76   money_to_bcd         ; $038E, $03BD to 32-bit BCD in place, then money_shift_up12 -> src/menus.c
+func    8ABF4E   money_from_bcd         ; money_shift_down12, then bcd_to_binary of $038E and $03BD in place -> src/menus.c
+func    8A9202   scene_object_large         ; ten entries of the object tables at X (two rows of five) -> src/title.c
+func    8A8000   title_nmi_none         ; empty (RTL) -> src/title.c
+func    8A987F   results_nmi_none         ; empty (RTL) -> src/menus.c
+func    80D6F3   velocity_toward_target         ; step toward a target (CPU divider) -> src/race.c
 func    85BC20   scroll_tables_build ; the race's two per-line scroll HDMA tables (long) -> src/scroll_tables.c
 func    8595BD   irq_ack_only        ; IRQ handler: acknowledge, RTI -> src/frame.c
 func    86DFAE   sound_fade_step     ; master volume fade ($045C by $03E0) -> src/sound.c
 func    86DFFB   sound_send_message  ; the 16-byte message to the sound driver -> src/sound.c
-func    82854B   race_sound          ; the race setup's sound piece (wait, set, volumes) -> src/misc.c
+func    82854B   race_sound          ; the race setup's sound piece (wait, set, volumes) -> src/race.c
 func    82932D   vs_race_sound       ; the VS race setup's sound piece -> src/vs.c
 func    84A487   sound_load_race     ; the race's sound set (3 + track group) and volumes (long) -> src/sound.c
 func    84A4A3   sound_load_vs       ; the VS race's sound set (7) and volumes (long) -> src/sound.c
@@ -145,7 +145,7 @@ func    8386FB   pads_read_long      ; pads_read (long) -> src/pads.c
 func    8396CD   pads_read_long_2    ; pads_read (long), a second copy -> src/pads.c
 func    808934   nmi_tail            ; NMI common tail: pads, sound queue, sound message, frame count, RTI -> src/frame.c
 func    8A8E1B   oam_from_objects    ; the 128-slot object table to sprites (long) -> src/sprites.c
-func    8AA050   menu_vblank         ; upload + oam_from_objects + counters, then pads_present_count (long) -> src/misc.c
+func    8AA050   menu_vblank         ; upload + oam_from_objects + counters, then pads_present_count (long) -> src/menus.c
 func    80FBD1   nmi_target_80FBD1   ; NMI target: title_nmi_none, nmi_tail -> src/frame.c
 func    80FC14   nmi_target_80FC14   ; NMI target (results screen): $0026 |= 2, results_nmi_none, nmi_tail -> src/frame.c
 func    80FC5F   nmi_target_80FC5F   ; NMI target: $0026 |= 2, menu_vblank, nmi_tail -> src/frame.c
@@ -199,85 +199,85 @@ ram     7E0F00   star_table          ; 3 words per star: x, y, depth
 func    85827B   upload_tiles_7700   ; same as upload_tiles_3300, VRAM $7700 -> src/video_dma.c
 func    858296   upload_tiles_7b00   ; same, VRAM $7B00 -> src/video_dma.c
 func    80E0D6   star_layers_init    ; 4 layers of scrolling stars at $0F00 -> src/stars.c
-func    81F251   cars_order_nop         ; lone RTS, 19 callers -> src/misc.c
-func    8A8001   clear_dp_scratch    ; JSL: zero $0114-$0193 -> src/misc.c
-func    81F1FC   cars_order_relink         ; order list $1E6A -> next pointers $7E:FACD (race order?) -> src/misc.c
-func    8A9FA1   menu_items_mask_apply         ; show/hide 7 objects ($1516 bit 7) by mask table[$0158] -> src/misc.c
-func    8AA0F9   sprite_frame        ; 3-row sprite box, width/y/offset stepped to targets -> src/misc.c
-func    8AA216   sprite_frame_column         ; two objects via take_slot -> src/misc.c
-func    8A92CF   scene_object_small         ; 2-tile sprite into $05C0-$08C0 tables -> src/misc.c
+func    81F251   cars_order_nop         ; lone RTS, 19 callers -> src/race.c
+func    8A8001   clear_dp_scratch    ; JSL: zero $0114-$0193 -> src/title.c
+func    81F1FC   cars_order_relink         ; order list $1E6A -> next pointers $7E:FACD (race order?) -> src/race.c
+func    8A9FA1   menu_items_mask_apply         ; show/hide 7 objects ($1516 bit 7) by mask table[$0158] -> src/menus.c
+func    8AA0F9   sprite_frame        ; 3-row sprite box, width/y/offset stepped to targets -> src/race.c
+func    8AA216   sprite_frame_column         ; two objects via take_slot -> src/race.c
+func    8A92CF   scene_object_small         ; 2-tile sprite into $05C0-$08C0 tables -> src/title.c
 ram     7E1E6A   order_list          ; 20 words (race order?)
 func    80F745   zoom_line_tables_build         ; two HDMA line tables at $0D00/$0D40, double buffered -> src/line_tables.c
 func    8AB909   tilemap_offset      ; X = $0138*64 + ($0136 <<= 1) -> src/misc.c
-func    8AB700   text_odd_half_shift         ; $0D04+($013C-10) = $015A odd ? 4 : 0 (bug if $013C < 10) -> src/misc.c
+func    8AB700   text_odd_half_shift         ; $0D04+($013C-10) = $015A odd ? 4 : 0 (bug if $013C < 10) -> src/menus.c
 ram     7E0D00   line_table_a        ; HDMA format: count byte + word, two buffers ($0134/$0136 offsets)
 ram     7E0D40   line_table_b
 func    8AC2CC   tilemap_offset_c2cc ; identical copy of tilemap_offset -> src/misc.c
 func    8AB83C   text_put_char       ; draw ASCII char (8-bit A) at cursor $013A/$013C into $7F:0000 -> src/text.c
 func    8AC2A2   char_to_tile_index  ; ASCII -> glyph index -> src/text.c
-func    8AA264   step_toward_0d80    ; $0D80,x towards $0D88,x, Y steps -> src/misc.c
-func    8AA27D   step_toward_0d70    ; $0D70,x towards $0D78,x -> src/misc.c
-func    8AA296   step_toward_0d68    ; $0D68,x towards $0D90,x -> src/misc.c
+func    8AA264   step_toward_0d80    ; $0D80,x towards $0D88,x, Y steps -> src/race.c
+func    8AA27D   step_toward_0d70    ; $0D70,x towards $0D78,x -> src/race.c
+func    8AA296   step_toward_0d68    ; $0D68,x towards $0D90,x -> src/race.c
 ram     7F0000   text_map            ; 32-column word map; character bottoms at +$40
 func    808373   wait_frames         ; wait until $0024 (frame counter) += A -> src/frame.c
 func    8ABA90   wait_frames_long    ; JSL copy of wait_frames -> src/frame.c
 ram     7E0024   frame_counter       ; incremented by the NMI handler
 func    8AB6AA   text_print_centered ; A = string (bank DB), centred between $013E/$0140 -> src/text.c
 func    8AC278   text_put_tile_char  ; single-tile character at the cursor -> src/text.c
-func    8A9C19   byte_buffer_push    ; 8-bit A -> $7F:7D00[$0158++], $0160++ -> src/misc.c
+func    8A9C19   byte_buffer_push    ; 8-bit A -> $7F:7D00[$0158++], $0160++ -> src/menus.c
 func    8AA37A   text_cursor_down3   ; $013C += 3 -> src/text.c
-func    8AB942   wipe_columns_step         ; two-column wipe step through the long pointer $0170 -> src/misc.c
+func    8AB942   wipe_columns_step         ; two-column wipe step through the long pointer $0170 -> src/title.c
 func    82FB70   decompress          ; JSL: data decompressor (A = out:in banks, X = in, Y = out) -> src/decompress.c
 func    80FBA0   decompress_near     ; JSL decompress / RTS bridge -> src/decompress.c
-func    8AA47E   clear_object_slots  ; zero $0500-$05F7 and $018C -> src/misc.c
-func    8AA419   menu_select         ; the options menu's selection: a press readies the item's action -> src/misc.c
-func    8AA469   menu_frame_target_set         ; $0D90 = $013C*8-$1C, $0D78 = $015A*8 -> src/misc.c
-func    8AA4CF   string_list_nth     ; skip n strings (8-bit terminator step) -> src/misc.c
+func    8AA47E   clear_object_slots  ; zero $0500-$05F7 and $018C -> src/menus.c
+func    8AA419   menu_select         ; the options menu's selection: a press readies the item's action -> src/menus.c
+func    8AA469   menu_frame_target_set         ; $0D90 = $013C*8-$1C, $0D78 = $015A*8 -> src/menus.c
+func    8AA4CF   string_list_nth     ; skip n strings (8-bit terminator step) -> src/menus.c
 func    80841A   sprite_text         ; string -> sprite entries at $0900+slot, x advanced by glyph widths ($80:85E5) -> src/text.c
 func    8084BE   sprite_text_centered ; sprite_text, then entries shifted to centre the string on x -> src/text.c
 func    808704   sprite_text_menu    ; the menus' sprite_text: their font, widths at $80:87B8, large sprites -> src/text.c
 func    8084F0   sprite_number       ; 8 hex digits as sprites, leading zeros skipped, thousands gaps -> src/text.c
-func    808542   take_nibble         ; A = top 4 bits of $0118:$011A, shifted out (61k calls) -> src/misc.c
-func    83FE9A   sound_request_cooldown         ; request into $0463/$0465 unless $047C bit 15 or cooldown D+$23; C = refused -> src/misc.c
-func    82EC09   track_entry_span         ; byte $7E:8CB3+x as signed 12-bit top minus byte $7E:8CB5+x; $011E = that byte * 2 -> src/misc.c
-func    8AB981   clear_tilemap_7f    ; fill $7F:0000-$0FFF with tile $3D -> src/misc.c
-func    8ABC32   password_checksum_add         ; $0192 += $0DCA -> src/misc.c
-func    8ABC7F   password_bits_clear         ; clear $0DAC-$0DCB -> src/misc.c
+func    808542   take_nibble         ; A = top 4 bits of $0118:$011A, shifted out (61k calls) -> src/menus.c
+func    83FE9A   sound_request_cooldown         ; request into $0463/$0465 unless $047C bit 15 or cooldown D+$23; C = refused -> src/road.c
+func    82EC09   track_entry_span         ; byte $7E:8CB3+x as signed 12-bit top minus byte $7E:8CB5+x; $011E = that byte * 2 -> src/road.c
+func    8AB981   clear_tilemap_7f    ; fill $7F:0000-$0FFF with tile $3D -> src/menus.c
+func    8ABC32   password_checksum_add         ; $0192 += $0DCA -> src/menus.c
+func    8ABC7F   password_bits_clear         ; clear $0DAC-$0DCB -> src/menus.c
 func    8AC13F   text_print_tiles    ; string at DB:A, one tile per char, $80 = new line -> src/text.c
-func    8A8F02   clear_sprites       ; $0900+4i = $E000 for 128 entries (long call) -> src/misc.c
-func    8AA48D   menu_sfx_click         ; $01FB = $11, $0D7E = $0A8C -> src/misc.c
-func    8AA49E   menu_sfx_confirm         ; $01FB = $13, $0D7E = $0A8C -> src/misc.c
-func    8AA4AF   menu_sfx_error         ; $01FB = $12 (the password's refusal), $0D7E = $0A8C -> src/misc.c
-func    8AB91A   wipe_columns        ; 16 wipe_columns_step steps from both edges, a frame wait after each change -> src/misc.c
+func    8A8F02   clear_sprites       ; $0900+4i = $E000 for 128 entries (long call) -> src/race.c
+func    8AA48D   menu_sfx_click         ; $01FB = $11, $0D7E = $0A8C -> src/menus.c
+func    8AA49E   menu_sfx_confirm         ; $01FB = $13, $0D7E = $0A8C -> src/menus.c
+func    8AA4AF   menu_sfx_error         ; $01FB = $12 (the password's refusal), $0D7E = $0A8C -> src/menus.c
+func    8AB91A   wipe_columns        ; 16 wipe_columns_step steps from both edges, a frame wait after each change -> src/title.c
 func    8AC137   text_print_tiles_at ; cursor = (X, Y), then text_print_tiles -> src/text.c
 func    80B49E   sprite_group        ; two 6-byte item lists from DB=A table -> sprite entries at $0900+slot -> src/text.c
-func    83EA9B   car_handling_load         ; entry X of six bank-$86 word tables -> $1EA0-$1EAC -> src/misc.c
+func    83EA9B   car_handling_load         ; entry X of six bank-$86 word tables -> $1EA0-$1EAC -> src/race.c
 func    8180F6   oam_high_table_0b00 ; oam_high_table on the table at $0B00 -> src/sprites.c
 func    818101   oam_high_table      ; pack 128 entries' extra bits into the 32-byte OAM high table, hide stale slots -> src/sprites.c
 func    8ABAFF   password_unpack     ; the password's fields back out of the 256-bit number -> src/password.c
-func    8ABB5C   password_bits_pull         ; 256-bit $0DAC-$0DCB >>= Y, bits out -> A, bits in from C then $0146 -> src/misc.c
-func    8ABBF4   password_bits_push         ; 256-bit $0DAC-$0DCB <<= Y, bits in from A; $0184++, $0192 += $0DCA each -> src/misc.c
+func    8ABB5C   password_bits_pull         ; 256-bit $0DAC-$0DCB >>= Y, bits out -> A, bits in from C then $0146 -> src/menus.c
+func    8ABBF4   password_bits_push         ; 256-bit $0DAC-$0DCB <<= Y, bits in from A; $0184++, $0192 += $0DCA each -> src/menus.c
 func    81FBB1   car_segments_follow         ; car Y: advance its record in the segment table ($84), branch choice, jump point -> src/track.c
 func    8180D0   oam_finish_0b00     ; end of frame, single table: pack $0B00, $72 = $74, $74 = 0 (long) -> src/sprites.c
 func    8180DA   oam_finish          ; end of frame, two buffers: pack, keep ends, swap $6C/$6E (long) -> src/sprites.c
-func    8085CA   take_nibble16       ; A = top nibble of $011A, which shifts left 4 -> src/misc.c
-func    82B78D   track_map_dot_position         ; $0156/$0158 = the two bytes at $7E:4F31+((A>>2)&~3), each - 2 -> src/misc.c
-func    82B7B0   track_map_dot_draw         ; AND a 2x5-word block of the $7E:230C map with one of 8 masks ($83) -> src/misc.c
-func    82B838   track_map_block_restore         ; copy a 2x5-word block from $7E:217C to $7E:230C -> src/misc.c
-func    80DC5A   window_table_head         ; HDMA-style table at DB:X ($7F): $31 lines, H lines, 1 line, $4D-H lines, $B4 -> src/misc.c
-func    8A9BB5   slot_take_best         ; take a free $7F:7FBC slot of kind $0168 (lowering it until 0); C = none -> src/misc.c
-func    8A8EEF   objects_clear_all         ; $0130 = 0, clear $0500-$05FF, clear_sprites (long) -> src/misc.c
-func    8A9BAA   text_line_next         ; $0154 += $10, $0156 -= 1 -> src/misc.c
-func    8A9BE2   slot_kind_max         ; $0168 = largest slot kind at $041C (BMI compare) -> src/misc.c
-func    8AB680   menu_flags_init         ; 8-byte records at DB:A+4: $1516+[4] = [6] -> src/misc.c
-func    83FC05   track_object_in_reach         ; overlap test of $7E:8CB3 entry $011A vs kind $011C limits (D=$0200); C = hit -> src/misc.c
-func    83FD8A   track_object_hit         ; hit test (A = position) + hit response with a DSP-4 multiply; C = hit -> src/misc.c
-func    83FDCD   track_object_hit_none         ; disabled hit test: always C = 0 -> src/misc.c
-func    82EA49   road_height_at         ; bank-$85 word for A: row (A>>6)&$FF * 10 (DSP-4) + $0198 -> $84 table -> src/misc.c
-func    82AB3F   car_screen_xy         ; two lerps at fraction $FAB5,x/256 ($34EC/$36EC tables), DSP-4 high words -> src/misc.c
-func    82A9B7   target_marker_track         ; camera-like targets via car_screen_xy + DSP-4 scale by $0293; $028B/$028D approach them -> src/misc.c
-func    82AA7B   target_marker_track_view2         ; target_marker_track for mode 1's second car (record $0334/$0336/$0346, $033E/$0340) -> src/misc.c
-func    82AC52   engine_sound_update         ; $7E:4E2D/$4E35 from a DSP-4 product and the CPU divider (distance-based) -> src/misc.c
+func    8085CA   take_nibble16       ; A = top nibble of $011A, which shifts left 4 -> src/menus.c
+func    82B78D   track_map_dot_position         ; $0156/$0158 = the two bytes at $7E:4F31+((A>>2)&~3), each - 2 -> src/road.c
+func    82B7B0   track_map_dot_draw         ; AND a 2x5-word block of the $7E:230C map with one of 8 masks ($83) -> src/road.c
+func    82B838   track_map_block_restore         ; copy a 2x5-word block from $7E:217C to $7E:230C -> src/road.c
+func    80DC5A   window_table_head         ; HDMA-style table at DB:X ($7F): $31 lines, H lines, 1 line, $4D-H lines, $B4 -> src/road.c
+func    8A9BB5   slot_take_best         ; take a free $7F:7FBC slot of kind $0168 (lowering it until 0); C = none -> src/menus.c
+func    8A8EEF   objects_clear_all         ; $0130 = 0, clear $0500-$05FF, clear_sprites (long) -> src/race.c
+func    8A9BAA   text_line_next         ; $0154 += $10, $0156 -= 1 -> src/menus.c
+func    8A9BE2   slot_kind_max         ; $0168 = largest slot kind at $041C (BMI compare) -> src/menus.c
+func    8AB680   menu_flags_init         ; 8-byte records at DB:A+4: $1516+[4] = [6] -> src/menus.c
+func    83FC05   track_object_in_reach         ; overlap test of $7E:8CB3 entry $011A vs kind $011C limits (D=$0200); C = hit -> src/road.c
+func    83FD8A   track_object_hit         ; hit test (A = position) + hit response with a DSP-4 multiply; C = hit -> src/road.c
+func    83FDCD   track_object_hit_none         ; disabled hit test: always C = 0 -> src/road.c
+func    82EA49   road_height_at         ; bank-$85 word for A: row (A>>6)&$FF * 10 (DSP-4) + $0198 -> $84 table -> src/road.c
+func    82AB3F   car_screen_xy         ; two lerps at fraction $FAB5,x/256 ($34EC/$36EC tables), DSP-4 high words -> src/race.c
+func    82A9B7   target_marker_track         ; camera-like targets via car_screen_xy + DSP-4 scale by $0293; $028B/$028D approach them -> src/race.c
+func    82AA7B   target_marker_track_view2         ; target_marker_track for mode 1's second car (record $0334/$0336/$0346, $033E/$0340) -> src/race.c
+func    82AC52   engine_sound_update         ; $7E:4E2D/$4E35 from a DSP-4 product and the CPU divider (distance-based) -> src/race.c
 func    8A8DEC   clear_vram          ; fill all VRAM with the byte at $8A:8E19 (fixed-source DMA; long) -> src/video_dma.c
 func    80F3C4   intro_upload_part_a         ; upload $7E:2000 x$4A0 to VRAM $3100; $013E++; line tables -> src/video_dma.c
 func    80F3F4   intro_upload_part_b         ; upload $7E:24A0 x$4A0 to VRAM $3350; $013E++; line tables -> src/video_dma.c
@@ -297,9 +297,9 @@ func    80F53D   upload_slice_12      ; slice 12 of the $7E:3040 picture -> VRAM
 func    80F549   upload_slice_13      ; slice 13 of the $7E:3040 picture -> VRAM, then line tables -> src/video_dma.c
 func    80F555   upload_slice_14      ; slice 14 of the $7E:3040 picture -> VRAM, then line tables -> src/video_dma.c
 func    80F561   upload_slice_15      ; slice 15 of the $7E:3040 picture -> VRAM, then line tables -> src/video_dma.c
-func    8ABAF2   fade_in_start       ; fade up: target $0F00, step $0080 -> src/misc.c
-func    8AA09F   hdma_window_tables_init ; the window HDMA tables at $0D00/$0D20 -> src/misc.c
-func    8ABC8A   password_encode     ; password text at $0D40 from the big number and $0192 -> src/misc.c
+func    8ABAF2   fade_in_start       ; fade up: target $0F00, step $0080 -> src/title.c
+func    8AA09F   hdma_window_tables_init ; the window HDMA tables at $0D00/$0D20 -> src/title.c
+func    8ABC8A   password_encode     ; password text at $0D40 from the big number and $0192 -> src/menus.c
 func    81F887   car_road_step       ; a car's frame on the road: distance, segment step, sideways and edges ($0A), speed -> src/track.c
 func    83E8AB   player_road_limits  ; player car's limits across the road ($0A on two rows), its middle, off-middle flags -> src/track.c
 func    809F23   shop_part_level_2   ; part level $0392 + car, plus 1 -> src/shop.c
@@ -375,14 +375,14 @@ func    80B359   shop_list_locked    ; the list cursor's range check (carry) -> 
 func    80B333   shop_list_prev      ; list cursor down, sound $11 -> src/shop.c
 func    80B345   shop_list_next      ; list cursor up to D+$F0, sound $11 -> src/shop.c
 func    80DACF   star_layers_move    ; every star's position minus its speed, wrapping -> src/stars.c
-func    8ABAE3   fade_out_wait       ; fade to black and wait for it -> src/misc.c
-func    8A94C3   results_screen      ; the results screen: loads, then a frame at a time until the fade out ends (long) -> src/misc.c
-func    8A95EB   results_screen_show ; the results screen from its first wait: a frame at a time until the fade out ends -> src/misc.c
-func    8A9675   fade_out_on_confirm ; A/B/X/Y on pad 1 or the first multitap pad: fade to black -> src/misc.c
-func    8A8181   fade_out_on_confirm_once ; as fade_out_on_confirm while D+$8C is 0 -> src/misc.c
-func    8A99D0   slot_end_default         ; D+$66 = $28 -> src/misc.c
+func    8ABAE3   fade_out_wait       ; fade to black and wait for it -> src/title.c
+func    8A94C3   results_screen      ; the results screen: loads, then a frame at a time until the fade out ends (long) -> src/menus.c
+func    8A95EB   results_screen_show ; the results screen from its first wait: a frame at a time until the fade out ends -> src/menus.c
+func    8A9675   fade_out_on_confirm ; A/B/X/Y on pad 1 or the first multitap pad: fade to black -> src/title.c
+func    8A8181   fade_out_on_confirm_once ; as fade_out_on_confirm while D+$8C is 0 -> src/title.c
+func    8A99D0   slot_end_default         ; D+$66 = $28 -> src/menus.c
 func    8A96AD   two_player_last_screen ; the two-player game's last screen (two-race-52) -> src/misc.c
-func    8A96C2   results_frame_count         ; D+$40 + 1 -> src/misc.c
+func    8A96C2   results_frame_count         ; D+$40 + 1 -> src/menus.c
 func    809F40   shop_item_dispatch_icon ; the item's list handler, carry clear (its icon) -> src/shop.c
 func    809C0B   shop_item_dispatch_upload ; the item's list handler, carry set (its panel upload) -> src/shop.c
 func    80ABF6   shop_item_view_g    ; item view of list 0 (Paintshop): two groups -> src/shop.c
@@ -399,9 +399,9 @@ func    808B25   top_after_title     ; top loop: after the next track's title; t
 func    80FC2D   options_entry_head  ; the options screens' entry from the top loop: HDMA off -> src/boot.c
 func    80FC45   options_entry_tail  ; after the options screens: scratch and $0D00-$0DFF cleared, HDMA off -> src/boot.c
 func    8080E4   interrupt_vectors_init ; JML vectors at $0000/$0004, NMI target $0008 -> src/frame.c
-func    8A9C86   hdma_table_0d00_init ; HDMA table at $0D00 -> src/misc.c
-func    8ABF2A   string_space_fours  ; copy $0D40 to $0D60 with a space every 4 bytes -> src/misc.c
-func    8A8AE7   table_062a_fill     ; 12 words at $062A/$072A from D+$3C/$3E -> src/misc.c
+func    8A9C86   hdma_table_0d00_init ; HDMA table at $0D00 -> src/title.c
+func    8ABF2A   string_space_fours  ; copy $0D40 to $0D60 with a space every 4 bytes -> src/menus.c
+func    8A8AE7   table_062a_fill     ; 12 words at $062A/$072A from D+$3C/$3E -> src/title.c
 func    80A333   shop_item_view_f    ; item view: the spinning ring, a group, segments, two groups -> src/shop.c
 func    80A579   shop_ring           ; the spinning ring: two pieces around a centre -> src/shop.c
 func    80A69F   shop_ring_piece_front ; a ring piece from $7E:4D0A -> src/shop.c
@@ -439,361 +439,361 @@ func    808FD4   shop_item_up        ; next item up (slide), or leave the list (
 func    809832   shop_item_show_icon ; the screen runs until the icon has finished -> src/shop.c
 func    809870   shop_item_icon_settle ; the icon's colours step back down -> src/shop.c
 func    8098C4   shop_item_affordable ; money against price (BCD); short: the price flashes -> src/shop.c
-func    8ABB99   password_pack       ; the password's fields pushed into the 256-bit number -> src/misc.c
-func    8A9C27   hdma_table_0d00_step ; every 4th call, one $0D00 HDMA word steps down -> src/misc.c
+func    8ABB99   password_pack       ; the password's fields pushed into the 256-bit number -> src/menus.c
+func    8A9C27   hdma_table_0d00_step ; every 4th call, one $0D00 HDMA word steps down -> src/title.c
 func    80DAED   race_lights_draw    ; twelve lights: lit, the one under way (blinking), unlit -> src/hud.c
-func    85A066   race_order_sort     ; sort the 20 cars by total, list the order, find cars 0 and 1 -> src/misc.c
-func    8A9C48   hdma_table_0d00_settle ; the HDMA step, then every $0D01 byte steps down to $E0 -> src/misc.c
-func    80D6A0   steer_state_init    ; the steering state starts over from $0804 -> src/misc.c
-func    8A8FA4   hdma_gradient_build ; 256-line colour gradient from three colours, dithered -> src/misc.c
-func    8A9F64   flag_03dc_from_52   ; $03DC bit 12 = (D+$52 != 0) -> src/misc.c
-func    8A9F76   timer_0d7e_tick     ; $0D7E counts down; at 0 a random $03DC mode and D+$6C + 1 -> src/misc.c
+func    85A066   race_order_sort     ; sort the 20 cars by total, list the order, find cars 0 and 1 -> src/race.c
+func    8A9C48   hdma_table_0d00_settle ; the HDMA step, then every $0D01 byte steps down to $E0 -> src/title.c
+func    80D6A0   steer_state_init    ; the steering state starts over from $0804 -> src/race.c
+func    8A8FA4   hdma_gradient_build ; 256-line colour gradient from three colours, dithered -> src/title.c
+func    8A9F64   flag_03dc_from_52   ; $03DC bit 12 = (D+$52 != 0) -> src/menus.c
+func    8A9F76   timer_0d7e_tick     ; $0D7E counts down; at 0 a random $03DC mode and D+$6C + 1 -> src/menus.c
 func    8AAE9B   rng_next_8a_2       ; a third copy of rng_next (the VS screen's; timer_0d7e_tick's) -> src/rng.c
-func    8A9B85   text_line_put       ; a zero-ended string into the $7F:7918 map, then the next line -> src/misc.c
-func    82884B   race_pause          ; the race paused: PAUSE blinks until Start (L+R quits) -> src/misc.c
+func    8A9B85   text_line_put       ; a zero-ended string into the $7F:7918 map, then the next line -> src/menus.c
+func    82884B   race_pause          ; the race paused: PAUSE blinks until Start (L+R quits) -> src/race.c
 func    828911   text_centred_line_at ; text_centred_line for string X, palette A (returns with DB = $83) -> src/text.c
 func    82B18B   text_centred_line   ; a centred line of two-row characters at $7E:D+$18 -> src/text.c
-func    82B234   mode1_hud_numbers   ; mode 1's HUD: both players' markers, race_hud_digits, player 2's numbers and messages -> src/misc.c
+func    82B234   mode1_hud_numbers   ; mode 1's HUD: both players' markers, race_hud_digits, player 2's numbers and messages -> src/mode1.c
 func    80B149   shop_panel_frame    ; the shop panel's frame callback: icon frames, then the panel's static -> src/shop.c
 func    80B2F2   shop_list_label     ; a list's name at its row, the next list or the end -> src/shop.c
-func    82ECEA   race_clear_0242_0208 ; $0242 and $0208 cleared -> src/misc.c
-func    82AB9D   race_countdown      ; the start countdown: lights 2-5 and their sound -> src/misc.c
-func    82ECF1   race_scroll_commit  ; $0204/$0206 to $0200/$0202, added into $1EF4/$1EF6 -> src/misc.c
-func    83F9D1   car_lap_check       ; a car's lap count and its finish -> src/misc.c
+func    82ECEA   race_clear_0242_0208 ; $0242 and $0208 cleared -> src/race.c
+func    82AB9D   race_countdown      ; the start countdown: lights 2-5 and their sound -> src/race.c
+func    82ECF1   race_scroll_commit  ; $0204/$0206 to $0200/$0202, added into $1EF4/$1EF6 -> src/race.c
+func    83F9D1   car_lap_check       ; a car's lap count and its finish -> src/race.c
 func    82B11F   race_message_update ; the race's message line: priorities, time, blanking -> src/text.c
-func    82B769   track_map_dot_put         ; A by the car's table and Y, then track_map_dot_position and track_map_dot_draw -> src/misc.c
+func    82B769   track_map_dot_put         ; A by the car's table and Y, then track_map_dot_position and track_map_dot_draw -> src/road.c
 func    80BC60   nmi_menu_frame_tail ; the menus' NMI after the task switch: both tasks' end released, task 1's hook -> src/frame.c
 func    80BDCD   irq_menu_frame_tail ; the second task's IRQ after its switch: its upload slot, its hook -> src/frame.c
 func    80BC9B   irq_menu_frame      ; the second task's raster-IRQ frame: its registers, sprites, palette (to the task switch) -> src/frame.c
 func    80B97B   nmi_menu_frame      ; the menus' NMI frame: rings, registers, palette, sprites, IRQ (to the task switch) -> src/frame.c
 func    80B94F   empty_80B94F        ; a lone RTS (the shop's idle frame hook) -> src/misc.c
 func    80855A   sprite_number_point ; a 4-digit value as sprites, a point before the last two -> src/text.c
-func    80BE32   champ_begin         ; the championship screen: fade cleared, its image (also $80:BEC6) -> src/misc.c
+func    80BE32   champ_begin         ; the championship screen: fade cleared, its image (also $80:BEC6) -> src/menus.c
 func    80BEC6   champ_begin_2       ; the championship screen, second entry (champ_begin) -> src/misc.c
-func    80BE44   champ_setup_fresh   ; the championship screen: HDMA list, offsets, both records cleared -> src/misc.c
-func    80BED8   champ_setup         ; the championship screen: HDMA list and channel, offsets -> src/misc.c
-func    80BF0F   champ_records       ; the championship screen: the car's record -> src/misc.c
-func    80BF82   champ_load          ; the championship screen: graphics, rows, block, queue, map cleared -> src/misc.c
-func    80BFED   champ_queue_map     ; the championship screen: the map queued for VRAM -> src/misc.c
-func    80C003   champ_panel         ; the championship screen: menu words, its panel -> src/misc.c
-func    80C039   champ_fade_in       ; the championship screen: the fade in -> src/misc.c
-func    80C05C   champ_slide_step    ; the championship opening: a slide step -> src/misc.c
-func    80C096   champ_clear_panels  ; the championship opening: panels cleared -> src/misc.c
-func    80C144   champ_noise         ; the championship opening: a frame of static -> src/misc.c
-func    80C22D   champ_noise_panels  ; the championship opening: the static's panels -> src/misc.c
-func    80C261   champ_menu_ready    ; the championship opening over: rows, cursor, bar, panel -> src/misc.c
-func    80C2DD   champ_menu_pads     ; the championship menu pass's up/down test -> src/misc.c
-func    80C2BB   champ_menu_frame    ; the championship menu's pass: colours, bar, sprites, cursor -> src/misc.c
+func    80BE44   champ_setup_fresh   ; the championship screen: HDMA list, offsets, both records cleared -> src/menus.c
+func    80BED8   champ_setup         ; the championship screen: HDMA list and channel, offsets -> src/menus.c
+func    80BF0F   champ_records       ; the championship screen: the car's record -> src/menus.c
+func    80BF82   champ_load          ; the championship screen: graphics, rows, block, queue, map cleared -> src/menus.c
+func    80BFED   champ_queue_map     ; the championship screen: the map queued for VRAM -> src/menus.c
+func    80C003   champ_panel         ; the championship screen: menu words, its panel -> src/menus.c
+func    80C039   champ_fade_in       ; the championship screen: the fade in -> src/menus.c
+func    80C05C   champ_slide_step    ; the championship opening: a slide step -> src/menus.c
+func    80C096   champ_clear_panels  ; the championship opening: panels cleared -> src/menus.c
+func    80C144   champ_noise         ; the championship opening: a frame of static -> src/menus.c
+func    80C22D   champ_noise_panels  ; the championship opening: the static's panels -> src/menus.c
+func    80C261   champ_menu_ready    ; the championship opening over: rows, cursor, bar, panel -> src/menus.c
+func    80C2DD   champ_menu_pads     ; the championship menu pass's up/down test -> src/menus.c
+func    80C2BB   champ_menu_frame    ; the championship menu's pass: colours, bar, sprites, cursor -> src/menus.c
 func    80C475   sprite_bar8         ; a bar of 8 sprites, D+$14 wide, centred on D+$18 -> src/text.c
-func    80C6D4   name_entry_open     ; the name entry: window opening, graphics, rows -> src/misc.c
-func    80C717   name_entry_lines    ; the name entry: D+$14 for the first panel -> src/misc.c
-func    80C72B   name_entry_setup    ; the name entry: panels, palette, cursor on END, the name's end -> src/misc.c
-func    80C7AE   name_entry_ready    ; the name entry: bar step 2, repeats cleared, colours, blink -> src/misc.c
-func    80C7E8   name_entry_frame    ; the name entry frame: colours, blink, cursor on the key grid -> src/misc.c
-func    80C97C   name_entry_draw     ; the name entry frame's end: sprites and the name -> src/misc.c
-func    80C9A6   name_entry_key      ; the name entry's key: a letter, a delete, or the end (leaves) -> src/misc.c
-func    80CA97   menu_frame_sprites  ; a menu frame's corner and edge sprites, then a group -> src/misc.c
-func    80CEE2   menu_gears_open     ; the menu's third choice: window opening, three graphics, rows -> src/misc.c
-func    80CF36   menu_gears_lines    ; the third choice: D+$7A, D+$14 -> src/misc.c
-func    80CF4C   menu_gears_panel    ; the third choice: its first panel -> src/misc.c
-func    80CF63   menu_gears_setup    ; the third choice: panels, palettes, targets, sprites -> src/misc.c
-func    80CFDF   menu_gears_frame    ; the third choice frame: the choice by up/down, a press leaves -> src/misc.c
-func    80D16C   race_start_close    ; the race choice: the menu bar closes -> src/misc.c
-func    80D17F   race_start_bar      ; the race choice: $036A, the window lines, BG2 scroll -> src/misc.c
-func    80D1B4   race_start_load     ; the pre-race load: targets, graphics, maps, scenery, stars -> src/misc.c
-func    80D269   race_start_setup    ; the pre-race setup: HDMA, windows, palettes, VRAM queue -> src/misc.c
-func    80D3BA   race_start_setup_end ; the pre-race setup's end: queue, steering, meter, HUD, music -> src/misc.c
-func    80D475   race_start_frame_draw ; a pre-race screen frame: meter, animations, camera, colours, fade; ends the screen -> src/misc.c
-func    80D668   race_start_end      ; the pre-race screen's end: targets, HDMA off, the track's bit and number -> src/misc.c
-func    80D026   menu_panel_sprites  ; a menu panel: two groups, colour, steps toward targets, frame -> src/misc.c
-func    80CB4A   menu_controls_open  ; the controls menu: window opening, graphics, rows -> src/misc.c
-func    80CB8D   menu_controls_lines ; the controls menu: the cursor on EXIT, frame size -> src/misc.c
-func    80CBB0   menu_controls_setup ; the controls menu: panels, palette, sprites, colours -> src/misc.c
-func    80CC45   menu_controls_frame ; the controls menu frame: cursor, button assignment, sprites -> src/misc.c
-func    80CC7E   menu_button_assign  ; the controls menu: a button to line D+$48, swapped; line 5 leaves -> src/misc.c
-func    80CCE1   menu_controls_sprites ; the controls menu's sprites: frame, steps, title, button names -> src/misc.c
-func    80CE7F   menu_bit_word       ; the word of $80:CE96 for A's lowest set bit -> src/misc.c
-func    80C4F9   menu_choice_begin   ; the menu's choice: its screen through $80:C5D5 -> src/misc.c
-func    80C506   menu_choice_back    ; back from a choice: the menu's graphics, rows, cleared map rows -> src/misc.c
-func    80C56A   menu_choice_lines   ; back from a choice: D+$14 -> src/misc.c
-func    80C57E   menu_choice_panels  ; back from a choice: two panels -> src/misc.c
-func    80C5B9   menu_choice_redraw  ; back from a choice: the bar's block, the bar, sprites -> src/misc.c
-func    80C5CD   menu_choice_done    ; back from a choice: D+$1E, the bar's step 2 -> src/misc.c
-func    80C5E0   menu_bar_lines      ; the menu bar's line window: middle lines, then the step by D+$4E -> src/misc.c
-func    80C642   menu_bar_open_step  ; the menu bar's window opening by 4 lines a frame -> src/misc.c
-func    80C651   menu_bar_close_step ; the menu bar's window closing by 4 lines a frame -> src/misc.c
-func    80C65D   menu_bar_open_colours_step ; opening, with the window's colour words -> src/misc.c
-func    80C68D   menu_bar_open_controls_step ; opening, with the controls menu's sprites -> src/misc.c
-func    80C6A2   menu_bar_open_panel_step ; opening, with the menu panel's sprites -> src/misc.c
-func    80C6B9   menu_bar_lines_end  ; the menu bar's window: its first lines -> src/misc.c
-func    82DA46   clc_82DA46          ; CLC, RTS -> src/misc.c
-func    83FA32   clc_83FA32          ; CLC, RTS -> src/misc.c
+func    80C6D4   name_entry_open     ; the name entry: window opening, graphics, rows -> src/menus.c
+func    80C717   name_entry_lines    ; the name entry: D+$14 for the first panel -> src/menus.c
+func    80C72B   name_entry_setup    ; the name entry: panels, palette, cursor on END, the name's end -> src/menus.c
+func    80C7AE   name_entry_ready    ; the name entry: bar step 2, repeats cleared, colours, blink -> src/menus.c
+func    80C7E8   name_entry_frame    ; the name entry frame: colours, blink, cursor on the key grid -> src/menus.c
+func    80C97C   name_entry_draw     ; the name entry frame's end: sprites and the name -> src/menus.c
+func    80C9A6   name_entry_key      ; the name entry's key: a letter, a delete, or the end (leaves) -> src/menus.c
+func    80CA97   menu_frame_sprites  ; a menu frame's corner and edge sprites, then a group -> src/menus.c
+func    80CEE2   menu_gears_open     ; the menu's third choice: window opening, three graphics, rows -> src/menus.c
+func    80CF36   menu_gears_lines    ; the third choice: D+$7A, D+$14 -> src/menus.c
+func    80CF4C   menu_gears_panel    ; the third choice: its first panel -> src/menus.c
+func    80CF63   menu_gears_setup    ; the third choice: panels, palettes, targets, sprites -> src/menus.c
+func    80CFDF   menu_gears_frame    ; the third choice frame: the choice by up/down, a press leaves -> src/menus.c
+func    80D16C   race_start_close    ; the race choice: the menu bar closes -> src/race.c
+func    80D17F   race_start_bar      ; the race choice: $036A, the window lines, BG2 scroll -> src/race.c
+func    80D1B4   race_start_load     ; the pre-race load: targets, graphics, maps, scenery, stars -> src/race.c
+func    80D269   race_start_setup    ; the pre-race setup: HDMA, windows, palettes, VRAM queue -> src/race.c
+func    80D3BA   race_start_setup_end ; the pre-race setup's end: queue, steering, meter, HUD, music -> src/race.c
+func    80D475   race_start_frame_draw ; a pre-race screen frame: meter, animations, camera, colours, fade; ends the screen -> src/race.c
+func    80D668   race_start_end      ; the pre-race screen's end: targets, HDMA off, the track's bit and number -> src/race.c
+func    80D026   menu_panel_sprites  ; a menu panel: two groups, colour, steps toward targets, frame -> src/menus.c
+func    80CB4A   menu_controls_open  ; the controls menu: window opening, graphics, rows -> src/menus.c
+func    80CB8D   menu_controls_lines ; the controls menu: the cursor on EXIT, frame size -> src/menus.c
+func    80CBB0   menu_controls_setup ; the controls menu: panels, palette, sprites, colours -> src/menus.c
+func    80CC45   menu_controls_frame ; the controls menu frame: cursor, button assignment, sprites -> src/menus.c
+func    80CC7E   menu_button_assign  ; the controls menu: a button to line D+$48, swapped; line 5 leaves -> src/menus.c
+func    80CCE1   menu_controls_sprites ; the controls menu's sprites: frame, steps, title, button names -> src/menus.c
+func    80CE7F   menu_bit_word       ; the word of $80:CE96 for A's lowest set bit -> src/menus.c
+func    80C4F9   menu_choice_begin   ; the menu's choice: its screen through $80:C5D5 -> src/menus.c
+func    80C506   menu_choice_back    ; back from a choice: the menu's graphics, rows, cleared map rows -> src/menus.c
+func    80C56A   menu_choice_lines   ; back from a choice: D+$14 -> src/menus.c
+func    80C57E   menu_choice_panels  ; back from a choice: two panels -> src/menus.c
+func    80C5B9   menu_choice_redraw  ; back from a choice: the bar's block, the bar, sprites -> src/menus.c
+func    80C5CD   menu_choice_done    ; back from a choice: D+$1E, the bar's step 2 -> src/menus.c
+func    80C5E0   menu_bar_lines      ; the menu bar's line window: middle lines, then the step by D+$4E -> src/menus.c
+func    80C642   menu_bar_open_step  ; the menu bar's window opening by 4 lines a frame -> src/menus.c
+func    80C651   menu_bar_close_step ; the menu bar's window closing by 4 lines a frame -> src/menus.c
+func    80C65D   menu_bar_open_colours_step ; opening, with the window's colour words -> src/menus.c
+func    80C68D   menu_bar_open_controls_step ; opening, with the controls menu's sprites -> src/menus.c
+func    80C6A2   menu_bar_open_panel_step ; opening, with the menu panel's sprites -> src/menus.c
+func    80C6B9   menu_bar_lines_end  ; the menu bar's window: its first lines -> src/menus.c
+func    82DA46   clc_82DA46          ; CLC, RTS -> src/race.c
+func    83FA32   clc_83FA32          ; CLC, RTS -> src/road.c
 func    80F226   mode7_zoom_step     ; a zoom step: view, frame count, inverse scale, line tables -> src/scale.c
-func    81E7CE   far_7fff_4          ; D+$24/$26/$2C/$2E = $7FFF -> src/misc.c
+func    81E7CE   far_7fff_4          ; D+$24/$26/$2C/$2E = $7FFF -> src/road.c
 func    80F225   empty_80F225        ; a lone RTS -> src/misc.c
 func    80F2A0   title_zoom_pan      ; the title zoom's pan step (stops at $C0/$1C) -> src/scale.c
 func    80F2EE   title_zoom_cycle    ; the title zoom's cycling step -> src/scale.c
 func    80F595   title_zoom_drop     ; the title zoom's drop step and two tile rows -> src/scale.c
-func    80DB7D   window_shape_a      ; an HDMA window table at $7F (widths $81:C872), mirrored -> src/misc.c
-func    80DBCB   window_shape_b      ; the same with the widths at $81:C9AA -> src/misc.c
+func    80DB7D   window_shape_a      ; an HDMA window table at $7F (widths $81:C872), mirrored -> src/road.c
+func    80DBCB   window_shape_b      ; the same with the widths at $81:C9AA -> src/road.c
 func    808667   sprite_number_point_right ; the number with a point, right-aligned at x -> src/text.c
-func    83FEBD   car_message_request ; a car's message, if its priority is at least the current -> src/misc.c
-func    82EADA   track_event_clear   ; a track event's state cleared -> src/misc.c
-func    82EA81   track_event_2007    ; a track event set, pattern $2007 (body $82:EB1A) -> src/misc.c
-func    82EA87   track_event_2047    ; a track event set, pattern $2047 (body $82:EB1A) -> src/misc.c
-func    82EA8D   track_event_2087    ; a track event set, pattern $2087 (body $82:EB1A) -> src/misc.c
-func    82EACE   track_event_2107    ; a track event set, pattern $2107 (body $82:EB1A) -> src/misc.c
-func    82EAD4   track_event_c2e7    ; a track event set, pattern $C2E7 (body $82:EB1A) -> src/misc.c
-func    8A824B   title_sprites_place ; two title sprites placed (while D+$62 is $FFFF) -> src/misc.c
-func    8A867C   rotation_from_angle ; Mode 7 rotation (cos, sin, -sin) for the angle D+$34 -> src/misc.c
-func    829BC9   race_message_request_0233 ; a race message into $0233 by priority -> src/misc.c
-func    829BE5   race_message_request_02e6 ; a race message into $02E6 by priority -> src/misc.c
-func    829C01   race_message_request_0295 ; a race message into $0295 (the third car's) by priority -> src/misc.c
-func    829C1D   race_message_request_0348 ; a race message into $0348 (the fourth car's) by priority -> src/misc.c
-func    81E7DA   track_entry_bounds  ; a track entry's x and its bounds pair -> src/misc.c
-func    80EA77   spark_step          ; the sparks: each draws and fades; new ones laid by D+$86 -> src/misc.c
-func    83FD3C   car_clear_53        ; a car's byte dp+$53 = 0 -> src/misc.c
-func    80E4E6   ticker_screen       ; the scrolling-text screen: loads, then a frame at a time until D+$9A ends -> src/misc.c
-func    80E5FA   ticker_screen_show  ; the scrolling-text screen after split_screen_setup -> src/misc.c
-func    80E8B5   block_copy_7f2000   ; a length-prefixed block from $81:D419 to $7F:2000 -> src/misc.c
-func    8A99E2   text_line_push      ; a text map line pushed to the byte buffer -> src/misc.c
-func    83FA34   track_object_test   ; a track object's hit test at its x -> src/misc.c
-func    83FA6A   track_object_bump   ; a track object's side bump -> src/misc.c
-func    83FAD7   track_object_money  ; a money pickup: + 4000 BCD, effect, message $47 -> src/misc.c
-func    83FD45   car_set_53_tail     ; car_set_53's shared tail: D+$B1 from the object's bytes -> src/misc.c
-func    83FD26   car_set_53_1        ; dp+$53 = 1, dp+$B1 = the track object's bytes -> src/misc.c
-func    83FD31   car_set_53_2        ; dp+$53 = 2, dp+$B1 = the track object's bytes -> src/misc.c
-func    8A800B   title_screen        ; the title screen: loads, then a frame at a time until a choice or the demo (long) -> src/misc.c
-func    8A8042   title_screen_scene  ; the title screen from its first wait: scene, sprites, HDMA, palettes -> src/misc.c
-func    8A80C8   title_screen_show   ; the title screen from its second wait: a frame at a time -> src/misc.c
+func    83FEBD   car_message_request ; a car's message, if its priority is at least the current -> src/race.c
+func    82EADA   track_event_clear   ; a track event's state cleared -> src/road.c
+func    82EA81   track_event_2007    ; a track event set, pattern $2007 (body $82:EB1A) -> src/road.c
+func    82EA87   track_event_2047    ; a track event set, pattern $2047 (body $82:EB1A) -> src/road.c
+func    82EA8D   track_event_2087    ; a track event set, pattern $2087 (body $82:EB1A) -> src/road.c
+func    82EACE   track_event_2107    ; a track event set, pattern $2107 (body $82:EB1A) -> src/road.c
+func    82EAD4   track_event_c2e7    ; a track event set, pattern $C2E7 (body $82:EB1A) -> src/road.c
+func    8A824B   title_sprites_place ; two title sprites placed (while D+$62 is $FFFF) -> src/title.c
+func    8A867C   rotation_from_angle ; Mode 7 rotation (cos, sin, -sin) for the angle D+$34 -> src/title.c
+func    829BC9   race_message_request_0233 ; a race message into $0233 by priority -> src/race.c
+func    829BE5   race_message_request_02e6 ; a race message into $02E6 by priority -> src/race.c
+func    829C01   race_message_request_0295 ; a race message into $0295 (the third car's) by priority -> src/race.c
+func    829C1D   race_message_request_0348 ; a race message into $0348 (the fourth car's) by priority -> src/race.c
+func    81E7DA   track_entry_bounds  ; a track entry's x and its bounds pair -> src/road.c
+func    80EA77   spark_step          ; the sparks: each draws and fades; new ones laid by D+$86 -> src/road.c
+func    83FD3C   car_clear_53        ; a car's byte dp+$53 = 0 -> src/race.c
+func    80E4E6   ticker_screen       ; the scrolling-text screen: loads, then a frame at a time until D+$9A ends -> src/menus.c
+func    80E5FA   ticker_screen_show  ; the scrolling-text screen after split_screen_setup -> src/menus.c
+func    80E8B5   block_copy_7f2000   ; a length-prefixed block from $81:D419 to $7F:2000 -> src/race.c
+func    8A99E2   text_line_push      ; a text map line pushed to the byte buffer -> src/menus.c
+func    83FA34   track_object_test   ; a track object's hit test at its x -> src/road.c
+func    83FA6A   track_object_bump   ; a track object's side bump -> src/road.c
+func    83FAD7   track_object_money  ; a money pickup: + 4000 BCD, effect, message $47 -> src/road.c
+func    83FD45   car_set_53_tail     ; car_set_53's shared tail: D+$B1 from the object's bytes -> src/race.c
+func    83FD26   car_set_53_1        ; dp+$53 = 1, dp+$B1 = the track object's bytes -> src/race.c
+func    83FD31   car_set_53_2        ; dp+$53 = 2, dp+$B1 = the track object's bytes -> src/race.c
+func    8A800B   title_screen        ; the title screen: loads, then a frame at a time until a choice or the demo (long) -> src/title.c
+func    8A8042   title_screen_scene  ; the title screen from its first wait: scene, sprites, HDMA, palettes -> src/title.c
+func    8A80C8   title_screen_show   ; the title screen from its second wait: a frame at a time -> src/title.c
 func    8A8BB6   wait_frames_8a8bb6  ; wait A frames (a long-call copy) -> src/frame.c
 func    8A9880   wait_frames_8a9880  ; wait A frames (a long-call copy) -> src/frame.c
-func    8A9AB1   variant_lines       ; D+$56 = $14, or 4 with variant 2 ($03DC) -> src/misc.c
-func    8A98F0   variant_5a          ; D+$5A = $0A, or 4 with variant 2 ($03DC) -> src/misc.c
-func    8A99BE   variant_66          ; D+$66 = $28, or 8 with variant 2 ($03DC) -> src/misc.c
-func    8A9AC9   text_lines_copy     ; D+$56 lines from $8A:9DEE into the text map -> src/misc.c
-func    83FB15   track_object_count  ; a counted pickup (D+$4E up to 10), message $4C -> src/misc.c
-func    859D39   race_section_seek_1 ; player 1's section offset D+$A2 catches up with $023E -> src/misc.c
-func    859D5A   race_section_seek_2 ; player 2's section offset D+$A6 catches up with $02F1 -> src/misc.c
-func    8582D8   row_copy_6a33       ; 16 words from $7F to $7E:6A33 -> src/misc.c
-func    8582FA   row_copy_6b33       ; 16 words from $7F to $7E:6B33 -> src/misc.c
-func    82AD99   tile_block_5x5      ; a 5x5 block of tile numbers into the map at $7F:0130 -> src/misc.c
-func    85831C   track_settings_load ; the track's settings by $047B -> src/misc.c
-func    86CE4A   rows_7f_copy8       ; eight $38-byte rows copied within bank $7F -> src/misc.c
-func    80C31A   block_c4_build      ; the block at [D+$C4] from $81:8000/$81:B2D2 and six words -> src/misc.c
-func    80EBCE   queue_7f_init       ; a queue reset: its list at $7F:(D+$5E) to $FFFF...$FFFE -> src/misc.c
-func    8A9BF6   text_map_clear      ; the text map ($7F:7918, $7F:7FBC) cleared -> src/misc.c
-func    8A98B4   variant_offsets_add ; per entry, a $041C word gains $8A:9D8D's (variant 2: $9DB5) -> src/misc.c
-func    8A81BA   palettes_load_8a    ; five palettes into CGRAM from bank $7E -> src/misc.c
-func    859D7B   track_map_load      ; the map at $7E:6C33: $3FFF, or unpacked from $8C:95E3 -> src/misc.c
-func    82A954   track_segments_load ; the track's segments to $7E:4F31, as running sums -> src/misc.c
+func    8A9AB1   variant_lines       ; D+$56 = $14, or 4 with variant 2 ($03DC) -> src/road.c
+func    8A98F0   variant_5a          ; D+$5A = $0A, or 4 with variant 2 ($03DC) -> src/road.c
+func    8A99BE   variant_66          ; D+$66 = $28, or 8 with variant 2 ($03DC) -> src/road.c
+func    8A9AC9   text_lines_copy     ; D+$56 lines from $8A:9DEE into the text map -> src/menus.c
+func    83FB15   track_object_count  ; a counted pickup (D+$4E up to 10), message $4C -> src/road.c
+func    859D39   race_section_seek_1 ; player 1's section offset D+$A2 catches up with $023E -> src/race.c
+func    859D5A   race_section_seek_2 ; player 2's section offset D+$A6 catches up with $02F1 -> src/race.c
+func    8582D8   row_copy_6a33       ; 16 words from $7F to $7E:6A33 -> src/road.c
+func    8582FA   row_copy_6b33       ; 16 words from $7F to $7E:6B33 -> src/road.c
+func    82AD99   tile_block_5x5      ; a 5x5 block of tile numbers into the map at $7F:0130 -> src/mode1.c
+func    85831C   track_settings_load ; the track's settings by $047B -> src/road.c
+func    86CE4A   rows_7f_copy8       ; eight $38-byte rows copied within bank $7F -> src/menus.c
+func    80C31A   block_c4_build      ; the block at [D+$C4] from $81:8000/$81:B2D2 and six words -> src/menus.c
+func    80EBCE   queue_7f_init       ; a queue reset: its list at $7F:(D+$5E) to $FFFF...$FFFE -> src/menus.c
+func    8A9BF6   text_map_clear      ; the text map ($7F:7918, $7F:7FBC) cleared -> src/menus.c
+func    8A98B4   variant_offsets_add ; per entry, a $041C word gains $8A:9D8D's (variant 2: $9DB5) -> src/road.c
+func    8A81BA   palettes_load_8a    ; five palettes into CGRAM from bank $7E -> src/title.c
+func    859D7B   track_map_load      ; the map at $7E:6C33: $3FFF, or unpacked from $8C:95E3 -> src/road.c
+func    82A954   track_segments_load ; the track's segments to $7E:4F31, as running sums -> src/road.c
 func    84A4CD   wait_03e0           ; wait until $03E0 is 0 (JSL) -> src/frame.c
-func    8AB0E1   variant_flags_apply ; $1526/$1528 bits 2-5 from $03DC bits 8-10 -> src/misc.c
-func    8AC19C   sprite_slots_six    ; six sprite slots from $8A:C443 and D+$42/$44 -> src/misc.c
-func    8A8CB7   tiles_planar_upload ; packed 4-bit pixels to planar tiles in $7F, then to VRAM $6FE0 -> src/misc.c
+func    8AB0E1   variant_flags_apply ; $1526/$1528 bits 2-5 from $03DC bits 8-10 -> src/road.c
+func    8AC19C   sprite_slots_six    ; six sprite slots from $8A:C443 and D+$42/$44 -> src/race.c
+func    8A8CB7   tiles_planar_upload ; packed 4-bit pixels to planar tiles in $7F, then to VRAM $6FE0 -> src/title.c
 func    82A0C6   vs_message_update   ; VS race: race_message_update in the VS font -> src/text.c
 func    82A134   vs_centred_line     ; VS race: text_centred_line in the VS font -> src/text.c
-func    82A1D3   track_backdrop_load ; the track's backdrop: unpack, five VRAM uploads -> src/misc.c
-func    82AD2C   race_positions_update ; both players' positions among 20 cars; position messages -> src/misc.c
+func    82A1D3   track_backdrop_load ; the track's backdrop: unpack, five VRAM uploads -> src/road.c
+func    82AD2C   race_positions_update ; both players' positions among 20 cars; position messages -> src/race.c
 func    85A471   vs_road_project     ; VS race: the four players' road projected by the DSP-4 (command $0D), HDMA list tails, then vs_bands_merge (RTL; a tape row) -> src/misc.c
-func    85B1FF   race_bands_merge    ; the band table from the two players' line lists -> src/misc.c
-func    85B2B7   race_bands_merge2   ; VS race: race_bands_merge for the second pair of views -> src/misc.c
-func    85B1F9   vs_bands_merge      ; VS race: the two band merges in turn -> src/misc.c
-func    85817B   tiles_planar_upload_5fe0 ; tiles_planar_upload's copy in bank $85, to VRAM $5FE0 -> src/misc.c
-func    8A8F18   hdma_gradients_init ; the HDMA gradient tables: headers, three gradient builds -> src/misc.c
-func    83E2D7   player_frame_setup  ; player 1's car each frame: settings, controls, item -> src/misc.c
-func    8A86AB   scene_objects_place ; eight scene objects placed from D+$3C/$62 (bit 0 of $8A:9351 + 8 * $1536) -> src/misc.c
-func    84A31B   result_slot_step    ; $036C += 4 when the variant's results byte for $0444 is set -> src/misc.c
-func    84A34B   result_tally        ; a results counter at $036E counts up (by variant) -> src/misc.c
-func    8A9D1E   clear_041c          ; the 20 words at $041C = 0 -> src/misc.c
-func    80E8CE   name_copy_7f2000    ; the player's name to $7F:2000, then $0100, $1400 -> src/misc.c
-func    80E8F4   car_blocks_7f2000   ; the player's car's blocks (and block $BE) to $7F:2000 -> src/misc.c
-func    80E911   car_block_7f2000    ; the player's car's block from $81:D3F1 to $7F:2000 -> src/misc.c
-func    84A41B   track_next          ; the next track in the variant's order ($8A:CAC4/CADE/CB01) -> src/misc.c
-func    84A4ED   results_init        ; the results reset: tables from bank $83, $0446 words -> src/misc.c
-func    84A31E   result_slot_step_at ; result_slot_step's second entry: X the track -> src/misc.c
-func    84A34E   result_tally_at     ; result_tally's second entry: X the track -> src/misc.c
+func    85B1FF   race_bands_merge    ; the band table from the two players' line lists -> src/race.c
+func    85B2B7   race_bands_merge2   ; VS race: race_bands_merge for the second pair of views -> src/race.c
+func    85B1F9   vs_bands_merge      ; VS race: the two band merges in turn -> src/mode1.c
+func    85817B   tiles_planar_upload_5fe0 ; tiles_planar_upload's copy in bank $85, to VRAM $5FE0 -> src/title.c
+func    8A8F18   hdma_gradients_init ; the HDMA gradient tables: headers, three gradient builds -> src/title.c
+func    83E2D7   player_frame_setup  ; player 1's car each frame: settings, controls, item -> src/race.c
+func    8A86AB   scene_objects_place ; eight scene objects placed from D+$3C/$62 (bit 0 of $8A:9351 + 8 * $1536) -> src/title.c
+func    84A31B   result_slot_step    ; $036C += 4 when the variant's results byte for $0444 is set -> src/menus.c
+func    84A34B   result_tally        ; a results counter at $036E counts up (by variant) -> src/menus.c
+func    8A9D1E   clear_041c          ; the 20 words at $041C = 0 -> src/race.c
+func    80E8CE   name_copy_7f2000    ; the player's name to $7F:2000, then $0100, $1400 -> src/menus.c
+func    80E8F4   car_blocks_7f2000   ; the player's car's blocks (and block $BE) to $7F:2000 -> src/race.c
+func    80E911   car_block_7f2000    ; the player's car's block from $81:D3F1 to $7F:2000 -> src/race.c
+func    84A41B   track_next          ; the next track in the variant's order ($8A:CAC4/CADE/CB01) -> src/road.c
+func    84A4ED   results_init        ; the results reset: tables from bank $83, $0446 words -> src/menus.c
+func    84A31E   result_slot_step_at ; result_slot_step's second entry: X the track -> src/menus.c
+func    84A34E   result_tally_at     ; result_tally's second entry: X the track -> src/menus.c
 func    84A388   prize_money_award   ; the prize money (BCD) by place and bonus bits, both players -> src/misc.c
 func    80F5BF   title_zoom_count    ; a title zoom step: D+$30 down (D+$3E up at 0), scale, line tables -> src/scale.c
-func    8A9CF8   slot_order_fill     ; the slots' order at $0D00, largest kind first -> src/misc.c
-func    8A9AF1   player_names_put    ; the players' names as text lines, by variant -> src/misc.c
-func    828F8F   shake_step          ; the shake $1F18: off, start, run, random end (DSP-4 multiply) -> src/misc.c
-func    829064   shake_step2         ; shake_step for mode 1's second player ($02E4, $1F1A): never on, $1F1A = $8000 -> src/misc.c
-func    82AF33   track_objects_stream ; the track objects' graphics, streamed to VRAM as the car passes their entries -> src/misc.c
-func    82B026   mode1_track_objects_stream2 ; track_objects_stream for mode 1's second player ($46C8, D+$A4, $02D9, $4A38, VRAM + $1000) -> src/misc.c
-func    8A9AA5   results_text_build  ; the results text: variant lines, names, text lines -> src/misc.c
-func    8A9CB0   player_in_top5      ; the slots' order, then is the player in the first five -> src/misc.c
-func    80F6FD   title_scroll_start  ; $0198 = 0, $0196 = $FF80, D+$3E + 1 -> src/misc.c
-func    808199   save_data_seal      ; the saved data's checksum at $0366, copied to $7E:FA3B -> src/misc.c
-func    8AC2DD   track_snap          ; $0444 to the first track of the variant's list at or above it -> src/misc.c
+func    8A9CF8   slot_order_fill     ; the slots' order at $0D00, largest kind first -> src/menus.c
+func    8A9AF1   player_names_put    ; the players' names as text lines, by variant -> src/race.c
+func    828F8F   shake_step          ; the shake $1F18: off, start, run, random end (DSP-4 multiply) -> src/race.c
+func    829064   shake_step2         ; shake_step for mode 1's second player ($02E4, $1F1A): never on, $1F1A = $8000 -> src/race.c
+func    82AF33   track_objects_stream ; the track objects' graphics, streamed to VRAM as the car passes their entries -> src/road.c
+func    82B026   mode1_track_objects_stream2 ; track_objects_stream for mode 1's second player ($46C8, D+$A4, $02D9, $4A38, VRAM + $1000) -> src/mode1.c
+func    8A9AA5   results_text_build  ; the results text: variant lines, names, text lines -> src/menus.c
+func    8A9CB0   player_in_top5      ; the slots' order, then is the player in the first five -> src/race.c
+func    80F6FD   title_scroll_start  ; $0198 = 0, $0196 = $FF80, D+$3E + 1 -> src/title.c
+func    808199   save_data_seal      ; the saved data's checksum at $0366, copied to $7E:FA3B -> src/menus.c
+func    8AC2DD   track_snap          ; $0444 to the first track of the variant's list at or above it -> src/road.c
 func    8AC004   password_code_credits ; DISPLAY CREDITS: $03DC bit 15, D+$6C = $FFFF (never run) -> src/password.c
 func    8AC013   password_code_infodata ; INFODATA: $03E2 bit 2 -> src/password.c
 func    8AC018   password_code_micksmelanie ; MICKSMELANIE: $03E2 bit 1 (never run) -> src/password.c
 func    8AC01D   password_code_mick4claudia ; MICK4CLAUDIA: $03E2 bit 0 (never run) -> src/password.c
 func    8ABE28   password_code_track ; the star names' tail: $0444 = the track, D+$52 counts (never run) -> src/password.c
-func    8AC355   money_skip_bonus    ; + 75,000 to both players' money with $03DC bit 12 (never run) -> src/misc.c
-func    81F48B   effect_request_p1   ; sound_request_cooldown for player 1's car (cooldown $0223) -> src/misc.c
-func    8A85AF   tile_anim_step      ; a tile animation by D+$42 (only 0 in the movies) -> src/misc.c
-func    8A8600   anim_tiles_put      ; a 5x3 block of tiles straight to VRAM $0496/$0516/$0596 -> src/misc.c
-func    81E631   track_rows_build    ; the track's row words at $7E:D1B1 (DSP-4 $00, $11) -> src/misc.c
-func    82ADC2   track_block_triple  ; the track's $190-byte block from $7F, copied three times into $7E -> src/misc.c
-func    82A672   track_palettes_load ; both players' palette rows at $7E:6A55/$6B55 (DSP-4 $00) -> src/misc.c
+func    8AC355   money_skip_bonus    ; + 75,000 to both players' money with $03DC bit 12 (never run) -> src/menus.c
+func    81F48B   effect_request_p1   ; sound_request_cooldown for player 1's car (cooldown $0223) -> src/race.c
+func    8A85AF   tile_anim_step      ; a tile animation by D+$42 (only 0 in the movies) -> src/title.c
+func    8A8600   anim_tiles_put      ; a 5x3 block of tiles straight to VRAM $0496/$0516/$0596 -> src/title.c
+func    81E631   track_rows_build    ; the track's row words at $7E:D1B1 (DSP-4 $00, $11) -> src/road.c
+func    82ADC2   track_block_triple  ; the track's $190-byte block from $7F, copied three times into $7E -> src/road.c
+func    82A672   track_palettes_load ; both players' palette rows at $7E:6A55/$6B55 (DSP-4 $00) -> src/road.c
 func    80F303   title_zoom_settle   ; a title zoom step that settles the scale and the pan -> src/scale.c
 func    80F247   title_stars_spread  ; the title's 128 stars spread by their speeds -> src/scale.c
 func    80F950   stars_draw          ; the title's 128 stars projected (CPU multiply/divide) to OAM -> src/stars.c
 func    8A9773   stars_draw_8a       ; the same in bank $8A (tiles $86:F46B) -> src/stars.c
 func    80FA5B   window_curve_build  ; a curved two-edge line table at $1500 (CPU divider, PPU multiplier) -> src/line_tables.c
-func    80FAEE   palette_fade_60     ; 16 colours faded by a step, DMA to CGRAM $60 -> src/misc.c
+func    80FAEE   palette_fade_60     ; 16 colours faded by a step, DMA to CGRAM $60 -> src/title.c
 func    8A971B   stars_scatter_8a    ; the 128 stars scattered by depth (PPU multiplier) -> src/stars.c
-func    8A9C69   hdma_coldata_setup  ; HDMA channel 2 on the fixed colour from $0D00 -> src/misc.c
-func    8A8787   hdma_title_setup    ; six HDMA channels set up, two scroll tables copied to $0D00/$0D20 -> src/misc.c
-func    8A8DBF   palette_load_70     ; colour 0 and 16 colours at CGRAM $70 from a $7F palette -> src/misc.c
-func    8AC1C6   text_screen_init    ; a text screen: VRAM words, a centred string, tile palettes cleared -> src/misc.c
-func    80EE56   intro_screen        ; the intro: loads the mode 7 zoom, then a frame at a time until its fade ends -> src/misc.c
-func    80F115   intro_screen_show   ; the intro from its first wait: D+$3E's steps, stars, text -> src/misc.c
+func    8A9C69   hdma_coldata_setup  ; HDMA channel 2 on the fixed colour from $0D00 -> src/title.c
+func    8A8787   hdma_title_setup    ; six HDMA channels set up, two scroll tables copied to $0D00/$0D20 -> src/title.c
+func    8A8DBF   palette_load_70     ; colour 0 and 16 colours at CGRAM $70 from a $7F palette -> src/title.c
+func    8AC1C6   text_screen_init    ; a text screen: VRAM words, a centred string, tile palettes cleared -> src/menus.c
+func    80EE56   intro_screen        ; the intro: loads the mode 7 zoom, then a frame at a time until its fade ends -> src/title.c
+func    80F115   intro_screen_show   ; the intro from its first wait: D+$3E's steps, stars, text -> src/title.c
 func    80F8F8   stars_scatter       ; the 128 stars scattered by depth (bank $80 copy of stars_scatter_8a) -> src/stars.c
 func    80F424   title_mode7_setup   ; the title's Mode 7 screen: VRAM, BG1 map and scroll, HDMA tables -> src/scale.c
-func    8AA06D   hdma_window_setup   ; window tables, HDMA channels 7 (BG2 scroll) and 1 (fixed colour) -> src/misc.c
-func    8ABACB   text_tiles_put_0    ; 97 words from $8A:C8E4 to VRAM 0 -> src/misc.c
-func    8AC24B   text_palettes_load  ; CGRAM $20-$4F cleared, two palettes from bank $8A -> src/misc.c
-func    81F252   car_pair_contact    ; contact between two race objects: push aside, or swap speeds and drop behind -> src/misc.c
-func    83FC65   track_object_test_sides ; a track object's hit test at x, -x, -x-$80, x+$80 (jump table) -> src/misc.c
-func    80EBF7   ticker_draw         ; a line of scrolling text as sprites, with control codes -> src/misc.c
+func    8AA06D   hdma_window_setup   ; window tables, HDMA channels 7 (BG2 scroll) and 1 (fixed colour) -> src/title.c
+func    8ABACB   text_tiles_put_0    ; 97 words from $8A:C8E4 to VRAM 0 -> src/menus.c
+func    8AC24B   text_palettes_load  ; CGRAM $20-$4F cleared, two palettes from bank $8A -> src/menus.c
+func    81F252   car_pair_contact    ; contact between two race objects: push aside, or swap speeds and drop behind -> src/race.c
+func    83FC65   track_object_test_sides ; a track object's hit test at x, -x, -x-$80, x+$80 (jump table) -> src/road.c
+func    80EBF7   ticker_draw         ; a line of scrolling text as sprites, with control codes -> src/menus.c
 func    80D823   race_hud_sprites    ; the race HUD: windows, readouts (PPU multiplier), names, lights, OAM -> src/hud.c
-func    8AC15D   text_buffer_screen  ; the $7F:7D00 text buffer as tiles, then text_screen_init -> src/misc.c
-func    80DCBB   scenery_build       ; the track's scenery records: map blocks, palettes, tiles, sprite lists -> src/misc.c
-func    81F21E   car_contacts_chain  ; an object's contacts down the chain of objects just ahead -> src/misc.c
-func    80E925   ticker_scene_step   ; one frame of the scrolling-text scene: camera, view, ticker lines, sparks -> src/misc.c
-func    80F5DE   title_frame_step    ; a title frame: VRAM upload, windows, curve, the frame's picture unpacked -> src/misc.c
-func    80F6AD   title_fade_step     ; a title fade step: level, palette_fade_60, curve, picture -> src/misc.c
-func    80F5CD   title_frame_begin   ; the title frames restarted, then title_frame_step's tail -> src/misc.c
-func    80C35E   menu_bar_draw       ; a four-item menu: the bar placed between keys (CPU divider, PPU multiplier), labels -> src/misc.c
-func    858000   track_tiles_load    ; the track's tiles: unpack, then four layouts of uploads and palette rows (long) -> src/misc.c
-func    8A8BC2   track_tiles_preview ; the track's tiles for a preview: unpack, four layouts of uploads, palette -> src/misc.c
-func    8AC056   title_card_show     ; a title card: load, fade in, 180 frames, fade out -> src/misc.c
-func    8A8828   vram_planes_build   ; VRAM built byte by byte: high-byte uploads, a low-byte fill, six rows -> src/misc.c
-func    82F1C1   road_shift_apply    ; the player car's shift along the road (two DSP-4 multiplies) -> src/misc.c
-func    82EFDA   road_shift_settle   ; road_shift_apply with the offset zeroed, snapped or scaled (DSP-4, CPU divider) -> src/misc.c
-func    82F772   mode1_road_shift_settle2   ; road_shift_settle for mode 1's player 2 (its record) -> src/misc.c
-func    82F95D   mode1_road_shift_apply2   ; road_shift_apply for mode 1's player 2 (its record) -> src/misc.c
-func    83F73E   follow_car_step     ; the view follows a car by a DSP-4-scaled step, snapping on arrival -> src/misc.c
+func    8AC15D   text_buffer_screen  ; the $7F:7D00 text buffer as tiles, then text_screen_init -> src/menus.c
+func    80DCBB   scenery_build       ; the track's scenery records: map blocks, palettes, tiles, sprite lists -> src/road.c
+func    81F21E   car_contacts_chain  ; an object's contacts down the chain of objects just ahead -> src/race.c
+func    80E925   ticker_scene_step   ; one frame of the scrolling-text scene: camera, view, ticker lines, sparks -> src/menus.c
+func    80F5DE   title_frame_step    ; a title frame: VRAM upload, windows, curve, the frame's picture unpacked -> src/title.c
+func    80F6AD   title_fade_step     ; a title fade step: level, palette_fade_60, curve, picture -> src/title.c
+func    80F5CD   title_frame_begin   ; the title frames restarted, then title_frame_step's tail -> src/title.c
+func    80C35E   menu_bar_draw       ; a four-item menu: the bar placed between keys (CPU divider, PPU multiplier), labels -> src/menus.c
+func    858000   track_tiles_load    ; the track's tiles: unpack, then four layouts of uploads and palette rows (long) -> src/road.c
+func    8A8BC2   track_tiles_preview ; the track's tiles for a preview: unpack, four layouts of uploads, palette -> src/road.c
+func    8AC056   title_card_show     ; a title card: load, fade in, 180 frames, fade out -> src/title.c
+func    8A8828   vram_planes_build   ; VRAM built byte by byte: high-byte uploads, a low-byte fill, six rows -> src/title.c
+func    82F1C1   road_shift_apply    ; the player car's shift along the road (two DSP-4 multiplies) -> src/road.c
+func    82EFDA   road_shift_settle   ; road_shift_apply with the offset zeroed, snapped or scaled (DSP-4, CPU divider) -> src/road.c
+func    82F772   mode1_road_shift_settle2   ; road_shift_settle for mode 1's player 2 (its record) -> src/mode1.c
+func    82F95D   mode1_road_shift_apply2   ; road_shift_apply for mode 1's player 2 (its record) -> src/mode1.c
+func    83F73E   follow_car_step     ; the view follows a car by a DSP-4-scaled step, snapping on arrival -> src/race.c
 func    81FA8F   car_sync_player     ; the player's car takes the player's motion (directly or a DSP-4 multiply), then car_segments_follow -> src/track.c
-func    82B4ED   race_hud_digits     ; the race HUD's numbers: gear, speed digits, bar, tiles; the car's block; messages -> src/misc.c
-func    83F7F9   car_track_step      ; the player's car moves (DSP-4 multiplies) and runs the track objects it passes -> src/misc.c
-func    83FB4A   track_object_random ; the random pickup: one of 16 prizes by the RNG (never run; through car_track_step) -> src/misc.c
-func    83FD68   car_object_stop     ; a stop marker: D+$53 = 4, D+$B1, D+$5E from the object (through car_track_step) -> src/misc.c
-func    82D8C6   minimap_car         ; one car's dot on the mini-map: a DSP-4 sprite entry (command $0B) -> src/misc.c
-func    82F2B3   player_segment_step ; the player crosses the track's segments: armed jumps, the segment kinds' handlers -> src/misc.c
-func    82FA4F   player2_segment_step ; the second player crosses the track's segments (as $82:F2B3) -> src/misc.c
-func    82EEB7   road_shift_by_place ; the road shift applied or settled by bit 5 of $0226, $1E66's bits 0/15 swapped around it -> src/misc.c
-func    82EC36   road_shift_frame    ; the road shift's frame step: the road at the car (DSP-4), two handler tables, $01CE scaled (CPU divider) -> src/misc.c
-func    82F3D4   mode1_road_shift_frame2 ; road_shift_frame for mode 1's second player (its handlers: the clear, the commit, by place, by the row, the apply; the edge ones traps) -> src/misc.c
-func    82ED27   road_edges_side     ; the road's edges against the car (never run; through road_shift_frame) -> src/misc.c
-func    82EE2A   road_edge_shift     ; the edge shift (never run; through road_shift_frame) -> src/misc.c
-func    82EC32   road_shift_frame_call ; JSR road_shift_frame -> src/misc.c
-func    82EA80   track_event_none    ; the track-event table's empty handler (RTS) -> src/misc.c
-func    82A9AF   player_segment_step_long ; JSR player_segment_step; RTL -> src/misc.c
-func    82A9B3   player2_segment_step_long ; JSR player2_segment_step; RTL -> src/misc.c
-func    82A7F9   track_setup_load    ; the track's setup: header, objects, scenery unpacked; each kind's graphics once into $7F -> src/misc.c
-func    8A9908   results_text        ; the results text: each slot's rank, name and value; a one-slot variant (never run) -> src/misc.c
-func    8A99FC   text_line_centered  ; a text map line centred in $1C columns (never run; through results_text) -> src/misc.c
-func    808119   save_data_check     ; the saved data checked at boot: its copy or itself restored, else the defaults sealed -> src/misc.c
-func    82AEA4   oam_high_load2      ; VS race: oam_high_load for the second sprite table ($1BB6, from D+$88; a tape row) -> src/misc.c
-func    82AE15   oam_high_load       ; the sprites' high table from DSP-4 command $06 (a tape row); unused sprites off screen -> src/misc.c
-func    82D934   sprite_put_rows_a   ; one object's sprite streamed to the DSP-4 (rows $35EC/$37EC; a tape row) -> src/misc.c
-func    82D988   sprite_put_rows_b   ; one object's sprite streamed to the DSP-4 (rows $366C/$386C; a tape row) -> src/misc.c
-func    82DDBF   sprite_parts_stream ; a sprite's parts streamed, the OAM pairs read to $1574 (through the two above) -> src/misc.c
-func    82DEA8   sprite_parts_stream_rom ; a sprite's parts streamed from a ROM list ($86), the OAM pairs read (a tape row) -> src/misc.c
-func    82D267   car_sprite_head     ; a car's sprite head streamed to the DSP-4, its answer to D+$2A (a tape row) -> src/misc.c
-func    82D863   car_sprite_head2    ; car_sprite_head for mode 1's second player (its height byte at $02F6) -> src/misc.c
-func    82DAFD   object_sprite_raised ; a track object's sprite with its height, streamed (a tape row) -> src/misc.c
-func    82DB4D   object_sprite_flat  ; a track object's sprite on the road, streamed (a tape row) -> src/misc.c
-func    82DB87   object_sprite_group ; a track object as four sprites about the road's middle, streamed (a tape row) -> src/misc.c
-func    82DA48   object_sprite_shadowed ; a track object and its second sprite ($BC30), streamed (a tape row) -> src/misc.c
-func    818527   sprite_part_put     ; one sprite part streamed to the DSP-4, its OAM pairs read (a tape row) -> src/misc.c
-func    818487   sprite_bar_put      ; a bar of sprite parts streamed to the DSP-4 (RTL; a tape row) -> src/misc.c
-func    859ADB   race_grid_setup     ; the race's starting grid: the 20 cars' records, lanes, random offsets and drifts, the players placed (RTL) -> src/misc.c
-func    82A28B   race_state_reset    ; the race's state reset: players' words, colour offsets, car order, grid, car records, palettes, tiles -> src/misc.c
-func    82DFA9   road_rows_build_call ; JSR road_rows_build; RTS (the race frame's call) -> src/misc.c
-func    82E503   mode1_road_rows_view2 ; road_rows_build for mode 1's second player (record $02B3, tables +$580) -> src/misc.c
-func    82DFAD   road_rows_build     ; the road's rows built as the player crosses them; objects, lap wrap, road kind, tilt -> src/misc.c
-func    82EB1A   track_event_tail    ; the track events' shared tail: pattern A at the object's place -> src/misc.c
-func    82EA93   track_event_20c7    ; a track event: pattern $20C7 at the object's place (mode 1 runs it) -> src/misc.c
-func    82EAFE   track_event_place_only ; a track event's positions only (mode 1 runs it) -> src/misc.c
+func    82B4ED   race_hud_digits     ; the race HUD's numbers: gear, speed digits, bar, tiles; the car's block; messages -> src/race.c
+func    83F7F9   car_track_step      ; the player's car moves (DSP-4 multiplies) and runs the track objects it passes -> src/race.c
+func    83FB4A   track_object_random ; the random pickup: one of 16 prizes by the RNG (never run; through car_track_step) -> src/road.c
+func    83FD68   car_object_stop     ; a stop marker: D+$53 = 4, D+$B1, D+$5E from the object (through car_track_step) -> src/race.c
+func    82D8C6   minimap_car         ; one car's dot on the mini-map: a DSP-4 sprite entry (command $0B) -> src/race.c
+func    82F2B3   player_segment_step ; the player crosses the track's segments: armed jumps, the segment kinds' handlers -> src/race.c
+func    82FA4F   player2_segment_step ; the second player crosses the track's segments (as $82:F2B3) -> src/race.c
+func    82EEB7   road_shift_by_place ; the road shift applied or settled by bit 5 of $0226, $1E66's bits 0/15 swapped around it -> src/road.c
+func    82EC36   road_shift_frame    ; the road shift's frame step: the road at the car (DSP-4), two handler tables, $01CE scaled (CPU divider) -> src/road.c
+func    82F3D4   mode1_road_shift_frame2 ; road_shift_frame for mode 1's second player (its handlers: the clear, the commit, by place, by the row, the apply; the edge ones traps) -> src/mode1.c
+func    82ED27   road_edges_side     ; the road's edges against the car (never run; through road_shift_frame) -> src/road.c
+func    82EE2A   road_edge_shift     ; the edge shift (never run; through road_shift_frame) -> src/road.c
+func    82EC32   road_shift_frame_call ; JSR road_shift_frame -> src/road.c
+func    82EA80   track_event_none    ; the track-event table's empty handler (RTS) -> src/road.c
+func    82A9AF   player_segment_step_long ; JSR player_segment_step; RTL -> src/race.c
+func    82A9B3   player2_segment_step_long ; JSR player2_segment_step; RTL -> src/race.c
+func    82A7F9   track_setup_load    ; the track's setup: header, objects, scenery unpacked; each kind's graphics once into $7F -> src/road.c
+func    8A9908   results_text        ; the results text: each slot's rank, name and value; a one-slot variant (never run) -> src/menus.c
+func    8A99FC   text_line_centered  ; a text map line centred in $1C columns (never run; through results_text) -> src/menus.c
+func    808119   save_data_check     ; the saved data checked at boot: its copy or itself restored, else the defaults sealed -> src/menus.c
+func    82AEA4   oam_high_load2      ; VS race: oam_high_load for the second sprite table ($1BB6, from D+$88; a tape row) -> src/race.c
+func    82AE15   oam_high_load       ; the sprites' high table from DSP-4 command $06 (a tape row); unused sprites off screen -> src/race.c
+func    82D934   sprite_put_rows_a   ; one object's sprite streamed to the DSP-4 (rows $35EC/$37EC; a tape row) -> src/race.c
+func    82D988   sprite_put_rows_b   ; one object's sprite streamed to the DSP-4 (rows $366C/$386C; a tape row) -> src/race.c
+func    82DDBF   sprite_parts_stream ; a sprite's parts streamed, the OAM pairs read to $1574 (through the two above) -> src/race.c
+func    82DEA8   sprite_parts_stream_rom ; a sprite's parts streamed from a ROM list ($86), the OAM pairs read (a tape row) -> src/race.c
+func    82D267   car_sprite_head     ; a car's sprite head streamed to the DSP-4, its answer to D+$2A (a tape row) -> src/race.c
+func    82D863   car_sprite_head2    ; car_sprite_head for mode 1's second player (its height byte at $02F6) -> src/race.c
+func    82DAFD   object_sprite_raised ; a track object's sprite with its height, streamed (a tape row) -> src/race.c
+func    82DB4D   object_sprite_flat  ; a track object's sprite on the road, streamed (a tape row) -> src/race.c
+func    82DB87   object_sprite_group ; a track object as four sprites about the road's middle, streamed (a tape row) -> src/race.c
+func    82DA48   object_sprite_shadowed ; a track object and its second sprite ($BC30), streamed (a tape row) -> src/race.c
+func    818527   sprite_part_put     ; one sprite part streamed to the DSP-4, its OAM pairs read (a tape row) -> src/race.c
+func    818487   sprite_bar_put      ; a bar of sprite parts streamed to the DSP-4 (RTL; a tape row) -> src/race.c
+func    859ADB   race_grid_setup     ; the race's starting grid: the 20 cars' records, lanes, random offsets and drifts, the players placed (RTL) -> src/race.c
+func    82A28B   race_state_reset    ; the race's state reset: players' words, colour offsets, car order, grid, car records, palettes, tiles -> src/race.c
+func    82DFA9   road_rows_build_call ; JSR road_rows_build; RTS (the race frame's call) -> src/road.c
+func    82E503   mode1_road_rows_view2 ; road_rows_build for mode 1's second player (record $02B3, tables +$580) -> src/mode1.c
+func    82DFAD   road_rows_build     ; the road's rows built as the player crosses them; objects, lap wrap, road kind, tilt -> src/road.c
+func    82EB1A   track_event_tail    ; the track events' shared tail: pattern A at the object's place -> src/road.c
+func    82EA93   track_event_20c7    ; a track event: pattern $20C7 at the object's place (mode 1 runs it) -> src/road.c
+func    82EAFE   track_event_place_only ; a track event's positions only (mode 1 runs it) -> src/road.c
 func    82EB45   track_event2_2007   ; the second road's track event $2007 (JMP track_event2_tail; mode 1) -> src/misc.c
 func    82EB4B   track_event2_2047   ; the second road's $2047 (its body track_event2_tail; never reached: no row) -> src/misc.c
 func    82EB51   track_event2_2087   ; the second road's $2087 (its body track_event2_tail; never reached: no row) -> src/misc.c
 func    82EB57   track_event2_c2e7   ; the second road's $C2E7 -> src/misc.c
-func    82EB5D   track_event2_20c7   ; the second road's $20C7 at the object's place -> src/misc.c
+func    82EB5D   track_event2_20c7   ; the second road's $20C7 at the object's place -> src/road.c
 func    82EB98   track_event2_2107   ; the second road's $2107 -> src/misc.c
-func    82EB9E   track_event2_clear  ; the second road's event cleared -> src/misc.c
-func    82EBC2   track_event2_place_only ; the second road's positions only -> src/misc.c
-func    82EBDE   track_event2_tail   ; the second road's events' shared body (pattern in A) -> src/misc.c
-func    81E812   race_cars_frame     ; the 20 cars' frame: handlers, the race order sorted, lap wraps, finishers (RTL) -> src/misc.c
+func    82EB9E   track_event2_clear  ; the second road's event cleared -> src/road.c
+func    82EBC2   track_event2_place_only ; the second road's positions only -> src/road.c
+func    82EBDE   track_event2_tail   ; the second road's events' shared body (pattern in A) -> src/road.c
+func    81E812   race_cars_frame     ; the 20 cars' frame: handlers, the race order sorted, lap wraps, finishers (RTL) -> src/race.c
 func    81FB20   car_sync_player2    ; car_sync_player for the second player (handler 4; mode 1 runs it) -> src/track.c
 func    81FC72   car_sync_slot_0200  ; the VS race's player 1's car takes its record's motion (handler 8) -> src/track.c
 func    81FCD1   car_sync_slot_02b3  ; the same for player 2's record (handler 10) -> src/track.c
 func    81FD30   car_sync_slot_0262  ; the same for player 3's record (handler 12) -> src/track.c
 func    81FD8F   car_sync_slot_0315  ; the same for player 4's record (handler 14) -> src/track.c
-func    8189F5   dsp4_answers_store  ; two runs of DSP-4 (address, value) answers stored in bank $7E; folded into road_rows_stream (dsp4-08g, its only caller; native $08) -> src/misc.c
-func    81DBAC   mode1_window_view1  ; road_rows_stream for mode 1's top view ($08 native; $81:E0A3 folded in) -> src/misc.c
-func    81E0F8   mode1_window_view2  ; the same for mode 1's bottom view ($81:E5DC folded in) -> src/misc.c
-func    818564   road_rows_stream    ; the road's rows streamed to the DSP-4 (command $08), its answers stored, the edges' scan (RTL; a tape row) -> src/misc.c
-func    83D1C1   mode1_road_project_view1 ; road_rows_project for mode 1's top view ($01 native; $0F, the colour, a trap) -> src/misc.c
-func    83DE02   mode1_road_lists    ; mode 1's HDMA lists after its four roads: the buffers turned, four of the VS race's list tails (RTL) -> src/misc.c
-func    83DA0A   mode1_road_project2_view1 ; road_rows_project2 for mode 1's top view ($07 native; $10, the colour, a trap) -> src/misc.c
-func    83D612   mode1_road_project2_view2 ; the same for mode 1's bottom view (player 2's record) -> src/misc.c
-func    83CD70   mode1_road_project_view2 ; the same for mode 1's bottom view (player 2's record) -> src/misc.c
-func    85B3D7   road_rows_project   ; the road's rows projected by the DSP-4 (command $01): rows $7E:34EC-$39EC, objects, edges (RTL; a tape row) -> src/misc.c
-func    85B828   road_rows_project2  ; road_rows_project for the second view (command $07; $1EF2, bands $7E:4D49; RTL; a tape row) -> src/misc.c
-func    85B36F   race_road_frame_alt ; the road for the frame (both projections, scroll tables, bands; the $1E4A/$016E/$01DE copies; RTL) -> src/misc.c
-func    85BF1C   mode1_road_frame_view1 ; mode 1's road for the top view alone (race_bands_merge; RTL) -> src/misc.c
-func    85BF4A   mode1_road_frame_view2 ; mode 1's road for the bottom view alone (race_bands_merge2; RTL) -> src/misc.c
-func    85B3A9   race_road_frame     ; the race's road for the frame: both projections, scroll tables, bands merged (RTL) -> src/misc.c
-func    8A84B9   objects_scatter_init ; 16 objects in four tables, three random words each (never run) -> src/misc.c
-func    8A898F   screen_objects_place ; a screen's objects placed from D+$3C/D+$3E (corners, 6 rows, kinds, right column) -> src/misc.c
-func    8A82C0   scene_step          ; a screen's scene, one step a frame: the state machine at D+$44 (ten states, eight never run) -> src/misc.c
-func    80B7E7   split_screen_setup  ; the two players' views set up for a split screen; one frame waited; the IRQ chain and vectors -> src/misc.c
-func    8A891C   title_scene_load    ; the title scene's tiles (three unpacked, one uploaded) and starting state -> src/misc.c
-func    8A8768   track_preview_maybe ; the track $1536's preview tiles when its $8A:9351 entry has bit 1 -> src/misc.c
-func    828923   race_frame_draw     ; the race frame's drawing: road, rows, shake, object and car sprites, view targets, high table (a tape row) -> src/misc.c
-func    828F47   mode1_frame_draw_view1 ; race_frame_draw for mode 1's top view (its road, windows, shake, sprites, targets; JMP oam_high_load) -> src/misc.c
-func    828F6B   mode1_frame_draw_view2 ; the same for mode 1's bottom view (JMP oam_high_load2) -> src/misc.c
-func    828961   hud_markers_write   ; the HUD's four markers and its badge in VRAM, then race_hud_digits -> src/misc.c
-func    83EAC6   player_car_frame    ; the player's car for the frame: speed, drag, engine, side, items, counters (D = record) -> src/misc.c
-func    83E241   player1_frame       ; player 1's car for the race frame: setup, player_car_frame, car_track_step (D = $0200; RTL) -> src/misc.c
-func    83E25F   mode1_cars_frame    ; player1_frame for mode 1's two cars (RTL) -> src/misc.c
-func    83E431   mode1_player2_frame_setup ; player_frame_setup for mode 1's second player (record $02B3; its controls never run) -> src/misc.c
+func    8189F5   dsp4_answers_store  ; two runs of DSP-4 (address, value) answers stored in bank $7E; folded into road_rows_stream (dsp4-08g, its only caller; native $08) -> src/road.c
+func    81DBAC   mode1_window_view1  ; road_rows_stream for mode 1's top view ($08 native; $81:E0A3 folded in) -> src/mode1.c
+func    81E0F8   mode1_window_view2  ; the same for mode 1's bottom view ($81:E5DC folded in) -> src/mode1.c
+func    818564   road_rows_stream    ; the road's rows streamed to the DSP-4 (command $08), its answers stored, the edges' scan (RTL; a tape row) -> src/road.c
+func    83D1C1   mode1_road_project_view1 ; road_rows_project for mode 1's top view ($01 native; $0F, the colour, a trap) -> src/mode1.c
+func    83DE02   mode1_road_lists    ; mode 1's HDMA lists after its four roads: the buffers turned, four of the VS race's list tails (RTL) -> src/mode1.c
+func    83DA0A   mode1_road_project2_view1 ; road_rows_project2 for mode 1's top view ($07 native; $10, the colour, a trap) -> src/mode1.c
+func    83D612   mode1_road_project2_view2 ; the same for mode 1's bottom view (player 2's record) -> src/mode1.c
+func    83CD70   mode1_road_project_view2 ; the same for mode 1's bottom view (player 2's record) -> src/mode1.c
+func    85B3D7   road_rows_project   ; the road's rows projected by the DSP-4 (command $01): rows $7E:34EC-$39EC, objects, edges (RTL; a tape row) -> src/road.c
+func    85B828   road_rows_project2  ; road_rows_project for the second view (command $07; $1EF2, bands $7E:4D49; RTL; a tape row) -> src/road.c
+func    85B36F   race_road_frame_alt ; the road for the frame (both projections, scroll tables, bands; the $1E4A/$016E/$01DE copies; RTL) -> src/race.c
+func    85BF1C   mode1_road_frame_view1 ; mode 1's road for the top view alone (race_bands_merge; RTL) -> src/mode1.c
+func    85BF4A   mode1_road_frame_view2 ; mode 1's road for the bottom view alone (race_bands_merge2; RTL) -> src/mode1.c
+func    85B3A9   race_road_frame     ; the race's road for the frame: both projections, scroll tables, bands merged (RTL) -> src/race.c
+func    8A84B9   objects_scatter_init ; 16 objects in four tables, three random words each (never run) -> src/race.c
+func    8A898F   screen_objects_place ; a screen's objects placed from D+$3C/D+$3E (corners, 6 rows, kinds, right column) -> src/title.c
+func    8A82C0   scene_step          ; a screen's scene, one step a frame: the state machine at D+$44 (ten states, eight never run) -> src/title.c
+func    80B7E7   split_screen_setup  ; the two players' views set up for a split screen; one frame waited; the IRQ chain and vectors -> src/menus.c
+func    8A891C   title_scene_load    ; the title scene's tiles (three unpacked, one uploaded) and starting state -> src/title.c
+func    8A8768   track_preview_maybe ; the track $1536's preview tiles when its $8A:9351 entry has bit 1 -> src/road.c
+func    828923   race_frame_draw     ; the race frame's drawing: road, rows, shake, object and car sprites, view targets, high table (a tape row) -> src/race.c
+func    828F47   mode1_frame_draw_view1 ; race_frame_draw for mode 1's top view (its road, windows, shake, sprites, targets; JMP oam_high_load) -> src/mode1.c
+func    828F6B   mode1_frame_draw_view2 ; the same for mode 1's bottom view (JMP oam_high_load2) -> src/mode1.c
+func    828961   hud_markers_write   ; the HUD's four markers and its badge in VRAM, then race_hud_digits -> src/race.c
+func    83EAC6   player_car_frame    ; the player's car for the frame: speed, drag, engine, side, items, counters (D = record) -> src/race.c
+func    83E241   player1_frame       ; player 1's car for the race frame: setup, player_car_frame, car_track_step (D = $0200; RTL) -> src/race.c
+func    83E25F   mode1_cars_frame    ; player1_frame for mode 1's two cars (RTL) -> src/mode1.c
+func    83E431   mode1_player2_frame_setup ; player_frame_setup for mode 1's second player (record $02B3; its controls never run) -> src/mode1.c
 func    82BE18   vs_sprites_view0    ; VS race: player 1's view's sprites streamed to the DSP-4 (record $0200; object_sprites_stream's counterpart; a tape row) -> src/misc.c
 func    82C170   vs_sprites_view1    ; the same for player 2 (record $02B3) -> src/misc.c
 func    82C489   vs_sprites_view2    ; the same for player 3 (record $0262) -> src/misc.c
 func    82C7BA   vs_sprites_view3    ; the same for player 4 (record $0315) -> src/misc.c
 func    82DD3B   vs_object_flat      ; VS race: a flat object's sprite (object_sprite_flat with rows c; through vs_sprites) -> src/misc.c
 func    82DD69   vs_object_group     ; VS race: an object group's four sprites (rows c; through vs_sprites) -> src/misc.c
-func    82CBD4   object_sprites_stream ; the race's sprites streamed to the DSP-4: mini-map, track objects and cars row by row (a tape row) -> src/misc.c
-func    82CCC7   mode1_view1_sprites ; object_sprites_stream for mode 1's top view (centre y $39, bottom $6C) -> src/misc.c
-func    82D2CC   mode1_view2_sprites ; mode 1's bottom view's sprites (player 2's record and objects, rows from $40) -> src/misc.c
-func    82CAE5   sprite_put_rows_c   ; an object's sprite streamed, rows $37EC/$38EC/$35EC/$37EC, part set at $84:8080 (kind 0) -> src/misc.c
-func    82DCEC   object_sprite_kind0 ; object kind 0's sprite, then its shadow (in no movie or the TAS) -> src/misc.c
-func    82DAAF   object_sprite_hover ; a track object's sprite, its height less $40 (runs on infra_race) -> src/misc.c
+func    82CBD4   object_sprites_stream ; the race's sprites streamed to the DSP-4: mini-map, track objects and cars row by row (a tape row) -> src/race.c
+func    82CCC7   mode1_view1_sprites ; object_sprites_stream for mode 1's top view (centre y $39, bottom $6C) -> src/mode1.c
+func    82D2CC   mode1_view2_sprites ; mode 1's bottom view's sprites (player 2's record and objects, rows from $40) -> src/mode1.c
+func    82CAE5   sprite_put_rows_c   ; an object's sprite streamed, rows $37EC/$38EC/$35EC/$37EC, part set at $84:8080 (kind 0) -> src/race.c
+func    82DCEC   object_sprite_kind0 ; object kind 0's sprite, then its shadow (in no movie or the TAS) -> src/race.c
+func    82DAAF   object_sprite_hover ; a track object's sprite, its height less $40 (runs on infra_race) -> src/race.c
 
-func    8AA4FB   menu_action_submenu ; the submenu an options action opens (CHAMPIONSHIP, VS MODE, OPTIONS) -> src/misc.c
-func    8AB0D3   menu_action_options ; OPTIONS: its submenu, the options applied, the save sealed -> src/misc.c
-func    8AB08C   menu_action_difficulty ; DIFFICULTY: $1526 bits 2-5 step 0, 1, 2 -> src/misc.c
-func    8AB0D0   menu_action_exit    ; EXIT: the submenu left (D+$5E) -> src/misc.c
-func    8AB11A   menu_options_apply  ; $03DC bits 8-10 from the music and difficulty options -> src/misc.c
-func    8AB225   menu_password_back  ; after the password entry: back to the menu while $0D7C -> src/misc.c
-func    8AB659   menu_submenu_open   ; a submenu: its menu in D+$62 -> src/misc.c
-func    8AB65E   menu_submenu_tick   ; a submenu frame's timer; done when the menus are left -> src/misc.c
+func    8AA4FB   menu_action_submenu ; the submenu an options action opens (CHAMPIONSHIP, VS MODE, OPTIONS) -> src/menus.c
+func    8AB0D3   menu_action_options ; OPTIONS: its submenu, the options applied, the save sealed -> src/menus.c
+func    8AB08C   menu_action_difficulty ; DIFFICULTY: $1526 bits 2-5 step 0, 1, 2 -> src/menus.c
+func    8AB0D0   menu_action_exit    ; EXIT: the submenu left (D+$5E) -> src/menus.c
+func    8AB11A   menu_options_apply  ; $03DC bits 8-10 from the music and difficulty options -> src/menus.c
+func    8AB225   menu_password_back  ; after the password entry: back to the menu while $0D7C -> src/menus.c
+func    8AB659   menu_submenu_open   ; a submenu: its menu in D+$62 -> src/menus.c
+func    8AB65E   menu_submenu_tick   ; a submenu frame's timer; done when the menus are left -> src/menus.c
 func    8AB66C   menu_submenu_frame  ; a submenu frame: menu_items_mask_apply, its menu -> src/misc.c
-func    8AB674   menu_submenu_chosen ; after a submenu frame: an item left it (D+$5E) -> src/misc.c
+func    8AB674   menu_submenu_chosen ; after a submenu frame: an item left it (D+$5E) -> src/menus.c
 func    8AA462   menu_select_restore ; the options selection's tail: D+$62 back, C set -> src/misc.c
 func    8AB2FD   password_entry_found ; after a password code's handler: a track chosen (D+$52) -> src/password.c
-func    8AA502   menu_action_vs      ; VS MODE: the players' submenu -> src/misc.c
-func    8AB0AD   menu_action_music   ; MUSIC: $1528 bits 2-5 step 0, 1 -> src/misc.c
-func    8AA53C   menu_action_players ; VS MODE's player counts: the count an action chooses -> src/misc.c
-func    8AA509   vs_players_mask     ; the first N VS players' pads from D+$56 -> src/misc.c
-func    8AA558   vs_players_set      ; $03DC = the VS players' pads | 2 -> src/misc.c
+func    8AA502   menu_action_vs      ; VS MODE: the players' submenu -> src/menus.c
+func    8AB0AD   menu_action_music   ; MUSIC: $1528 bits 2-5 step 0, 1 -> src/menus.c
+func    8AA53C   menu_action_players ; VS MODE's player counts: the count an action chooses -> src/menus.c
+func    8AA509   vs_players_mask     ; the first N VS players' pads from D+$56 -> src/menus.c
+func    8AA558   vs_players_set      ; $03DC = the VS players' pads | 2 -> src/menus.c
 func    8AA7CD   vs_palette_load     ; VS screen: its 64 colours from $8A:C5D8 -> src/vs.c
 func    8AAD58   vs_cursor_moving    ; VS panel: C clear once its cursor has arrived -> src/vs.c
 func    8AABCF   vs_panel_sprite     ; VS panel: its frame sprite (slot $F8 + X) -> src/vs.c
@@ -844,10 +844,10 @@ func    8AA576   vs_screen_blank     ; VS screen: HDMA off, D+$8E cleared -> src
 func    8AA582   vs_screen_setup     ; VS screen: its setup up to the first frame -> src/vs.c
 func    8AA682   vs_screen_frame     ; VS screen: a frame of the four panels -> src/vs.c
 func    8AA6F6   vs_names_absent     ; VS screen: absent players' default names -> src/vs.c
-func    8A9E5B   options_state_clear ; the options screens' long entry: $0D00-$0DFF cleared -> src/misc.c
-func    8A9E82   options_screen_open ; the main options menu: its opening up to the wipe -> src/misc.c
-func    8A9EC5   options_screen_setup ; the main options menu: its setup up to the first frame -> src/misc.c
-func    8A9F47   options_screen_tick ; the main options menu: a frame's end, the menus left -> src/misc.c
+func    8A9E5B   options_state_clear ; the options screens' long entry: $0D00-$0DFF cleared -> src/menus.c
+func    8A9E82   options_screen_open ; the main options menu: its opening up to the wipe -> src/menus.c
+func    8A9EC5   options_screen_setup ; the main options menu: its setup up to the first frame -> src/menus.c
+func    8A9F47   options_screen_tick ; the main options menu: a frame's end, the menus left -> src/menus.c
 func    8ABE2E   password_show_open  ; the password shown: its opening up to the fade out -> src/password.c
 func    8ABE5E   password_show_graphics ; the password shown: its graphics -> src/password.c
 func    8ABE86   password_show_text  ; the password shown: packed, encoded, printed -> src/password.c
@@ -868,18 +868,18 @@ func    82B902   vs_track_objects_stream ; VS race: track_objects_stream for one
 func    829AF4   vs_places_update    ; VS race: each player's place; a changed place requests its message -> src/vs.c
 func    8297BE   vs_cars_link        ; VS race: the four cars linked both ways in the order at $1E6A -> src/vs.c
 func    83E878   vs_car_parts        ; VS race: the car at D's engine and tyre words from the VS tables -> src/vs.c
-func    828342   race_wrapper_head   ; the race wrapper up to the mode's call: interrupts, a wait, RAM cleared, settings -> src/misc.c
-func    8283BB   race_wrapper_tail   ; the race wrapper after the mode: places kept, a wait, counters cleared, the menus' vectors -> src/misc.c
-func    82878A   race_debug_select   ; the debug track select: INFODATA on, Select in a race (two-race-55) -> src/misc.c
-func    828428   race_load           ; the race setup's first piece, to the $047C test: screen, vectors, track, reset, graphics -> src/misc.c
-func    82856D   race_track_build    ; the race setup's track piece up to its first wait: counters, map, track, objects, HUD markers -> src/misc.c
-func    8285D6   race_track_start    ; the race setup's rest (whole in the C; its row: the head, a wait, vectors, up to the road's first frame) -> src/misc.c
-func    82860C   race_track_start_tail ; after the road's first frame: fade, countdown, a wait, the announcement, CLI -> src/misc.c
-func    828645   race_frame_head     ; the race loop's head: countdown, player, cars, speed words, up to the wait -> src/misc.c
-func    828656   race_frame_wait     ; the race loop's wait for the NMI ($00B8 bit 0) -> src/misc.c
-func    82865B   race_frame_body     ; the race loop's body: segment, road, places, HUD, the frame drawn -> src/misc.c
-func    82867B   race_frame_rest     ; the race loop's rest: flags, frames counted, buttons, the race's end and fade -> src/misc.c
-func    828776   race_end            ; the race loop's way out: cars ordered, DMA and IRQs off, a frame's wait -> src/misc.c
+func    828342   race_wrapper_head   ; the race wrapper up to the mode's call: interrupts, a wait, RAM cleared, settings -> src/race.c
+func    8283BB   race_wrapper_tail   ; the race wrapper after the mode: places kept, a wait, counters cleared, the menus' vectors -> src/race.c
+func    82878A   race_debug_select   ; the debug track select: INFODATA on, Select in a race (two-race-55) -> src/menus.c
+func    828428   race_load           ; the race setup's first piece, to the $047C test: screen, vectors, track, reset, graphics -> src/race.c
+func    82856D   race_track_build    ; the race setup's track piece up to its first wait: counters, map, track, objects, HUD markers -> src/race.c
+func    8285D6   race_track_start    ; the race setup's rest (whole in the C; its row: the head, a wait, vectors, up to the road's first frame) -> src/race.c
+func    82860C   race_track_start_tail ; after the road's first frame: fade, countdown, a wait, the announcement, CLI -> src/race.c
+func    828645   race_frame_head     ; the race loop's head: countdown, player, cars, speed words, up to the wait -> src/race.c
+func    828656   race_frame_wait     ; the race loop's wait for the NMI ($00B8 bit 0) -> src/race.c
+func    82865B   race_frame_body     ; the race loop's body: segment, road, places, HUD, the frame drawn -> src/race.c
+func    82867B   race_frame_rest     ; the race loop's rest: flags, frames counted, buttons, the race's end and fade -> src/race.c
+func    828776   race_end            ; the race loop's way out: cars ordered, DMA and IRQs off, a frame's wait -> src/race.c
 func    8292BA   vs_race_load        ; VS race setup's first piece, to the $047C test: screen, settings, reset, graphics -> src/vs.c
 func    829348   vs_race_track       ; VS race setup's track piece (whole in the C; its row: the head, clocks and counters cleared, up to track_setup_load) -> src/vs.c
 func    829394   vs_race_track_tail  ; VS race setup's track piece, after track_setup_load: rows, objects, four announcements with waits, palette -> src/vs.c
@@ -893,24 +893,24 @@ func    83E706   vs_player3_frame_setup ; VS race: player_frame_setup for player
 func    83E7BF   vs_player4_frame_setup ; VS race: player_frame_setup for player 4 (record $0315) -> src/vs.c
 func    83E28C   vs_cars_frame       ; VS race: player1_frame for the four cars (RTL) -> src/vs.c
 
-func    82DFA2   mode1_road_rows_build_call ; JSR road_rows_build; JSR mode1_road_rows_view2 (mode 1) -> src/misc.c
-func    82EC2B   mode1_road_shift_frame_call ; JSR road_shift_frame; JSR mode1_road_shift_frame2 (mode 1) -> src/misc.c
-func    82B2D6   mode1_hud_digits    ; mode1_hud_numbers after its markers: race_hud_digits, player 2's numbers and messages -> src/misc.c
-func    859DAD   mode1_track_map_load2 ; mode 1: the track's map unpacked again for the second view ($7E:7C73; RTL) -> src/misc.c
-func    85BED1   mode1_road_frame    ; mode 1's road for the frame, both views: its four roads, the lists, vs_bands_merge (RTL) -> src/misc.c
-func    828D78   mode1_debug_select  ; mode 1's debug track select: INFODATA on, Select in the race (two-race-56) -> src/misc.c
-func    8289B5   mode1_load_head     ; mode 1's setup: the screen and a frame's wait -> src/misc.c
-func    8289C5   mode1_load          ; mode 1's setup: the track, graphics, palettes -> src/misc.c
-func    828ADE   mode1_sound         ; mode 1 outside the demo: the race's sound (race_sound's code inline; two-race-1) -> src/misc.c
-func    828AFB   mode1_track_build   ; mode 1's setup: maps, rows, objects, both players' HUD -> src/misc.c
-func    828B6C   mode1_track_start_head ; mode 1's setup: up to its first road frame (a wait) -> src/misc.c
-func    828B9C   mode1_track_start_tail ; mode 1's setup after its first road frame (waits) -> src/misc.c
-func    828BD5   mode1_first_frame   ; mode 1's first drawn frame (both views; waits) -> src/misc.c
-func    828C00   mode1_frame_head    ; mode 1's loop: countdown, cars, bands, segments, rows, shifts, places, HUD, the bottom view -> src/misc.c
-func    828C3A   mode1_frame_wait    ; mode 1's loop: the wait for the NMI ($00B8 bit 0) -> src/misc.c
-func    828C3F   mode1_frame_view1   ; mode 1's loop: the top view drawn -> src/misc.c
-func    828C4B   mode1_frame_wait2   ; mode 1's loop: the wait for the NMI ($00B8 bit 1) -> src/misc.c
-func    828C50   mode1_frame_rest    ; mode 1's loop: flags, frames counted, the race's end -> src/misc.c
-func    828C92   mode1_frame_rest2   ; mode 1's loop rest after the pause: the race's end, the fade (two-race-7) -> src/misc.c
-func    828D64   mode1_end           ; mode 1's way out -> src/misc.c
-func    828E33   mode1_pause         ; mode 1's pause: "PAUSE" on both views until Start on either pad (two-race-7) -> src/misc.c
+func    82DFA2   mode1_road_rows_build_call ; JSR road_rows_build; JSR mode1_road_rows_view2 (mode 1) -> src/mode1.c
+func    82EC2B   mode1_road_shift_frame_call ; JSR road_shift_frame; JSR mode1_road_shift_frame2 (mode 1) -> src/mode1.c
+func    82B2D6   mode1_hud_digits    ; mode1_hud_numbers after its markers: race_hud_digits, player 2's numbers and messages -> src/mode1.c
+func    859DAD   mode1_track_map_load2 ; mode 1: the track's map unpacked again for the second view ($7E:7C73; RTL) -> src/mode1.c
+func    85BED1   mode1_road_frame    ; mode 1's road for the frame, both views: its four roads, the lists, vs_bands_merge (RTL) -> src/mode1.c
+func    828D78   mode1_debug_select  ; mode 1's debug track select: INFODATA on, Select in the race (two-race-56) -> src/mode1.c
+func    8289B5   mode1_load_head     ; mode 1's setup: the screen and a frame's wait -> src/mode1.c
+func    8289C5   mode1_load          ; mode 1's setup: the track, graphics, palettes -> src/mode1.c
+func    828ADE   mode1_sound         ; mode 1 outside the demo: the race's sound (race_sound's code inline; two-race-1) -> src/mode1.c
+func    828AFB   mode1_track_build   ; mode 1's setup: maps, rows, objects, both players' HUD -> src/mode1.c
+func    828B6C   mode1_track_start_head ; mode 1's setup: up to its first road frame (a wait) -> src/mode1.c
+func    828B9C   mode1_track_start_tail ; mode 1's setup after its first road frame (waits) -> src/mode1.c
+func    828BD5   mode1_first_frame   ; mode 1's first drawn frame (both views; waits) -> src/mode1.c
+func    828C00   mode1_frame_head    ; mode 1's loop: countdown, cars, bands, segments, rows, shifts, places, HUD, the bottom view -> src/mode1.c
+func    828C3A   mode1_frame_wait    ; mode 1's loop: the wait for the NMI ($00B8 bit 0) -> src/mode1.c
+func    828C3F   mode1_frame_view1   ; mode 1's loop: the top view drawn -> src/mode1.c
+func    828C4B   mode1_frame_wait2   ; mode 1's loop: the wait for the NMI ($00B8 bit 1) -> src/mode1.c
+func    828C50   mode1_frame_rest    ; mode 1's loop: flags, frames counted, the race's end -> src/mode1.c
+func    828C92   mode1_frame_rest2   ; mode 1's loop rest after the pause: the race's end, the fade (two-race-7) -> src/mode1.c
+func    828D64   mode1_end           ; mode 1's way out -> src/mode1.c
+func    828E33   mode1_pause         ; mode 1's pause: "PAUSE" on both views until Start on either pad (two-race-7) -> src/mode1.c

@@ -6409,6 +6409,50 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## misc.c split by topic (two-race-89, 2026-12-03, the owner's call)
+
+**Why.** `src/misc.c` held 12,962 of `src/`'s 23,475 lines, with its topics interleaved (the ROM
+banks change 134 times along the file). The owner chose to split it.
+
+**The files.**
+
+| File | Lines | What |
+|---|---:|---|
+| `src/race.c` | 3,741 | the one-player race: loop and frame, cars, controls, HUD, sprites |
+| `src/menus.c` | 3,280 | menus, championship, options, results, ticker, password numbers, money |
+| `src/road.c` | 2,320 | the road's rows and edges, the track's objects and events, windows, scenery |
+| `src/mode1.c` | 1,825 | mode 1, the two-view race |
+| `src/title.c` | 1,246 | the title and its scenes, the intro, fades, HDMA gradients |
+| `src/misc.c` | 620 | what fits none of them (the VS projections among them) |
+| `src/misc_internal.h` | 124 | what the parts share |
+
+**How.** A scripted, order-preserving move (`misc.h` byte-identical; no new code).
+- A parser split `misc.c` into 731 top-level items. Put back together, they give the file byte for
+  byte.
+- Each item goes by its name's prefix. A helper without one follows the items that use it. A type
+  used by more than one part goes to `misc_internal.h`, as do the constants (none was used above its
+  `#define`).
+- `BAND_A`/`BAND_B` and their `#undef` stay with their functions.
+- 44 file-scope statics used across parts lose `static`: one definition, one declaration in
+  `misc_internal.h`.
+  - The mutable `mode1Restart` is one definition and an `extern`.
+  - `edge1` and `edge2` (player 1's and player 2's `RoadEdgeRec`) became `road_edge_rec1` and
+    `road_edge_rec2`, so no global shares a name with locals called `edge1`/`edge2`.
+
+**Checks.**
+- Every original item is in the new files. The only differences are the dropped `static`s and those
+  two names. The extras are the include blocks and the header's declarations.
+- The bench and its probes build with no warnings (`-Wall`, so no helper was cut off from its users).
+- `nm` over the `src` objects: no file-scope local name in two objects that the split made. Two
+  duplicates exist and predate it: `add32` (`track.c`'s own) and the inline `tg3000.h` helpers. No
+  global is defined twice.
+- Each row's `.source` (an input to its hash) follows its entry to the new file: 418 rows; 44 stay
+  with `misc.c`. `map/symbols.txt` follows: 440 entries.
+- `tools/menu_passes_check.py` reads the championship menu's constants from `misc_internal.h`.
+- Then the full gate, which re-verifies every row.
+
+**The port** compiles `src/*.c`. Its list needs the five new files.
+
 ## Six names corrected: D+$FB is a sound request (two-race-88, 2026-12-03)
 
 **Why.** two-race-86's agent noted that `sfx_queue_send` (`$80:894E`) takes the bytes at `$01FB`,
