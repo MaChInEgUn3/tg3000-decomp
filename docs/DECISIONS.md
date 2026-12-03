@@ -6409,6 +6409,22 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## misc.h split to match (two-race-90, 2026-12-03)
+
+**Why.** After two-race-89, `misc.h` still declared everything in one 1,887-line header.
+
+**How.**
+- Each declaration, with its comment, moved to the header of the file that defines its function:
+  `race.h` (115), `menus.h` (174), `road.h` (66), `mode1.h` (49) and `title.h` (54).
+- `misc.h` keeps the 18 declarations of what stays in `misc.c`, and includes the five new headers.
+  So every file that includes `misc.h` (and the port) sees the same declarations as before.
+- `misc.h` defines no types, so none had to move.
+
+**Checks.**
+- All 476 declarations are present exactly once, with the same text.
+- The bench and its probes build with no warnings.
+- Then the full gate.
+
 ## misc.c split by topic (two-race-89, 2026-12-03, the owner's call)
 
 **Why.** `src/misc.c` held 12,962 of `src/`'s 23,475 lines, with its topics interleaved (the ROM
