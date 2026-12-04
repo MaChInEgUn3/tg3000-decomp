@@ -46,7 +46,7 @@ por isso um port não precisa do `dsp4.rom`. Os limites conhecidos estão em `sr
 | Bytes de código | 118,896 (`0x1D070`) |
 | Bytes de dados | 826,023 (`0xC9AA7`) |
 | Pontos de entrada de rotinas em C, aprovados no teste diferencial | **927** |
-| Última reverificação completa de todas as rotinas | 2026-12-04T17:43:56Z |
+| Última reverificação completa de todas as rotinas | 2026-12-04T19:56:35Z |
 | Destes, aprovados num commit anterior, com o código só acrescido desde então | 0 (todos contra este código) |
 | Bytes de código dentro de rotinas em C aprovadas | **114,736 / 118,896 (96.50%)** |
 
@@ -60,7 +60,7 @@ _Gerado por `tools/progress.py` a partir de `map/` e `src/`._
 | 2. Mapa: classificar cada byte da ROM como código ou dado, a partir de traces | ⏳ em andamento: os filmes cobrem os menus e as opções, o campeonato no piloto automático, a loja e as compras, senhas e códigos, as corridas de dois jogadores, VS e tela dividida, as demonstrações da abertura, os finais em todos os níveis, o campeonato perdido, o reset do console e um console de 50 Hz |
 | 3. Listagem: disassembly gerado, com nomes, que remonta byte a byte | ✅ remonta a ROM exata; cresce junto com o mapa |
 | 4. C: portar as rotinas, cada uma aprovada no teste diferencial | ✅ o jogo inteiro, rotina por rotina (números acima); o C roda o jogo sozinho no port nativo. O que falta são caminhos raros, cada um anotado em `docs/DECISIONS.md` |
-| 5. As versões japonesa e europeia, como variantes do mesmo C | ⏳ em andamento: `tools/variant_map.py` mapeia cada lugar da versão americana nelas; o C lê os lugares da ROM por `tg3000_rom()`; todas as rotinas alcançadas pela primeira corrida, pelos filmes de senha e de loja e pela corrida VS batem com o jogo japonês em todas as amostras ao vivo (356, 398, 409 e 330 rotinas), e todas as da primeira corrida com o europeu (334, contando a tela de abertura só dele); o fuzz e os outros filmes vêm a seguir |
+| 5. As versões japonesa e europeia, como variantes do mesmo C | ⏳ em andamento: `tools/variant_map.py` mapeia cada lugar da versão americana nelas; o C lê os lugares da ROM por `tg3000_rom()`; nos 24 filmes de teste, todas as rotinas alcançadas batem com o jogo japonês e com o europeu em todas as amostras ao vivo, fora quatro amostras isoladas em vários milhares (em `docs/DECISIONS.md`); o fuzz nelas, o console de 50 Hz e filmes para as telas japonesas vêm a seguir |
 
 ## Como a fidelidade é comprovada
 

@@ -6719,6 +6719,7 @@ static void fuzz_vs_entry(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 static void call_vs_car_title(const Regs* in, Regs* out) {
   out->a = vs_car_title(in->x);
   setNZ16(out, in->x);  // (vs_put_string's PLX)
+  if(g_release == TG3000_JAPAN) setNZ16(out, 0x0044);  // (jp-4: its letter's PHP/PLP, after LDA #$0044)
 }
 static void call_vs_grid_draw(const Regs* in, Regs* out) {
   out->a = vs_grid_draw(in->x, in->y);
@@ -17155,3 +17156,13 @@ const Routine releaseRoutines[] = {
    .maxInsns = 40000000, .call = call_europe_boot_screen_show},
 };
 const int releaseRoutineCount = sizeof releaseRoutines / sizeof releaseRoutines[0];
+
+// jp-4: a row's extent in a release whose routine is longer or shorter than the USA's (the map
+// gives its entry unless one is given here; its end is the release's own): name, release
+// (TgRelease + 1), entry (0: the map's), end
+const ReleaseExtent releaseExtents[] = {
+  {"vs_car_title", TG3000_JAPAN + 1, 0, 0x8AAA7F},  // (four tiles from its own font: JP $8A:AA56-$AA7E)
+  {"menu_bg_gfx_load", TG3000_JAPAN + 1, 0x8AB988, 0x8AB996},  // (one graphic)
+  {"vs_graphics_load", TG3000_JAPAN + 1, 0x8AB996, 0x8ABA59},  // (two graphics more, first)
+};
+const int releaseExtentCount = sizeof releaseExtents / sizeof releaseExtents[0];

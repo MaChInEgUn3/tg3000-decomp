@@ -273,4 +273,6 @@ bool vs_sprites_view1(void);
 bool vs_sprites_view2(void);
 bool vs_sprites_view3(void);
 
+uint16_t vs_put_char_japan(uint8_t c);  // jp-4: the Japanese release only
+
 #endif

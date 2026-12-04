@@ -472,10 +472,31 @@ void vs_name_entry_frame(uint16_t x) {
   vs_name_put(x, 0);
 }
 
+// jp-4: the Japanese release's VS panel letter (JP $8A:A9AE; no USA counterpart): the tile for
+// code `c` from a font table of its own (JP $8A:C7D2, a word per code from $20), palette $3900,
+// at the cursor D+$3A/$3C; the cursor one column on. Returns the tile word.
+uint16_t vs_put_char_japan(uint8_t c) {
+  wr16(DP + 0x36, rd16(DP + 0x3A));
+  wr16(DP + 0x38, rd16(DP + 0x3C));
+  const uint16_t at = tilemap_offset();
+  const uint16_t tile = (uint16_t)(rom16(0x8AC7D2 + (uint32_t)(uint16_t)((c - 0x20) << 1)) | 0x3900);
+  wr16(0x10000 + (uint32_t)at, tile);  // ($7F:0000 + the offset)
+  wr16(DP + 0x3A, (uint16_t)(rd16(DP + 0x3A) + 1));
+  return tile;
+}
+
 // TG3000_ROUTINE($8A:AA71) vs_car_title
 uint16_t vs_car_title(uint16_t x) {
   wr16(DP + 0x3A, table8a(0xAA92, x));
   wr16(DP + 0x3C, table8a(0xAA9A, x));
+  if(g_release == TG3000_JAPAN) {  // jp-4: four tiles of its own font, 'A'-'D', a column apart
+    uint16_t tile = 0;
+    for(uint8_t c = 0x41; c <= 0x44; c++) {
+      tile = vs_put_char_japan(c);
+      if(c != 0x44) wr16(DP + 0x3A, (uint16_t)(rd16(DP + 0x3A) + 1));
+    }
+    return tile;
+  }
   return vs_put_string(tg3000_rom16(0x8ACE5B));
 }
 
@@ -561,7 +582,7 @@ uint16_t vs_car_info(uint16_t x) {
       wr16(DP + 0x3C, (uint16_t)(rd16(DP + 0x3C) + 1));
       continue;
     }
-    a = vs_put_char(c);
+    a = g_release == TG3000_JAPAN ? vs_put_char_japan(c) : vs_put_char(c);  // (jp-4: its own letters)
   }
 }
 
@@ -592,8 +613,19 @@ void vs_panel_frame(uint16_t x) {
 
 // TG3000_ROUTINE($8A:B9AF) vs_graphics_load
 void vs_graphics_load(void) {
-  decompress_to_vram(DP, 0x8D, 0xF696, 0x4000);
-  vs_strip_load(0x7F0000 + 2u * (0x57A0 - 0x4000));  // the progress strip, before the buffer is reused
+  if(g_release == TG3000_JAPAN) {
+    // jp-5: the Japanese release (JP $8A:B996; its places the Japanese ROM's) first puts the text
+    // tiles and unpacks its own $8F:FEC3 to $0800, then the same graphic (at $8E:F696) and a third
+    // one, $9E:8000 to $1000; its panels' map from $85:FB2E
+    text_tiles_put_0();
+    decompress_to_vram(DP, 0x8F, 0xFEC3, 0x0800);
+    decompress_to_vram(DP, 0x8E, 0xF696, 0x4000);
+    vs_strip_load(0x7F0000 + 2u * (0x57A0 - 0x4000));
+    decompress_to_vram(DP, 0x9E, 0x8000, 0x1000);
+  } else {
+    decompress_to_vram(DP, 0x8D, 0xF696, 0x4000);
+    vs_strip_load(0x7F0000 + 2u * (0x57A0 - 0x4000));  // the progress strip, before the buffer is reused
+  }
   uint16_t end;
   const uint32_t panels = tg3000_rom(0x8AC86C);
   decompress(DP, (uint8_t)(panels >> 16), (uint16_t)panels, 0x7F, 0x0000, &end);

@@ -95,6 +95,8 @@ uint16_t upload_slice(int slice) {
 
 // TG3000_ROUTINE($8A:B994) menu_bg_gfx_load
 uint16_t menu_bg_gfx_load(uint16_t dp) {
+  // jp-5: the Japanese release (JP $8A:B988) unpacks one graphic, its own $88:F9D0, to $1000
+  if(g_release == TG3000_JAPAN) return decompress_to_vram(dp, 0x88, 0xF9D0, 0x1000);
   const uint32_t gfx = tg3000_rom(0x88FEC3);
   decompress_to_vram(dp, (uint8_t)(gfx >> 16), (uint16_t)gfx, 0x0800);
   return decompress_to_vram(dp, 0x88, 0xF87F, 0x1000);

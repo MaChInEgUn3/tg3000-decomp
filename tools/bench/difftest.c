@@ -2661,6 +2661,11 @@ static Routine* translated(const Routine* rows, int n) {
     for(int k = 0; k < 2; k++) V(r.m8At[k]);
     for(int k = 0; k < 2; k++) { V(r.dsp4Native[k][0]); if(r.dsp4Native[k][1]) r.dsp4Native[k][1] = variant_addr(r.dsp4Native[k][1] - 1, NULL) + 1; }
 #undef V
+    for(int k = 0; k < releaseExtentCount; k++)  // jp-4: the release's own end
+      if(releaseExtents[k].release == g_release + 1 && strcmp(releaseExtents[k].name, r.name) == 0) {
+        if(releaseExtents[k].entry) r.entry = releaseExtents[k].entry;
+        r.end = releaseExtents[k].end;
+      }
     const uint32_t span = rows[i].end - rows[i].entry;
     if(r.end <= r.entry || r.end - r.entry > span + 0x100 || (r.entry >> 16) != (r.end - 1) >> 16) {
       fprintf(stderr, "variant: %s's extent $%06X-$%06X has no single place in this release ($%06X-$%06X); left out\n",

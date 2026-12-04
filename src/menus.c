@@ -958,14 +958,20 @@ void money_skip_bonus(bool* overflow) {
 
 // TG3000_ROUTINE($8A:C1C6) text_screen_init
 void text_screen_init(uint16_t str) {
-  wr16(0x0D7C, (uint16_t)(rd16(0x0D7C) + 1));
+  // jp-5: the Japanese release (JP $8A:C1CA) clears $0D7C, uploads only the font's words $20-$30
+  // to VRAM $2020 and fills the line with tile $0602
+  const bool japan = g_release == TG3000_JAPAN;
+  wr16(0x0D7C, japan ? 0 : (uint16_t)(rd16(0x0D7C) + 1));
   wr16(DP + 0x3E, 0x0000);
   wr16(DP + 0x40, 0x001F);
   wr16(DP + 0x68, 0);
   wr16(DP + 0x86, 0x0001);
   wr16(DP + 0x3C, 0x0003);
-  for(uint16_t i = 0; i <= 0x60; i++) video_write_vram_word((uint16_t)(0x1000 + i), bus_rd16(tg3000_rom(0x8AC8E4) + 2u * i));
-  for(uint32_t i = 0; i < 0x1C; i++) wr16(0x10184 + 2 * i, 0x0502);
+  if(japan)
+    for(uint16_t i = 0; i <= 0x10; i++) video_write_vram_word((uint16_t)(0x2020 + i), bus_rd16(tg3000_rom(0x8AC8E4) + 0x40 + 2u * i));
+  else
+    for(uint16_t i = 0; i <= 0x60; i++) video_write_vram_word((uint16_t)(0x1000 + i), bus_rd16(tg3000_rom(0x8AC8E4) + 2u * i));
+  for(uint32_t i = 0; i < 0x1C; i++) wr16(0x10184 + 2 * i, japan ? 0x0602 : 0x0502);
   text_print_centered(0x8A0000 | str);
   for(uint32_t i = 0; i < 0x80; i++) wr16(0x10080 + 2 * i, (uint16_t)(rd16(0x10080 + 2 * i) & 0xE3FF));
 }

@@ -6409,6 +6409,54 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 3: every gate movie measured; the Japanese VS panel and loaders (jp-5, 2026-12-04)
+
+**The Japanese release's own code:**
+- **The VS panel's letters** come from a font of its own, with no USA counterpart:
+  - `vs_put_char_japan` (JP `$8A:A9AE`): a word per code from `$20` in the table at JP
+    `$8A:C7D2`, palette `$3900`;
+  - `vs_car_title` puts four of its tiles (`A`-`D`), a column apart (JP `$8A:AA56`-`$AA7E`);
+  - `vs_car_info` puts its text with them.
+- **`menu_bg_gfx_load`** (JP `$8A:B988`) unpacks one graphic, `$88:F9D0`, to `$1000`.
+- **`vs_graphics_load`** (JP `$8A:B996`):
+  - first the text tiles (`text_tiles_put_0`);
+  - then its own `$8F:FEC3` to `$0800`;
+  - then the USA's graphic (at `$8E:F696`), and a third, `$9E:8000`, to `$1000`.
+- **`text_screen_init`** (JP `$8A:C1CA`):
+  - clears `$0D7C` instead of counting it;
+  - uploads only the font's words `$20`-`$30`, to VRAM `$2020`;
+  - fills the line with tile `$0602`.
+  - No movie runs it on JP yet.
+
+**The bench:** `releaseExtents[]` now gives a release's own entry too, besides its end, when its
+routine moved apart from the map's ranges (`menu_bg_gfx_load`, `vs_graphics_load`) or grew
+(`vs_car_title`).
+
+**Measured: every gate movie, no fuzz** (`relrun.sh` in the scratchpad; a measurement, not
+verification). Every live sample is equal in every row reached, except four single samples of
+several thousand. Those are not looked at yet.
+
+| Release | Movies equal everywhere | The single samples |
+|---|---|---|
+| JP | 23 of 24 | `ending`: `pads_read_pair`, 1 in 4,000 |
+| EU | 21 of 24 | `two_players` and `two_race`: `oam_high_table`, 1 each in about 4,000; `ending`: `race_road_frame` and `road_rows_project`, 1 each in about 3,500 |
+
+The JP rows checked with replays (`--fuzz 20`) on `explore_buy` and `explore_menu` pass with
+every path: `vs_car_title`, `vs_car_info`, `vs_graphics_load`, `menu_bg_gfx_load` and
+`text_tiles_put_0`.
+
+**Still open on JP:**
+- `intro_screen`, `results_screen` and `password_entry_check`/`_found` (`$8A:CC45`). No movie made
+  for the USA runs their changed paths on JP.
+- `money_skip_bonus` and `ticker_draw` (moved in pieces).
+- `race_start_frame_draw`: one sample that ended exactly at its cut.
+
+**Next:** the fuzz on JP and EU, EU at 50 Hz (`--pal`), and movies for JP's own screens.
+
+**Check:**
+- **USA:** the full gate.
+- **JP and EU:** the numbers above.
+
 ## The other releases, batch 2: the European screens, the jump tables' handlers (jp-4, eu-1, 2026-12-04)
 
 **The European release's own code** (behind `g_release == TG3000_EUROPE`):
