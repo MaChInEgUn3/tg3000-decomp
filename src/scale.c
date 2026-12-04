@@ -200,8 +200,8 @@ uint16_t title_mode7_setup(void) {
   video_set_bg_map(1, 0x3C);
   video_set_bg1_hofs(0);
   video_set_bg1_vofs(0x0003);
-  dma_hdma_set_table(1, 0xD719);
-  dma_hdma_set_table(3, 0xD727);
+  dma_hdma_set_table(1, tg3000_rom16(0x81D719));
+  dma_hdma_set_table(3, tg3000_rom16(0x81D727));
   wr16(DP + 0x80, 0x2000);
   wr16(DP + 0x3E, (uint16_t)(rd16(DP + 0x3E) + 1));
   inverse_scale(DP);

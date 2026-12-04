@@ -157,7 +157,7 @@ static void fuzz_mode7_zoom_view(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 static void call_mode7_view(const Regs* in, Regs* out) {
   uint16_t scroll = rd16((uint16_t)(in->d + VIEW_SCROLL));
   uint16_t scene = (uint16_t)(rd16(VIEW_SCENE) << 3);
-  bool follow = bus_rd16(0x8A9351 + scene) & 0x0004;
+  bool follow = bus_rd16(tg3000_rom(0x8A9351) + scene) & 0x0004;
   uint16_t y = mode7_view(in->d);
   bool keep = !((uint16_t)(y + 0x40) & 0x8000);
   uint16_t sum = (uint16_t)(scroll + 0x0200);
@@ -326,7 +326,7 @@ static void call_upload_7f_to_3000(const Regs* in, Regs* out) {
     fn(in->x, in->a); \
     out->a = 0x1801; out->y = vram; \
     setNZ16(out, in->x); \
-    uint16_t t = rom16(0x8384B1 + in->x); \
+    uint16_t t = rom16(tg3000_rom(0x8384B1) + in->x); \
     uint32_t sum = (uint32_t)t + in->a; \
     out->c = sum > 0xFFFF; \
     out->v = (~(t ^ in->a) & (t ^ sum) & 0x8000) != 0; \
@@ -342,7 +342,7 @@ TILES_ADAPTER(upload_tiles_7b00, 0x7B00)
     fn(in->x, in->a); \
     out->a = 0x1801; out->y = vram; \
     setNZ16(out, in->x); \
-    uint16_t t = (uint16_t)(rom16(0x8384B1 + in->x) + 0x20); \
+    uint16_t t = (uint16_t)(rom16(tg3000_rom(0x8384B1) + in->x) + 0x20); \
     uint32_t sum = (uint32_t)t + in->a; \
     out->c = sum > 0xFFFF; \
     out->v = (~(t ^ in->a) & (t ^ sum) & 0x8000) != 0; \
@@ -368,8 +368,8 @@ static void wr16ram(uint8_t* ram, uint32_t adr, uint16_t v) { ram[adr] = (uint8_
 static void call_interrupt_vectors_init(const Regs* in, Regs* out) {
   (void)in;
   interrupt_vectors_init();
-  out->a = 0x8934;
-  setNZ16(out, 0x8934);
+  out->a = tg3000_rom16(0x808934);
+  setNZ16(out, out->a);
 }
 static void fuzz_interrupt_vectors_init(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
@@ -497,7 +497,7 @@ static void fuzz_text_type_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 static void call_password_pack(const Regs* in, Regs* out) {
   (void)in;
   uint16_t x = 0, y = in->y;
-  for(; rom16(0x8ACF61 + (uint32_t)x); x = (uint16_t)(x + 6)) y = (uint16_t)(rom16(0x8ACF65 + (uint32_t)x) >> 8);
+  for(; rom16(tg3000_rom(0x8ACF61) + (uint32_t)x); x = (uint16_t)(x + 6)) y = (uint16_t)(rom16(tg3000_rom(0x8ACF65) + (uint32_t)x) >> 8);
   out->a = password_pack();
   out->x = x;
   out->y = y;
@@ -508,8 +508,8 @@ static void call_password_pack(const Regs* in, Regs* out) {
 // every field the table names, where it is in WRAM, randomised
 static void fuzz_password_pack(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
-  for(uint32_t x = 0; rom16(0x8ACF61 + x); x += 6) {
-    uint32_t at = (uint32_t)rom16(0x8ACF63 + x) << 16 | rom16(0x8ACF61 + x);
+  for(uint32_t x = 0; rom16(tg3000_rom(0x8ACF61) + x); x += 6) {
+    uint32_t at = (uint32_t)rom16(tg3000_rom(0x8ACF63) + x) << 16 | rom16(tg3000_rom(0x8ACF61) + x);
     uint8_t bank = (uint8_t)(at >> 16);
     uint32_t w = bank == 0x7E || bank == 0x7F ? (at & 0x1FFFF) : ((bank & 0x7F) < 0x40 && (at & 0xFFFF) < 0x2000) ? (at & 0x1FFF) : 0xFFFFFFFF;
     if(w != 0xFFFFFFFF && w + 1 < TG3000_WRAM_SIZE) {
@@ -709,7 +709,7 @@ static void fuzz_text_line_put(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 // ASL), else of the start's ADC; V of the last SBC (a digit or letter), else of that ADC
 // (C and V from the string D+$3C and palette D+$18, before the call: textCentredLineCV)
 static void textCentredLineCVFont(Regs* out, uint16_t string, uint16_t palette, bool vs) {
-  const uint16_t start = rom16(0x83A006 + (uint32_t)string);
+  const uint16_t start = rom16(tg3000_rom(0x83A006) + (uint32_t)string);
   uint16_t free = 13;
   for(uint16_t s = start; bus_rd8(0x830000 | s); s++) if(!(bus_rd8(0x830000 | s) & 0x80)) free--;
   setAdc16(out, (uint16_t)(free & 0xFFFE), palette);
@@ -885,7 +885,7 @@ static void fuzz_race_message_update(Regs* r, uint8_t* ram, uint32_t (*rnd)(void
 static void call_track_map_dot_draw(const Regs* in, Regs* out);
 static void call_track_map_dot_put(const Regs* in, Regs* out) {
   uint16_t a = in->a;
-  if((rom16(0x82DC68 + (uint32_t)rd16(0x047B)) & 0x8000) && in->y != 0) a = (in->y & 0x8000) ? 0 : (uint16_t)(rd16(0x019A) - 1);
+  if((rom16(tg3000_rom(0x82DC68) + (uint32_t)rd16(0x047B)) & 0x8000) && in->y != 0) a = (in->y & 0x8000) ? 0 : (uint16_t)(rd16(0x019A) - 1);
   track_map_dot_position(a);
   call_track_map_dot_draw(in, out);  // the last call's outputs are the routine's
 }
@@ -1017,7 +1017,7 @@ static void call_far_7fff_4(const Regs* in, Regs* out) {
 static void windowShapeOut(const Regs* in, Regs* out, uint32_t widths, void (*fn)(uint16_t, uint16_t, uint16_t)) {
   // where the lines start (window_table_head, run once more here: the C writes the same bytes)
   uint16_t start = (uint16_t)((uint16_t)window_table_head(0x7F0000 | in->x, in->a) + 0x0033);
-  uint16_t e = rd16(DP + 0x1E), row0 = rom16(0x81C852 + (uint32_t)(e & 0xFFFE)), lines = (uint16_t)((e >> 1) + 0x0C);
+  uint16_t e = rd16(DP + 0x1E), row0 = rom16(tg3000_rom(0x81C852) + (uint32_t)(e & 0xFFFE)), lines = (uint16_t)((e >> 1) + 0x0C);
   uint8_t w = rom8(widths + (uint16_t)(row0 + lines - 1));
   uint8_t right = (uint8_t)((w >> 1) + rd8(DP + 0x2E) - rd8(DP + 0x20));
   uint8_t d = (uint8_t)(right - w);
@@ -1033,8 +1033,8 @@ static void windowShapeOut(const Regs* in, Regs* out, uint32_t widths, void (*fn
   out->v = ((right ^ w) & (right ^ d) & 0x80) != 0;
   out->db = 0x81;
 }
-static void call_window_shape_a(const Regs* in, Regs* out) { windowShapeOut(in, out, 0x81C872, window_shape_a); }
-static void call_window_shape_b(const Regs* in, Regs* out) { windowShapeOut(in, out, 0x81C9AA, window_shape_b); }
+static void call_window_shape_a(const Regs* in, Regs* out) { windowShapeOut(in, out, tg3000_rom(0x81C872), window_shape_a); }
+static void call_window_shape_b(const Regs* in, Regs* out) { windowShapeOut(in, out, tg3000_rom(0x81C9AA), window_shape_b); }
 static void fuzz_window_table_head(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
 // the head's A as window_table_head's fuzz draws it, the table high in bank $7F, rows 0-31, the
 // edges anywhere
@@ -1063,8 +1063,8 @@ static void call_sprite_number_point_right(const Regs* in, Regs* out) {
 // ---- car_message_request ($83:FEBD) ----  A kept (its PLA: N Z), X = 2 * message, C of
 // the priorities' CMP (current >= new)
 static void call_car_message_request(const Regs* in, Regs* out) {
-  uint16_t current = rom16(0x83A0A4 + (uint32_t)(uint16_t)(rd16((uint16_t)(in->d + 0x33)) << 1));
-  uint16_t wanted = rom16(0x83A0A4 + (uint32_t)(uint16_t)(in->a << 1));
+  uint16_t current = rom16(tg3000_rom(0x83A0A4) + (uint32_t)(uint16_t)(rd16((uint16_t)(in->d + 0x33)) << 1));
+  uint16_t wanted = rom16(tg3000_rom(0x83A0A4) + (uint32_t)(uint16_t)(in->a << 1));
   car_message_request(in->d, in->a);
   out->a = in->a;
   out->x = (uint16_t)(in->a << 1);
@@ -1078,8 +1078,8 @@ static void fuzz_car_message_request(Regs* r, uint8_t* ram, uint32_t (*rnd)(void
 
 // ---- race_message_request_0233 / _02e6 ($82:9BC9, $82:9BE5) ----  as car_message_request
 static void raceMessageOut(const Regs* in, Regs* out, uint32_t slot, void (*fn)(uint16_t)) {
-  uint16_t current = rom16(0x83A0A4 + (uint32_t)(uint16_t)(rd16(slot) << 1));
-  uint16_t wanted = rom16(0x83A0A4 + (uint32_t)(uint16_t)(in->a << 1));
+  uint16_t current = rom16(tg3000_rom(0x83A0A4) + (uint32_t)(uint16_t)(rd16(slot) << 1));
+  uint16_t wanted = rom16(tg3000_rom(0x83A0A4) + (uint32_t)(uint16_t)(in->a << 1));
   fn(in->a);
   out->a = in->a;
   out->x = (uint16_t)(in->a << 1);
@@ -1111,7 +1111,7 @@ static void call_track_entry_bounds(const Regs* in, Regs* out) {
   out->a = rd16(DP + 0x26);
   out->x = idx;
   setNZ16(out, out->a);
-  setAdc16(out, rom16(0x8380D2 + (uint32_t)idx), rd16(DP + 0x28));
+  setAdc16(out, rom16(tg3000_rom(0x8380D2) + (uint32_t)idx), rd16(DP + 0x28));
 }
 static void fuzz_track_entry_bounds(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
@@ -1150,11 +1150,11 @@ static void call_car_clear_53(const Regs* in, Regs* out) {
 // ---- block_copy_7f2000 ($80:E8B5) ----  A = the length word's high byte : the last byte,
 // X and Y past the block; N clear and Z set by the last DEC
 static void call_block_copy_7f2000(const Regs* in, Regs* out) {
-  uint16_t len = bus_rd16((0x81D419 + (uint32_t)in->y) & 0xFFFFFF);
+  uint16_t len = bus_rd16((tg3000_rom(0x81D419) + (uint32_t)in->y) & 0xFFFFFF);
   out->x = in->x;
   out->y = in->y;
   block_copy_7f2000(in->d, &out->x, &out->y);
-  out->a = (uint16_t)((len & 0xFF00) | bus_rd8((0x81D419 + (uint32_t)(uint16_t)(out->y - 1)) & 0xFFFFFF));
+  out->a = (uint16_t)((len & 0xFF00) | bus_rd8((tg3000_rom(0x81D419) + (uint32_t)(uint16_t)(out->y - 1)) & 0xFFFFFF));
   out->n = false;
   out->z = true;
 }
@@ -1231,7 +1231,7 @@ static bool run_track_object_bump(uint16_t dp) { track_object_bump(dp); return f
 static void call_track_object_bump(const Regs* in, Regs* out) {
   uint16_t v = objectX(), base = rd16((uint16_t)(in->d + 0x06)), kind = rd16(0x011C);
   uint16_t d = (uint16_t)(v - base);
-  uint16_t c = (uint16_t)(d - bus_rd16(((d & 0x8000) ? 0x8380CC : 0x8380CE) + (uint32_t)kind));
+  uint16_t c = (uint16_t)(d - bus_rd16(((d & 0x8000) ? tg3000_rom(0x8380CC) : tg3000_rom(0x8380CE)) + (uint32_t)kind));
   bool within = (d & 0x8000) ? !(c & 0x8000) : (c & 0x8000) != 0;
   uint16_t side = rd16((uint16_t)(in->d + 0x1A));
   Regs s;
@@ -1359,7 +1359,7 @@ static void call_text_lines_copy(const Regs* in, Regs* out) {
   uint16_t n = rd16(DP + 0x56), y = 0, x = 0, last = 0;
   for(uint16_t k = 0, p = rd16(DP + 0x54); k < n; k++, p = (uint16_t)(p + 0x10)) {
     x = p;
-    while(rom8(0x8A9DEE + (uint32_t)y) != 0) { x++; y++; }
+    while(rom8(tg3000_rom(0x8A9DEE) + (uint32_t)y) != 0) { x++; y++; }
     y++;
     last = p;
   }
@@ -1447,7 +1447,7 @@ static void fuzz_race_section_seek(Regs* r, uint8_t* ram, uint32_t (*rnd)(void))
 // ---- row_copy_6a33 / _6b33 ($85:82D8, $85:82FA) ----  A = the last word, X kept (N Z of
 // its PLX), Y = $20, C set (CPY), V of the ADC that found the row
 static void rowCopyOut(const Regs* in, Regs* out, void (*fn)(uint16_t, uint16_t)) {
-  uint16_t base = bus_rd16(0x8384B1 + (uint32_t)in->x), from = (uint16_t)(in->a + base);
+  uint16_t base = bus_rd16(tg3000_rom(0x8384B1) + (uint32_t)in->x), from = (uint16_t)(in->a + base);
   fn(in->a, in->x);
   out->a = bus_rd16(0x7F0000 + (uint32_t)(uint16_t)(from + 0x1E));
   out->x = in->x;
@@ -1523,7 +1523,7 @@ static void call_block_c4_build(const Regs* in, Regs* out) {
   uint16_t at = rd16((uint16_t)(in->d + 0xC4));
   block_c4_build(in->d);
   out->a = 0x0040;
-  out->x = 0xB2F2;
+  out->x = (uint16_t)(tg3000_rom16(0x80B2D2) + 0x0020);  // the second MVN's source end
   out->y = at;
   setAdc16(out, at, 0x0060);
   out->n = out->z = false;
@@ -1564,7 +1564,7 @@ static void call_variant_offsets_add(const Regs* in, Regs* out) {
   (void)in;
   bool v2 = (rd8(0x03DC) & 0x0F) == 2;
   uint16_t count = v2 ? 4 : 0x0A;
-  uint32_t table = v2 ? 0x8A9DB5 : 0x8A9D8D;
+  uint32_t table = v2 ? tg3000_rom(0x8A9DB5) : tg3000_rom(0x8A9D8D);
   variant_offsets_add();
   uint16_t last = (uint16_t)(count - 1), y = (uint16_t)(rd8(0x0446 + (uint32_t)last) << 1);
   uint16_t add = rom16(table + (uint32_t)(uint16_t)(last << 1)), sum = rd16(0x041C + (uint32_t)y);
@@ -1604,7 +1604,7 @@ static void fuzz_palettes_load_8a(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
 // ---- track_map_load ($85:9D7B) ----  filled: A = $3FFF, X = $1040 (C Z set by the CPX, N
 // clear), V as on entry; unpacked: decompress's exit (as call_decompress)
 static void call_track_map_load(const Regs* in, Regs* out) {
-  bool filled = (bus_rd16(0x85A439 + (uint32_t)rd16(0x047B)) & 0x8000) && rd8(0x039C);
+  bool filled = (bus_rd16(tg3000_rom(0x85A439) + (uint32_t)rd16(0x047B)) & 0x8000) && rd8(0x039C);
   uint16_t end = 0, len = track_map_load(in->d, &end);
   if(filled) {
     out->a = 0x3FFF;
@@ -1635,7 +1635,7 @@ static void fuzz_track_map_load(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 // ADC), X = 4 * the entry count, Y = 0 (N clear and Z set by the last DEY)
 static void call_track_segments_load(const Regs* in, Regs* out) {
   track_segments_load(in->d);
-  uint16_t count = (uint16_t)(bus_rd16(0x85A008 + (uint32_t)(uint16_t)(rd16(0x047B) << 1)) >> 2);
+  uint16_t count = (uint16_t)(bus_rd16(tg3000_rom(0x85A008) + (uint32_t)(uint16_t)(rd16(0x047B) << 1)) >> 2);
   uint16_t last = (uint16_t)(4 * (count - 1)), sum = rd16(0x4F33 + (uint32_t)last);
   uint16_t prev = count > 1 ? rd16(0x4F33 + (uint32_t)(uint16_t)(last - 4)) : 0;
   out->a = sum;
@@ -1698,7 +1698,7 @@ static void fuzz_sprite_slots_six(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
 // ---- tiles_planar_upload ($8A:8CB7) ----  upload_vram_now's exit (A = $1801), then X =
 // the entry X (N Z of its PLX), Y = $6FE0; C V of the ADC that found the graphic
 static void tilesPlanarOut(const Regs* in, Regs* out, void (*fn)(uint16_t, uint16_t), uint16_t vram) {
-  uint16_t base = bus_rd16(0x8384B1 + (uint32_t)in->x);
+  uint16_t base = bus_rd16(tg3000_rom(0x8384B1) + (uint32_t)in->x);
   fn(in->a, in->x);
   out->a = 0x1801;
   out->x = in->x;
@@ -1721,8 +1721,8 @@ static void fuzz_tiles_planar_upload(Regs* r, uint8_t* ram, uint32_t (*rnd)(void
 // clear), X = the second map, Y = $7800; C V of the last ADC #$400 of the map words
 static void call_track_backdrop_load(const Regs* in, Regs* out) {
   track_backdrop_load(in->d);
-  const uint32_t x = (uint16_t)((bus_rd8(0x84A66C + (uint32_t)rd16(0x047B)) << 2) << 1);
-  const uint16_t map1 = bus_rd16(0x85A34A + x), map2 = bus_rd16(0x85A34C + x);
+  const uint32_t x = (uint16_t)((bus_rd8(tg3000_rom(0x84A66C) + (uint32_t)rd16(0x047B)) << 2) << 1);
+  const uint16_t map1 = bus_rd16(tg3000_rom(0x85A34A) + x), map2 = bus_rd16(tg3000_rom(0x85A34C) + x);
   const uint16_t last = rd16(0x10000 + (uint32_t)(uint16_t)(map1 + 2 * 0x5FF));
   out->a = 0x1801;
   out->x = map2;
@@ -1749,7 +1749,7 @@ static void call_race_positions_update(const Regs* in, Regs* out) {
   if(p2 != old2) {
     out->a = (uint16_t)(p2 + 0x25);
     out->x = (uint16_t)(out->a << 1);
-    out->c = rom16(0x83A0A4 + (uint32_t)(uint16_t)(slot2 << 1)) >= rom16(0x83A0A4 + (uint32_t)out->x);
+    out->c = rom16(tg3000_rom(0x83A0A4) + (uint32_t)(uint16_t)(slot2 << 1)) >= rom16(tg3000_rom(0x83A0A4) + (uint32_t)out->x);
   } else {
     out->a = p2;
     out->c = true;
@@ -1939,7 +1939,7 @@ static void fuzz_mode1_player2_frame_setup(Regs* r, uint8_t* ram, uint32_t (*rnd
 static void call_scene_objects_place(const Regs* in, Regs* out) {
   (void)in;
   uint16_t sel = rd16(0x1536), x8 = (uint16_t)(sel << 3);
-  bool placing = (bus_rd16(0x8A9351 + (uint32_t)x8) & 0x0001) != 0;
+  bool placing = (bus_rd16(tg3000_rom(0x8A9351) + (uint32_t)x8) & 0x0001) != 0;
   // the last object's D+$7A, from the state before (the callees may move D+$7A on)
   uint16_t y84 = (uint16_t)-rd16(DP + 0x62);
   uint16_t last7a = (uint16_t)(((rd16(DP + 0x3C) >> 6) >> 1) + 0x0140 + (y84 >= 0x000B));
@@ -1970,7 +1970,7 @@ static void fuzz_scene_objects_place(Regs* r, uint8_t* ram, uint32_t (*rnd)(void
 static void resultOut(const Regs* in, Regs* out, bool tally, bool at) {
   uint16_t v = (uint16_t)(rd16(0x03DC) & 0x0300), x0 = at ? in->x : rd16(0x0444);
   uint16_t off = v == 0 ? 0 : v == 0x0100 ? 0x001C : 0x0044;
-  uint32_t t = v == 0 ? 0x85D501 : v == 0x0100 ? 0x85D530 : 0x85D55F;
+  uint32_t t = v == 0 ? tg3000_rom(0x85D501) : v == 0x0100 ? tg3000_rom(0x85D530) : tg3000_rom(0x85D55F);
   bool set = bus_rd8(t + (uint32_t)x0) != 0;
   uint16_t base = rd16(0x036C);
   if(at) {
@@ -1994,7 +1994,7 @@ static void resultOut(const Regs* in, Regs* out, bool tally, bool at) {
     return;
   }
   setAdc16(out, off, base);
-  out->a = out->x = bus_rd16(0x85D590 + (uint32_t)(uint16_t)(off + base));  // its LDA, then TAX
+  out->a = out->x = bus_rd16(tg3000_rom(0x85D590) + (uint32_t)(uint16_t)(off + base));  // its LDA, then TAX
   setNZ16(out, rd16(0x036E + (uint32_t)out->x));
 }
 static void call_result_slot_step(const Regs* in, Regs* out) { resultOut(in, out, false, false); }
@@ -2053,9 +2053,9 @@ static void carBlocksOut(const Regs* in, Regs* out, void (*fn)(uint16_t, uint16_
   // the last block's start, from the car
   uint16_t car = rd16(0x03A8 + (uint32_t)rd16((uint16_t)(in->d + 0x94))), start;
   if(fn == car_blocks_7f2000) start = (car & 0x8000) ? 0x00A8 : 0x00BE;
-  else start = rom16(0x81D3F1 + (uint32_t)(uint16_t)(((car & 0x8000) ? 0x0013 : car) << 1));
-  uint16_t len = bus_rd16((0x81D419 + (uint32_t)start) & 0xFFFFFF);
-  out->a = (uint16_t)((len & 0xFF00) | bus_rd8((0x81D419 + (uint32_t)(uint16_t)(out->y - 1)) & 0xFFFFFF));
+  else start = rom16(tg3000_rom(0x81D3F1) + (uint32_t)(uint16_t)(((car & 0x8000) ? 0x0013 : car) << 1));
+  uint16_t len = bus_rd16((tg3000_rom(0x81D419) + (uint32_t)start) & 0xFFFFFF);
+  out->a = (uint16_t)((len & 0xFF00) | bus_rd8((tg3000_rom(0x81D419) + (uint32_t)(uint16_t)(out->y - 1)) & 0xFFFFFF));
   out->n = false;
   out->z = true;
   if(!(fn == car_blocks_7f2000 && (car & 0x8000))) out->c = false;
@@ -2084,7 +2084,7 @@ static void fuzz_track_next(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   uint16_t v = (uint16_t)rnd();
   wr16ram(ram, 0x03DC, v);
-  uint32_t list = (v & 0x0300) == 0x0100 ? 0x8ACADE : (v & 0x0300) == 0x0200 ? 0x8ACB01 : 0x8ACAC4;
+  uint32_t list = (v & 0x0300) == 0x0100 ? tg3000_rom(0x8ACADE) : (v & 0x0300) == 0x0200 ? tg3000_rom(0x8ACB01) : tg3000_rom(0x8ACAC4);
   wr16ram(ram, 0x0444, rom8(list + rnd() % 20));
 }
 
@@ -2214,7 +2214,7 @@ static void call_player_names_put(const Regs* in, Regs* out) {
     out->c = true;  // CMP #2 of 3-15
   } else if((dc & 0x0030) == 0x0010) {
     namePutModel(out, 0x81037E, 0x0010, &line);
-    namePutModel(out, 0x8A9B7D, 0x0010, &line);
+    namePutModel(out, tg3000_rom(0x8A9B7D), 0x0010, &line);
   } else {
     if(dc & 0x0010) namePutModel(out, 0x81037E, (uint16_t)(dc >> 5), &line);
     if(dc & 0x0020) namePutModel(out, 0x8103AD, (uint16_t)(dc >> 6), &line);
@@ -2288,7 +2288,7 @@ static void shakeOut(uint16_t onAt, uint16_t at, uint16_t itemAt, void (*run)(vo
   setNZ16(out, out->a);
   out->c = s >= 0x00B0;
   // X = the pick: the table word's offset (both tables are 3 words; find it)
-  uint32_t t = s >= 0x00B0 ? 0x82913F : 0x829139;
+  uint32_t t = s >= 0x00B0 ? tg3000_rom(0x82913F) : tg3000_rom(0x829139);
   for(uint16_t k = 0; k < 6; k += 2) if(rom16(t + k) == out->a) { out->x = k; break; }
 }
 static void call_shake_step(const Regs* in, Regs* out) { (void)in; shakeOut(0x0231, 0x1F18, 0x0397, shake_step, out); }
@@ -2320,7 +2320,7 @@ static void call_track_objects_stream(const Regs* in, Regs* out) {
     uint16_t kind = rd16(0x5B94 + (uint32_t)x), slot = rd8(0x5B93 + (uint32_t)x);
     if(kind) {
       bool high = (kind & 0xFF00) != 0;
-      uint16_t t = bus_rd16((high ? 0x86AC36 : 0x86AE36) + (uint32_t)(uint16_t)(kind << 1));
+      uint16_t t = bus_rd16((high ? tg3000_rom(0x86AC36) : tg3000_rom(0x86AE36)) + (uint32_t)(uint16_t)(kind << 1));
       if(!t) x = (uint16_t)(kind << 1);  // the empty entry's quirk
       if(t) {
         uint16_t off = bus_rd16((high ? 0x860022 : 0x86001E) + (uint32_t)t);
@@ -2358,7 +2358,7 @@ static void fuzz_track_objects_stream(Regs* r, uint8_t* ram, uint32_t (*rnd)(voi
       bool high = rnd() & 1;
       // high kinds below $29: $86:AC36 + 2 * (k << 8) stays in bank $86
       uint16_t k = (uint16_t)(1 + rnd() % (high ? 0x28 : 0x30));
-      uint16_t t = rom16((high ? 0x86AC36 : 0x86AE36) + (uint32_t)(uint16_t)((high ? (uint16_t)(k << 8) : k) << 1));
+      uint16_t t = rom16((high ? tg3000_rom(0x86AC36) : tg3000_rom(0x86AE36)) + (uint32_t)(uint16_t)((high ? (uint16_t)(k << 8) : k) << 1));
       // an empty entry (the quirk: the next record is counted from 2 * kind) only for low
       // kinds, with a record there that ends it; a high kind's 2 * kind is far away
       if(t >= 0x8000 || (t == 0 && !high)) {
@@ -2374,7 +2374,7 @@ static void fuzz_track_objects_stream(Regs* r, uint8_t* ram, uint32_t (*rnd)(voi
     }
     if(kind) {  // the source kept inside bank $7F, as the game's data keeps it (no DMA wrap)
       bool high = (kind & 0xFF00) != 0;
-      uint16_t t = rom16((high ? 0x86AC36 : 0x86AE36) + (uint32_t)(uint16_t)(kind << 1));
+      uint16_t t = rom16((high ? tg3000_rom(0x86AC36) : tg3000_rom(0x86AE36)) + (uint32_t)(uint16_t)(kind << 1));
       if(t) {
         uint16_t off = rom16((high ? 0x860022 : 0x86001E) + (uint32_t)t);
         uint16_t size = rom16((high ? 0x860024 : 0x860020) + (uint32_t)t);
@@ -2400,7 +2400,7 @@ static void call_mode1_track_objects_stream2(const Regs* in, Regs* out) {
     uint16_t kind = rd16(0x5B94 + (uint32_t)x), slot = rd8(0x5B93 + (uint32_t)x);
     if(kind) {
       bool high = (kind & 0xFF00) != 0;
-      uint16_t t = bus_rd16((high ? 0x86AC36 : 0x86AE36) + (uint32_t)(uint16_t)(kind << 1));
+      uint16_t t = bus_rd16((high ? tg3000_rom(0x86AC36) : tg3000_rom(0x86AE36)) + (uint32_t)(uint16_t)(kind << 1));
       if(!t) x = (uint16_t)(kind << 1);  // the empty entry's quirk
       if(t) {
         uint16_t off = bus_rd16((high ? 0x860022 : 0x86001E) + (uint32_t)t);
@@ -2440,7 +2440,7 @@ static void fuzz_mode1_track_objects_stream2(Regs* r, uint8_t* ram, uint32_t (*r
       bool high = rnd() & 1;
       // high kinds below $29: $86:AC36 + 2 * (k << 8) stays in bank $86
       uint16_t k = (uint16_t)(1 + rnd() % (high ? 0x28 : 0x30));
-      uint16_t t = rom16((high ? 0x86AC36 : 0x86AE36) + (uint32_t)(uint16_t)((high ? (uint16_t)(k << 8) : k) << 1));
+      uint16_t t = rom16((high ? tg3000_rom(0x86AC36) : tg3000_rom(0x86AE36)) + (uint32_t)(uint16_t)((high ? (uint16_t)(k << 8) : k) << 1));
       // an empty entry (the quirk: the next record is counted from 2 * kind) only for low
       // kinds, with a record there that ends it; a high kind's 2 * kind is far away
       if(t >= 0x8000 || (t == 0 && !high)) {  // (two-race-34: a low kind's empty entry too)
@@ -2456,7 +2456,7 @@ static void fuzz_mode1_track_objects_stream2(Regs* r, uint8_t* ram, uint32_t (*r
     }
     if(kind) {  // the source kept inside bank $7F, as the game's data keeps it (no DMA wrap)
       bool high = (kind & 0xFF00) != 0;
-      uint16_t t = rom16((high ? 0x86AC36 : 0x86AE36) + (uint32_t)(uint16_t)(kind << 1));
+      uint16_t t = rom16((high ? tg3000_rom(0x86AC36) : tg3000_rom(0x86AE36)) + (uint32_t)(uint16_t)(kind << 1));
       if(t) {
         uint16_t off = rom16((high ? 0x860022 : 0x86001E) + (uint32_t)t);
         uint16_t size = rom16((high ? 0x860024 : 0x860020) + (uint32_t)t);
@@ -2502,7 +2502,7 @@ static void call_results_text_build(const Regs* in, Regs* out) {
   uint16_t y = 0, len = 0;
   for(uint16_t k = 0; k < lines; k++) {
     len = 0;
-    while(rom8(0x8A9DEE + (uint32_t)(uint16_t)(y + len))) len++;
+    while(rom8(tg3000_rom(0x8A9DEE) + (uint32_t)(uint16_t)(y + len))) len++;
     y = (uint16_t)(y + len + 1);
   }
   out->a = rd16(DP + 0x54);
@@ -2669,7 +2669,7 @@ static void fuzz_track_snap(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   uint16_t dc = (uint16_t)rnd();
   wr16ram(ram, 0x03DC, dc);
-  uint32_t list = (dc & 0x0300) == 0x0100 ? 0x8ACADE : (dc & 0x0300) == 0x0200 ? 0x8ACB01 : 0x8ACAC4;
+  uint32_t list = (dc & 0x0300) == 0x0100 ? tg3000_rom(0x8ACADE) : (dc & 0x0300) == 0x0200 ? tg3000_rom(0x8ACB01) : tg3000_rom(0x8ACAC4);
   uint16_t pick = rom8(list + rnd() % 20);
   wr16ram(ram, 0x0444, (uint16_t)(pick - ((rnd() & 1) ? rnd() % 3 : 0)));
   wr16ram(ram, 0x038E, (rnd() & 1) ? (uint16_t)(0x5000 | (bcd4(rnd) & 0x0FFF)) : bcd4(rnd));
@@ -2768,7 +2768,7 @@ static void fuzz_track_rows_build(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
   static uint16_t marker = 0;
   if(!marker)
     for(uint32_t a = 0x848000; a < 0x84FFF0 && !marker; a++)
-      if(rom16(a + 4) == 0xF8F3) marker = (uint16_t)a;
+      if(rom16(a + 4) == tg3000_rom16(0x85F8F3)) marker = (uint16_t)a;
   wr16ram(ram, DP + 0x98, (rnd() & 1) && marker ? (uint16_t)(marker + 10) : (uint16_t)(0x9000 + (rnd() % 0x400) * 10));
   wr16ram(ram, 0x1F28, (uint16_t)(rnd() % 0x200));
   wr16ram(ram, 0x1F2A, (uint16_t)(rnd() % 0x200));
@@ -2912,7 +2912,7 @@ static void fuzz_window_curve_build(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)
 // X = $20, Y = 0; C V of the last blue: V of its SBC, C the bit its second ASL shifted out
 static void call_palette_fade_60(const Regs* in, Regs* out) {
   palette_fade_60(in->a);
-  const uint16_t s = rd16(DP + 0x14), b = bus_rd16(0x81DB8C + 0x1E);
+  const uint16_t s = rd16(DP + 0x14), b = bus_rd16(tg3000_rom(0x81DB8C) + 0x1E);
   Regs t;
   setSbc16(&t, b, s);
   const uint16_t v = b >= s ? (uint16_t)(b - s) : 0;
@@ -2961,7 +2961,7 @@ static void call_hdma_coldata_setup(const Regs* in, Regs* out) {
 static void call_hdma_title_setup(const Regs* in, Regs* out) {
   hdma_title_setup();
   out->a = 0x0DA1;
-  out->x = 0x891C;
+  out->x = (uint16_t)(tg3000_rom16(0x8A890F) + 0x000D);  // the second MVN's source end
   out->y = 0x0D2D;
   out->n = true;
   out->z = false;
@@ -3050,7 +3050,7 @@ static void call_hdma_window_setup(const Regs* in, Regs* out) {
 // that ended it: N set, Z clear), C V kept
 static void call_text_tiles_put_0(const Regs* in, Regs* out) {
   text_tiles_put_0();
-  out->a = bus_rd16(0x8AC8E4 + 0xC0);
+  out->a = bus_rd16(tg3000_rom(0x8AC8E4) + 0xC0);
   out->x = 0xFFFF;
   out->y = 0x00C2;
   out->n = true;
@@ -3118,7 +3118,7 @@ static void call_car_pair_contact(const Regs* in, Regs* out) {
   }
   // contact: what the flags need, before the C changes it
   const uint16_t mode = rd16(0x03DC) & 0x0003;
-  const uint16_t sx = mode ? bus_rd16(0x81FE16 + (uint32_t)(uint16_t)((x / 0x35) << 1)) : (x ? 0xFFFF : 0);
+  const uint16_t sx = mode ? bus_rd16(tg3000_rom(0x81FE16) + (uint32_t)(uint16_t)((x / 0x35) << 1)) : (x ? 0xFFFF : 0);
   const uint32_t gap = (rd16(0xFAC1 + (uint32_t)y) | (uint32_t)rd16(0xFAC3 + (uint32_t)y) << 16) -
                        (rd16(0xFAC1 + (uint32_t)x) | (uint32_t)rd16(0xFAC3 + (uint32_t)x) << 16);
   const uint16_t fy = rd16(0xFABB + (uint32_t)y);
@@ -3199,12 +3199,12 @@ static void fuzz_car_pair_contact(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
 static bool fd8aHits(uint16_t dp, uint16_t a) {
   if(rd16(0x0120) & 0x8000) return false;
   const uint16_t kind = rd16(0x011C), d = (uint16_t)(a - rd16((uint16_t)(dp + 0x06)));
-  if(!(d & 0x8000) ? !((uint16_t)(d - bus_rd16(0x8380CE + kind)) & 0x8000)
-                   : ((uint16_t)(d - bus_rd16(0x8380CC + kind)) & 0x8000) != 0)
+  if(!(d & 0x8000) ? !((uint16_t)(d - bus_rd16(tg3000_rom(0x8380CE) + kind)) & 0x8000)
+                   : ((uint16_t)(d - bus_rd16(tg3000_rom(0x8380CC) + kind)) & 0x8000) != 0)
     return false;
   const uint16_t e = (uint16_t)(rd16(0x012A) - bus_rd16(0x81012C));
-  return !(e & 0x8000) ? ((uint16_t)(e - bus_rd16(0x83826E + kind)) & 0x8000) != 0
-                       : !((uint16_t)(e - bus_rd16(0x83826C + kind)) & 0x8000);
+  return !(e & 0x8000) ? ((uint16_t)(e - bus_rd16(tg3000_rom(0x83826E) + kind)) & 0x8000) != 0
+                       : !((uint16_t)(e - bus_rd16(tg3000_rom(0x83826C) + kind)) & 0x8000);
 }
 static bool run_track_object_test_sides(uint16_t dp) {
   wr16(0x012A, heldPos);
@@ -3326,7 +3326,7 @@ static void fuzz_race_hud_sprites(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
   for(uint32_t i = 0; i < n; i++) {
     const uint32_t e = 0x0700 + 10 * i;
     wr16ram(ram, e, (uint16_t)(1 + rnd() % 0x100));
-    wr16ram(ram, e + 4, (rnd() & 1) ? 0xC272 : 0xC2F2);
+    wr16ram(ram, e + 4, (rnd() & 1) ? tg3000_rom16(0x81C272) : tg3000_rom16(0x81C2F2));
     wr16ram(ram, e + 6, (uint16_t)(rnd() % 0x180));
     wr16ram(ram, e + 8, (uint16_t)(rnd() % 0x1000));
   }
@@ -3379,16 +3379,16 @@ static bool sceneryAdcV(uint16_t a, uint16_t b) {
   return (~(a ^ b) & (a ^ s) & 0x8000) != 0;
 }
 static void call_scenery_build(const Regs* in, Regs* out) {
-  uint16_t y = bus_rd16(0x81C3D0 + (uint32_t)(uint16_t)(bus_rd8(0x84A240 + (uint32_t)rd16(0x0444)) << 1));
+  uint16_t y = bus_rd16(tg3000_rom(0x81C3D0) + (uint32_t)(uint16_t)(bus_rd8(tg3000_rom(0x84A240) + (uint32_t)rd16(0x0444)) << 1));
   const uint16_t mask = rd16(0x036A);
   uint16_t bit = 1;
   bool c = false, v = in->v;
   for(;;) {
-    const uint16_t kind = bus_rd16(0x81C3E8 + (uint32_t)y);
+    const uint16_t kind = bus_rd16(tg3000_rom(0x81C3E8) + (uint32_t)y);
     if(kind == 0) break;
     if(kind & 0x8000) {
-      const uint16_t col8 = (uint16_t)(bus_rd16(0x81C3EA + (uint32_t)y) << 3);
-      v = sceneryAdcV(col8, bus_rd16(0x81CAE2 + (uint32_t)(kind & 0x7FFF)));
+      const uint16_t col8 = (uint16_t)(bus_rd16(tg3000_rom(0x81C3EA) + (uint32_t)y) << 3);
+      v = sceneryAdcV(col8, bus_rd16(tg3000_rom(0x81CAE2) + (uint32_t)(kind & 0x7FFF)));
       c = (bit & 0x8000) != 0;
       bit = (uint16_t)(bit << 1);
       (void)mask;
@@ -3605,7 +3605,7 @@ static void call_title_fade_step(const Regs* in, Regs* out) {
 // a compressed stream from the ROM ($88:929A, the palettes' picture) copied to WRAM at
 // $7E:`at`, as the title's pictures lie there
 static void fuzzTitleStream(uint8_t* ram, uint32_t at) {
-  for(uint32_t i = 0; i < 0x1000; i++) ram[at + i] = rom8(0x88929A + i);
+  for(uint32_t i = 0; i < 0x1000; i++) ram[at + i] = rom8(tg3000_rom(0x88929A) + i);
 }
 // the frames around the uploads and the curve's start, the table pointing at a stream
 static void fuzz_title_frame_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
@@ -3662,12 +3662,12 @@ static void fuzz_menu_bar_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 // $20, X = the kind k): A = the last word it copied, X = k (N Z of it), Y = $20, C set, V
 // of its ADC of the base
 static void call_track_tiles_load(const Regs* in, Regs* out) {
-  const uint16_t k = bus_rd8(0x838410 + (uint32_t)in->a);
-  const uint16_t handler = bus_rd16(0x858025 + (uint32_t)(uint16_t)(rd16(0x047B) << 1));
+  const uint16_t k = bus_rd8(tg3000_rom(0x838410) + (uint32_t)in->a);
+  const uint16_t handler = (uint16_t)tg3000_rom_us(0x850000 | bus_rd16(tg3000_rom(0x858025) + (uint32_t)(uint16_t)(rd16(0x047B) << 1)));
   const bool rows = handler == 0x80F7 || handler == 0x8139;
   const uint16_t a6b = (rows && rd8(0x03CB)) ? 0x0020 : 0;
   track_tiles_load(in->a);
-  const uint16_t base = bus_rd16(0x8384B1 + (uint32_t)k), from = (uint16_t)(a6b + base);
+  const uint16_t base = bus_rd16(tg3000_rom(0x8384B1) + (uint32_t)k), from = (uint16_t)(a6b + base);
   out->a = bus_rd16(0x7F0000 + (uint32_t)(uint16_t)(from + 0x1E));
   out->x = k;
   out->y = 0x0020;
@@ -3687,15 +3687,15 @@ static void fuzz_track_tiles_load(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
 // k: N Z of it, Y = $20), which keeps C and V: those of upload_tiles_c680's ADC (its table
 // word + $20, plus the layout's offset)
 static void call_track_tiles_preview(const Regs* in, Regs* out) {
-  const uint16_t k = bus_rd8(0x838410 + (uint32_t)in->a);
-  const uint16_t handler = bus_rd16(0x8A8BED + (uint32_t)(uint16_t)(rd16(0x0444) << 1));
+  const uint16_t k = bus_rd8(tg3000_rom(0x838410) + (uint32_t)in->a);
+  const uint16_t handler = (uint16_t)tg3000_rom_us(0x8A0000 | bus_rd16(tg3000_rom(0x8A8BED) + (uint32_t)(uint16_t)(rd16(0x0444) << 1)));
   const uint16_t off = (handler == 0x8C5B || handler == 0x8C72) ? 0x0200 : 0x0220;
   track_tiles_preview(in->a);
   out->a = 0x7001;
   out->x = k;
   out->y = 0x0020;
   setNZ16(out, k);
-  const uint16_t t = (uint16_t)(rom16(0x8384B1 + (uint32_t)k) + 0x20);
+  const uint16_t t = (uint16_t)(rom16(tg3000_rom(0x8384B1) + (uint32_t)k) + 0x20);
   const uint32_t sum = (uint32_t)t + off;
   out->c = sum > 0xFFFF;
   out->v = (~(t ^ off) & (t ^ sum) & 0x8000) != 0;
@@ -3746,7 +3746,7 @@ static void call_vram_planes_build_wrong(const Regs* in, Regs* out) {
   dma_stream_kick(0x01);
   video_set_vram_address(0x0000);
   video_set_vram_increment(0x00);
-  dma_stream_setup(0, 0x08, 0x18, 0x8A88DD);
+  dma_stream_setup(0, 0x08, 0x18, tg3000_rom(0x8A88DD));
   dma_stream_size(0, 0x4000);
   dma_stream_kick(0x01);
   for(uint32_t i = 0; i < 6; i++) {
@@ -4525,7 +4525,7 @@ static void call_title_card_text(const Regs* in, Regs* out) {
   out->a = 0;
   out->x = 6;
   setNZ16(out, 0);
-  if(out->y > 0) out->c = rom8(0x8AC49B + out->y - 1) >= 0x80;
+  if(out->y > 0) out->c = rom8(tg3000_rom(0x8AC49B) + out->y - 1) >= 0x80;
   (void)in;
 }
 
@@ -4700,7 +4700,7 @@ static void call_bcd_digit_take(const Regs* in, Regs* out) {
 static void bcd_to_binary_cv(Regs* out, uint16_t lo, uint16_t hi) {
   uint16_t sum = 0;
   for(int i = 0; i < 5; i++) {
-    uint16_t digit = i < 4 ? (lo >> (4 * i)) & 0xF : hi & 0xF, w = rom16(0x8ACABA + 2 * i);
+    uint16_t digit = i < 4 ? (lo >> (4 * i)) & 0xF : hi & 0xF, w = rom16(tg3000_rom(0x8ACABA) + 2 * i);
     for(; digit != 0; digit--) {
       setAdc16(out, sum, w);
       sum = (uint16_t)(sum + w);
@@ -5435,7 +5435,7 @@ static void call_top_after_ticker(const Regs* in, Regs* out) {
 }
 static void call_top_after_title(const Regs* in, Regs* out) {
   (void)in;
-  const uint16_t group = rom8(0x84A240 + (uint32_t)rd16(0x0444)), was = rd16(0x0368);
+  const uint16_t group = rom8(tg3000_rom(0x84A240) + (uint32_t)rd16(0x0444)), was = rd16(0x0368);
   const bool two = rd16(0x03E2) & 0x0001;
   out->atEnd2 = top_after_title() == TOP_NEXT;
   // C: the CMP's (the same group, or $03E2 bit 0 skipping the test), else player_in_top5's (clear)
@@ -6021,7 +6021,7 @@ static void call_menu_controls_lines(const Regs* in, Regs* out) {
 }
 static void call_menu_controls_setup(const Regs* in, Regs* out) {
   menu_controls_setup(in->d, in->a);
-  out->a = rom16(0x81C1C3);
+  out->a = rom16(tg3000_rom(0x81C1C3));
   setNZ16(out, out->a);
   setSbc16(out, rd16(DP + 0x6C), 0x0900);
 }
@@ -6115,8 +6115,9 @@ static void call_champ_setup_fresh(const Regs* in, Regs* out) {
 }
 static void call_champ_records(const Regs* in, Regs* out) {
   champ_records(in->d);
-  out->a = 0x0087;
-  out->x = 0x8190;
+  const uint32_t src = tg3000_rom(0x878190);
+  out->a = (uint16_t)((src >> 16) & 0x00FF);
+  out->x = (uint16_t)src;
   out->y = (uint16_t)(rd16((uint16_t)(in->d + 0x5C)) + 0x3000);
   out->n = out->z = false;
   setAdc16(out, rd16((uint16_t)(in->d + 0x5C)), 0x3000);
@@ -6334,7 +6335,7 @@ static void call_vs_panel_sprite(const Regs* in, Regs* out) {
   vs_panel_sprite(in->x);
   out->a = 0x3002;
   setNZ16(out, out->a);
-  setAdc16(out, (uint16_t)(rom16(0x8AACDC + in->x) << 3), 7);
+  setAdc16(out, (uint16_t)(rom16(tg3000_rom(0x8AACDC) + in->x) << 3), 7);
 }
 static void call_vs_cursor_home(const Regs* in, Regs* out) {
   vs_cursor_home(in->x);
@@ -6364,7 +6365,7 @@ static void call_vs_letter_next(const Regs* in, Regs* out) {
     }
     col++;
     setAdc16(out, (uint16_t)(col * 7), row);
-    const uint8_t c = rom8(0x8AAFF1 + (uint16_t)(col * 7 + row));
+    const uint8_t c = rom8(tg3000_rom(0x8AAFF1) + (uint16_t)(col * 7 + row));
     out->c = c >= 0x20;
     if(c == 0x20) continue;
     out->c = c >= 0x3C;
@@ -6381,9 +6382,9 @@ static void call_vs_letter_next(const Regs* in, Regs* out) {
 }
 static void call_vs_cursor_column(const Regs* in, Regs* out) {
   vs_cursor_column(in->x);
-  out->a = rom16(0x8AAA8A + in->x);
+  out->a = rom16(tg3000_rom(0x8AAA8A) + in->x);
   setNZ16(out, out->a);
-  setAdc16(out, (uint16_t)(rd16((uint16_t)(0x0DB4 + in->x)) << 4), rom16(0x8AAA82 + in->x));
+  setAdc16(out, (uint16_t)(rd16((uint16_t)(0x0DB4 + in->x)) << 4), rom16(tg3000_rom(0x8AAA82) + in->x));
 }
 static void call_vs_caret_blink(const Regs* in, Regs* out) {
   const uint16_t state = rd16((uint16_t)(0x0DDC + in->x));
@@ -6458,9 +6459,9 @@ static void call_vs_cursor_step(const Regs* in, Regs* out) {
 }
 static void call_vs_letter_find(const Regs* in, Regs* out) {
   uint16_t y = 0;
-  while(rom8(0x8AAF57 + y) != (uint8_t)in->a) y = (uint16_t)(y + 3);
+  while(rom8(tg3000_rom(0x8AAF57) + y) != (uint8_t)in->a) y = (uint16_t)(y + 3);
   vs_letter_find(in->x, (uint8_t)in->a);
-  const uint8_t col = rom8(0x8AAF59 + y);
+  const uint8_t col = rom8(tg3000_rom(0x8AAF59) + y);
   out->a = (uint16_t)((in->a & 0xFF00) | col);
   out->y = (uint16_t)(y + 2);
   out->n = (col & 0x80) != 0;
@@ -6519,7 +6520,7 @@ static void call_vs_row_next(const Regs* in, Regs* out) {
     }
     row++;
     setAdc16(out, col7, row);
-    const uint8_t c = rom8(0x8AAFF1 + (uint16_t)(col7 + row));
+    const uint8_t c = rom8(tg3000_rom(0x8AAFF1) + (uint16_t)(col7 + row));
     out->c = c >= 0x20;
     if(c == 0x20) continue;
     out->c = c >= 0x3C;
@@ -6589,7 +6590,7 @@ static void call_vs_ready_check(const Regs* in, Regs* out) {
   }
 }
 static void call_vs_name_default(const Regs* in, Regs* out) {
-  const uint16_t name = rom16(0x8AA804 + in->x);
+  const uint16_t name = rom16(tg3000_rom(0x8AA804) + in->x);
   bool c = in->c;  // (the count loop's last compare)
   uint16_t n = 0;
   for(uint8_t ch; (ch = bus_rd8(0x8A0000 | (uint16_t)(name + n))) != 0; n++) c = ch >= (ch < 0x41 ? 0x41 : 0x5B) ? true : false;
@@ -6602,7 +6603,7 @@ static void call_vs_name_default(const Regs* in, Regs* out) {
     return;
   }
   uint16_t m = 0;
-  const uint16_t from = rom16(0x8AA814 + in->x);
+  const uint16_t from = rom16(tg3000_rom(0x8AA814) + in->x);
   while(bus_rd8(0x8A0000 | (uint16_t)(from + m)) != 0) m++;
   out->a = (uint16_t)(from & 0xFF00);
   out->y = m;
@@ -6613,7 +6614,7 @@ static void call_vs_name_default(const Regs* in, Regs* out) {
 static void call_vs_letter_width(const Regs* in, Regs* out) {
   vs_letter_width(in->x);
   const uint16_t y = rd16(DP + 0x4E);
-  const uint8_t c = rom8(0x8AAFF1 + y);
+  const uint8_t c = rom8(tg3000_rom(0x8AAFF1) + y);
   out->y = y;
   if(c == 0x73 || c == 0x64 || c == 0x65) {
     out->a = rd16(DP + 0x50);
@@ -6627,7 +6628,7 @@ static void call_vs_letter_width(const Regs* in, Regs* out) {
 static void fuzz_vs_name(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   r->x = (uint16_t)((rnd() % 4) * 2);
   wr16ram(ram, DP + 0x4E, (uint16_t)(rnd() % 35));
-  const uint16_t name = rom16(0x8AA804 + r->x);
+  const uint16_t name = rom16(tg3000_rom(0x8AA804) + r->x);
   if(name < 0x2000) {
     const int n = (int)(rnd() % 7);
     for(int i = 0; i < 6; i++) ram[name + i] = i < n ? (uint8_t)((rnd() & 1) ? 0x41 + rnd() % 26 : 0x20 + rnd() % 0x60) : 0;
@@ -6684,7 +6685,7 @@ static void call_vs_panel_marks_3(const Regs* in, Regs* out) { (void)in; vsMarks
 static void call_vs_name_key(const Regs* in, Regs* out) {
   const uint16_t x = in->x;
   const bool press = (rd16((uint16_t)(0x0DCC + x)) & 0xC0C0) != 0;
-  const bool end = rom8(0x8AAFF1 + rd16(DP + 0x4E)) == 0x65;
+  const bool end = rom8(tg3000_rom(0x8AAFF1) + rd16(DP + 0x4E)) == 0x65;
   // (END: vs_cursor_moving's SBC when it gets to compare the rows; then, once arrived,
   // vs_panel_text_clear's ADDs. V is unchanged on the other paths.)
   const bool rowsCompared = rd16((uint16_t)(0x0D88 + x)) == rd16((uint16_t)(0x0D80 + x)) &&
@@ -6737,7 +6738,7 @@ static void call_vs_car_info(const Regs* in, Regs* out) {
   out->n = false;
   out->z = out->c = true;
   if(same) return;
-  const uint16_t text = rom16(0x8ACE63 + (uint16_t)(col << 1));
+  const uint16_t text = rom16(tg3000_rom(0x8ACE63) + (uint16_t)(col << 1));
   uint16_t y = 0;
   while(bus_rd8(0x8A0000 | (uint16_t)(text + y)) != 0xFF) y++;
   out->y = y;
@@ -7064,11 +7065,11 @@ static void fuzz_vs_track_objects_stream(Regs* r, uint8_t* ram, uint32_t (*rnd)(
       while(!kind) {  // kinds whose entry points into ROM (others would read I/O space)
         const bool high = rnd() & 1;
         const uint16_t kk = (uint16_t)(1 + rnd() % (high ? 0x28 : 0x30));
-        const uint16_t t = rom16((high ? 0x86AC36 : 0x86AE36) + (uint32_t)(uint16_t)((high ? (uint16_t)(kk << 8) : kk) << 1));
+        const uint16_t t = rom16((high ? tg3000_rom(0x86AC36) : tg3000_rom(0x86AE36)) + (uint32_t)(uint16_t)((high ? (uint16_t)(kk << 8) : kk) << 1));
         if(t >= 0x8000) kind = high ? (uint16_t)(kk << 8) : kk;
       }
       const bool high = (kind & 0xFF00) != 0;
-      const uint16_t t = rom16((high ? 0x86AC36 : 0x86AE36) + (uint32_t)(uint16_t)(kind << 1));
+      const uint16_t t = rom16((high ? tg3000_rom(0x86AC36) : tg3000_rom(0x86AE36)) + (uint32_t)(uint16_t)(kind << 1));
       const uint16_t off = rom16((high ? 0x860022 : 0x86001E) + (uint32_t)t);
       const uint16_t size = rom16((high ? 0x860024 : 0x860020) + (uint32_t)t);
       const uint16_t base = rom16(0x860000 + (uint32_t)t);
@@ -7265,7 +7266,7 @@ static void call_mode1_sound(const Regs* in, Regs* out) {
 }
 static void call_mode1_track_build(const Regs* in, Regs* out) { (void)in; (void)out; mode1_track_build(); }
 static void call_mode1_track_map_load2(const Regs* in, Regs* out) {  // as track_map_load's
-  const bool filled = (bus_rd16(0x85A439 + (uint32_t)rd16(0x047B)) & 0x8000) && rd8(0x03CB);
+  const bool filled = (bus_rd16(tg3000_rom(0x85A439) + (uint32_t)rd16(0x047B)) & 0x8000) && rd8(0x03CB);
   uint16_t end = 0, len = mode1_track_map_load2(in->d, &end);
   if(filled) {  // (two-race-41: the fill's exit, as track_map_load's)
     out->a = 0x3FFF;
@@ -7695,7 +7696,7 @@ static void fuzz_vs_cars_ahead(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 static void fuzz_vs_letter(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)ram;
   r->x = (uint16_t)((rnd() % 4) * 2);
-  r->a = (uint16_t)((r->a & 0xFF00) | rom8(0x8AAF57 + (rnd() % 8) * 3));
+  r->a = (uint16_t)((r->a & 0xFF00) | rom8(tg3000_rom(0x8AAF57) + (rnd() % 8) * 3));
 }
 
 // the championship menu's pass ends at its button test: C V oam_finish_near's, or with down
@@ -7761,7 +7762,7 @@ static void call_race_start_end(const Regs* in, Regs* out) {
 }
 static void call_race_start_close(const Regs* in, Regs* out) {
   race_start_close(in->d);
-  out->a = 0xC5E0;
+  out->a = tg3000_rom16(0x80C5E0);
   out->n = true;
   out->z = false;
 }
@@ -7789,7 +7790,7 @@ static void call_race_start_setup(const Regs* in, Regs* out) {
   out->n = out->z = false;
 }
 static void call_race_start_setup_end(const Regs* in, Regs* out) {
-  const uint16_t arg = rom16(0x81CB14 + (uint32_t)(uint16_t)(rd16(0x0368) << 1));
+  const uint16_t arg = rom16(tg3000_rom(0x81CB14) + (uint32_t)(uint16_t)(rd16(0x0368) << 1));
   race_start_setup_end(in->a);
   uint16_t dx = (uint16_t)(((arg & 0xFF) << 8) - rd16(DP + 0x34));
   uint16_t ax = (dx & 0x8000) ? (uint16_t)-dx : dx;
@@ -7841,7 +7842,7 @@ static void call_menu_choice_lines(const Regs* in, Regs* out) {
 }
 static void call_menu_choice_panels(const Regs* in, Regs* out) {
   menu_choice_panels(in->d, in->a);
-  const uint16_t off = rom16(0x81BE08);
+  const uint16_t off = rom16(tg3000_rom(0x81BE08));
   out->a = 0x0200;
   out->x = (uint16_t)(rd16(DP + 0x5E) + off);
   out->y = (uint16_t)(rd16(DP + 0x5C) + 0x0060);
@@ -7930,7 +7931,7 @@ static void call_menu_controls_sprites(const Regs* in, Regs* out) {
   const uint16_t k = (uint16_t)((rd16(DP + 0x4C) >> 1) & 0xFFFE);
   out->x = k;
   out->y = rd16(DP + 0xC4);
-  out->a = rom16(0x81C1B3 + (uint32_t)k);
+  out->a = rom16(tg3000_rom(0x81C1B3) + (uint32_t)k);
   setNZ16(out, out->a);
   out->c = rd16(DP + 0x4C) & 1;
 }
@@ -7993,7 +7994,7 @@ static void call_shop_screen_graphics(const Regs* in, Regs* out) {
   out->z = true;
 }
 static void call_shop_screen_records(const Regs* in, Regs* out) {
-  const uint16_t step = rom16(0x818B38 + (uint32_t)rd16((uint16_t)(in->d + 0x92)));
+  const uint16_t step = rom16(tg3000_rom(0x818B38) + (uint32_t)rd16((uint16_t)(in->d + 0x92)));
   shop_screen_records(in->d);
   out->a = 0x0087;
   out->x = 0x8000;
@@ -8025,7 +8026,7 @@ static void call_shop_screen_frame_end(const Regs* in, Regs* out) {
 }
 static void call_shop_screen_close(const Regs* in, Regs* out) {
   shop_screen_close(in->d);
-  out->a = 0x89B2;
+  out->a = tg3000_rom16(0x8089B2);
   out->n = true;
   out->z = false;
   out->v = (rd16(in->d + 0x76) >> 14) & 1;
@@ -8118,7 +8119,7 @@ static void call_ticker_screen_wrong_carry(const Regs* in, Regs* out) {  // (neg
 }
 static void call_ticker_screen_show(const Regs* in, Regs* out) {
   out->c = ticker_screen_show(in->d, in->c);
-  out->a = 0x89B2;
+  out->a = tg3000_rom16(0x8089B2);
   out->n = true;
   out->z = false;
   out->v = (rd16((uint16_t)(in->d + 0x76)) >> 14) & 1;
@@ -8838,7 +8839,7 @@ static void call_sprite_number(const Regs* in, Regs* out) {
   out->x = value == 0 ? 0xFFFE : 0xFFFF;
   setNZ16(out, out->y);
   out->c = value == 0;
-  uint16_t w = rom8(0x8085E5 + 0x34 + (value & 0xF));
+  uint16_t w = rom8(tg3000_rom(0x8085E5) + 0x34 + (value & 0xF));
   setAdc16(out, w, (uint16_t)(out->y - w));
 }
 
@@ -8894,7 +8895,7 @@ static void call_shop_money_draw(const Regs* in, Regs* out) {
   out->x = value == 0 ? 0xFFFE : 0xFFFF;
   setNZ16(out, out->y);
   out->c = value == 0;
-  uint16_t w = rom8(0x8085E5 + 0x34 + (value & 0xF));
+  uint16_t w = rom8(tg3000_rom(0x8085E5) + 0x34 + (value & 0xF));
   setAdc16(out, w, (uint16_t)(out->y - w));
 }
 
@@ -8957,13 +8958,13 @@ static void call_menu_panel_sprites(const Regs* in, Regs* out) {
 }
 // menu_frame_sprites ends in sprite_group's JSR, then RTS: its outputs
 static void call_menu_frame_sprites(const Regs* in, Regs* out) {
-  const GroupWalk w = sprite_group_walk(0x81BF40);
+  const GroupWalk w = sprite_group_walk(tg3000_rom(0x81BF40));
   sprite_group_outputs(out, in, w, menu_frame_sprites(in->d));
 }
 
 // ---- ticker_sprite_draw ----  sprite_group's exit registers (its table at $81:CBB8)
 static void call_ticker_sprite_draw(const Regs* in, Regs* out) {
-  GroupWalk w = sprite_group_walk(0x81CBB8);
+  GroupWalk w = sprite_group_walk(tg3000_rom(0x81CBB8));
   sprite_group_outputs(out, in, w, ticker_sprite_draw(in->d));
 }
 
@@ -9729,7 +9730,7 @@ static uint16_t pwGridY(uint32_t (*rnd)(void)) {
 // ---- the password read back ($8A:BCEA, $8A:BD25) ----
 static uint16_t pwAlphabetIndex(uint8_t ch) {
   uint16_t y = 0;
-  while(bus_rd8(0x8ABC5F + (uint32_t)y) != ch) y++;
+  while(bus_rd8(tg3000_rom(0x8ABC5F) + (uint32_t)y) != ch) y++;
   return y;
 }
 static uint16_t pwTypedLength(void) {
@@ -9793,11 +9794,11 @@ static void call_password_unpack(const Regs* in, Regs* out) {
   out->a = bus_rd16(field);
   out->x = 0xFFFA;
   setNZ16(out, out->x);
-  const uint16_t shift = (uint16_t)(rom16(0x8ACF65) & 0x00FF);
+  const uint16_t shift = (uint16_t)(rom16(tg3000_rom(0x8ACF65)) & 0x00FF);
   out->y = shift;
   // the carry of the last asl_n: the width's mask (password_bits_pull leaves it in D+$46) shifted
   bool carry;
-  const uint16_t width = (uint16_t)(rom16(0x8ACF65) >> 8);
+  const uint16_t width = (uint16_t)(rom16(tg3000_rom(0x8ACF65)) >> 8);
   const uint16_t mask = (uint16_t)(width >= 16 ? 0xFFFF : (1u << width) - 1);
   (void)asl_n(mask, shift, &carry);
   out->c = carry;
@@ -9840,15 +9841,15 @@ static void call_password_code_find(const Regs* in, Regs* out) {
   if(handler) {
     uint16_t x = 0;  // the index after the matching entry's handler word
     for(;;) {
-      const uint16_t h = rom16(0x8ACDAB + (uint32_t)x);
+      const uint16_t h = rom16(tg3000_rom(0x8ACDAB) + (uint32_t)x);
       x = (uint16_t)(x + 2);
       if(h == handler) break;
-      while(rom8(0x8ACDAB + (uint32_t)x)) x++;
+      while(rom8(tg3000_rom(0x8ACDAB) + (uint32_t)x)) x++;
       x++;
     }
     setNZ16(out, x);
     out->c = true;
-    wr16((uint16_t)(in->sp - 1), 0xB3A1);
+    wr16((uint16_t)(in->sp - 1), tg3000_rom16(0x8AB3A1));
     return;
   }
   out->n = false;
@@ -9863,12 +9864,12 @@ static void fuzz_password_code_find(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)
     uint16_t x = 0, n = (uint16_t)(1 + rnd() % 16);
     for(uint16_t k = 0; k < n; k++) {  // the n-th entry
       x = (uint16_t)(x + 2);
-      while(rom8(0x8ACDAB + (uint32_t)x)) x++;
+      while(rom8(tg3000_rom(0x8ACDAB) + (uint32_t)x)) x++;
       x++;
     }
     x = (uint16_t)(x + 2);
     uint16_t y = 0;
-    for(; rom8(0x8ACDAB + (uint32_t)x + y); y++) ram[0x0D40 + y] = (uint8_t)(rom8(0x8ACDAB + (uint32_t)x + y) ^ 0x9A);
+    for(; rom8(tg3000_rom(0x8ACDAB) + (uint32_t)x + y); y++) ram[0x0D40 + y] = (uint8_t)(rom8(tg3000_rom(0x8ACDAB) + (uint32_t)x + y) ^ 0x9A);
     ram[0x0D40 + y] = 0;
     if((rnd() & 3) == 0 && y > 0) ram[0x0D40 + rnd() % y] ^= 1;  // a near miss
   }
@@ -9979,12 +9980,12 @@ static void call_shop_buy_list9(const Regs* in, Regs* out) { call_shop_buy_upgra
 // the DEC), X the entry, C/V of the ADC that made it. The switch from the word to a handler
 // is not compared here: each handler's row checks its own C
 static void call_shop_buy_dispatch(const Regs* in, Regs* out) {
-  const uint16_t base = rom16(0x81A892 + (uint32_t)(uint16_t)(rd16(DP + 0x48) << 1));
+  const uint16_t base = rom16(tg3000_rom(0x81A892) + (uint32_t)(uint16_t)(rd16(DP + 0x48) << 1));
   const uint16_t rows = (uint16_t)(rd16(DP + 0x4A) << 4);
   out->a = (uint16_t)(shop_buy_handler(in->d) - 1);
   setNZ16(out, out->a);
   // its two pushes, the RTS trick: the return to its own RTS, then the handler's address - 1
-  wr16((uint16_t)(in->sp - 1), 0x9051);
+  wr16((uint16_t)(in->sp - 1), tg3000_rom16(0x809051));
   wr16((uint16_t)(in->sp - 3), out->a);
   out->x = (uint16_t)(rows + base);
   setAdc16(out, rows, base);
@@ -10055,7 +10056,7 @@ static void fuzz_shop_panel_upload(Regs* r, uint8_t* ram, uint32_t (*rnd)(void))
 
 // the shop's item table: list $48 (1-6), row 0-4
 static uint16_t shopEntryAt(uint16_t d, uint16_t row) {  // (two-race-9: on the entry's D)
-  return (uint16_t)((row << 4) + rom16(0x81A892 + (uint32_t)(uint16_t)(rd16(d + 0x48) << 1)));
+  return (uint16_t)((row << 4) + rom16(tg3000_rom(0x81A892) + (uint32_t)(uint16_t)(rd16(d + 0x48) << 1)));
 }
 // lists 1-5 have 5 rows; list 6 has one (its rows 1-4 read past the table: texts of up to
 // 64 KB that the MVN would copy over the I/O registers)
@@ -10070,7 +10071,7 @@ static void fuzz_shop_item(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 
 // as type_text_switch's adapter: A = 9; X = the picture's table word
 static void call_shop_item_picture(const Regs* in, Regs* out) {
-  out->x = rom16(0x81A89D + (uint32_t)shopEntryAt(in->d, rd16(in->d + 0x4C)));
+  out->x = rom16(tg3000_rom(0x81A89D) + (uint32_t)shopEntryAt(in->d, rd16(in->d + 0x4C)));
   shop_item_picture(in->d);
   out->a = 9;
   setNZ16(out, 9);
@@ -10078,8 +10079,8 @@ static void call_shop_item_picture(const Regs* in, Regs* out) {
 
 // after the MVN: A = $FFFF, X and Y past the block; PLB of $81 sets N
 static void call_shop_item_text(const Regs* in, Regs* out) {
-  uint16_t text = rom16(0x81A895 + (uint32_t)shopEntryAt(in->d, rd16(in->d + 0x4A)));
-  uint16_t size = rom16(0x81A894 + (uint32_t)text), src = rom16(0x81A892 + (uint32_t)text);
+  uint16_t text = rom16(tg3000_rom(0x81A895) + (uint32_t)shopEntryAt(in->d, rd16(in->d + 0x4A)));
+  uint16_t size = rom16(tg3000_rom(0x81A894) + (uint32_t)text), src = rom16(tg3000_rom(0x81A892) + (uint32_t)text);
   uint16_t dest = (uint16_t)(rd16(in->d + 0xC4) + 0x0100);
   shop_item_text(in->d);
   out->a = 0xFFFF;
@@ -10124,8 +10125,8 @@ static void call_shop_gauge(const Regs* in, Regs* out) { (void)in; (void)out; sh
 // C and V from its last ADC
 static void call_shop_item_price(const Regs* in, Regs* out) {
   uint16_t base = rd16(in->d + 0x14);
-  uint16_t price = rom16(0x81A89B + (uint32_t)shopEntryAt(in->d, rd16(in->d + 0x4A)));
-  uint32_t value = (uint32_t)rom16(0x81A88E + (uint32_t)price) << 16 | rom16(0x81A890 + (uint32_t)price);
+  uint16_t price = rom16(tg3000_rom(0x81A89B) + (uint32_t)shopEntryAt(in->d, rd16(in->d + 0x4A)));
+  uint32_t value = (uint32_t)rom16(tg3000_rom(0x81A88E) + (uint32_t)price) << 16 | rom16(tg3000_rom(0x81A890) + (uint32_t)price);
   uint16_t shift = shop_item_price(in->d);
   uint16_t end = rd16(in->d + 0x74);
   uint8_t post = rd8((uint16_t)(0x0900 + end - 4)), pre = (uint8_t)(post - (uint8_t)shift);
@@ -10230,7 +10231,7 @@ static void call_shop_item_dispatch_view(const Regs* in, Regs* out) { (void)out;
 // upload for lists 0 and 6-8, two for the rest)
 static void call_shop_item_dispatch_panel(const Regs* in, Regs* out) {
   uint16_t list = rd16(in->d + 0x48);
-  uint16_t entry = (uint16_t)((rd16(in->d + 0x4A) << 4) + rom16(0x81A892 + (uint32_t)(uint16_t)(list << 1)));
+  uint16_t entry = (uint16_t)((rd16(in->d + 0x4A) << 4) + rom16(tg3000_rom(0x81A892) + (uint32_t)(uint16_t)(list << 1)));
   uint16_t i = rd16(in->d + 0x8C), base = rd16(in->d + 0x8A);
   if(list >= 1 && list <= 5) i = (uint16_t)(((i + 2) & 0x3F) + base);  // the first upload's slot
   shop_item_dispatch_panel(in->d);
@@ -10262,8 +10263,8 @@ static void call_shop_item_panel_6(const Regs* in, Regs* out) { shopItemPanelOut
 // vram_queue_push_dp's fuzz
 static void fuzz_shop_item_panel(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   const uint16_t list = (uint16_t)(rnd() % 11);
-  const uint16_t entry = (uint16_t)(((list == 0 || list >= 6) ? 0 : (rnd() % 5) << 4) + rom16(0x81A892 + (uint32_t)(uint16_t)(list << 1)));
-  r->y = rom16(0x81A89B + (uint32_t)entry);
+  const uint16_t entry = (uint16_t)(((list == 0 || list >= 6) ? 0 : (rnd() % 5) << 4) + rom16(tg3000_rom(0x81A892) + (uint32_t)(uint16_t)(list << 1)));
+  r->y = rom16(tg3000_rom(0x81A89B) + (uint32_t)entry);
   wr16ram(ram, DP + 0x5C, (uint16_t)rnd());
   wr16ram(ram, DP + 0x5E, (uint16_t)rnd());
   // as the panel dispatch's fuzzer: the ring's base a multiple of $40 (the game's)
@@ -10327,8 +10328,8 @@ static uint16_t sbcDecimal16(uint16_t a, uint16_t b, bool carry, bool* v) {
 // can pay: N, V, Z of the high word's decimal SBC (its borrow from the low word's CMP)
 static void call_shop_item_affordable(const Regs* in, Regs* out) {
   (void)in;
-  uint16_t entry = (uint16_t)((rd16(DP + 0x4A) << 4) + rom16(0x81A892 + (uint32_t)(uint16_t)(rd16(DP + 0x48) << 1)));
-  const uint32_t price = 0x81A892 + (uint32_t)rom16(0x81A89B + (uint32_t)entry);
+  uint16_t entry = (uint16_t)((rd16(DP + 0x4A) << 4) + rom16(tg3000_rom(0x81A892) + (uint32_t)(uint16_t)(rd16(DP + 0x48) << 1)));
+  const uint32_t price = tg3000_rom(0x81A892) + (uint32_t)rom16(tg3000_rom(0x81A89B) + (uint32_t)entry);
   bool v, low = rd16(DP + 0x52) >= rom16(price - 2);
   uint16_t high = sbcDecimal16(rd16(DP + 0x54), rom16(price - 4), low, &v);
   out->c = shop_item_affordable(in->d);
@@ -10346,8 +10347,8 @@ static void fuzz_shop_item_affordable(Regs* r, uint8_t* ram, uint32_t (*rnd)(voi
   uint16_t list = (uint16_t)(rnd() % 9);
   wr16ram(ram, DP + 0x48, list);
   wr16ram(ram, DP + 0x4A, (uint16_t)(list == 0 || list >= 6 ? 0 : rnd() % 5));
-  uint16_t entry = (uint16_t)((ram[DP + 0x4A] << 4) + rom16(0x81A892 + (uint32_t)(uint16_t)(list << 1)));
-  const uint32_t price = 0x81A892 + (uint32_t)rom16(0x81A89B + (uint32_t)entry);
+  uint16_t entry = (uint16_t)((ram[DP + 0x4A] << 4) + rom16(tg3000_rom(0x81A892) + (uint32_t)(uint16_t)(list << 1)));
+  const uint32_t price = tg3000_rom(0x81A892) + (uint32_t)rom16(tg3000_rom(0x81A89B) + (uint32_t)entry);
   uint32_t cost = (uint32_t)rom16(price - 4) << 16 | rom16(price - 2);
   uint32_t money;
   do {  // a random BCD amount, kept if it pays
@@ -10366,10 +10367,10 @@ static void call_shop_item_icon_draw(const Regs* in, Regs* out) { (void)out; sho
 static void call_shop_panel_blank(const Regs* in, Regs* out) {
   uint16_t x = rd16(in->d + 0x5E);
   shop_panel_blank(in->d);
-  out->a = 0xB149;
+  out->a = tg3000_rom16(0x80B149);
   out->x = (uint16_t)(x + 16);
   out->y = 0;
-  setNZ16(out, 0xB149);
+  setNZ16(out, out->a);
 }
 // A = 0, X = D+$5E + 18, Y = 0 (N clear, Z set by the DEY), C set by the CMP that matched
 static void call_shop_panel_clear(const Regs* in, Regs* out) {
@@ -10459,7 +10460,7 @@ static void fuzz_shop_level_marks(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
 static void shopItemIconOut(const Regs* in, Regs* out, void (*fn)(uint16_t, bool), uint16_t field, uint16_t icons) {
   uint16_t i = rd16(in->d + 0x8C), base = rd16(in->d + 0x8A), step = rd16(in->d + 0x44);
   uint16_t level = (uint16_t)(rd16(0x0393 + (uint32_t)field + rd16(in->d + 0x94)) & 0x007F);
-  GroupWalk w = sprite_group_walk(0x7E0000 | rom16(0x810000 + (uint32_t)icons + (uint32_t)(uint16_t)(level << 1)));
+  GroupWalk w = sprite_group_walk(0x7E0000 | rom16(tg3000_rom(0x810000 | (uint32_t)icons) + (uint32_t)(uint16_t)(level << 1)));
   fn(in->d, in->c);
   if(in->c) {
     setAdc16(out, (uint16_t)((i + 2) & 0x3F), base);
@@ -10475,7 +10476,7 @@ static void call_shop_item_icon_1(const Regs* in, Regs* out) { shopItemIconOut(i
 static void shopItemIconOutB(const Regs* in, Regs* out, void (*fn)(uint16_t, bool), int field, uint16_t icons) {
   const uint16_t i = rd16(DP + 0x8C), base = rd16(DP + 0x8A), step = rd16(DP + 0x44);
   const uint16_t level = field < 0 ? 0 : (uint16_t)(rd16(0x0393 + (uint32_t)field + rd16(DP + 0x94)) & 0x007F);
-  const uint16_t group = field < 0 ? 0x4F6A : rom16(0x810000 + (uint32_t)icons + (uint32_t)(uint16_t)(level << 1));
+  const uint16_t group = field < 0 ? 0x4F6A : rom16(tg3000_rom(0x810000 | (uint32_t)icons) + (uint32_t)(uint16_t)(level << 1));
   GroupWalk w = sprite_group_walk(0x7E0000 | group);
   fn(in->d, in->c);
   if(in->c) {
@@ -10512,17 +10513,17 @@ static void shopItemDispatchOut(const Regs* in, Regs* out, bool upload) {
   static const uint16_t icons[10] = {0xBC2E, 0xBC52, 0xBC76, 0xBCBE, 0xBC9A, 0xBCFA, 0xBCF6, 0xBCF2, 0xBCFE, 0xBD02};
   static const uint16_t fields[10] = {0, 1, 2, 3, 4, 5, 6, 7, 9, 8};
   uint16_t list = rd16(in->d + 0x48);
-  uint16_t entry = (uint16_t)((rd16(in->d + 0x4A) << 4) + rom16(0x81A892 + (uint32_t)(uint16_t)(list << 1)));
+  uint16_t entry = (uint16_t)((rd16(in->d + 0x4A) << 4) + rom16(tg3000_rom(0x81A892) + (uint32_t)(uint16_t)(list << 1)));
   uint16_t i = rd16(in->d + 0x8C), base = rd16(in->d + 0x8A), step = rd16(in->d + 0x44);
   uint16_t field = list ? fields[list - 1] : 0;
   uint16_t level = list ? (uint16_t)(rd16(0x0393 + (uint32_t)field + rd16(in->d + 0x94)) & 0x007F) : 0;
-  uint16_t group = list ? rom16(0x810000 + (uint32_t)icons[list - 1] + (uint32_t)(uint16_t)(level << 1)) : 0x4F6A;
+  uint16_t group = list ? rom16(tg3000_rom(0x810000 | (uint32_t)icons[list - 1]) + (uint32_t)(uint16_t)(level << 1)) : 0x4F6A;
   GroupWalk w = sprite_group_walk(0x7E0000 | group);
   if(upload) shop_item_dispatch_upload(in->d);
   else shop_item_dispatch_icon(in->d);
   if(upload) {
     if(list == 0 || (list >= 6 && level == 0)) {  // no upload: V of the entry's ADC, C of the SEC
-      setAdc16(out, (uint16_t)(rd16(in->d + 0x4A) << 4), rom16(0x81A892 + (uint32_t)(uint16_t)(list << 1)));
+      setAdc16(out, (uint16_t)(rd16(in->d + 0x4A) << 4), rom16(tg3000_rom(0x81A892) + (uint32_t)(uint16_t)(list << 1)));
       out->c = true;
     }
     else setAdc16(out, (uint16_t)((i + 2) & 0x3F), base);
@@ -10578,9 +10579,9 @@ static void fuzz_shop_item_view_of(Regs* r, uint8_t* ram, uint32_t (*rnd)(void),
   for(int tries = 0; tries < 64; tries++) {
     fuzz_shop_item(r, ram, rnd);
     uint16_t list = (uint16_t)(ram[DP + 0x48] | ram[DP + 0x49] << 8), row = (uint16_t)(ram[DP + 0x4A] | ram[DP + 0x4B] << 8);
-    uint16_t entry = (uint16_t)((row << 4) + rom16(0x81A892 + (uint32_t)(uint16_t)(list << 1)));
-    r->y = rom16(0x81A8A1 + (uint32_t)entry);
-    if(rom16(0x81A897 + (uint32_t)entry) == view) break;
+    uint16_t entry = (uint16_t)((row << 4) + rom16(tg3000_rom(0x81A892) + (uint32_t)(uint16_t)(list << 1)));
+    r->y = rom16(tg3000_rom(0x81A8A1) + (uint32_t)entry);
+    if((uint16_t)tg3000_rom_us(0x800000 | rom16(tg3000_rom(0x81A897) + (uint32_t)entry)) == view) break;
   }
   wr16ram(ram, DP + 0x16, (uint16_t)rnd());
   wr16ram(ram, DP + 0xC4, (uint16_t)(0x0100 + (rnd() % 0x10) * 0x40));  // as fuzz_shop_bars: off the direct page
@@ -10603,8 +10604,8 @@ static void fuzz_shop_item_view_k(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
   wr16ram(ram, DP + 0x48, 9);
   wr16ram(ram, DP + 0x4A, 0);
   wr16ram(ram, DP + 0x4C, 0);
-  const uint16_t entry = rom16(0x81A892 + 2 * 9);
-  r->y = rom16(0x81A8A1 + (uint32_t)entry);
+  const uint16_t entry = rom16(tg3000_rom(0x81A892) + 2 * 9);
+  r->y = rom16(tg3000_rom(0x81A8A1) + (uint32_t)entry);
   wr16ram(ram, DP + 0x16, (uint16_t)rnd());
   wr16ram(ram, DP + 0xC4, (uint16_t)(0x0100 + (rnd() % 0x10) * 0x40));
   wr16ram(ram, DP + 0x3E, (rnd() & 7) == 0 ? 0x7FFF : (uint16_t)(rnd() % 0x60));
@@ -10616,8 +10617,8 @@ static void fuzz_shop_item_view_l(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
   wr16ram(ram, DP + 0x48, 10);
   wr16ram(ram, DP + 0x4A, 0);
   wr16ram(ram, DP + 0x4C, 0);
-  const uint16_t entry = rom16(0x81A892 + 2 * 10);
-  r->y = rom16(0x81A8A1 + (uint32_t)entry);
+  const uint16_t entry = rom16(tg3000_rom(0x81A892) + 2 * 10);
+  r->y = rom16(tg3000_rom(0x81A8A1) + (uint32_t)entry);
   wr16ram(ram, DP + 0x16, (uint16_t)rnd());
   wr16ram(ram, DP + 0xC4, (uint16_t)(0x0100 + (rnd() % 0x10) * 0x40));
   wr16ram(ram, DP + 0x3E, (rnd() & 7) == 0 ? 0x7FFF : (uint16_t)(rnd() % 0x60));
@@ -10710,7 +10711,7 @@ static void fuzz_shop_item_view_g(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
   fuzz_shop_item_view_of(r, ram, rnd, 0xA2CB);  // the bars and the rest
   wr16ram(ram, DP + 0x48, 0);
   wr16ram(ram, DP + 0x4A, 0);
-  r->y = rom16(0x81A8A1 + (uint32_t)rom16(0x81A892));
+  r->y = rom16(tg3000_rom(0x81A8A1) + (uint32_t)rom16(tg3000_rom(0x81A892)));
 }
 
 // the icon: its step anywhere in 0-15 or done (bit 15), the position, D+$76 and the colour
@@ -10752,7 +10753,7 @@ static void fuzz_shop_item_icon_b(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
 static void fuzz_shop_item_icon_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   static const uint16_t icons[] = {0xBC2E, 0xBC52, 0xBC76, 0xBCBE, 0xBC9A};
   fuzz_shop_item_icon(r, ram, rnd);
-  r->x = rom16(0x810000 + (uint32_t)icons[rnd() % 5] + (uint32_t)((rnd() % 6) << 1));
+  r->x = rom16(tg3000_rom(0x810000 | (uint32_t)icons[rnd() % 5]) + (uint32_t)((rnd() % 6) << 1));
 }
 static void fuzz_shop_item_view_f(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   fuzz_shop_item_view_of(r, ram, rnd, 0xA333);
@@ -10828,8 +10829,8 @@ static void fuzz_track_map_dot_position(Regs* r, uint8_t* ram, uint32_t (*rnd)(v
 static void call_track_map_dot_draw(const Regs* in, Regs* out) {
   (void)in;
   uint16_t column = rd16(0x0156), row = rd16(0x0158);
-  uint16_t base = rom16(0x838C65 + (column & 0xFFFE));
-  uint16_t at = (uint16_t)(2 * row + base), mask = rom16(0x838C55 + 2 * (column & 7));
+  uint16_t base = rom16(tg3000_rom(0x838C65) + (column & 0xFFFE));
+  uint16_t at = (uint16_t)(2 * row + base), mask = rom16(tg3000_rom(0x838C55) + 2 * (column & 7));
   track_map_dot_draw();
   out->a = rd16(0x230C + (uint32_t)at + 0x50 + 8);
   out->x = at;
@@ -11005,8 +11006,8 @@ static void call_track_object_in_reach(const Regs* in, Regs* out) {
   uint16_t v = (uint16_t)(rd8(0x8CB3 + (uint32_t)x) << 4);
   if(v & 0x0800) v |= 0xF000;
   uint16_t base = rd16((uint16_t)(in->d + 0x06)), d = (uint16_t)(v - base);
-  bool first = !(d & 0x8000) ? ((uint16_t)(d - bus_rd16(0x8380CE + kind)) & 0x8000) != 0
-                              : !((uint16_t)(d - bus_rd16(0x8380CC + kind)) & 0x8000);
+  bool first = !(d & 0x8000) ? ((uint16_t)(d - bus_rd16(tg3000_rom(0x8380CE) + kind)) & 0x8000) != 0
+                              : !((uint16_t)(d - bus_rd16(tg3000_rom(0x8380CC) + kind)) & 0x8000);
   uint16_t h = (uint16_t)(-(uint16_t)((rd8(0x8CB5 + (uint32_t)x) & 0xF0) >> 1));
   uint16_t sub = bus_rd16(0x81012C), e = (uint16_t)(h - sub);
   bool hit = calleeRun ? calleeRun(in->d) : track_object_in_reach(in->d);
@@ -11014,11 +11015,11 @@ static void call_track_object_in_reach(const Regs* in, Regs* out) {
   if(!first) {
     out->a = d;
     setSbc16(out, v, base);
-    setNZ16(out, (uint16_t)(d - bus_rd16((d & 0x8000) ? 0x8380CC + kind : 0x8380CE + kind)));
+    setNZ16(out, (uint16_t)(d - bus_rd16((d & 0x8000) ? tg3000_rom(0x8380CC) + kind : tg3000_rom(0x8380CE) + kind)));
   } else {
     out->a = e;
     setSbc16(out, h, sub);
-    setNZ16(out, (uint16_t)(e - bus_rd16((e & 0x8000) ? 0x83826C + kind : 0x83826E + kind)));
+    setNZ16(out, (uint16_t)(e - bus_rd16((e & 0x8000) ? tg3000_rom(0x83826C) + kind : tg3000_rom(0x83826E) + kind)));
   }
   out->c = hit;
 }
@@ -11061,17 +11062,17 @@ static void call_track_object_hit(const Regs* in, Regs* out) {
   }
   if(!hit) {
     out->x = kind;
-    bool firstFails = !(d & 0x8000) ? !((uint16_t)(d - bus_rd16(0x8380CE + kind)) & 0x8000)
-                                     : ((uint16_t)(d - bus_rd16(0x8380CC + kind)) & 0x8000) != 0;
+    bool firstFails = !(d & 0x8000) ? !((uint16_t)(d - bus_rd16(tg3000_rom(0x8380CE) + kind)) & 0x8000)
+                                     : ((uint16_t)(d - bus_rd16(tg3000_rom(0x8380CC) + kind)) & 0x8000) != 0;
     Regs t;
     if(firstFails) {
       out->a = d;
       setSbc16(&t, a, base);
-      setNZ16(out, (uint16_t)(d - bus_rd16((d & 0x8000) ? 0x8380CC + kind : 0x8380CE + kind)));
+      setNZ16(out, (uint16_t)(d - bus_rd16((d & 0x8000) ? tg3000_rom(0x8380CC) + kind : tg3000_rom(0x8380CE) + kind)));
     } else {
       out->a = e;
       setSbc16(&t, pos, sub);
-      setNZ16(out, (uint16_t)(e - bus_rd16((e & 0x8000) ? 0x83826C + kind : 0x83826E + kind)));
+      setNZ16(out, (uint16_t)(e - bus_rd16((e & 0x8000) ? tg3000_rom(0x83826C) + kind : tg3000_rom(0x83826E) + kind)));
     }
     out->v = t.v;
     out->c = false;
@@ -11687,7 +11688,7 @@ static void call_mode1_hud_numbers(const Regs* in, Regs* out) {
   bool c = in->c, v = in->v, text = false;
   Regs t = *in;
   if(shown == next) c = true;
-  else if(rom16(0x83A0A4 + (uint32_t)(uint16_t)(next << 1)) >= rom16(0x83A0A4 + (uint32_t)(uint16_t)(shown << 1))) {
+  else if(rom16(tg3000_rom(0x83A0A4) + (uint32_t)(uint16_t)(next << 1)) >= rom16(tg3000_rom(0x83A0A4) + (uint32_t)(uint16_t)(shown << 1))) {
     text = true;
     textCentredLineCV(&t, (uint16_t)(next << 1), 0x4E95);
   } else c = false;
@@ -11708,7 +11709,7 @@ static void call_mode1_hud_digits(const Regs* in, Regs* out) {
   bool c = in->c, v = in->v, text = false;
   Regs t = *in;
   if(shown == next) c = true;
-  else if(rom16(0x83A0A4 + (uint32_t)(uint16_t)(next << 1)) >= rom16(0x83A0A4 + (uint32_t)(uint16_t)(shown << 1))) {
+  else if(rom16(tg3000_rom(0x83A0A4) + (uint32_t)(uint16_t)(next << 1)) >= rom16(tg3000_rom(0x83A0A4) + (uint32_t)(uint16_t)(shown << 1))) {
     text = true;
     textCentredLineCV(&t, (uint16_t)(next << 1), 0x4E95);
   } else c = false;
@@ -11801,7 +11802,7 @@ static void fuzz_car_track_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
     const uint32_t e = 0x8CB3 + (uint32_t)(uint16_t)((uint16_t)(at << 2) % (uint16_t)(laps << 2));
     uint16_t kind;
     do kind = (rnd() % 3 == 0) ? (rnd() & 1 ? 24 : 93) : (uint16_t)(1 + rnd() % 104);
-    while(rom16(0x837FFE + 2u * kind) == 0);
+    while(rom16((tg3000_rom(0x838000) - 2) + 2u * kind) == 0);
     if(rnd() % 4 == 0) wr16ram(ram, (uint16_t)e, 0);
     else {
       ram[e] = (uint8_t)rnd();
@@ -11869,7 +11870,7 @@ static void fuzz_player_segment_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void
   uint16_t c = (uint16_t)(ram[0x1E5E] | ram[0x1E5F] << 8);
   if(rnd() & 1) {
     static const uint16_t tables[] = {0xC1C1, 0xE171, 0xE675, 0xF257};
-    base = tables[rnd() % 4];
+    base = tg3000_rom16(0x840000 | (uint32_t)tables[rnd() % 4]);
     c = (uint16_t)(0x14 * (rnd() % 4));
     wr16ram(ram, 0x019C, base);
   }
@@ -11933,7 +11934,7 @@ static void fuzz_player2_segment_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(voi
   uint16_t c = (uint16_t)(ram[0x1E62] | ram[0x1E63] << 8);
   if(rnd() & 1) {
     static const uint16_t tables[] = {0xC1C1, 0xE171, 0xE675, 0xF257};
-    base = tables[rnd() % 4];
+    base = tg3000_rom16(0x840000 | (uint32_t)tables[rnd() % 4]);
     c = (uint16_t)(0x14 * (rnd() % 4));
     wr16ram(ram, 0x019C, base);
   }
@@ -12138,8 +12139,8 @@ static void call_track_setup_load(const Regs* in, Regs* out) {
   out->z = false;
   bool c = (rd16(0x03DC) & 0x0003) >= 2, v = false;
   const uint32_t x2 = (uint16_t)(rd16(0x047B) << 1);
-  const bool lookup = (rom16((rd8(0x039C) ? 0x85A3CC : 0x85A35E) + x2) & 0x8000) ||
-                      (rom16((rd8(0x03CB) ? 0x85A3CC : 0x85A35E) + x2) & 0x8000);
+  const bool lookup = (rom16((rd8(0x039C) ? tg3000_rom(0x85A3CC) : tg3000_rom(0x85A35E)) + x2) & 0x8000) ||
+                      (rom16((rd8(0x03CB) ? tg3000_rom(0x85A3CC) : tg3000_rom(0x85A35E)) + x2) & 0x8000);
   if(lookup) {
     const uint16_t w = rd16(0x5395), r = (uint16_t)(w - 0x8007);
     v = ((w ^ 0x8007) & (w ^ r) & 0x8000) != 0;
@@ -12155,7 +12156,7 @@ static void call_track_setup_load(const Regs* in, Regs* out) {
     if(kind == 0) continue;
     anyKind = true;
     lastWasFree = false;
-    const uint16_t x = rom16(0x86AE36 + 2u * kind);
+    const uint16_t x = rom16(tg3000_rom(0x86AE36) + 2u * kind);
     if(x == 0) continue;
     const uint16_t s = rom16(0x860000 + (uint32_t)x);
     if(seen[s]) continue;
@@ -12409,7 +12410,7 @@ __attribute__((unused)) static void fuzz_sprite_put_rows(Regs* r, uint8_t* ram, 
   const uint16_t slot = rom16(0x860000 + (uint32_t)d24);
   const uint16_t place = (uint16_t)(ram[0x6591 + (uint32_t)slot] | ram[0x6592 + (uint32_t)slot] << 8);
   const uint16_t row = (uint16_t)(ram[0x39EC + (uint32_t)d14] | ram[0x39ED + (uint32_t)d14] << 8);
-  const uint16_t set = (uint16_t)(rom16(0x848000 + (uint32_t)row) + d24);
+  const uint16_t set = (uint16_t)(rom16(tg3000_rom(0x848000) + (uint32_t)row) + d24);
   uint16_t x = (uint16_t)(place + rom16(0x860002 + (uint32_t)set));
   for(int list = 0; list < 2; list++) {
     // the first list empty half the time, so the second one fills the buffer too
@@ -12552,9 +12553,9 @@ static void fuzz_object_sprite(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   uint16_t x = 0;
   for(int tries = 0; tries < 200; tries++) {
     x = (uint16_t)(2 * (rnd() % 0x80));
-    if(rom16(0x86AF06 + (uint32_t)x) >= 0x8000) break;
+    if(rom16(tg3000_rom(0x86AF06) + (uint32_t)x) >= 0x8000) break;
   }
-  wr16ram(ram, DP + 0x24, rom16(0x86AF06 + (uint32_t)x));
+  wr16ram(ram, DP + 0x24, rom16(tg3000_rom(0x86AF06) + (uint32_t)x));
   fuzz_sprite_put_rows(r, ram, rnd);
   r->x = x;
   const uint16_t o = (uint16_t)(4 * (rnd() % 0x100));
@@ -12784,7 +12785,7 @@ static void fuzz_road_rows_build(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   uint16_t base = 0, seg = 0;
   uint32_t s = 0;
   for(int tries = 0; tries < 16; tries++) {  // a table and segment valid for this track (below)
-    base = tables[rnd() % 4];
+    base = tg3000_rom16(0x840000 | (uint32_t)tables[rnd() % 4]);
     seg = (uint16_t)(0x14 * (rnd() % 4));
     s = 0x840000 + (uint32_t)(uint16_t)(base + seg);
     bool ok = rom16(s) + 0x60 < laps;
@@ -12908,7 +12909,7 @@ static void fuzz_mode1_road_rows_view2(Regs* r, uint8_t* ram, uint32_t (*rnd)(vo
   uint16_t base = 0, seg = 0;
   uint32_t s = 0;
   for(int tries = 0; tries < 16; tries++) {  // a table and segment valid for this track (below)
-    base = tables[rnd() % 4];
+    base = tg3000_rom16(0x840000 | (uint32_t)tables[rnd() % 4]);
     seg = (uint16_t)(0x14 * (rnd() % 4));
     s = 0x840000 + (uint32_t)(uint16_t)(base + seg);
     bool ok = rom16(s) + 0x60 < laps;
@@ -13092,7 +13093,7 @@ static void call_mode1_window_view1(const Regs* in, Regs* out) {
   out->y = 0;
   out->n = true;
   out->z = false;
-  out->c = sum >= 0xA422;
+  out->c = sum >= tg3000_rom16(0x83A422);
   out->v = (~(e ^ 0x0011) & (e ^ sum) & 0x8000) != 0;
   out->db = 0x83;
 }
@@ -13116,7 +13117,7 @@ static void call_road_rows_stream(const Regs* in, Regs* out) {
   out->y = 0;
   out->n = true;
   out->z = false;
-  out->c = sum >= 0xA422;
+  out->c = sum >= tg3000_rom16(0x83A422);
   out->v = (~(e ^ 0x0011) & (e ^ sum) & 0x8000) != 0;
   out->db = 0x83;
 }
@@ -13448,7 +13449,7 @@ static void fuzz_scene_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   static const uint16_t states[] = {0x82CA, 0x82EC, 0x8322, 0x833D, 0x8361, 0x8393, 0x83D6, 0x8412, 0x843D, 0x856D};
   const uint16_t state = states[rnd() % 10];
-  wr16ram(ram, DP + 0x44, state);
+  wr16ram(ram, DP + 0x44, tg3000_rom16(0x8A0000 | (uint32_t)state));
   wr16ram(ram, DP + 0x48, rnd() % 5 == 0 ? (uint16_t)(1 + rnd() % 8) : 0);
   wr16ram(ram, DP + 0x46, state == 0x8361 ? (uint16_t)(2 * (rnd() % 0x12)) : rnd() & 1 ? (uint16_t)(1 + rnd() % 3) : (uint16_t)rnd());
   static const uint16_t speeds[] = {0x62, 0x63, 0x64, 0x65, 0xA9, 0xAA, 0, 1};
@@ -13479,7 +13480,7 @@ static void fuzz_scene_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 static void call_split_screen_setup(const Regs* in, Regs* out) {
   const uint16_t now = rd16(FRAME_COUNTER);
   split_screen_setup(rd16((uint32_t)(uint16_t)(in->sp + 1)), in->db);
-  out->a = 0xBC9B;
+  out->a = tg3000_rom16(0x80BC9B);
   out->x = 0;
   out->y = 0x02C2;
   out->n = true;
@@ -13527,8 +13528,8 @@ static void call_title_scene_load(const Regs* in, Regs* out) {
 // Shown: track_tiles_preview's A X Y C V (as its adapter), N set and Z clear (the PLB of $8A)
 static void call_track_preview_maybe(const Regs* in, Regs* out) {
   const uint16_t track = rd16(0x1536);
-  const uint16_t k = bus_rd8(0x838410 + (uint32_t)track);
-  const uint16_t handler = bus_rd16(0x8A8BED + (uint32_t)(uint16_t)(rd16(0x0444) << 1));
+  const uint16_t k = bus_rd8(tg3000_rom(0x838410) + (uint32_t)track);
+  const uint16_t handler = (uint16_t)tg3000_rom_us(0x8A0000 | bus_rd16(tg3000_rom(0x8A8BED) + (uint32_t)(uint16_t)(rd16(0x0444) << 1)));
   const uint16_t off = (handler == 0x8C5B || handler == 0x8C72) ? 0x0200 : 0x0220;
   if(!track_preview_maybe()) {
     out->a = 0;
@@ -13544,7 +13545,7 @@ static void call_track_preview_maybe(const Regs* in, Regs* out) {
   out->db = in->db;
   out->n = (in->db & 0x80) != 0;
   out->z = in->db == 0;
-  const uint16_t t = (uint16_t)(rom16(0x8384B1 + (uint32_t)k) + 0x20);
+  const uint16_t t = (uint16_t)(rom16(tg3000_rom(0x8384B1) + (uint32_t)k) + 0x20);
   const uint32_t sum = (uint32_t)t + off;
   out->c = sum > 0xFFFF;
   out->v = (~(t ^ off) & (t ^ sum) & 0x8000) != 0;
@@ -13565,7 +13566,7 @@ static void call_hud_markers_write(const Regs* in, Regs* out) {
   out->x = 4;
   out->y = 0x0157;
   out->c = true;
-  out->a = rd8(0x03A7) ? bus_rd16(0x83A502) : 0;
+  out->a = rd8(0x03A7) ? bus_rd16(tg3000_rom(0x83A502)) : 0;
   setNZ16(out, out->a);
 }
 // the badge's byte ($03A7) either way; the markers' bytes ($0398-$039B: the level bytes of
@@ -13583,12 +13584,12 @@ static void call_hud_markers_write_wrong(const Regs* in, Regs* out) {
   for(uint16_t i = 0; i < 4; i++)
     if(rd8(0x0398 + i) == 0) video_write_vram_word(at++, 0x0157);
   if(rd8(0x03A7) != 0)
-    for(uint16_t i = 0; i < 4; i++) video_write_vram_word((uint16_t)(0x7F45 + i), bus_rd16(0x83A4FC + 2 * (uint32_t)i));
+    for(uint16_t i = 0; i < 4; i++) video_write_vram_word((uint16_t)(0x7F45 + i), bus_rd16(tg3000_rom(0x83A4FC) + 2 * (uint32_t)i));
   (void)in;
   out->x = 4;
   out->y = 0x0157;
   out->c = true;
-  out->a = rd8(0x03A7) ? bus_rd16(0x83A502) : 0;
+  out->a = rd8(0x03A7) ? bus_rd16(tg3000_rom(0x83A502)) : 0;
   setNZ16(out, out->a);
 }
 
@@ -13742,9 +13743,9 @@ static void fuzz_player_car_frame(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) 
   } else if(scenario == 5) {  // the gear at its table's end, held (DD0F bit 0)
     for(int tries = 0; tries < 8; tries++) {
       const uint16_t k = (uint16_t)(1 + rnd() % 5);
-      if(rom16(0x86DD0F + 2 * (uint32_t)k) & 1) {
+      if(rom16(tg3000_rom(0x86DD0F) + 2 * (uint32_t)k) & 1) {
         wr16ram(ram, d + 0x1A, (uint16_t)(0x8000 | k));
-        wr16ram(ram, d + 0x3A, (uint16_t)(rom16(0x86DD03 + 2 * (uint32_t)k) - rnd() % 4));
+        wr16ram(ram, d + 0x3A, (uint16_t)(rom16(tg3000_rom(0x86DD03) + 2 * (uint32_t)k) - rnd() % 4));
         wr16ram(ram, d + 0x44, (uint16_t)(ram[d + 0x44] & ~0x40));
         ram[0x03DC] = (uint8_t)(ram[0x03DC] & ~0x03);
         break;
@@ -13835,7 +13836,7 @@ static bool rival_parts_in_rom(const uint8_t* ram, uint32_t c) {
     const uint16_t place = r == 0 ? (uint16_t)((ram[0x39EE] | ram[0x39EF] << 8) - 0x0080) : (uint16_t)(ram[0x39EC + r] | ram[0x39ED + r] << 8);
     const uint32_t frame = (uint16_t)((((ram[0xFAB5 + c] | ram[0xFAB6 + c] << 8) >> 1) & 0x007E) + place);
     for(uint32_t band = 0; band <= 12; band += 2) {
-      const uint16_t parts = (uint16_t)((ram[0x10000 + band] | ram[0x10001 + band] << 8) + rom16(0x849180 + frame));
+      const uint16_t parts = (uint16_t)((ram[0x10000 + band] | ram[0x10001 + band] << 8) + rom16(tg3000_rom(0x849180) + frame));
       if((uint16_t)(ram[0x10000 + parts] | ram[0x10000 + (uint16_t)(parts + 1)] << 8) < 0x8000) return false;
     }
   }
@@ -13923,7 +13924,7 @@ static void fuzz_vs_sprites(Regs* r, uint8_t* ram, uint32_t (*rnd)(void), unsign
   static uint8_t kinds[128];
   int nk = 0;
   for(unsigned kd = 1; kd < 0x68; kd++) {  // the VS table's kinds ($82:8000-$80CD; the one-player's follows)
-    const uint16_t h = (uint16_t)rom16(0x827FFE + 2 * kd);
+    const uint16_t h = (uint16_t)tg3000_rom_us(0x820000 | rom16(tg3000_rom(0x828000) + 2 * (kd - 1)));
     if(h == 0xDD3B || h == 0xDD69 || h == 0xDCEC || h == 0xDA46) kinds[nk++] = (uint8_t)kd;
   }
   static unsigned turn;
@@ -14299,7 +14300,7 @@ static void call_ending_text_char(const Regs* in, Regs* out) {
     out->c = true;  // CMP #$20 equal
     return;
   }
-  out->a = (uint16_t)(bus_rd16(0x81CCDB + (uint32_t)out->x) | rd16(DP + 0x86) | 0x2000);
+  out->a = (uint16_t)(bus_rd16(tg3000_rom(0x81CCDB) + (uint32_t)out->x) | rd16(DP + 0x86) | 0x2000);
   const uint16_t sum = (uint16_t)(at + 0x20);
   out->c = (uint32_t)at + 0x20 > 0xFFFF;
   out->v = (~(at ^ 0x0020) & (at ^ sum) & 0x8000) != 0;
@@ -14349,7 +14350,7 @@ static void fuzz_ending_ship_setup(Regs* r, uint8_t* ram, uint32_t (*rnd)(void))
   wr16ram(ram, DP + 0x62, (rnd() & 1) ? (uint16_t)(0x0210 + rnd() % 0x200) : (uint16_t)rnd());
 }
 static void ending_block_regs(const Regs* in, Regs* out) {  // ($D52D's exit for the block at A)
-  out->a = (uint16_t)(rom16(0x8AF5E6 + 62) | 0x0A00);
+  out->a = (uint16_t)(rom16(tg3000_rom(0x8AF5E6) + 62) | 0x0A00);
   out->x = 64;
   out->y = 0;
   out->n = false;
@@ -14371,7 +14372,7 @@ static void fuzz_ending_state_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void))
   (void)r;
   static const uint16_t states[5] = {0xD644, 0xD67D, 0xD260, 0xD436, 0xD44A};
   wr16ram(ram, DP + 0x40, (rnd() & 3) ? 0 : (uint16_t)rnd());
-  wr16ram(ram, DP + 0x44, states[rnd() % 5]);
+  wr16ram(ram, DP + 0x44, tg3000_rom16(0x8A0000 | (uint32_t)states[rnd() % 5]));
   static const uint16_t words[] = {0x3E, 0x46, 0x48, 0x4A, 0x5C, 0x60, 0x62, 0x74, 0x88};
   for(unsigned i = 0; i < sizeof words / sizeof words[0]; i++)
     wr16ram(ram, DP + words[i], (rnd() & 1) ? (uint16_t)(rnd() % 16) : (uint16_t)rnd());
@@ -14547,7 +14548,7 @@ static void fuzz_ending_graphics_load(Regs* r, uint8_t* ram, uint32_t (*rnd)(voi
 static void call_ending_credits(const Regs* in, Regs* out) {
   (void)in;
   ending_credits();
-  out->a = 0x8934;  // (LDA #$8934; the 8-bit STZ $420C after it moves no flag)
+  out->a = tg3000_rom16(0x808934);  // (LDA #$8934; the 8-bit STZ $420C after it moves no flag)
   out->n = true;
   out->z = false;
   out->c = true;    // the CMP #$FF that found the text's end (fade_out_wait keeps C)

@@ -262,6 +262,12 @@ static void shop_buy_finish(uint16_t dp, uint32_t at, uint8_t level, bool settle
   if(settle) shop_item_icon_settle(dp);
 }
 
+// The bought item's text ($80:B535; on the caller's direct page).
+static void shop_buy_text_switch(uint16_t dp) {
+  const uint32_t text = tg3000_rom(0x80B535);
+  type_text_switch_at(dp, (uint8_t)(text >> 16), (uint16_t)text);
+}
+
 // The buying of one part of the car, lists 1-5 (shop_buy_list1-5): the part's level byte at $0393 + `field` +
 // D+$94 (bit 7: bought here). Owned already: a sound, the icon shown and settled. Else the
 // money is taken; unless it covers the price (shop_item_affordable), sfx_error and out.
@@ -277,7 +283,7 @@ ShopBuyEnd shop_buy_part(uint16_t dp, uint16_t field, uint16_t height, bool pric
   const uint32_t at = 0x0393 + (uint32_t)field + rd16(dp + 0x94);
   if((rd16(at) & 0x007F) == rd16(dp + 0x4A)) {
     sfx_click_at(dp);
-    type_text_switch_at(dp, 0x80, 0xB535);
+    shop_buy_text_switch(dp);
     shop_item_show_icon(dp);
     if(settle) shop_item_icon_settle(dp);
     return SHOP_BUY_OWNED;
@@ -300,7 +306,7 @@ ShopBuyEnd shop_buy_part(uint16_t dp, uint16_t field, uint16_t height, bool pric
     return SHOP_BUY_SHORT;
   }
   sfx_confirm_at(dp);
-  type_text_switch_at(dp, 0x80, 0xB535);
+  shop_buy_text_switch(dp);
   shop_panel_rise(dp, height);
   shop_buy_finish(dp, at, (uint8_t)(rd8(dp + 0x4A) | 0x80), settle);
   return SHOP_BUY_BOUGHT;
@@ -325,7 +331,7 @@ ShopBuyEnd shop_buy_upgrade(uint16_t dp, uint16_t field, ShopMoneyFlags* f) {
   const uint32_t at = 0x0393 + (uint32_t)field + rd16(dp + 0x94);
   if((uint16_t)((rd16(at) & 0x007F) - 1) == rd16(dp + 0x4A)) {
     sfx_click_at(dp);
-    type_text_switch_at(dp, 0x80, 0xB535);
+    shop_buy_text_switch(dp);
     shop_item_show_icon(dp);
     shop_item_icon_settle(dp);
     return SHOP_BUY_OWNED;
@@ -338,10 +344,10 @@ ShopBuyEnd shop_buy_upgrade(uint16_t dp, uint16_t field, ShopMoneyFlags* f) {
       return SHOP_BUY_SHORT;
     }
     sfx_confirm_at(dp);
-    type_text_switch_at(dp, 0x80, 0xB535);
+    shop_buy_text_switch(dp);
     wr16(dp + 0x42, 0x00B4);
     wr16(dp + 0x44, 0x000F);
-    type_text_switch_at(dp, 0x80, 0xB535);
+    shop_buy_text_switch(dp);
     shop_item_show_icon(dp);
   } else {
     const uint16_t before = (uint16_t)(level - 1);
@@ -357,7 +363,7 @@ ShopBuyEnd shop_buy_upgrade(uint16_t dp, uint16_t field, ShopMoneyFlags* f) {
       return SHOP_BUY_SHORT;
     }
     sfx_confirm_at(dp);
-    type_text_switch_at(dp, 0x80, 0xB535);
+    shop_buy_text_switch(dp);
     shop_panel_rise(dp, 0x00B4);
   }
   shop_buy_finish(dp, at, (uint8_t)((uint8_t)(rd8(dp + 0x4A) + 1) | 0x80), true);
@@ -383,7 +389,7 @@ uint16_t shop_buy_handler(uint16_t dp) {
 }
 // TG3000_ROUTINE($80:9039) shop_buy_dispatch
 void shop_buy_dispatch(uint16_t dp) {
-  switch(shop_buy_handler(dp)) {
+  switch((uint16_t)tg3000_rom_us(0x800000 | shop_buy_handler(dp))) {  // (the table's word: the release's)
     case 0x930A: shop_buy_colour(dp); break;
     case 0x9053: shop_buy_list1(dp); break;
     case 0x9100: shop_buy_list2(dp); break;
@@ -828,14 +834,14 @@ static void shop_item_icon_from(uint16_t dp, bool upload, uint16_t field, uint16
                                 bool skipZero) {
   uint16_t level = (uint16_t)(rd16(0x0393 + (uint32_t)field + rd16(dp + 0x94)) & 0x007F);
   if(!upload) {
-    shop_item_icon_draw(dp, rom16(0x810000 + (uint32_t)icons + (uint32_t)(uint16_t)(level << 1)));
+    shop_item_icon_draw(dp, rom16(tg3000_rom(0x810000 | icons) + (uint32_t)(uint16_t)(level << 1)));
     return;
   }
   if(skipZero && level == 0) return;
   const uint32_t row = (uint32_t)(uint16_t)(level << 2);
   wr16(dp + 0x14, 0x007F);
-  vram_queue_push_dp(dp, rom16(0x810000 + (uint32_t)sizes + row),
-              (uint16_t)(rom16(0x810000 + (uint32_t)offsets + row) + rd16(dp + 0x5E) + 0x0900),
+  vram_queue_push_dp(dp, rom16(tg3000_rom(0x810000 | sizes) + row),
+              (uint16_t)(rom16(tg3000_rom(0x810000 | offsets) + row) + rd16(dp + 0x5E) + 0x0900),
               (uint16_t)(rd16(dp + 0x5C) + 0x1000));
 }
 static void shop_item_icon(uint16_t dp, bool upload, uint16_t field, uint16_t icons, uint16_t uploads) {
@@ -936,7 +942,7 @@ void shop_panel_blank(uint16_t dp) {
   for(uint32_t col = 0; col < 16; col += 2)
     for(uint32_t row = 0; row < 16; row++) wr16(SHOP_PANEL_MAP + (uint16_t)(0x0700 + row * 0x20 + x + col), 0xFFFF);
   wr16(dp + 0x4E, 0);
-  wr16(dp + 0xEC, 0xB149);
+  wr16(dp + 0xEC, tg3000_rom16(0x80B149));
 }
 
 // TG3000_ROUTINE($80:B149) shop_panel_frame
@@ -981,7 +987,7 @@ void shop_panel_frame(uint16_t dp) {
 // TG3000_ROUTINE($80:B10C) shop_panel_clear
 void shop_panel_clear(uint16_t dp) {
   for(;;) {
-    wr16(dp + 0xEC, 0xB94F);
+    wr16(dp + 0xEC, tg3000_rom16(0x80B94F));
     if(rd16(dp + 0x8C) == rd16(dp + 0x8E)) break;
     platform_wait_vblank();
   }
@@ -1021,7 +1027,7 @@ void shop_list_next(uint16_t dp) {
 
 static void shop_item_dispatch(uint16_t dp, bool upload) {
   uint16_t entry = shop_item_entry(dp, rd16(dp + 0x4A));
-  switch(rom16(0x81A8A3 + (uint32_t)entry)) {
+  switch((uint16_t)tg3000_rom_us(0x800000 | rom16(0x81A8A3 + (uint32_t)entry))) {  // (the release's word)
   case 0x9F5B: shop_item_icon_1(dp, upload); break;
   case 0x9F9A: shop_item_icon_2(dp, upload); break;
   case 0x9FD9: shop_item_icon_3(dp, upload); break;
@@ -1264,7 +1270,7 @@ void shop_item_view_j(uint16_t dp, uint16_t entry) {
   wr16(dp + 0x7C, entry);
   shop_item_group(dp, rd16(dp + 0x7C), 0, rd16(dp + 0x7A));
   uint16_t frame = (uint16_t)((rd16(dp + 0x40) >> 8) & 0x000F);
-  shop_view_group(dp, shop_view_x(dp, 0x50), rom16(0x81BD06 + (uint32_t)(uint16_t)(frame << 1)));
+  shop_view_group(dp, shop_view_x(dp, 0x50), rom16(tg3000_rom(0x81BD06) + (uint32_t)(uint16_t)(frame << 1)));
   shop_gauge_lines(dp);
   const uint32_t y = (uint16_t)(rd16(dp + 0xC4) + 0x0110);
   const uint32_t x = (uint16_t)(((rd16(dp + 0x40) >> 8) << 1) & 0x0006);
@@ -1284,7 +1290,7 @@ void shop_item_view_i(uint16_t dp, uint16_t entry) {
   shop_item_group(dp, rd16(dp + 0x7C), 0, rd16(dp + 0x7A));
   shop_view_group(dp, shop_view_x(dp, 0x50), 0x4686);
   uint16_t frame = (uint16_t)((rd16(dp + 0x40) >> 8) & 0x00FF);
-  shop_view_group(dp, shop_view_x(dp, 0x50), rom16(0x81BD26 + (uint32_t)(uint16_t)(frame << 1)));
+  shop_view_group(dp, shop_view_x(dp, 0x50), rom16(tg3000_rom(0x81BD26) + (uint32_t)(uint16_t)(frame << 1)));
   shop_view_spin(dp, 0x0F00);
   shop_item_stage_step(dp);
 }
@@ -1297,7 +1303,7 @@ void shop_item_view_h(uint16_t dp, uint16_t entry) {
   wr16(dp + 0x84, 0x257B);
   (void)shop_level_blocks(dp);
   uint16_t frame = (uint16_t)((rd16(dp + 0x40) >> 8) & 0x00FF);
-  shop_view_group(dp, shop_view_x(dp, 0x50), rom16(0x81BD44 + (uint32_t)(uint16_t)(frame << 1)));
+  shop_view_group(dp, shop_view_x(dp, 0x50), rom16(tg3000_rom(0x81BD44) + (uint32_t)(uint16_t)(frame << 1)));
   shop_view_group(dp, shop_view_x(dp, 0x50), 0x46BA);
   shop_view_spin(dp, 0x1E00);
   shop_item_stage_step(dp);
@@ -1311,7 +1317,7 @@ void shop_item_view_k(uint16_t dp, uint16_t entry) {
   wr16(dp + 0x7C, entry);
   shop_item_group(dp, rd16(dp + 0x7C), 0, rd16(dp + 0x7A));
   const uint16_t frame = (uint16_t)((rd16(dp + 0x40) >> 8) & 0x001E);
-  shop_view_group(dp, shop_view_x(dp, 0x50), rom16(0x81BD80 + (uint32_t)frame));
+  shop_view_group(dp, shop_view_x(dp, 0x50), rom16(tg3000_rom(0x81BD80) + (uint32_t)frame));
   shop_view_group(dp, shop_view_x(dp, 0x50), 0x47E2);
   wr16(dp + 0x40, (uint16_t)(rd16(dp + 0x40) + 0x0080));
   shop_item_stage_step(dp);  // (its $7FFF stop, $80:B045, is the same bytes as the other views')
@@ -1326,7 +1332,7 @@ void shop_item_view_l(uint16_t dp, uint16_t entry) {
   wr16(dp + 0x7C, entry);
   shop_item_group(dp, rd16(dp + 0x7C), 0, rd16(dp + 0x7A));
   const uint16_t frame = (uint16_t)((rd16(dp + 0x40) >> 8) & 0x003E);
-  shop_view_group(dp, shop_view_x(dp, 0x50), rom16(0x81BDA0 + (uint32_t)frame));
+  shop_view_group(dp, shop_view_x(dp, 0x50), rom16(tg3000_rom(0x81BDA0) + (uint32_t)frame));
   wr16(dp + 0x40, (uint16_t)(rd16(dp + 0x40) + 0x0080));
   shop_item_stage_step(dp);
 }
@@ -1335,7 +1341,7 @@ void shop_item_view_l(uint16_t dp, uint16_t entry) {
 void shop_item_dispatch_view(uint16_t dp) {
   uint16_t entry = shop_item_entry(dp, rd16(dp + 0x4A));
   uint16_t bars = rom16(0x81A8A1 + (uint32_t)entry);
-  switch(rom16(0x81A897 + (uint32_t)entry)) {
+  switch((uint16_t)tg3000_rom_us(0x800000 | rom16(0x81A897 + (uint32_t)entry))) {  // (the release's word)
   case 0xA2CB: shop_item_view_a(dp, bars); break;
   case 0xA333: shop_item_view_f(dp, bars); break;
   case 0xA39B: shop_item_view_f2(dp, bars); break;  // the Engine list's row 5 (two-race-73)
@@ -1380,7 +1386,7 @@ void shop_item_panel_6(uint16_t dp, uint16_t pictures) { shop_panel_picture(dp, 
 void shop_item_dispatch_panel(uint16_t dp) {
   uint16_t entry = shop_item_entry(dp, rd16(dp + 0x4A));
   uint16_t pictures = rom16(0x81A89B + (uint32_t)entry);
-  switch(rom16(0x81A899 + (uint32_t)entry)) {
+  switch((uint16_t)tg3000_rom_us(0x800000 | rom16(0x81A899 + (uint32_t)entry))) {  // (the release's word)
   case 0x9C47: shop_item_panel_1(dp, pictures); break;
   case 0x9C85: shop_item_panel_2(dp, pictures); break;
   case 0x9CC3: shop_item_panel_3(dp, pictures); break;
@@ -1575,7 +1581,7 @@ void shop_item_icon_settle(uint16_t dp) {
 uint16_t shop_list_label(uint16_t dp, uint16_t x) {
   int16_t row = (int16_t)rd16(dp + 0x22);
   if((int16_t)(row - 0x1000) >= 0 && (int16_t)(row - 0x5800) < 0)
-    sprite_text_centered_at(dp, 0x800000 | rom16(0x80B371 + (uint32_t)x), (uint16_t)(rd16(dp + 0x22) + rd16(dp + 0xE7)));
+    sprite_text_centered_at(dp, 0x800000 | rom16(tg3000_rom(0x80B371) + (uint32_t)x), (uint16_t)(rd16(dp + 0x22) + rd16(dp + 0xE7)));
   wr16(dp + 0x22, (uint16_t)(rd16(dp + 0x22) + 0x0800));
   x = (uint16_t)(x + 2);
   if(x == 0x0020) return x;
@@ -1641,7 +1647,7 @@ bool shop_item_screen_open(uint16_t dp) {
   wr16(dp + 0x42, 0);
   wr16(dp + 0x44, 0);
   const uint16_t rec = (uint16_t)(rd16(dp + 0xC4) + 0x0080);
-  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(rec + i), rom8(0x80B2D2 + i));
+  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(rec + i), rom8(tg3000_rom(0x80B2D2) + i));
   while(rd16(dp + 0x8C) != rd16(dp + 0x8E)) platform_wait_vblank();
   wait_frames(1);
   shop_panel_blank(dp);
@@ -1698,10 +1704,11 @@ void shop_screen_begin(void) {
 void shop_screen_graphics(uint16_t dp) {
   uint16_t end;
   decompress_near(dp, 0x81, 0x8B62, 0x7E, 0x2000, &end);
-  decompress_to_vram(dp, 0x8D, 0x8000, 0x0010);
+  const uint32_t first = tg3000_rom(0x8D8000), last = tg3000_rom(0x8D895F);
+  decompress_to_vram(dp, (uint8_t)(first >> 16), (uint16_t)first, 0x0010);
   decompress_to_vram(dp, 0x88, 0x8000, 0x1310);
   decompress_to_vram(dp, 0x87, 0x8190, 0x2000);
-  decompress_to_vram(dp, 0x8D, 0x895F, 0x2500);
+  decompress_to_vram(dp, (uint8_t)(last >> 16), (uint16_t)last, 0x2500);
   for(uint16_t i = 0; i < 0x10; i++) video_write_vram_word(i, 0x0000);
 }
 
@@ -1838,7 +1845,7 @@ bool shop_screen_frame_end(uint16_t dp) {
       if(rd16(dp + 0x0C) & 0x0400) shop_list_next(dp);
     }
   }
-  wr16((uint16_t)(rd16(dp + 0xC4) + 0x0142), rom16(0x80B400 + (uint32_t)((rd16(dp + 0x4E) << 1) & 0x003E)));
+  wr16((uint16_t)(rd16(dp + 0xC4) + 0x0142), rom16(tg3000_rom(0x80B400) + (uint32_t)((rd16(dp + 0x4E) << 1) & 0x003E)));
   wr16(dp + 0x4E, (uint16_t)(rd16(dp + 0x4E) + 1));
   const bool carry = rd16(dp + 0x8C) >= rd16(dp + 0x8E);
   if(rd16(dp + 0x8C) == rd16(dp + 0x8E)) text_type_step(dp);

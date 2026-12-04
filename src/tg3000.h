@@ -16,6 +16,39 @@
 extern uint8_t g_ram[TG3000_WRAM_SIZE];  // $7E:0000-$7F:FFFF
 extern const uint8_t* g_rom;              // the 1 MB ROM image, as file offsets
 
+// jp-2: the release the ROM image is (the USA's, the Japanese or the European one). The C is
+// written with the USA's addresses. A ROM place the original's code names itself (a table, a
+// graphic, a routine's address kept in work RAM) goes through tg3000_rom(); a pointer read out
+// of the ROM's own data is already the loaded release's and is used as it is. The platform
+// sets the pieces for another release (tools/variant_map.py's map); NULL is the USA ROM.
+typedef struct {
+  uint32_t from, to;  // [from, to): USA file offsets
+  int32_t delta;      // added to reach the release's file offset
+  bool same;          // the bytes are equal (a data range); code moves with its operands changed
+} TgRomPiece;
+extern const TgRomPiece* g_rom_pieces;  // sorted by `from`
+extern int g_rom_piece_count;
+// A USA CPU address in ROM -> the loaded release's (the bank's $80 mirror bit kept); other
+// addresses (work RAM, I/O) unchanged.
+uint32_t tg3000_rom(uint32_t us);
+// The low word of tg3000_rom (a routine's or a table's address within its bank).
+static inline uint16_t tg3000_rom16(uint32_t us) { return (uint16_t)tg3000_rom(us); }
+// The loaded release's CPU address in ROM -> the USA place it was moved from (itself if none).
+uint32_t tg3000_rom_us(uint32_t adr);
+// Port request (jp-2): true when the USA bytes [us, us + size) sit unchanged in the loaded
+// release, all within one equal range (always true on the USA ROM). False: moved in pieces,
+// changed, or unknown; such a table's place must come from the code (tg3000_rom) and be checked.
+bool tg3000_rom_range_same(uint32_t us, uint32_t size);
+// A code address read out of one of the original's jump tables in `bank` (a handler word): the
+// USA's address for it, which the C compares and switches on.
+static inline uint16_t code_us(uint8_t bank, uint16_t word) {
+  return (uint16_t)tg3000_rom_us((uint32_t)bank << 16 | word);
+}
+// Which release it is, for the few places where the releases behave differently (set by the
+// platform with the pieces; the cartridge header's region byte: $01 USA, $00 Japan, $02 Europe).
+typedef enum { TG3000_USA = 0, TG3000_JAPAN, TG3000_EUROPE } TgRelease;
+extern TgRelease g_release;
+
 // The platform is told first (port request 2: a player sees what was hit; it may not return).
 void platform_unported(const char* what);
 

@@ -201,7 +201,7 @@ bool road_objects_mark_dupes(uint16_t y) {
 
 // TG3000_ROUTINE($82:B769) track_map_dot_put
 void track_map_dot_put(uint16_t a, uint16_t y) {
-  if((rom16(0x82DC68 + (uint32_t)rd16(0x047B)) & 0x8000) && y != 0) a = (y & 0x8000) ? 0 : (uint16_t)(rd16(0x019A) - 1);
+  if((rom16(tg3000_rom(0x82DC68) + (uint32_t)rd16(0x047B)) & 0x8000) && y != 0) a = (y & 0x8000) ? 0 : (uint16_t)(rd16(0x019A) - 1);
   track_map_dot_position(a);
   track_map_dot_draw();
 }
@@ -221,7 +221,7 @@ static void window_shape(uint16_t dp, uint16_t a, uint16_t x, uint32_t widths) {
   uint16_t y = (uint16_t)((uint16_t)window_table_head(0x7F0000 | x, a) + 0x0033);
   const uint16_t start = y;
   wr16(dp + 0x14, 0x001A);
-  uint16_t row = rom16(0x81C852 + (uint32_t)(rd16(dp + 0x1E) & 0xFFFE));
+  uint16_t row = rom16(tg3000_rom(0x81C852) + (uint32_t)(rd16(dp + 0x1E) & 0xFFFE));
   wr16(dp + 0x16, (uint16_t)((rd16(dp + 0x1E) >> 1) + 0x000C));
   do {
     uint8_t w = rom8(widths + row);
@@ -252,10 +252,10 @@ static void window_shape(uint16_t dp, uint16_t a, uint16_t x, uint32_t widths) {
 }
 
 // TG3000_ROUTINE($80:DB7D) window_shape_a
-void window_shape_a(uint16_t dp, uint16_t a, uint16_t x) { window_shape(dp, a, x, 0x81C872); }
+void window_shape_a(uint16_t dp, uint16_t a, uint16_t x) { window_shape(dp, a, x, tg3000_rom(0x81C872)); }
 
 // TG3000_ROUTINE($80:DBCB) window_shape_b
-void window_shape_b(uint16_t dp, uint16_t a, uint16_t x) { window_shape(dp, a, x, 0x81C9AA); }
+void window_shape_b(uint16_t dp, uint16_t a, uint16_t x) { window_shape(dp, a, x, tg3000_rom(0x81C9AA)); }
 
 // TG3000_ROUTINE($82:EADA) track_event_clear
 uint16_t track_event_clear(void) {
@@ -390,7 +390,7 @@ void spark_step(uint16_t dp) {
     if(y & 0x000F) {
       wr16(SPARKS + (uint32_t)x, (uint16_t)(life - 1));
       const uint32_t s = rd16(dp + 0x74);
-      wr16(0x0902 + s, rom16(0x81D2C3 + (uint32_t)y));
+      wr16(0x0902 + s, rom16(tg3000_rom(0x81D2C3) + (uint32_t)y));
       wr16(0x0900 + s, (uint16_t)(rd16(SPARKS + 2 + (uint32_t)x) + rd16(dp + 0xE7)));
       wr16(0x0B01 + s, 0x0100);
       wr16(dp + 0x74, (uint16_t)(s + 4));
@@ -401,11 +401,11 @@ void spark_step(uint16_t dp) {
   uint16_t n = rd16(dp + 0x86);
   if(n < 0x0064 || (uint16_t)(n - 0x0064) >= 0x001E) return;
   const uint32_t y = (uint16_t)((n - 0x0064) << 1);
-  spark_lay(dp, 0x001C, rom16(0x81D2E3 + y));
-  spark_lay(dp, 0x001C, (uint16_t)(rom16(0x81D2E3 + y) - 0x0808));
+  spark_lay(dp, 0x001C, rom16(tg3000_rom(0x81D2E3) + y));
+  spark_lay(dp, 0x001C, (uint16_t)(rom16(tg3000_rom(0x81D2E3) + y) - 0x0808));
   if(n & 0x0003) return;
-  spark_lay(dp, 0x001C, rom16(0x81D323 + y));
-  spark_lay(dp, 0x003C, rom16(0x81D367 + y));  // (the original tests D+$86 & 3 again: the same)
+  spark_lay(dp, 0x001C, rom16(tg3000_rom(0x81D323) + y));
+  spark_lay(dp, 0x003C, rom16(tg3000_rom(0x81D367) + y));  // (the original tests D+$86 & 3 again: the same)
 }
 
 // $0128 = the x of track object $011A: the byte at $7E:8CB3 + entry, the top 8 bits of a
@@ -506,7 +506,7 @@ void track_settings_load(void) {
 // TG3000_ROUTINE($8A:98B4) variant_offsets_add
 void variant_offsets_add(void) {
   variant_5a();
-  const uint32_t table = variant_2() ? 0x8A9DB5 : 0x8A9D8D;
+  const uint32_t table = variant_2() ? tg3000_rom(0x8A9DB5) : tg3000_rom(0x8A9D8D);
   uint16_t x = 0;
   do {
     const uint16_t y = (uint16_t)(rd8(0x0446 + (uint32_t)x) << 1);
@@ -522,13 +522,15 @@ uint16_t track_map_load(uint16_t dp, uint16_t* end) {
     for(uint32_t x = 0; x < 0x1040; x += 2) wr16(0x6C33 + x, 0x3FFF);
     return 0;
   }
-  return decompress(dp, 0x8C, 0x95E3, 0x7E, 0x6C33, end);
+  const uint32_t map = tg3000_rom(0x8C95E3);
+  return decompress(dp, (uint8_t)(map >> 16), (uint16_t)map, 0x7E, 0x6C33, end);
 }
 
 // TG3000_ROUTINE($82:A954) track_segments_load
 void track_segments_load(uint16_t dp) {
   uint16_t end;
-  decompress(dp, 0x9A, 0x8000, 0x7F, 0x0000, &end);
+  const uint32_t segs = tg3000_rom(0x9A8000);
+  decompress(dp, (uint8_t)(segs >> 16), (uint16_t)segs, 0x7F, 0x0000, &end);
   const uint16_t t = (uint16_t)(rd16(0x047B) << 1);
   uint16_t from = bus_rd16(0x859FAA + (uint32_t)t), to = 0x4F31;
   const uint16_t n = bus_rd16(0x85A008 + (uint32_t)t);
@@ -583,9 +585,9 @@ void track_backdrop_load(uint16_t dp) {
 uint16_t track_next(void) {
   uint32_t list;
   switch(rd16(0x03DC) & 0x0300) {
-    case 0x0100: list = 0x8ACADE; break;
-    case 0x0200: list = 0x8ACB01; break;
-    default:     list = 0x8ACAC4; break;
+    case 0x0100: list = tg3000_rom(0x8ACADE); break;
+    case 0x0200: list = tg3000_rom(0x8ACB01); break;
+    default:     list = tg3000_rom(0x8ACAC4); break;
   }
   uint16_t x = 0;
   while(bus_rd8(list + x) != rd16(0x0444)) x = (uint16_t)(x + 1);  // a 16-bit compare
@@ -632,9 +634,9 @@ void track_objects_stream(void) {
 uint16_t track_snap(bool* overflow) {
   uint32_t list;
   switch(rd16(0x03DC) & 0x0300) {
-    case 0x0100: list = 0x8ACADE; break;
-    case 0x0200: list = 0x8ACB01; break;
-    default:     list = 0x8ACAC4; break;
+    case 0x0100: list = tg3000_rom(0x8ACADE); break;
+    case 0x0200: list = tg3000_rom(0x8ACB01); break;
+    default:     list = tg3000_rom(0x8ACAC4); break;
   }
   uint16_t x = 0;
   for(;;) {
@@ -649,7 +651,7 @@ uint16_t track_snap(bool* overflow) {
 
 // The row's track object, by its kind (the handler table at $81:7FFE + 2 * kind).
 static void track_row_object(uint16_t kind) {
-  if(bus_rd16(0x817FFE + (uint32_t)(uint16_t)(kind << 1)) == 0xE7DA) track_entry_bounds();
+  if(code_us(0x81, bus_rd16((tg3000_rom(0x818000) - 2) + (uint32_t)(uint16_t)(kind << 1))) == 0xE7DA) track_entry_bounds();
   else far_7fff_4();
 }
 
@@ -673,7 +675,7 @@ void track_rows_build(void) {
   wr16(DP + 0x22, 0x00DB);
   uint16_t x;
   do {
-    const uint16_t y = bus_rd16(0x840004 + (uint32_t)rd16(DP + 0x2A)) == 0xF8F3 ? 2 : 0;
+    const uint16_t y = bus_rd16(0x840004 + (uint32_t)rd16(DP + 0x2A)) == tg3000_rom16(0x85F8F3) ? 2 : 0;
     wr16(DP + 0x20, rd16(0x1F28 + (uint32_t)y));
     wr16(DP + 0x22, rd16(0x1F28 + (uint32_t)y));
     wr16(DP + 0x30, (uint16_t)(rd16(DP + 0x30) - 1));
@@ -740,7 +742,8 @@ void track_block_triple(uint16_t dp) {
 // TG3000_ROUTINE($82:A672) track_palettes_load
 void track_palettes_load(uint16_t dp) {
   uint16_t end;
-  decompress(dp, 0x88, 0x929A, 0x7F, 0x0000, &end);
+  const uint32_t pals = tg3000_rom(0x88929A);
+  decompress(dp, (uint8_t)(pals >> 16), (uint16_t)pals, 0x7F, 0x0000, &end);
   const uint16_t first = (uint16_t)dsp4_multiply((int16_t)rd16(0x047B), 0x00E0);
   uint16_t from1 = first, from2 = first, pick1 = 0, pick2 = 0;
   const uint16_t e4 = rd16(0x01E4);
@@ -806,7 +809,7 @@ static void scenery_block(uint16_t dp, uint16_t from, uint16_t at, int rows, int
 
 // TG3000_ROUTINE($80:DCBB) scenery_build
 void scenery_build(uint16_t dp) {
-  uint16_t y = bus_rd16(0x81C3D0 + (uint32_t)(uint16_t)(bus_rd8(0x84A240 + (uint32_t)rd16(0x0444)) << 1));
+  uint16_t y = bus_rd16(tg3000_rom(0x81C3D0) + (uint32_t)(uint16_t)(bus_rd8(0x84A240 + (uint32_t)rd16(0x0444)) << 1));
   wr16(dp + 0x7C, 0x8000);
   wr16(dp + 0x7E, 0x2002);
   wr16(dp + 0x7A, 0x000F);
@@ -815,19 +818,19 @@ void scenery_build(uint16_t dp) {
   wr16(dp + 0x86, 0);
   wr16(dp + 0x88, 0x0001);
   for(;; y = (uint16_t)(y + 0x0E)) {
-    const uint32_t rec = 0x810000 | y;
+    const uint32_t rec = tg3000_rom(0x81C3E8) - 0xC3E8 + y;  // (the fields by their USA operands)
     const uint16_t kind = bus_rd16(rec + 0xC3E8);
     if(kind == 0) break;
     const uint16_t column = bus_rd16(rec + 0xC3EA);
     uint16_t x = rd16(dp + 0x86);
     wr16(0x0882 + (uint32_t)x, (uint16_t)(kind & 0x7FFF));
-    wr16(0x0884 + (uint32_t)x, (uint16_t)((uint16_t)(column << 3) + bus_rd16(0x81CAE2 + (uint32_t)(kind & 0x7FFF))));
+    wr16(0x0884 + (uint32_t)x, (uint16_t)((uint16_t)(column << 3) + bus_rd16(tg3000_rom(0x81CAE2) + (uint32_t)(kind & 0x7FFF))));
     wr16(dp + 0x86, (uint16_t)(x + 4));
     if(kind & 0x8000) {
       if(!(rd16(dp + 0x88) & rd16(0x036A))) {
         x = rd16(dp + 0x82);
         wr16(0x0802 + (uint32_t)x, (uint16_t)(kind & 0x7FFF));
-        wr16(0x0804 + (uint32_t)x, (uint16_t)((uint16_t)(column << 3) + bus_rd16(0x81CAE2 + (uint32_t)(kind & 0x7FFF))));
+        wr16(0x0804 + (uint32_t)x, (uint16_t)((uint16_t)(column << 3) + bus_rd16(tg3000_rom(0x81CAE2) + (uint32_t)(kind & 0x7FFF))));
         wr16(0x0806 + (uint32_t)x, bus_rd16(rec + 0xC3F4));
         wr16(0x0808 + (uint32_t)x, rd16(dp + 0x88));
         wr16(dp + 0x82, (uint16_t)(x + 8));
@@ -847,7 +850,7 @@ void scenery_build(uint16_t dp) {
       wr16(0x0702, 0);
       const uint16_t pal = bus_rd16(rec + 0xC3EC);
       for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(0x0580 + i), bus_rd8(0x860000 + (uint32_t)(uint16_t)(pal + i)));
-      for(uint16_t i = 0; i < 0x10; i++) wr8((uint16_t)(0x0680 + i), bus_rd8(0x86DAC9 + i));
+      for(uint16_t i = 0; i < 0x10; i++) wr8((uint16_t)(0x0680 + i), bus_rd8(tg3000_rom(0x86DAC9) + i));
       continue;
     }
     static const uint16_t from[4][2] = {{0xBC50, 0xBC70}, {0xBC90, 0xBCB0}, {0xBCD0, 0xBCE8}, {0xBD00, 0xBD08}};
@@ -874,7 +877,7 @@ void scenery_build(uint16_t dp) {
     x = rd16(dp + 0x80);
     wr16(0x0700 + (uint32_t)x, bus_rd16(rec + 0xC3F0));
     wr16(0x0702 + (uint32_t)x, 0);
-    wr16(0x0704 + (uint32_t)x, bus_rd16(0x81C2DA + (uint32_t)(uint16_t)(((rd16(dp + 0x7A) & 1) | kind) << 1)));
+    wr16(0x0704 + (uint32_t)x, bus_rd16(tg3000_rom(0x81C2DA) + (uint32_t)(uint16_t)(((rd16(dp + 0x7A) & 1) | kind) << 1)));
     wr16(0x0706 + (uint32_t)x, (uint16_t)(column << 3));
     wr16(0x0708 + (uint32_t)x, (uint16_t)((rd16(dp + 0x7A) << 8) & 0xFE00));
     wr16(0x070A + (uint32_t)x, 0);
@@ -898,7 +901,7 @@ void track_tiles_load(uint16_t track) {
     {0x0440, 0x0040, 0x0240, 0x0040, 0x0240},
     {0x0840, 0x0040, 0x0240, 0x0440, 0x0640},
   };
-  const uint16_t handler = bus_rd16(0x858025 + (uint32_t)(uint16_t)(rd16(0x047B) << 1));
+  const uint16_t handler = code_us(0x85, bus_rd16(tg3000_rom(0x858025) + (uint32_t)(uint16_t)(rd16(0x047B) << 1)));
   const int layout = handler == 0x8093 ? 0 : handler == 0x80C5 ? 1 : handler == 0x80F7 ? 2 : 3;
   if(layout & 1) wr16(0x1F33, (uint16_t)(rd16(0x1F33) | 0x0080));
   else wr16(0x1F33, (uint16_t)(rd16(0x1F33) & ~0x0080));
@@ -923,7 +926,7 @@ void track_tiles_preview(uint16_t track) {
   static const uint16_t offsets[4][3] = {
     {0x0420, 0x0000, 0x0200}, {0x0820, 0x0000, 0x0200}, {0x0440, 0x0020, 0x0220}, {0x0840, 0x0020, 0x0220},
   };
-  const uint16_t handler = bus_rd16(0x8A8BED + (uint32_t)(uint16_t)(rd16(0x0444) << 1));
+  const uint16_t handler = code_us(0x8A, bus_rd16(tg3000_rom(0x8A8BED) + (uint32_t)(uint16_t)(rd16(0x0444) << 1)));
   const uint16_t* o = offsets[handler == 0x8C5B ? 0 : handler == 0x8C72 ? 1 : handler == 0x8C89 ? 2 : 3];
   tiles_planar_upload(o[0], k);
   upload_tiles_c280(k, o[1]);
@@ -1071,7 +1074,7 @@ void track_object_random(uint16_t dp) {
   wr16(dp + 0x4A, 0x801E);
   const uint32_t car = rd16(0x1ECC);
   uint16_t lo = 0, hi = 0, shown = 0;
-  switch(bus_rd16(0x83FB76 + (uint32_t)(rng_next_long(0) & 0x001E))) {
+  switch(code_us(0x83, bus_rd16(tg3000_rom(0x83FB76) + (uint32_t)(rng_next_long(0) & 0x001E)))) {
     case 0xFBA8: lo = 0x4000; shown = 0x0047; break;
     case 0xFBC0: lo = 0x1000; shown = 0x0048; break;
     case 0xFBB4: hi = 0x0001; shown = 0x004D; break;
@@ -1103,7 +1106,7 @@ void track_object_random(uint16_t dp) {
 // One track object's handler, by its kind's entry in the table at $83:7FFE (kinds 1-104;
 // those whose entry is 0 never occur).
 void track_object_run(uint16_t dp, uint16_t kind) {
-  switch(bus_rd16(0x837FFE + 2u * kind)) {
+  switch(code_us(0x83, bus_rd16((tg3000_rom(0x838000) - 2) + 2u * kind))) {
     case 0xFA34: track_object_test(dp); break;
     case 0xFC65: track_object_test_sides(dp); break;
     case 0xFA32: clc_83FA32(); break;
@@ -1155,8 +1158,9 @@ void segment_step(const SegmentPlayer* p) {
   for(;;) {
     uint32_t seg = (uint16_t)(rd16(0x019C) + rd16(p->cursor));
     if(!((uint16_t)(segment_gap_of(p, seg) - 0x0040) & 0x8000)) {
-      const uint16_t handler = bus_rd16(p->handlers + (uint32_t)bus_rd8(0x840002 + seg));
-      if(handler == (uint16_t)(p->handlers + 0x0D)) {  // kinds 6 and 10
+      const uint32_t table = tg3000_rom(p->handlers);  // (its handlers move with it)
+      const uint16_t handler = bus_rd16(table + (uint32_t)bus_rd8(0x840002 + seg));
+      if(handler == (uint16_t)(table + 0x0D)) {  // kinds 6 and 10
         if(rd16(p->flags) & 0x8000) {
           const uint32_t at = ((uint32_t)rd16(p->at4) | (uint32_t)rd16(p->at6) << 16) +
                               ((uint32_t)rd16(p->shiftLo) | (uint32_t)rd16(p->shiftHi) << 16);
@@ -1172,7 +1176,7 @@ void segment_step(const SegmentPlayer* p) {
           wr16(p->place2, (uint16_t)(rd16(p->pending) + rd16(p->place2)));
           wr16(p->pending, 0);
         }
-      } else if(handler == (uint16_t)(p->handlers + 0x5C)) {  // kind 8 (kinds 0-4: nothing)
+      } else if(handler == (uint16_t)(table + 0x5C)) {  // kind 8 (kinds 0-4: nothing)
         wr16(p->flags, 0);
       }
       wr16(p->cursor, (uint16_t)(rd16(p->cursor) + 0x0014));
@@ -1281,13 +1285,13 @@ void road_shift_frame(void) {
   uint16_t at = (uint16_t)((uint16_t)(p >> 16) + rd16(0x3DEC + x));
   if(at != 0 && !(at & 0x8000)) at--;
   wr16(0x1EF6, at);
-  switch(bus_rd16(0x82ED23 + (uint32_t)rd8(0x0261))) {
+  switch(code_us(0x82, bus_rd16(tg3000_rom(0x82ED23) + (uint32_t)rd8(0x0261)))) {
     case 0xECEA: race_clear_0242_0208(); break;
     case 0xED27: road_edges_side(); break;
     default: break;
   }
   const uint16_t lo = rd16(0x1EF4), hi = rd16(0x1EF6);
-  switch(bus_rd16(0x82ED17 + (uint32_t)rd8(0x0260))) {
+  switch(code_us(0x82, bus_rd16(tg3000_rom(0x82ED17) + (uint32_t)rd8(0x0260)))) {
     case 0xECF1: race_scroll_commit(); break;
     case 0xEE2A: road_edge_shift(); break;
     case 0xEEB7: road_shift_by_place(); break;
@@ -1333,10 +1337,12 @@ void track_setup_load(void) {
   for(uint32_t i = 0; i <= count; i++)  // MVN $7E,$8B: count + 1 bytes
     wr8((uint16_t)(0x5B91 + i), bus_rd8(0x8B0000 + (uint32_t)(uint16_t)(src + i)));
   const bool variant2 = (rd16(0x03DC) & 0x0003) == 0x0002;
-  if(variant2) decompress(DP, 0x89, 0x8512, 0x7F, 0x0000, &end);  // never run
-  else if(rd16(0x01E4) & 0x8000) decompress(DP, 0x96, 0x8020, 0x7F, 0x0000, &end);
-  else if(rd16(0x01E4) == 0) decompress(DP, 0x96, 0x8097, 0x7F, 0x0000, &end);
-  else decompress(DP, 0x97, 0xA24D, 0x7F, 0x0000, &end);
+  uint32_t gfx;
+  if(variant2) gfx = tg3000_rom(0x898512);  // never run
+  else if(rd16(0x01E4) & 0x8000) gfx = tg3000_rom(0x968020);
+  else if(rd16(0x01E4) == 0) gfx = tg3000_rom(0x968097);
+  else gfx = tg3000_rom(0x97A24D);
+  decompress(DP, (uint8_t)(gfx >> 16), (uint16_t)gfx, 0x7F, 0x0000, &end);
   wr16(0x003A, track_setup_word((rd8(0x039C) ? 0x85A3CC : 0x85A35E), x2));
   wr16(0x0038, track_setup_word((rd8(0x03CB) ? 0x85A3CC : 0x85A35E), x2));  // $85:A3CC: never run
   wr16(DP + 0x14, variant2 ? 0x0612 : 0x00D2);
@@ -1359,7 +1365,7 @@ void track_setup_load(void) {
 // first road's track_event_set/_clear/_20c7/_place_only, the second road's track_event2_* (map-fw-19:
 // $82:EA93, $82:EAFE and the second road's run in mode 1).
 void track_event_run(uint16_t kind, uint16_t y) {
-  const uint16_t handler = bus_rd16(0x82819E + 2u * kind);
+  const uint16_t handler = bus_rd16(tg3000_rom(0x82819E) + 2u * kind);
   switch(handler) {
     case 0xEA81: track_event_set(0x2007, y); break;
     case 0xEA87: track_event_set(0x2047, y); break;
@@ -1524,7 +1530,7 @@ void road_rows_build(void) {
         at = (uint16_t)(d1e + bus_rd16(0x840006 + seg));
         wr16(0x3E6C + y, bus_rd16(0x850000 + at));
         wr16(0x3EAC + y, bus_rd16(0x850000 + at));
-        if(bus_rd16(0x82E261 + (uint32_t)bus_rd16(0x84000A + seg)) == 0xE265) {  // a flat shape
+        if(code_us(0x82, bus_rd16(tg3000_rom(0x82E261) + (uint32_t)bus_rd16(0x84000A + seg))) == 0xE265) {  // a flat shape
           wr16(0x3C6C + y, 0xFF00);
           wr16(0x3CAC + y, 0xFF00);
           wr16(0x3F6C + y, 0x0100);
@@ -1764,7 +1770,7 @@ of A/X/Y is compared by the race row (no ALL_OUTPUTS). Row:
    .fuzz = <a view-2 copy of fuzz_road_rows_build on $02D9/$02F1/$02EF/$02D7, D+$A4/$A6,
             $1E68, $1EE2/$1EE8 and the $406C.. tables>, .fuzzStack = 0x1FF1 (check: the caller
             at $82:DF9F-ish JSRs road_rows_build then $E503, so the entry SP is the race's),
-   .holes = {{0x82E6DB, 0x82E6F0}, {0x82E7B7, 0x82E7CF}, {0x82E7D4, 0x82E7E7},
+   .holes = {{0x82E6DB, 0x82E6F0}, {tg3000_rom(0x82E7B7), 0x82E7CF}, {0x82E7D4, 0x82E7E7},
              {0x82E8FA, 0x82E8FD}, {0x82E963, 0x82E96F}}}
   static void call_mode1_road_rows_view2(const Regs* in, Regs* out) {
     (void)in;
@@ -1924,7 +1930,7 @@ bool road_rows_stream(void) {
     } while(at != rd16(DP + 0x14));
   }
   uint16_t e = (uint16_t)(rd16(0x00EA) + 0x0011);
-  if(e == 0xA422) e = 0xA411;
+  if(e == tg3000_rom16(0x83A422)) e = tg3000_rom16(0x83A411);
   wr16(0x00EA, e);
   return split;
 }
@@ -1999,7 +2005,7 @@ void road_colour_object_at(uint32_t src, uint16_t towardsAt, uint32_t weights) {
   const uint32_t row = rd16(DP + 0x14);
   const uint16_t towards = rd16((uint16_t)(DP + towardsAt));
   for(uint32_t j = 0; j < 4; j++) {
-    const uint16_t w = j == 0 ? bus_rd16(0x83ACEC + row) : rd16(weights + row);
+    const uint16_t w = j == 0 ? bus_rd16(tg3000_rom(0x83ACEC) + row) : rd16(weights + row);
     bus_wr16(0x7E0001 + (uint32_t)y + 2 * j, dsp4_colour_blend(towards, (int16_t)w, bus_rd16(src + 2 * j)));
   }
 }
@@ -2101,7 +2107,7 @@ void road_rows_project(void) {
   bool first = true;
   do {
     const uint32_t row = rd16(DP + 0x14);
-    wr16(DP + 0x30, bus_rd16(0x83ACEC + row));
+    wr16(DP + 0x30, bus_rd16(tg3000_rom(0x83ACEC) + row));
     uint16_t firstWords[3];
     if(first) {
       firstWords[0] = rd16(DP + 0x20);
@@ -2261,7 +2267,7 @@ void road_rows_project2(void) {
   Dsp4Road road;
   dsp4_road2_start(&road, head);
   do {
-    wr16(DP + 0x30, bus_rd16(0x83ACEC + (uint32_t)rd16(DP + 0x14)));
+    wr16(DP + 0x30, bus_rd16(tg3000_rom(0x83ACEC) + (uint32_t)rd16(DP + 0x14)));
     uint32_t r = rd16(DP + 0x24), k = rd16(DP + 0x16);
     const uint16_t words[6] = {rd16(DP + 0x30), rd16(0x37EC + r), rd16(0x3E6E + k), rd16(0x35EC + r), rd16(0x3DEE + k),
                                rd16(0x3BEC + k)};

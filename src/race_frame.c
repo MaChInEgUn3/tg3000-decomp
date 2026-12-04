@@ -9,7 +9,7 @@
 
 // HDMA slot 4's table in the VS race, set each frame by nmi_vs_full; the split saves its address
 // at $7F:FFFE (port request H: the original reads it back from $4342, which HDMA never moves).
-#define VS_SLOT4_TABLE 0x83A411u
+#define VS_SLOT4_TABLE tg3000_rom(0x83A411u)
 
 // TG3000_ROUTINE($83:8644) race_upload_queue_drain
 //
@@ -177,14 +177,14 @@ void race_hud_draw(void) {
   hud_run(HUD_RUN_BAR, 0x7C62);
   uint16_t bar = rd16(0x003E), y = 0;
   for(uint16_t x = bar & 0xFFFE; x; x = (uint16_t)(x - 2)) {
-    hud_put(rom16(0x83A422 + y));
+    hud_put(rom16(tg3000_rom(0x83A422) + y));
     y = (uint16_t)(y + 2);
   }
   if(bar & 1) {
-    hud_put(rom16(0x83A430 + y));
+    hud_put(rom16(tg3000_rom(0x83A430) + y));
     y = (uint16_t)(y + 2);
   }
-  for(; y != 0x000E; y = (uint16_t)(y + 2)) hud_put(rom16(0x83A43E));
+  for(; y != 0x000E; y = (uint16_t)(y + 2)) hud_put(rom16(tg3000_rom(0x83A43E)));
   hud_run(HUD_RUN_ROW_A, 0x7F21);
   hud_put(rd16(0x1E96));
   hud_put(rd16(0x0042));
@@ -197,13 +197,13 @@ void race_hud_draw(void) {
   hud_put(rd16(0x004C));
   // the clock's digits: $5C low digit, $5B both, $5A both
   hud_run(HUD_RUN_CLOCK_5C, 0x7C4D);
-  hud_put(rom16(0x83A498 + (uint32_t)(rd8(0x005C) & 0x0F) * 2));
+  hud_put(rom16(tg3000_rom(0x83A498) + (uint32_t)(rd8(0x005C) & 0x0F) * 2));
   hud_run(HUD_RUN_CLOCK_5B, 0x7C4F);
-  hud_put(rom16(0x83A484 + (uint32_t)((rd8(0x005B) & 0xF0) >> 3)));
-  hud_put(rom16(0x83A498 + (uint32_t)(rd8(0x005B) & 0x0F) * 2));
+  hud_put(rom16(tg3000_rom(0x83A484) + (uint32_t)((rd8(0x005B) & 0xF0) >> 3)));
+  hud_put(rom16(tg3000_rom(0x83A498) + (uint32_t)(rd8(0x005B) & 0x0F) * 2));
   hud_run(HUD_RUN_CLOCK_5A, 0x7C52);
-  hud_put(rom16(0x83A484 + (uint32_t)((rd8(0x005A) & 0xF0) >> 3)));
-  hud_put(rom16(0x83A484 + (uint32_t)(rd8(0x005A) & 0x0F) * 2));
+  hud_put(rom16(tg3000_rom(0x83A484) + (uint32_t)((rd8(0x005A) & 0xF0) >> 3)));
+  hud_put(rom16(tg3000_rom(0x83A484) + (uint32_t)(rd8(0x005A) & 0x0F) * 2));
   hud_run(HUD_RUN_PAIR, 0x7C22);
   hud_put(rd16(0x0064));
   hud_put(rd16(0x0066));
@@ -212,7 +212,7 @@ void race_hud_draw(void) {
   if(count & 0x8000) count = 0;
   count = (uint16_t)(count + 1);
   if(!((uint16_t)(count - rd16(0x1F06)) & 0x8000)) count = rd16(0x1F06);
-  hud_put(rom16(0x83A484 + (uint16_t)(count << 1)));
+  hud_put(rom16(tg3000_rom(0x83A484) + (uint16_t)(count << 1)));
   video_set_vram_increment(0x81);  // a column
   hud_step = 32;
   hud_run(HUD_RUN_COLUMN, 0x7EDE);
@@ -258,7 +258,7 @@ void race_hud_draw(void) {
   }
   uint8_t acc = (uint8_t)(rd8(0x4E4D) + rd8(0x4E4E));
   wr8(0x4E4E, acc);
-  uint32_t strip = (acc & 0x80) ? 0x83A5A4 : 0x7E4E61;
+  uint32_t strip = (acc & 0x80) ? tg3000_rom(0x83A5A4) : 0x7E4E61;
   video_note_hud_run(HUD_RUN_STRIPS, 0x7DE9);
   video_upload_vram(0x7DE9, strip, 0x1A);
   video_upload_vram(0x7E09, strip + 0x1A, 0x1A);
@@ -294,14 +294,14 @@ static void mode1_hud_player_draw(const struct mode1_hud_player* p) {
   hud_from(p->barAt);
   uint16_t bar = rd16(p->bar), y = 0;
   for(uint16_t x = bar & 0xFFFE; x; x = (uint16_t)(x - 2)) {
-    hud_put(rom16(0x83A422 + y));
+    hud_put(rom16(tg3000_rom(0x83A422) + y));
     y = (uint16_t)(y + 2);
   }
   if(bar & 1) {
-    hud_put(rom16(0x83A430 + y));
+    hud_put(rom16(tg3000_rom(0x83A430) + y));
     y = (uint16_t)(y + 2);
   }
-  for(; y != 0x000E; y = (uint16_t)(y + 2)) hud_put(rom16(0x83A43E));
+  for(; y != 0x000E; y = (uint16_t)(y + 2)) hud_put(rom16(tg3000_rom(0x83A43E)));
   for(uint16_t r = 0; r < 2; r++) {  // the two rows
     hud_from((uint16_t)(p->rowsAt + 0x20 * r));
     if(p->lead) hud_put(rd16((uint16_t)(p->lead + 2 * r)));
@@ -310,13 +310,13 @@ static void mode1_hud_player_draw(const struct mode1_hud_player* p) {
   // the clock's digits
   const uint16_t c = p->clock;
   hud_from(p->clockAt);
-  hud_put(rom16(0x83A498 + (uint32_t)(rd8((uint16_t)(c + 2)) & 0x0F) * 2));
+  hud_put(rom16(tg3000_rom(0x83A498) + (uint32_t)(rd8((uint16_t)(c + 2)) & 0x0F) * 2));
   hud_from((uint16_t)(p->clockAt + 2));
-  hud_put(rom16(0x83A484 + (uint32_t)((rd8((uint16_t)(c + 1)) & 0xF0) >> 3)));
-  hud_put(rom16(0x83A498 + (uint32_t)(rd8((uint16_t)(c + 1)) & 0x0F) * 2));
+  hud_put(rom16(tg3000_rom(0x83A484) + (uint32_t)((rd8((uint16_t)(c + 1)) & 0xF0) >> 3)));
+  hud_put(rom16(tg3000_rom(0x83A498) + (uint32_t)(rd8((uint16_t)(c + 1)) & 0x0F) * 2));
   hud_from((uint16_t)(p->clockAt + 5));
-  hud_put(rom16(0x83A484 + (uint32_t)((rd8(c) & 0xF0) >> 3)));
-  hud_put(rom16(0x83A484 + (uint32_t)(rd8(c) & 0x0F) * 2));
+  hud_put(rom16(tg3000_rom(0x83A484) + (uint32_t)((rd8(c) & 0xF0) >> 3)));
+  hud_put(rom16(tg3000_rom(0x83A484) + (uint32_t)(rd8(c) & 0x0F) * 2));
   hud_from(p->pairAt);
   hud_put(rd16(p->pair));
   hud_put(rd16((uint16_t)(p->pair + 2)));
@@ -325,7 +325,7 @@ static void mode1_hud_player_draw(const struct mode1_hud_player* p) {
   if(count & 0x8000) count = 0;
   count = (uint16_t)(count + 1);
   if(!((uint16_t)(count - rd16(0x1F06)) & 0x8000)) count = rd16(0x1F06);  // the cap: the laps (two-race-7)
-  hud_put(rom16(0x83A484 + (uint16_t)(count << 1)));
+  hud_put(rom16(tg3000_rom(0x83A484) + (uint16_t)(count << 1)));
   video_set_vram_increment(0x81);  // a column
   hud_step = 32;
   hud_from(p->columnAt);
@@ -367,7 +367,7 @@ static void mode1_hud_player_draw(const struct mode1_hud_player* p) {
   // the two 26-byte strips (DMA channel 7, as race_hud_draw's)
   uint8_t acc = (uint8_t)(rd8(p->acc) + rd8((uint16_t)(p->acc + 1)));
   wr8((uint16_t)(p->acc + 1), acc);
-  uint32_t strip = (acc & 0x80) ? 0x83A5A4 : 0x7E0000u | p->strip;
+  uint32_t strip = (acc & 0x80) ? tg3000_rom(0x83A5A4) : 0x7E0000u | p->strip;
   video_upload_vram(p->stripAt, strip, 0x1A);
   video_upload_vram((uint16_t)(p->stripAt + 0x20), strip + 0x1A, 0x1A);
 }
@@ -561,7 +561,7 @@ void vs_hud_draw(void) {
     vs_strip_set(at, word);
     const uint8_t acc = (uint8_t)(rd8(p[i].acc) + rd8((uint32_t)p[i].acc + 1));
     wr8((uint32_t)p[i].acc + 1, acc);
-    const uint32_t strip = (acc & 0x80) ? 0x83A3DD : 0x7E0000u | p[i].strip;
+    const uint32_t strip = (acc & 0x80) ? tg3000_rom(0x83A3DD) : 0x7E0000u | p[i].strip;
     video_upload_vram(p[i].at1, strip, 0x1A);
     video_upload_vram(p[i].at2, strip + 0x1A, 0x1A);
   }

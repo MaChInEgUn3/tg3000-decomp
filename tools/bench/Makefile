@@ -12,7 +12,7 @@ CFLAGS := -O2 -Wall -I$(LS) -I. -I$(SRC)
 CXXFLAGS := -O2 -Wall -std=c++17 -I$(LS) -I$(D4) -I. -I$(SRC)
 
 LS_SRC := $(filter-out $(LS)/statehandler.c,$(wildcard $(LS)/*.c)) $(LS)/statehandler.c
-OBJ := $(patsubst $(LS)/%.c,$(OUT)/ls/%.o,$(LS_SRC)) $(OUT)/Dsp4.o $(OUT)/dsp4_bridge.o $(OUT)/dsp4_chip.o $(OUT)/bench.o $(OUT)/png.o $(OUT)/coverage.o $(OUT)/difftest.o $(OUT)/routines.o $(OUT)/platform_bench.o $(OUT)/census.o $(OUT)/hdma.o $(OUT)/apu.o $(patsubst $(SRC)/%.c,$(OUT)/src_%.o,$(wildcard $(SRC)/*.c))
+OBJ := $(patsubst $(LS)/%.c,$(OUT)/ls/%.o,$(LS_SRC)) $(OUT)/Dsp4.o $(OUT)/dsp4_bridge.o $(OUT)/dsp4_chip.o $(OUT)/bench.o $(OUT)/png.o $(OUT)/coverage.o $(OUT)/difftest.o $(OUT)/routines.o $(OUT)/platform_bench.o $(OUT)/census.o $(OUT)/hdma.o $(OUT)/apu.o $(OUT)/variant.o $(patsubst $(SRC)/%.c,$(OUT)/src_%.o,$(wildcard $(SRC)/*.c))
 
 # harness-27: the firmware DSP-4 (--dsp4-firmware), built when bsnes v087 is in ext/
 # (tools/refbench/fetch.sh); without it the option reports that it is missing
@@ -78,7 +78,7 @@ $(OUT)/png.o: png.c png.h | $(OUT)
 $(OUT)/coverage.o: coverage.c coverage.h | $(OUT)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(OUT)/difftest.o: difftest.c difftest.h routines.h coverage.h $(SRC)/tg3000.h | $(OUT)
+$(OUT)/difftest.o: difftest.c difftest.h routines.h coverage.h variant.h $(SRC)/tg3000.h | $(OUT)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(OUT)/census.o: census.c census.h | $(OUT)
@@ -88,6 +88,9 @@ $(OUT)/hdma.o: hdma.c hdma.h | $(OUT)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(OUT)/apu.o: apu.c apu.h | $(OUT)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(OUT)/variant.o: variant.c variant.h $(SRC)/tg3000.h | $(OUT)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(OUT)/platform_bench.o: platform_bench.c difftest.h $(SRC)/platform.h | $(OUT)

@@ -223,7 +223,7 @@ void irq_split_top(void) {
     platform_set_irq_v(0x00B3);
     platform_set_irq_h(0x0010);
     wr16(0x0006, 0x8000);  // the IRQ trampoline's JML target: $80:E48A
-    wr16(0x0005, 0xE48A);
+    wr16(0x0005, tg3000_rom16(0x80E48A));
   }
   video_set_fixed_color(0xE0);
   video_set_color_math_control(0x02);
@@ -275,7 +275,7 @@ void nmi_target_80E28C(void) {
   platform_set_irq_v(0x007E);
   platform_set_irq_h(0x0010);
   wr16(0x0006, 0x8000);  // the IRQ trampoline's JML target: $80:E3F7 (irq_split_top)
-  wr16(0x0005, 0xE3F7);
+  wr16(0x0005, tg3000_rom16(0x80E3F7));
   video_set_bg1_hofs(0);
   video_set_bg2_hofs(0);
   video_set_bg3_hofs(0);
@@ -383,7 +383,7 @@ void nmi_menu_frame(void) {
   platform_set_irq_v(0x006C);
   platform_set_irq_h(0x0010);
   platform_set_interrupts(0xB1);
-  wr16(0x0005, 0xBC9B);  // the IRQ trampoline's target: $80:BC9B, the second task's frame
+  wr16(0x0005, tg3000_rom16(0x80BC9B));  // the IRQ trampoline's target: $80:BC9B, the second task's frame
   upload_slot_drain(0x0100);
   const uint8_t brightness = rd8(0x019B);
   video_set_display(brightness ? brightness : 0x80);
@@ -412,7 +412,7 @@ void upload_slot_drain(uint16_t dp) {
 // A task's per-frame hook, the word at its D+$EC (called after the task switch): $80:B94F does
 // nothing; $80:B149 is the shop panel's frame; $80:C5E0 is the menu bar's line window.
 void task_frame_hook(uint16_t dp) {
-  const uint16_t hook = rd16((uint16_t)(dp + 0xEC));
+  const uint16_t hook = (uint16_t)tg3000_rom_us(0x800000 | rd16((uint16_t)(dp + 0xEC)));  // (the release's word)
   if(hook == 0xB94F) return;
   if(hook == 0xB149) {  // the shop panel's frame
     shop_panel_frame(dp);
@@ -562,7 +562,7 @@ void nmi_target_80E175(void) {
 
 // TG3000_ROUTINE($80:D784) nmi_target_80D784
 void nmi_target_80D784(void) {
-  for(int i = 0; i < 7; i++) wr8((uint16_t)(0x1B00 + i), rom8(0x81C207 + (uint32_t)i));  // MVN
+  for(int i = 0; i < 7; i++) wr8((uint16_t)(0x1B00 + i), rom8(tg3000_rom(0x81C207) + (uint32_t)i));  // MVN
   video_upload_vram(0x0000, 0x7F0000, 0x0800);
   video_upload_vram(0x0800, 0x7F0800, 0x0800);
   video_set_main_screen(0x02);

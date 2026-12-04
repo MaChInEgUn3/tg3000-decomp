@@ -75,9 +75,9 @@ uint16_t take_nibble(uint16_t dp) {
 
 // TG3000_ROUTINE($8A:9FA1) menu_items_mask_apply
 void menu_items_mask_apply(void) {
-  uint16_t mask = rom16(MASK_TABLE + 2 * rd16(DP + 0x58));
+  uint16_t mask = rom16(tg3000_rom(MASK_TABLE) + 2 * rd16(DP + 0x58));
   for(uint16_t i = 0;; i += 2, mask >>= 1) {
-    uint16_t object = rom16(MASK_OBJECTS + i);
+    uint16_t object = rom16(tg3000_rom(MASK_OBJECTS) + i);
     if(object == 0xFFFF) return;
     uint16_t flags = rd16(0x1516 + object);
     wr16(0x1516 + object, (mask & 1) ? (uint16_t)(flags & 0xFF7F) : (uint16_t)(flags | 0x0080));
@@ -239,7 +239,7 @@ void byte_buffer_decimal(uint16_t value) {
   wr16(DP + 0x5A, 0);  // 0 while only leading zeros have been met
   uint16_t rest = value;
   for(uint16_t i = 0; i != 10; i = (uint16_t)(i + 2)) {
-    uint16_t power = rom16(DECIMAL_POWERS + i);
+    uint16_t power = rom16(tg3000_rom(DECIMAL_POWERS) + i);
     uint8_t digit = '0';
     for(; rest >= power; rest = (uint16_t)(rest - power)) digit++;
     wr16(DP + 0x5C, rest);
@@ -293,7 +293,7 @@ uint16_t bcd_to_binary(uint16_t a) {
     uint16_t digit = bcd_digit_take(a, &carry);
     a = digit;
     for(; digit != 0; digit--) {
-      sum = (uint16_t)(sum + rom16(BCD_WEIGHTS + i));
+      sum = (uint16_t)(sum + rom16(tg3000_rom(BCD_WEIGHTS) + i));
       wr16(DP + 0x42, sum);
       a = sum;
     }
@@ -391,7 +391,7 @@ void menus_flags_init(uint32_t table) {
 void binary_to_bcd5(void) {
   uint16_t v = rd16(DP + 0x42), lo = 0, hi = 0;
   for(int x = 8; x >= 0; x -= 2) {
-    uint16_t w = rom16(BCD_WEIGHTS + (uint32_t)x);
+    uint16_t w = rom16(tg3000_rom(BCD_WEIGHTS) + (uint32_t)x);
     for(; v >= w; v = (uint16_t)(v - w)) lo++;
     for(int i = 0; i < 4; i++) {  // ASL lo, ROL hi
       hi = (uint16_t)(hi << 1 | lo >> 15);
@@ -442,14 +442,14 @@ bool money_shift_down12(void) {
 //
 // The bit-7 path ($8A:A345) runs in the options movie (VS MODE's menu) and in the fuzz.
 uint8_t menu_item_colour_set(uint16_t x) {
-  uint8_t i = rom8(0x8AC599 + (uint8_t)(rd8(DP + 0x3C) - 10));
+  uint8_t i = rom8(tg3000_rom(0x8AC599) + (uint8_t)(rd8(DP + 0x3C) - 10));
   uint8_t flags = rd8((uint16_t)(0x1516 + x)), v;
   if(flags & 0x80) {
     v = 0xE0;
   } else if(!(flags & 0x40)) {
     v = 0xE7;
   } else {
-    uint8_t k = rom8(0x8AC5B7 + (rd8(DP + 0x6E) & 0x1F));
+    uint8_t k = rom8(tg3000_rom(0x8AC5B7) + (rd8(DP + 0x6E) & 0x1F));
     v = (uint8_t)((rd8(0x0D23 + i) & 0xE0) | k);
     wr8(DP + 0x6E, (uint8_t)(rd8(DP + 0x6E) + 1));
   }
@@ -558,7 +558,7 @@ uint16_t password_encode(uint16_t bits, uint16_t* x, uint16_t* y) {
   uint16_t left;
   do {
     uint16_t index = password_bits_pull(5, &carry);
-    wr8((uint32_t)(0x0D40 + at), rom8(0x8ABC5F + index));
+    wr8((uint32_t)(0x0D40 + at), rom8(tg3000_rom(0x8ABC5F) + index));
     at++;
     left = (uint16_t)(rd16(DP + 0x42) - 1);
     wr16(DP + 0x42, left);
@@ -566,10 +566,10 @@ uint16_t password_encode(uint16_t bits, uint16_t* x, uint16_t* y) {
   wr8((uint32_t)(0x0D40 + at), 0);
   wr8((uint32_t)(0x0D41 + at), 0);
   uint16_t index = rd16(DP + 0x92) & 0x001F;
-  wr16((uint32_t)(0x0D40 + at), (uint16_t)(rom8(0x8ABC5F + index) | rd16((uint32_t)(0x0D40 + at))));
+  wr16((uint32_t)(0x0D40 + at), (uint16_t)(rom8(tg3000_rom(0x8ABC5F) + index) | rd16((uint32_t)(0x0D40 + at))));
   at++;
   index = (uint16_t)((rd16(DP + 0x92) & 0x03E0) >> 5);
-  uint16_t last = (uint16_t)(rom8(0x8ABC5F + index) | rd16((uint32_t)(0x0D40 + at)));
+  uint16_t last = (uint16_t)(rom8(tg3000_rom(0x8ABC5F) + index) | rd16((uint32_t)(0x0D40 + at)));
   wr16((uint32_t)(0x0D40 + at), last);
   at++;
   wr16((uint32_t)(0x0D40 + at), 0);
@@ -617,16 +617,16 @@ uint16_t password_pack(void) {
   wr16(DP + 0x92, 0);
   wr16(DP + 0x84, 0);
   for(uint32_t x = 0;; x += 6) {
-    uint16_t at = rom16(0x8ACF61 + x);
+    uint16_t at = rom16(tg3000_rom(0x8ACF61) + x);
     if(at == 0) break;
     wr16(DP + 0x42, at);
-    wr16(DP + 0x44, rom16(0x8ACF63 + x));
-    uint16_t shape = rom16(0x8ACF65 + x), width = (uint16_t)(shape >> 8);
+    wr16(DP + 0x44, rom16(tg3000_rom(0x8ACF63) + x));
+    uint16_t shape = rom16(tg3000_rom(0x8ACF65) + x), width = (uint16_t)(shape >> 8);
     uint32_t field = ((uint32_t)rd8(DP + 0x44) << 16 | rd16(DP + 0x42));
     uint16_t value = bus_rd16(field);
     bool carry;
     value = lsr_n(value, (uint16_t)(shape & 0x00FF), &carry);
-    password_bits_push((uint16_t)(value ^ rom16(0x8ABC3D + (uint32_t)width)), width);
+    password_bits_push((uint16_t)(value ^ rom16(tg3000_rom(0x8ABC3D) + (uint32_t)width)), width);
   }
   return rd16(DP + 0x84);
 }
@@ -700,7 +700,7 @@ void text_lines_copy(void) {
     uint16_t x = rd16(DP + 0x54);
     uint8_t c;
     do {
-      c = rom8(0x8A9DEE + (uint32_t)y);
+      c = rom8(tg3000_rom(0x8A9DEE) + (uint32_t)y);
       wr8(0x17918 + (uint32_t)x, c);
       x = (uint16_t)(x + 1);
       y = (uint16_t)(y + 1);
@@ -726,8 +726,9 @@ void rows_7f_copy8(uint16_t* x, uint16_t* y) {
 void block_c4_build(uint16_t dp) {
   const uint16_t at = rd16(dp + 0xC4);
   // two MVNs into bank $81 (opcode, destination bank, source bank)
-  for(uint16_t i = 0; i < 0x60; i++) wr8((uint16_t)(at + i), rom8(0x9B8000 + i));
-  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(at + 0x60 + i), rom8(0x80B2D2 + i));
+  const uint32_t block = tg3000_rom(0x9B8000), tail = tg3000_rom(0x80B2D2);
+  for(uint16_t i = 0; i < 0x60; i++) wr8((uint16_t)(at + i), rom8(block + i));
+  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(at + 0x60 + i), rom8(tail + i));
   wr16((uint16_t)(at + 0x0102), 0x0E03);
   wr16((uint16_t)(at + 0x0104), 0x0040);
   wr16((uint16_t)(at + 0x0106), 0x109F);
@@ -810,18 +811,20 @@ void results_screen_load_rest(void) {
   wr16(0x0196, 0);
   wr16(0x0198, 0);
   wr16(0x019A, 0);
-  video_load_screen_long(0x8A9D31);
+  video_load_screen_long(tg3000_rom(0x8A9D31));
   wr16(0x0008, 0x8934);  // the NMI hook: nmi_tail
   decompress_to_vram(DP, 0x88, 0x8601, 0x1000);
-  upload_cgram_now(0x60, 0x86, 0xF40B, 0x0040);
+  const uint32_t pal0 = tg3000_rom(0x86F40B);
+  upload_cgram_now(0x60, (uint8_t)(pal0 >> 16), (uint16_t)pal0, 0x0040);
   upload_cgram_now(0x10, 0x8A, 0x9D2D, 0x0020);
   decompress_to_vram(DP, 0x91, 0xAADF, 0x7400);
   for(uint32_t x = 0; x < 0x7000; x += 2) wr16(0x10800 + x, 0);  // $7F:0800
   for(uint16_t i = 0; i < 0x10; i++) video_write_vram_word((uint16_t)(0x5000 + i), 0);
   oam_clear_long();
-  upload_cgram_now(0x80, 0x8C, 0x95C3, 0x0020);
-  upload_cgram_now(0x00, 0x86, 0xF44B, 0x0020);
-  decompress_to_vram(DP, 0x87, 0xF861, 0x0800);
+  const uint32_t pal1 = tg3000_rom(0x8C95C3), pal2 = tg3000_rom(0x86F44B), gfx = tg3000_rom(0x87F861);
+  upload_cgram_now(0x80, (uint8_t)(pal1 >> 16), (uint16_t)pal1, 0x0020);
+  upload_cgram_now(0x00, (uint8_t)(pal2 >> 16), (uint16_t)pal2, 0x0020);
+  decompress_to_vram(DP, (uint8_t)(gfx >> 16), (uint16_t)gfx, 0x0800);
   clear_tilemap_7f();
   wr16(DP + 0x6A, (uint16_t)(rd16(DP + 0x6A) + 1));
   stars_scatter_8a();
@@ -839,7 +842,7 @@ void results_screen_load_rest(void) {
   wr16(DP + 0x40, 0);
   wr16(DP + 0x7C, 0x0100);
   wr16(DP + 0x86, 0);
-  wr16(0x0008, 0xFC14);  // the NMI hook: $80:FC14
+  wr16(0x0008, tg3000_rom16(0x80FC14));  // the NMI hook: $80:FC14
   wr16(DP + 0x90, 0xFFFF);
   wr16(DP + 0x2C, 0x0001);
   wr16(DP + 0x3A, 0x0002);
@@ -961,7 +964,7 @@ void text_screen_init(uint16_t str) {
   wr16(DP + 0x68, 0);
   wr16(DP + 0x86, 0x0001);
   wr16(DP + 0x3C, 0x0003);
-  for(uint16_t i = 0; i <= 0x60; i++) video_write_vram_word((uint16_t)(0x1000 + i), bus_rd16(0x8AC8E4 + 2u * i));
+  for(uint16_t i = 0; i <= 0x60; i++) video_write_vram_word((uint16_t)(0x1000 + i), bus_rd16(tg3000_rom(0x8AC8E4) + 2u * i));
   for(uint32_t i = 0; i < 0x1C; i++) wr16(0x10184 + 2 * i, 0x0502);
   text_print_centered(0x8A0000 | str);
   for(uint32_t i = 0; i < 0x80; i++) wr16(0x10080 + 2 * i, (uint16_t)(rd16(0x10080 + 2 * i) & 0xE3FF));
@@ -969,14 +972,15 @@ void text_screen_init(uint16_t str) {
 
 // TG3000_ROUTINE($8A:BACB) text_tiles_put_0
 void text_tiles_put_0(void) {
-  for(uint16_t i = 0; i <= 0x60; i++) video_write_vram_word(i, bus_rd16(0x8AC8E4 + 2u * i));
+  for(uint16_t i = 0; i <= 0x60; i++) video_write_vram_word(i, bus_rd16(tg3000_rom(0x8AC8E4) + 2u * i));
 }
 
 // TG3000_ROUTINE($8A:C24B) text_palettes_load
 void text_palettes_load(void) {
   for(uint8_t i = 0; i < 0x30; i++) video_set_color((uint8_t)(0x20 + i), 0);
-  upload_cgram_now(0x80, 0x8A, 0xC964, 0x0020);
-  upload_cgram_now(0x60, 0x8A, 0xC984, 0x0040);
+  const uint32_t pal0 = tg3000_rom(0x8AC964), pal1 = tg3000_rom(0x8AC984);
+  upload_cgram_now(0x80, (uint8_t)(pal0 >> 16), (uint16_t)pal0, 0x0020);
+  upload_cgram_now(0x60, (uint8_t)(pal1 >> 16), (uint16_t)pal1, 0x0040);
 }
 
 // A queue word at $7F:`at`.
@@ -1004,8 +1008,8 @@ static void ticker_end(uint16_t dp) {
     if(a & 0x8000) a = 0;
     wr16(dp + 0x16, (uint16_t)((((a >> 1) & 0x000E) << 8) + 0x3200));
     const uint32_t o = rd16(dp + 0x74);
-    wr16(0x0902 + o, (uint16_t)(rd16(dp + 0x16) + bus_rd16(0x81CDA1)));
-    wr16(0x0906 + o, (uint16_t)(bus_rd16(0x81CDA3) + rd16(dp + 0x16)));
+    wr16(0x0902 + o, (uint16_t)(rd16(dp + 0x16) + bus_rd16(tg3000_rom(0x81CDA1))));
+    wr16(0x0906 + o, (uint16_t)(bus_rd16(tg3000_rom(0x81CDA3)) + rd16(dp + 0x16)));
     wr16(0x0900 + o, rd16(dp + 0xCA));
     wr16(0x0904 + o, (uint16_t)(rd16(dp + 0xCA) + 0x0800));
     wr16(0x0B01 + o, 0);
@@ -1099,7 +1103,7 @@ void ticker_draw(uint16_t dp, uint8_t bank, uint16_t x, uint16_t text) {
     }
     if(rd16(dp + 0xD3) != 0 && (uint16_t)(rd16(dp + 0xDF) + 1) < q7f(rd16(dp + 0xCF))) {
       const uint16_t d3 = rd16(dp + 0xD3);
-      const uint16_t tile = bus_rd16(0x81D2E3 + (uint32_t)d3);
+      const uint16_t tile = bus_rd16(tg3000_rom(0x81D2E3) + (uint32_t)d3);
       wr16(dp + 0xD3, (uint16_t)(d3 + 2));
       const uint32_t o = rd16(dp + 0x74);
       wr16(0x0902 + o, tile);
@@ -1125,10 +1129,10 @@ void ticker_draw(uint16_t dp, uint8_t bank, uint16_t x, uint16_t text) {
     else if(c == 0x20) goto space;
     else {  // never run: a mark from the table at $80:EDE7 ($24-$32), or $33
       t = 0x24;
-      while(t != 0x33 && bus_rd8(0x80EDC3 + (uint32_t)t) != c) t++;
+      while(t != 0x33 && bus_rd8(tg3000_rom(0x80EDC3) + (uint32_t)t) != c) t++;
     }
     wr16(dp + 0x14, (uint16_t)(t << 2));
-    ticker_sprite(dp, bus_rd16(0x81CCD9 + (uint32_t)(uint16_t)(t << 2)), bus_rd16(0x81CCDB + (uint32_t)(uint16_t)(t << 2)));
+    ticker_sprite(dp, bus_rd16(tg3000_rom(0x81CCD9) + (uint32_t)(uint16_t)(t << 2)), bus_rd16(tg3000_rom(0x81CCDB) + (uint32_t)(uint16_t)(t << 2)));
   space:
     wr16(dp + 0xCA, (uint16_t)(rd16(dp + 0xCA) + 8));
   next:
@@ -1155,7 +1159,7 @@ void text_buffer_screen(void) {
       if(rd16(DP + 0x3C) == 0x000C) wr16(DP + 0x3C, 0x000D);
     }
   }
-  text_screen_init((rd16(0x1B37) & 0x8000) ? 0xC238 : 0xC224);  // the first: never run
+  text_screen_init(tg3000_rom16((rd16(0x1B37) & 0x8000) ? 0x8AC238 : 0x8AC224));  // the first: never run
 }
 
 // The high byte of a word, sign-extended.
@@ -1189,9 +1193,9 @@ bool ticker_scene_step(uint16_t dp) {
   if(row & 0x0100) row |= 0xFE00;  // never run
   wr16(dp + 0x30, (uint16_t)(row - 0x002E - rd16(dp + 0xE8)));
   wr16(dp + 0x30, (uint16_t)(high_signed(rd16(dp + 0x24)) + rd16(dp + 0x30)));
-  wr16(dp + 0x32, bus_rd16(0x81CEA9 + (uint32_t)x));
-  wr16(dp + 0x38, bus_rd16(0x81CEA9 + (uint32_t)x));
-  wr16(dp + 0x34, bus_rd16(0x81CDA9 + (uint32_t)x));
+  wr16(dp + 0x32, bus_rd16(tg3000_rom(0x81CEA9) + (uint32_t)x));
+  wr16(dp + 0x38, bus_rd16(tg3000_rom(0x81CEA9) + (uint32_t)x));
+  wr16(dp + 0x34, bus_rd16(tg3000_rom(0x81CDA9) + (uint32_t)x));
   wr16(dp + 0x36, (uint16_t)-rd16(dp + 0x34));
   wr16(dp + 0x3A, rd16(dp + 0x2C));
   wr16(dp + 0x3C, 0x001C);
@@ -1215,7 +1219,7 @@ bool ticker_scene_step(uint16_t dp) {
         wr16(dp + 0x4C, 0x00A0);
       }
     }
-    ticker_draw(dp, 0x81, at, bus_rd16(0x81D5CF + (uint32_t)rd16(dp + 0x4A)));
+    ticker_draw(dp, 0x81, at, bus_rd16(tg3000_rom(0x81D5CF) + (uint32_t)rd16(dp + 0x4A)));
     wr16(dp + 0x4C, (uint16_t)(rd16(dp + 0x4C) - 1));
     if(rd16(dp + 0x4C) == 0) wr16(dp + 0x46, (uint16_t)(rd16(dp + 0x46) + 1));
   }
@@ -1246,19 +1250,19 @@ bool ticker_scene_step(uint16_t dp) {
 void menu_bar_draw(uint16_t dp) {
   const uint16_t at = (uint16_t)(rd16(dp + 0x4A) & 0xFF00);
   for(uint16_t x = 0;; x = (uint16_t)(x + 2)) {
-    const uint16_t key = bus_rd16(0x81BE0A + (uint32_t)x), d = (uint16_t)(at - key);
+    const uint16_t key = bus_rd16(tg3000_rom(0x81BE0A) + (uint32_t)x), d = (uint16_t)(at - key);
     if(d & 0x8000) {
-      const uint8_t step = (uint8_t)(bus_rd8(0x81BE0B + (uint32_t)x) - bus_rd8(0x81BE09 + (uint32_t)x));
+      const uint8_t step = (uint8_t)(bus_rd8(tg3000_rom(0x81BE0B) + (uint32_t)x) - bus_rd8(tg3000_rom(0x81BE09) + (uint32_t)x));
       const uint16_t q = step ? (uint16_t)((uint16_t)(key - at) / step) : 0xFFFF;  // the CPU divider
-      const uint8_t m = (uint8_t)(bus_rd8(0x81BE12 + (uint32_t)x) - bus_rd8(0x81BE10 + (uint32_t)x));
+      const uint8_t m = (uint8_t)(bus_rd8(tg3000_rom(0x81BE12) + (uint32_t)x) - bus_rd8(tg3000_rom(0x81BE10) + (uint32_t)x));
       video_set_m7a((int16_t)q);
       video_set_m7b((int16_t)(m << 8 | q >> 8));
       const uint16_t mid = (uint16_t)((uint32_t)((int32_t)(int16_t)q * (int8_t)m) >> 8);
-      wr16(dp + 0x14, (uint16_t)(bus_rd16(0x81BE12 + (uint32_t)x) - mid));
+      wr16(dp + 0x14, (uint16_t)(bus_rd16(tg3000_rom(0x81BE12) + (uint32_t)x) - mid));
       break;
     }
     if(d == 0) {
-      wr16(dp + 0x14, bus_rd16(0x81BE12 + (uint32_t)x));
+      wr16(dp + 0x14, bus_rd16(tg3000_rom(0x81BE12) + (uint32_t)x));
       break;
     }
   }
@@ -1277,9 +1281,9 @@ void menu_bar_draw(uint16_t dp) {
     wr16(dp + 0x14, 0x0100);
     wr16(dp + 0x1A, (uint16_t)(rd16(dp + 0x1A) - 1));
     if(rd16(dp + 0x1A) == 0) wr16(dp + 0x14, 0x0300);
-    sprite_text_centered_at(dp, 0x810000 | label[i], (uint16_t)(rd16(dp + 0x18) + 0x0B00 * i));
+    sprite_text_centered_at(dp, tg3000_rom(0x810000 | label[i]), (uint16_t)(rd16(dp + 0x18) + 0x0B00 * i));
   }
-  const uint16_t key = bus_rd16(0x81BE0A + (uint32_t)(uint16_t)(rd16(dp + 0x48) << 1));
+  const uint16_t key = bus_rd16(tg3000_rom(0x81BE0A) + (uint32_t)(uint16_t)(rd16(dp + 0x48) << 1));
   const uint16_t d = (uint16_t)(at - key);
   if(d != 0) wr16(dp + 0x4B, (uint16_t)(rd16(dp + 0x4B) + ((d & 0x8000) ? 1 : (uint16_t)-1)));
 }
@@ -1325,7 +1329,7 @@ void results_text(void) {
   if(rd16(0x1B37) & 0x8000) {  // never run
     byte_buffer_end();
     byte_buffer_end();
-    byte_buffer_string(0x9DBF, 0x00);
+    byte_buffer_string(tg3000_rom16(0x8A9DBF), 0x00);
     slot_kind_max();
     wr16(DP + 0x5E, 0);
     wr16(DP + 0x66, 0x0008);
@@ -1336,9 +1340,9 @@ void results_text(void) {
     text_line_centered(slot);
     byte_buffer_end();
     byte_buffer_end();
-    byte_buffer_string(0x9DD5, 0x00);
+    byte_buffer_string(tg3000_rom16(0x8A9DD5), 0x00);
   }
-  byte_buffer_string(0x9DBD, 0xFF);
+  byte_buffer_string(tg3000_rom16(0x8A9DBD), 0xFF);
 }
 
 // The $78 bytes after `at` summed into a word (kept in $0114, as the original's running
@@ -1391,12 +1395,13 @@ void split_screen_setup(uint16_t ret, uint8_t db) {
   for(unsigned i = 0; i < sizeof cleared / sizeof cleared[0]; i++) wr16(cleared[i], 0);
   const uint16_t mode = rd16(0x03DC);
   if(!(mode & 0x000F) || (mode & 0x0030) == 0x0010) wr16(0x0276, (uint16_t)(rd16(0x0276) | 0x0020));  // the $10 test: never run
-  static const uint16_t words[][2] = {
+  const uint16_t hook = tg3000_rom16(0x80B94F);
+  const uint16_t words[][2] = {
     {0x01C4, 0x0500}, {0x02C4, 0x0700}, {0x015C, 0}, {0x025C, 0x4000}, {0x015E, 0}, {0x025E, 0x8000},
     {0x0170, 0}, {0x0172, 0x0400}, {0x0174, 0x0400}, {0x016E, 0x0900}, {0x016C, 0x0D00}, {0x0270, 0x0800},
     {0x0272, 0x0C00}, {0x0274, 0x0C00}, {0x026E, 0x1100}, {0x026C, 0x1500}, {0x01E7, 0}, {0x01E8, 0},
     {0x02E7, 0x7400}, {0x02E8, 0x0074}, {0x018A, 0}, {0x018C, 0}, {0x018E, 0}, {0x028A, 0x0100},
-    {0x028C, 0x0100}, {0x028E, 0x0100}, {0x01EC, 0xB94F}, {0x02EC, 0xB94F}, {0x0192, 0}, {0x0292, 0x001B},
+    {0x028C, 0x0100}, {0x028E, 0x0100}, {0x01EC, hook}, {0x02EC, hook}, {0x0192, 0}, {0x0292, 0x001B},
     {0x0194, 0}, {0x0294, 0x002F}};
   for(unsigned i = 0; i < sizeof words / sizeof words[0]; i++) wr16(words[i][0], words[i][1]);
   for(uint32_t x = 0x0200; x != 0; x -= 2) {
@@ -1417,14 +1422,14 @@ void split_screen_setup(uint16_t ret, uint8_t db) {
   wr16(0x1D93, 0);
   wr8(0x1D95, db);
   wr8(0x1D96, 0);
-  wr16(0x1D97, 0xB94E);
+  wr16(0x1D97, tg3000_rom16(0x80B94E));
   wr8(0x1D99, 0x80);
   wr16(0x1D9A, ret);
-  wr16(0x0008, 0xB97B);
+  wr16(0x0008, tg3000_rom16(0x80B97B));
   platform_set_irq_v(0x006C);
   platform_set_irq_h(0x0010);
   platform_set_interrupts(0xB1);
-  wr16(0x0005, 0xBC9B);  // then CLI
+  wr16(0x0005, tg3000_rom16(0x80BC9B));  // then CLI
 }
 
 // The ticker screen's two camera tracks: D+$26 and D+$28 index ($81) tables of (time, step)
@@ -1453,7 +1458,7 @@ static void ticker_task2(uint16_t dp) { ticker_screen_show(dp, false); }
 
 void ticker_screen(void) {
   ticker_screen_load();
-  split_screen_setup(0xE5F9, 0x81);  // (its return address as the JSR pushed it, and DB)
+  split_screen_setup((uint16_t)(tg3000_rom16(0x80E5F7) + 2), 0x81);  // (its return address as the JSR pushed it, and DB)
   platform_task_split(ticker_task2);  // player 2's half (port request D)
   ticker_screen_show(DP, false);
   platform_task_join();
@@ -1462,18 +1467,19 @@ void ticker_screen(void) {
 // (the part up to split_screen_setup: its row is ticker_screen's entry with endAt $80:E5F7)
 void ticker_screen_load(void) {
   uint16_t end;
-  video_load_screen(0x81CB74);
-  decompress_to_vram(DP, 0x88, 0x8601, 0x4000);
+  video_load_screen(tg3000_rom(0x81CB74));
+  const uint32_t font = tg3000_rom(0x888601), high = tg3000_rom(0x888C7D);
+  decompress_to_vram(DP, (uint8_t)(font >> 16), (uint16_t)font, 0x4000);
   // a graphic's high bytes, then its low bytes filled from $81:CBF8 (VMAIN 0: a step after
   // the low byte), each from VRAM word 0
-  const uint16_t len = decompress_near(DP, 0x88, 0x8C7D, 0x7F, 0x0000, &end);
+  const uint16_t len = decompress_near(DP, (uint8_t)(high >> 16), (uint16_t)high, 0x7F, 0x0000, &end);
   video_set_vram_address(0x0000);
   dma_stream_setup(0, 0x00, 0x19, 0x7F0000);
   dma_stream_size(0, len ? len : 0x10000);
   dma_stream_kick(0x01);
   video_set_vram_address(0x0000);
   video_set_vram_increment(0x00);
-  dma_stream_setup(0, 0x08, 0x18, 0x81CBF8);
+  dma_stream_setup(0, 0x08, 0x18, tg3000_rom(0x81CBF8));
   dma_stream_size(0, 0x4000);
   dma_stream_kick(0x01);
   // seven rows of $11 bytes into the low bytes of VRAM words $0000, $0080, ... $0300
@@ -1490,7 +1496,7 @@ void ticker_screen_load(void) {
     {0x1B, 0xCBF9}, {0x1D, 0xCC00}, {0x1F, 0xCC07}, {0x0D, 0xCC0E},
   };
   for(int c = 0; c < 4; c++) {
-    dma_hdma_setup(c + 1, 0x43, hdma[c].target, 0x810000 | hdma[c].table);
+    dma_hdma_setup(c + 1, 0x43, hdma[c].target, tg3000_rom(0x810000 | hdma[c].table));
     dma_hdma_set_indirect_bank(c + 1, 0x00);
   }
   video_hdma_enable(0x1E);
@@ -1522,16 +1528,17 @@ bool ticker_screen_show(uint16_t dp, bool carry) {
   // three MVNs into bank $81: $20 bytes from $9C:9073, the car's $1E bytes from $89 (after
   // a word from $9D:9F0A), $20 bytes from $9F:8BFB
   const uint16_t c4 = rd16(dp + 0xC4);
-  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(c4 + 0x0100 + i), bus_rd8(0x9C9073 + i));
+  const uint32_t pal0 = tg3000_rom(0x9C9073), cars = tg3000_rom(0x898380), pal1 = tg3000_rom(0x9F8BFB);
+  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(c4 + 0x0100 + i), bus_rd8(pal0 + i));
   const uint16_t car = rd16((uint16_t)(0x0392 + rd16(dp + 0x94))) & 0x00FF;
   wr16(dp + 0x7A, car);
-  const uint16_t from = (uint16_t)((uint16_t)(car * 15) * 2 + 0x8380);
-  wr16(c4, bus_rd16(0x9D9F0A));
-  for(uint16_t i = 0; i < 0x1E; i++) wr8((uint16_t)(c4 + 2 + i), bus_rd8(0x890000 + (uint16_t)(from + i)));
-  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(c4 + 0x0120 + i), bus_rd8(0x9F8BFB + i));
+  const uint16_t from = (uint16_t)((uint16_t)(car * 15) * 2 + (uint16_t)cars);
+  wr16(c4, bus_rd16(tg3000_rom(0x9D9F0A)));
+  for(uint16_t i = 0; i < 0x1E; i++) wr8((uint16_t)(c4 + 2 + i), bus_rd8((cars & 0xFF0000) + (uint16_t)(from + i)));
+  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(c4 + 0x0120 + i), bus_rd8(pal1 + i));
   for(uint16_t x = 0, y = c4; x < 0x0E; x += 2, y = (uint16_t)(y + 0x20)) {
-    wr16((uint16_t)(y + 0x0122), bus_rd16(0x81D2A9 + x));
-    wr16((uint16_t)(y + 0x0124), bus_rd16(0x81D2B7 + x));
+    wr16((uint16_t)(y + 0x0122), bus_rd16(tg3000_rom(0x81D2A9) + x));
+    wr16((uint16_t)(y + 0x0124), bus_rd16(tg3000_rom(0x81D2B7) + x));
     wr16((uint16_t)(y + 0x0126), 0);
   }
   if(!(rd16(dp + 0x76) & 0x0020)) {
@@ -1544,7 +1551,7 @@ bool ticker_screen_show(uint16_t dp, bool carry) {
     uint16_t x = rd16(dp + 0x5E), y = rd16(dp + 0x94);
     const uint16_t kind = rd16((uint16_t)(0x03A8 + rd16(dp + 0x94)));
     if(kind < 3) {
-      y = bus_rd16(0x81D3C3 + (uint32_t)(kind * 2));
+      y = bus_rd16(tg3000_rom(0x81D3C3) + (uint32_t)(kind * 2));
       block_copy_7f2000(dp, &x, &y);
       name_copy_7f2000(dp, &x, &y);
       car_blocks_7f2000(dp, &x, &y);
@@ -1570,7 +1577,7 @@ bool ticker_screen_show(uint16_t dp, bool carry) {
       wr16(dp + 0x3E, 0);
       do {
         wait_frames(1);
-        ticker_track(dp, 0xCC15, 0xCC31);
+        ticker_track(dp, tg3000_rom16(0x81CC15), tg3000_rom16(0x81CC31));
         const uint16_t t = rd16(dp + 0x86);
         if(t >= 0x0060) {
           if(t < 0x0080) wr16(dp + 0x82, (uint16_t)(rd16(dp + 0x82) + 0x0018));
@@ -1596,7 +1603,7 @@ bool ticker_screen_show(uint16_t dp, bool carry) {
       wr16(dp + 0x80, 0xF000);
       do {
         wait_frames(1);
-        ticker_track(dp, 0xCC71, 0xCC91);
+        ticker_track(dp, tg3000_rom16(0x81CC71), tg3000_rom16(0x81CC91));
         const uint16_t t = rd16(dp + 0x86);
         if(t >= 0x0018) {
           uint16_t a = rd16(dp + 0x80);
@@ -1706,10 +1713,10 @@ void menu_bar_open_colours_step(uint16_t dp) {
   if(!menu_bar_open_more(dp)) return;
   const uint32_t k = (uint32_t)((rd16((uint16_t)(dp + 0x4C)) >> 1) & 0xFFFE);
   const uint16_t c4 = rd16((uint16_t)(dp + 0xC4));
-  wr16((uint16_t)(c4 + 0x0018), rom16(0x81C0DC + k));
-  wr16((uint16_t)(c4 + 0x001A), rom16(0x81C0EE + k));
-  wr16((uint16_t)(c4 + 0x001C), rom16(0x81C100 + k));
-  wr16((uint16_t)(c4 + 0x001E), rom16(0x81C112 + k));
+  wr16((uint16_t)(c4 + 0x0018), rom16(tg3000_rom(0x81C0DC) + k));
+  wr16((uint16_t)(c4 + 0x001A), rom16(tg3000_rom(0x81C0EE) + k));
+  wr16((uint16_t)(c4 + 0x001C), rom16(tg3000_rom(0x81C100) + k));
+  wr16((uint16_t)(c4 + 0x001E), rom16(tg3000_rom(0x81C112) + k));
 }
 
 // TG3000_ROUTINE($80:C68D) menu_bar_open_controls_step
@@ -1749,7 +1756,7 @@ uint16_t menu_bit_word(uint16_t bits) {
     bits = (uint16_t)(bits >> 1);
     y = (uint16_t)(y + 2);
   }
-  return rom16(0x80CE96 + (uint32_t)y);
+  return rom16(tg3000_rom(0x80CE96) + (uint32_t)y);
 }
 
 // TG3000_ROUTINE($80:CA97) menu_frame_sprites
@@ -1790,7 +1797,7 @@ uint32_t menu_frame_sprites(uint16_t dp) {
   wr16(dp + 0x14, 0x0011);
   wr16(dp + 0x16, (uint16_t)(rd16(dp + 0xE8) + 0x0018));
   wr16(dp + 0x18, 0);
-  return sprite_group(dp, 0x81BF40);
+  return sprite_group(dp, tg3000_rom(0x81BF40));
 }
 
 // TG3000_ROUTINE($80:D026) menu_panel_sprites
@@ -1802,19 +1809,19 @@ uint32_t menu_frame_sprites(uint16_t dp) {
 // side tiles ($2550-$2552) and its edges every 8 pixels (tile $2551).
 void menu_panel_sprites(uint16_t dp) {
   const uint16_t choice = rd16(dp + 0x7C);
-  wr16(dp + 0x14, rom16(0x81C216 + (uint32_t)(uint16_t)(choice << 1)));
+  wr16(dp + 0x14, rom16(tg3000_rom(0x81C216) + (uint32_t)(uint16_t)(choice << 1)));
   wr16(dp + 0x16, (uint16_t)(rd16(dp + 0xE8) + 0x0024));
   wr16(dp + 0x18, 0x00D0);
-  sprite_group(dp, choice < 0x000E ? 0x81BE5A : 0x81BEAC);
+  sprite_group(dp, tg3000_rom(choice < 0x000E ? 0x81BE5A : 0x81BEAC));
   wr16(dp + 0x14, 0x0080);
   wr16(dp + 0x16, (uint16_t)(rd16(dp + 0xE8) + 0x0025));
   wr16(dp + 0x18, 0x00D0);
-  sprite_group(dp, rd16(dp + 0x7C) < 0x000E ? 0x81BEFE : 0x81BF14);
-  wr16((uint16_t)(rd16(dp + 0xC4) + 0x0150), rom16(0x81C254 + (uint32_t)(rd16(dp + 0x7C) & 0xFFFE)));
+  sprite_group(dp, tg3000_rom(rd16(dp + 0x7C) < 0x000E ? 0x81BEFE : 0x81BF14));
+  wr16((uint16_t)(rd16(dp + 0xC4) + 0x0150), rom16(tg3000_rom(0x81C254) + (uint32_t)(rd16(dp + 0x7C) & 0xFFFE)));
   const uint32_t t = (uint32_t)((rd16((uint16_t)(0x03A7 + rd16(dp + 0x94))) & 0x00FF) << 1);
   for(int k = 0; k < 2; k++) {  // D+$7C toward $81:C20E, D+$7E toward $81:C212 (never off)
     const uint16_t adr = k ? (uint16_t)(dp + 0x7E) : (uint16_t)(dp + 0x7C);
-    const uint16_t v = rd16(adr), target = rom16((k ? 0x81C212 : 0x81C20E) + t);
+    const uint16_t v = rd16(adr), target = rom16(tg3000_rom(k ? 0x81C212 : 0x81C20E) + t);
     if(v != target) wr16(adr, (uint16_t)((uint16_t)(v - target) & 0x8000 ? v + 1 : v - 1));
   }
   const uint16_t h = rd16(dp + 0x7E);
@@ -1941,10 +1948,10 @@ void menu_controls_sprites(uint16_t dp) {
   }
   wr16(dp + 0x74, x);
   const uint32_t line = (uint32_t)(rd16(dp + 0x48) << 1);
-  uint16_t h = rd16(dp + 0x4A), target = rom16(0x81C189 + line);
+  uint16_t h = rd16(dp + 0x4A), target = rom16(tg3000_rom(0x81C189) + line);
   if(h != target) wr16(dp + 0x4A, (uint16_t)((uint16_t)(h - target) & 0x8000 ? h + 2 : h - 2));
   uint16_t v = rd16(dp + 0x7A);
-  target = rom16(0x81C195 + line);
+  target = rom16(tg3000_rom(0x81C195) + line);
   if(v != target) {
     if(!((uint16_t)(v - target) & 0x8000)) {
       v = (uint16_t)(v - 8);
@@ -1958,7 +1965,7 @@ void menu_controls_sprites(uint16_t dp) {
   }
   wr16(dp + 0x14, 0x3354);
   const uint16_t t = (uint16_t)(0x735B - rd16(dp + 0x4C));
-  sprite_text_menu(dp, 0x80CE91, (uint16_t)((uint16_t)(t << 8 | t >> 8) + rd16(dp + 0xE7)));
+  sprite_text_menu(dp, tg3000_rom(0x80CE91), (uint16_t)((uint16_t)(t << 8 | t >> 8) + rd16(dp + 0xE7)));
   static const uint16_t rows[5] = {0x1DAE, 0x27AE, 0x31AE, 0x3BAE, 0x45AE};
   for(int i = 0; i < 5; i++) {
     const uint16_t name = menu_bit_word(rd16((uint16_t)(0x039D + 2 * i + rd16(dp + 0x94))));
@@ -1966,10 +1973,10 @@ void menu_controls_sprites(uint16_t dp) {
     sprite_text_menu(dp, 0x800000 | name, (uint16_t)(rows[i] + rd16(dp + 0xE7)));
   }
   const uint16_t c4 = rd16(dp + 0xC4), k = (uint16_t)((rd16(dp + 0x4C) >> 1) & 0xFFFE);
-  wr16((uint16_t)(c4 + 0x0122), rom16(0x81C1A1 + (uint32_t)k));
-  wr16((uint16_t)(c4 + 0x0124), rom16(0x81C1C5 + (uint32_t)k));
-  wr16((uint16_t)(c4 + 0x0126), rom16(0x81C1D7 + (uint32_t)k));
-  wr16((uint16_t)(c4 + 0x0128), rom16(0x81C1B3 + (uint32_t)k));
+  wr16((uint16_t)(c4 + 0x0122), rom16(tg3000_rom(0x81C1A1) + (uint32_t)k));
+  wr16((uint16_t)(c4 + 0x0124), rom16(tg3000_rom(0x81C1C5) + (uint32_t)k));
+  wr16((uint16_t)(c4 + 0x0126), rom16(tg3000_rom(0x81C1D7) + (uint32_t)k));
+  wr16((uint16_t)(c4 + 0x0128), rom16(tg3000_rom(0x81C1B3) + (uint32_t)k));
 }
 
 // TG3000_ROUTINE($80:C9A6) name_entry_key
@@ -1996,10 +2003,10 @@ bool name_entry_key(uint16_t dp) {
       x = (uint16_t)(x + 2);
       // the colours go where Y points, through DB = $81 (as the original: Y is not reloaded;
       // past $1FFF that is no memory, and the writes are lost)
-      bus_wr16(0x810000 | (uint16_t)(0x0122 + y), rom16(0x81C124 + (uint32_t)x));
-      bus_wr16(0x810000 | (uint16_t)(0x0124 + y), rom16(0x81C136 + (uint32_t)x));
-      bus_wr16(0x810000 | (uint16_t)(0x0126 + y), rom16(0x81C148 + (uint32_t)x));
-      bus_wr16(0x810000 | (uint16_t)(0x0128 + y), rom16(0x81C112 + (uint32_t)x));
+      bus_wr16(0x810000 | (uint16_t)(0x0122 + y), rom16(tg3000_rom(0x81C124) + (uint32_t)x));
+      bus_wr16(0x810000 | (uint16_t)(0x0124 + y), rom16(tg3000_rom(0x81C136) + (uint32_t)x));
+      bus_wr16(0x810000 | (uint16_t)(0x0126 + y), rom16(tg3000_rom(0x81C148) + (uint32_t)x));
+      bus_wr16(0x810000 | (uint16_t)(0x0128 + y), rom16(tg3000_rom(0x81C112) + (uint32_t)x));
       if(x == 0x000E) break;
     }
     menu_frame_sprites(dp);
@@ -2037,7 +2044,7 @@ bool name_entry_key(uint16_t dp) {
   wr16(dp + 0x42, (uint16_t)(rd16(dp + 0x42) + 1));
   sfx_click_at(dp);
   uint16_t x = rd16(dp + 0x40);
-  wr8((uint16_t)(0x037E + x), rom8(0x81C16C + (uint32_t)key));
+  wr8((uint16_t)(0x037E + x), rom8(tg3000_rom(0x81C16C) + (uint32_t)key));
   x = (uint16_t)(x + 1);
   wr8((uint16_t)(0x037E + x), 0x5F);
   wr16(dp + 0x40, x);
@@ -2057,8 +2064,9 @@ uint16_t menu_controls_open(uint16_t dp, uint16_t* x, uint16_t* y) {
   uint16_t end;
   wr16(dp + 0x4C, 0);
   wr16(dp + 0x4E, 0x0001);
-  wr16(dp + 0xEC, 0xC5E0);
-  decompress_near(dp, 0x8C, 0x8A95, 0x7F, (uint16_t)(rd16(dp + 0x5E) + 0x1000), &end);
+  wr16(dp + 0xEC, tg3000_rom16(0x80C5E0));
+  const uint32_t frame = tg3000_rom(0x8C8A95);
+  decompress_near(dp, (uint8_t)(frame >> 16), (uint16_t)frame, 0x7F, (uint16_t)(rd16(dp + 0x5E) + 0x1000), &end);
   const uint16_t len = decompress_near(dp, 0x9F, 0x8000, 0x7F, (uint16_t)(rd16(dp + 0x5E) + 0x2000), &end);
   *x = (uint16_t)(rd16(dp + 0x5E) + 0x1000);
   *y = (uint16_t)(rd16(dp + 0x5E) + 0x08C4);
@@ -2071,8 +2079,8 @@ uint16_t menu_controls_open(uint16_t dp, uint16_t* x, uint16_t* y) {
 // ($81:C193, $81:C19F).
 void menu_controls_lines(uint16_t dp) {
   wr16(dp + 0x48, 0x0005);
-  wr16(dp + 0x4A, rom16(0x81C193));
-  wr16(dp + 0x7A, rom16(0x81C19F));
+  wr16(dp + 0x4A, rom16(tg3000_rom(0x81C193)));
+  wr16(dp + 0x7A, rom16(tg3000_rom(0x81C19F)));
   wr16(dp + 0x14, 0x007F);
 }
 
@@ -2087,15 +2095,15 @@ void menu_controls_setup(uint16_t dp, uint16_t len) {
   vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16(dp + 0x5E) + 0x11C0), (uint16_t)(rd16(dp + 0x5C) + 0x0060));
   wr16(dp + 0xBC, 0x0013);
   const uint16_t c4 = rd16(dp + 0xC4);
-  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(c4 + 0x0020 + i), rom8(0x989FCB + i));
+  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(c4 + 0x0020 + i), rom8(tg3000_rom(0x989FCB) + i));
   menu_controls_sprites(dp);
   oam_finish_near(dp);
   static const uint16_t words[4][2] = {{0x0102, 0x0FFF}, {0x0104, 0x0042}, {0x0106, 0x14BF}, {0x0108, 0x0000}};
   for(int i = 0; i < 4; i++) wr16((uint16_t)(c4 + words[i][0]), words[i][1]);
-  wr16((uint16_t)(c4 + 0x0122), rom16(0x81C1B1));
-  wr16((uint16_t)(c4 + 0x0124), rom16(0x81C1D5));
-  wr16((uint16_t)(c4 + 0x0126), rom16(0x81C1E7));
-  wr16((uint16_t)(c4 + 0x0128), rom16(0x81C1C3));
+  wr16((uint16_t)(c4 + 0x0122), rom16(tg3000_rom(0x81C1B1)));
+  wr16((uint16_t)(c4 + 0x0124), rom16(tg3000_rom(0x81C1D5)));
+  wr16((uint16_t)(c4 + 0x0126), rom16(tg3000_rom(0x81C1E7)));
+  wr16((uint16_t)(c4 + 0x0128), rom16(tg3000_rom(0x81C1C3)));
 }
 
 // TG3000_ROUTINE($80:CC45) menu_controls_frame
@@ -2134,8 +2142,9 @@ uint16_t name_entry_open(uint16_t dp, uint16_t* x, uint16_t* y) {
   uint16_t end;
   wr16(dp + 0x4C, 0);
   wr16(dp + 0x4E, 0x0001);
-  wr16(dp + 0xEC, 0xC5E0);
-  decompress_near(dp, 0x9E, 0x8D11, 0x7F, (uint16_t)(rd16(dp + 0x5E) + 0x1000), &end);
+  wr16(dp + 0xEC, tg3000_rom16(0x80C5E0));
+  const uint32_t frame = tg3000_rom(0x9E8D11);
+  decompress_near(dp, (uint8_t)(frame >> 16), (uint16_t)frame, 0x7F, (uint16_t)(rd16(dp + 0x5E) + 0x1000), &end);
   const uint16_t len = decompress_near(dp, 0x8C, 0x8000, 0x7F, (uint16_t)(rd16(dp + 0x5E) + 0x2000), &end);
   *x = (uint16_t)(rd16(dp + 0x5E) + 0x1000);
   *y = (uint16_t)(rd16(dp + 0x5E) + 0x08C4);
@@ -2156,11 +2165,11 @@ void name_entry_setup(uint16_t dp, uint16_t len) {
   vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16(dp + 0x5E) + 0x08C4), (uint16_t)(rd16(dp + 0x5C) + 0x0462));
   wr16(dp + 0xBC, 0x0012);
   const uint16_t c4 = rd16(dp + 0xC4);
-  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(c4 + 0x0020 + i), rom8(0x968000 + i));
+  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(c4 + 0x0020 + i), rom8(tg3000_rom(0x968000) + i));
   wr16(dp + 0x48, 0x001F);
-  wr16(dp + 0x7A, rom16(0x81C054));
-  wr16(dp + 0x7C, rom16(0x81C096));
-  wr16(dp + 0x4A, rom16(0x81C0D8));
+  wr16(dp + 0x7A, rom16(tg3000_rom(0x81C054)));
+  wr16(dp + 0x7C, rom16(tg3000_rom(0x81C096)));
+  wr16(dp + 0x4A, rom16(tg3000_rom(0x81C0D8)));
   menu_frame_sprites(dp);
   oam_finish_near(dp);
   wr16((uint16_t)(c4 + 0x0102), 0x0FFF);
@@ -2187,10 +2196,10 @@ void name_entry_ready(uint16_t dp) {
   wr16(dp + 0x84, 0);
   const uint16_t c4 = rd16(dp + 0xC4);
   wr16(dp + 0x3E, 0x000E);
-  wr16((uint16_t)(c4 + 0x0122), rom16(0x81C132));
-  wr16((uint16_t)(c4 + 0x0124), rom16(0x81C144));
-  wr16((uint16_t)(c4 + 0x0126), rom16(0x81C156));
-  wr16((uint16_t)(c4 + 0x0128), rom16(0x81C120));
+  wr16((uint16_t)(c4 + 0x0122), rom16(tg3000_rom(0x81C132)));
+  wr16((uint16_t)(c4 + 0x0124), rom16(tg3000_rom(0x81C144)));
+  wr16((uint16_t)(c4 + 0x0126), rom16(tg3000_rom(0x81C156)));
+  wr16((uint16_t)(c4 + 0x0128), rom16(tg3000_rom(0x81C120)));
   wr16(dp + 0x44, 0x0020);
 }
 
@@ -2208,19 +2217,19 @@ static void name_entry_step(uint16_t adr, uint16_t target) {
 void name_entry_frame(uint16_t dp) {
   const uint16_t c4 = rd16(dp + 0xC4);
   uint32_t k = (uint32_t)((rd16(dp + 0x4C) >> 1) & 0xFFFE);
-  wr16((uint16_t)(c4 + 0x0018), rom16(0x81C0DC + k));
-  wr16((uint16_t)(c4 + 0x001A), rom16(0x81C0EE + k));
-  wr16((uint16_t)(c4 + 0x001C), rom16(0x81C100 + k));
-  wr16((uint16_t)(c4 + 0x001E), rom16(0x81C112 + k));
+  wr16((uint16_t)(c4 + 0x0018), rom16(tg3000_rom(0x81C0DC) + k));
+  wr16((uint16_t)(c4 + 0x001A), rom16(tg3000_rom(0x81C0EE) + k));
+  wr16((uint16_t)(c4 + 0x001C), rom16(tg3000_rom(0x81C100) + k));
+  wr16((uint16_t)(c4 + 0x001E), rom16(tg3000_rom(0x81C112) + k));
   wr16(dp + 0x44, (uint16_t)(rd16(dp + 0x44) - 1));
   if(rd16(dp + 0x44) == 0xFFE0) wr16(dp + 0x44, 0x0020);
   wr8((uint16_t)(0x037E + rd16(dp + 0x40)), (rd16(dp + 0x44) & 0x8000) ? 0x00 : 0x5F);
   if(rd16(dp + 0x4C) == 0 && !(rd16(dp + 0x3E) & 0x8000)) {
     k = rd16(dp + 0x3E);
-    wr16((uint16_t)(c4 + 0x0122), rom16(0x81C124 + k));
-    wr16((uint16_t)(c4 + 0x0124), rom16(0x81C136 + k));
-    wr16((uint16_t)(c4 + 0x0126), rom16(0x81C148 + k));
-    wr16((uint16_t)(c4 + 0x0128), rom16(0x81C112 + k));
+    wr16((uint16_t)(c4 + 0x0122), rom16(tg3000_rom(0x81C124) + k));
+    wr16((uint16_t)(c4 + 0x0124), rom16(tg3000_rom(0x81C136) + k));
+    wr16((uint16_t)(c4 + 0x0126), rom16(tg3000_rom(0x81C148) + k));
+    wr16((uint16_t)(c4 + 0x0128), rom16(tg3000_rom(0x81C112) + k));
     wr16(dp + 0x3E, (uint16_t)(rd16(dp + 0x3E) - 2));
   }
   const uint16_t pad = rd16(dp + 0x0C);
@@ -2275,9 +2284,9 @@ void name_entry_frame(uint16_t dp) {
     }
   }
   const uint32_t line = (uint32_t)(rd16(dp + 0x48) << 1);
-  name_entry_step(dp + 0x7A, rom16(0x81C016 + line));
-  name_entry_step(dp + 0x7C, rom16(0x81C058 + line));
-  const uint16_t h = rd16(dp + 0x4A), target = rom16(0x81C09A + line);
+  name_entry_step(dp + 0x7A, rom16(tg3000_rom(0x81C016) + line));
+  name_entry_step(dp + 0x7C, rom16(tg3000_rom(0x81C058) + line));
+  const uint16_t h = rd16(dp + 0x4A), target = rom16(tg3000_rom(0x81C09A) + line);
   if(h != target) {
     uint16_t v;
     if((uint16_t)(h - target) & 0x8000) {
@@ -2313,10 +2322,11 @@ void menu_gears_open(uint16_t dp, uint16_t* len4000, uint16_t* len2000, uint16_t
   uint16_t end;
   wr16(dp + 0x4C, 0);
   wr16(dp + 0x4E, 0x0001);
-  wr16(dp + 0xEC, 0xC5E0);
-  decompress_near(dp, 0x9E, 0x8D6B, 0x7F, (uint16_t)(rd16(dp + 0x5E) + 0x1000), &end);
+  wr16(dp + 0xEC, tg3000_rom16(0x80C5E0));
+  const uint32_t frame = tg3000_rom(0x9E8D6B), panel = tg3000_rom(0x8C8B54);
+  decompress_near(dp, (uint8_t)(frame >> 16), (uint16_t)frame, 0x7F, (uint16_t)(rd16(dp + 0x5E) + 0x1000), &end);
   *len4000 = decompress_near(dp, 0x87, 0x898E, 0x7F, (uint16_t)(rd16(dp + 0x5E) + 0x4000), &end);
-  *len2000 = decompress_near(dp, 0x8C, 0x8B54, 0x7F, (uint16_t)(rd16(dp + 0x5E) + 0x2000), &end);
+  *len2000 = decompress_near(dp, (uint8_t)(panel >> 16), (uint16_t)panel, 0x7F, (uint16_t)(rd16(dp + 0x5E) + 0x2000), &end);
   *x = (uint16_t)(rd16(dp + 0x5E) + 0x1000);
   *y = (uint16_t)(rd16(dp + 0x5E) + 0x08C4);
   rows_7f_copy8(x, y);
@@ -2345,13 +2355,14 @@ void menu_gears_setup(uint16_t dp, uint16_t len) {
   vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16(dp + 0x5E) + 0x08C4), (uint16_t)(rd16(dp + 0x5C) + 0x0462));
   wr16(dp + 0xBC, 0x0012);
   const uint16_t c4 = rd16(dp + 0xC4);
-  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(c4 + 0x0020 + i), rom8(0x9B8060 + i));
-  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(c4 + 0x0120 + i), rom8(0x9B8060 + i));
+  const uint32_t pal = tg3000_rom(0x9B8060);
+  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(c4 + 0x0020 + i), rom8(pal + i));
+  for(uint16_t i = 0; i < 0x20; i++) wr8((uint16_t)(c4 + 0x0120 + i), rom8(pal + i));
   wr16((uint16_t)(c4 + 0x0146), 0x14BF);
   wr16((uint16_t)(c4 + 0x0148), 0x0000);
   const uint32_t k = (uint32_t)((rd16((uint16_t)(0x03A7 + rd16(dp + 0x94))) & 0x00FF) << 1);
-  wr16(dp + 0x7C, rom16(0x81C20E + k));
-  wr16(dp + 0x7E, rom16(0x81C212 + k));
+  wr16(dp + 0x7C, rom16(tg3000_rom(0x81C20E) + k));
+  wr16(dp + 0x7E, rom16(tg3000_rom(0x81C212) + k));
   menu_panel_sprites(dp);
   oam_finish_near(dp);
 }
@@ -2451,7 +2462,7 @@ void champ_begin(void) {
 // After a frame: the window's HDMA list ($81:BF2A, 22 bytes) at $1B00, HDMA channel 1 on it
 // (mode 2 to $2110), the two tasks' $F2 offsets.
 void champ_setup(void) {
-  for(uint16_t i = 0; i < 22; i++) wr8((uint16_t)(0x1B00 + i), rom8(0x81BF2A + i));
+  for(uint16_t i = 0; i < 22; i++) wr8((uint16_t)(0x1B00 + i), rom8(tg3000_rom(0x81BF2A) + i));
   dma_hdma_setup(1, 0x02, 0x10, 0x811B00);
   dma_hdma_set_indirect_bank(1, 0x81);
   video_hdma_enable(0x02);
@@ -2572,7 +2583,7 @@ static void champ_menu_back(uint16_t dp, uint16_t at48, uint16_t at4a) {
   champ_bar_wait(dp);
   menu_choice_lines(dp);
   menu_choice_panels(dp, len);
-  vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(0x81BE08)), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0060));
+  vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(tg3000_rom(0x81BE08))), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0060));
   wr16((uint16_t)(dp + 0x4A), at4a);
   wr16((uint16_t)(dp + 0x48), at48);
   menu_choice_redraw(dp);
@@ -2624,7 +2635,8 @@ static void champ_task(uint16_t dp) {
   queue_unpacked_upload(dp, 0x87, 0x8190, (uint16_t)(at + 0x3000), &end);
   queue_unpacked_upload(dp, 0x90, 0xC320, (uint16_t)(at + 0x3500), &end);
   queue_unpacked_upload(dp, 0x87, 0x86BE, (uint16_t)(at + 0x3540), &end);
-  queue_unpacked_upload(dp, 0x8F, 0x83CC, (uint16_t)(at + 0x1000), &end);
+  const uint32_t gfx = tg3000_rom(0x8F83CC);
+  queue_unpacked_upload(dp, (uint8_t)(gfx >> 16), (uint16_t)gfx, (uint16_t)(at + 0x1000), &end);
   queue_unpacked_upload(dp, 0x98, 0x8000, (uint16_t)(at + 0x1200), &end);
   champ_slot_wait(dp);
   champ_load(dp);
@@ -2659,12 +2671,12 @@ void champ_screen(bool first) {
   wait_frames(1);
   if(first) {  // $80:BEC6
     champ_setup();
-    split_screen_setup(0xBF0E, 0x81);
+    split_screen_setup((uint16_t)(tg3000_rom16(0x80BF0C) + 2), 0x81);  // (the JSR's return)
     platform_task_split(champ_task);
     champ_task(DP);
   } else {  // $80:BE32
     champ_setup_fresh();
-    split_screen_setup(0xBEBD, 0x81);
+    split_screen_setup((uint16_t)(tg3000_rom16(0x80BEBB) + 2), 0x81);  // (the JSR's return)
     platform_task_split(champ_task_fresh);
     champ_task_fresh(DP);
   }
@@ -2720,7 +2732,7 @@ void champ_panel(uint16_t dp) {
   wr16((uint16_t)(dp + 0x16), 0);
   wr16((uint16_t)(dp + 0x1A), 0x0010);
   wr16((uint16_t)(dp + 0x14), 0x007F);
-  vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(0x81BDF8)), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0060));
+  vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(tg3000_rom(0x81BDF8))), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0060));
   wr16((uint16_t)(dp + 0xBC), 0x0013);
 }
 
@@ -2739,7 +2751,7 @@ uint16_t champ_slide_step(uint16_t dp, uint16_t x) {
   wr16((uint16_t)(dp + 0x1A), (uint16_t)(rd16((uint16_t)(dp + 0x1A)) - 1));
   if(rd16((uint16_t)(dp + 0x1A)) == 0) {
     wr16((uint16_t)(dp + 0x14), 0x007F);
-    vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(0x81BDF8 + (uint32_t)x)),
+    vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(tg3000_rom(0x81BDF8) + (uint32_t)x)),
                 (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0060));
     x = (uint16_t)(x + 2);
     wr16((uint16_t)(dp + 0x1A), 0x0004);
@@ -2770,7 +2782,7 @@ void champ_clear_panels(uint16_t dp) {
   champ_clear_rows(dp);
   champ_big_panel(dp);
   wr16((uint16_t)(dp + 0x14), 0x007F);
-  vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(0x81BE08)), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0060));
+  vram_queue_push_dp(dp, 0x0200, (uint16_t)(rd16((uint16_t)(dp + 0x5E)) + rom16(tg3000_rom(0x81BE08))), (uint16_t)(rd16((uint16_t)(dp + 0x5C)) + 0x0060));
   for(uint16_t i = 0, at = rd16((uint16_t)(dp + 0x5E)); i < 8; i++, at = (uint16_t)(at + 2))
     for(uint16_t r = 0; r < 16; r++) wr16(0x7F0000 + (uint32_t)(uint16_t)(at + 0x20 * r), 0xFFFF);
   wr16((uint16_t)(dp + 0x16), 0x0008);
@@ -2818,8 +2830,8 @@ void champ_menu_ready(uint16_t dp) {
 void champ_menu_draw(uint16_t dp) {
   const uint32_t k = (uint32_t)(rd16(dp + 0x1F) & 0x001E);
   const uint16_t c4 = rd16(dp + 0xC4);
-  wr16((uint16_t)(c4 + 0x0122), rom16(0x81BE1A + k));
-  wr16((uint16_t)(c4 + 0x0124), rom16(0x81BE3A + k));
+  wr16((uint16_t)(c4 + 0x0122), rom16(tg3000_rom(0x81BE1A) + k));
+  wr16((uint16_t)(c4 + 0x0124), rom16(tg3000_rom(0x81BE3A) + k));
   wr16(dp + 0x1E, (uint16_t)(rd16(dp + 0x1E) + 0x0020));
   menu_bar_draw(dp);
   oam_finish_near(dp);
@@ -2937,10 +2949,10 @@ void menu_action_rookie(void) {
 // The submenu an action opens (0: none): CHAMPIONSHIP the options ($8A:CBD2), VS MODE the
 // players ($8A:CCEB), OPTIONS the difficulty and music ($8A:CC83).
 uint16_t menu_action_submenu(uint16_t word) {
-  switch(word) {
-    case 0xA4FB: return 0xCBD2;
-    case 0xA502: return 0xCCEB;
-    case 0xB0D3: return 0xCC83;
+  switch((uint16_t)tg3000_rom_us(0x8A0000 | word)) {  // (the word is the release's)
+    case 0xA4FB: return tg3000_rom16(0x8ACBD2);
+    case 0xA502: return tg3000_rom16(0x8ACCEB);
+    case 0xB0D3: return tg3000_rom16(0x8ACC83);
     default: return 0;
   }
 }
@@ -3012,7 +3024,7 @@ static void menu_action_cancel_password(void) {
 // TG3000_ROUTINE($8A:A53C) menu_action_players
 // The player count an action chooses (0: none).
 uint16_t menu_action_players(uint16_t word) {
-  switch(word) {
+  switch((uint16_t)tg3000_rom_us(0x8A0000 | word)) {  // (the word is the release's)
     case 0xA53C: return 1;
     case 0xA543: return 2;
     case 0xA54A: return 3;
@@ -3067,7 +3079,7 @@ static void menu_action_vs_players(uint16_t players) {
 // The action `word` ($8A:A466: JMP ($015C)).
 void menu_action(uint16_t word) {
   const uint16_t sub = menu_action_submenu(word);
-  switch(word) {
+  switch((uint16_t)tg3000_rom_us(0x8A0000 | word)) {  // (the word is the release's)
     case 0xA4FB:  // CHAMPIONSHIP
     case 0xA502:  // VS MODE
       menu_submenu(sub);
@@ -3160,7 +3172,7 @@ uint16_t options_screen_open(void) {
   options_state_clear();
   wr16(0x03DC, (uint16_t)(rd16(0x03DC) & 0xDFFF));
   wr16(DP + 0x8E, 0);
-  video_load_screen_long(0x8AC4B0);
+  video_load_screen_long(tg3000_rom(0x8AC4B0));
   hdma_window_setup();
   clear_vram();
   menu_gfx_load(DP);
@@ -3172,7 +3184,7 @@ uint16_t options_screen_open(void) {
 // TG3000_ROUTINE($8A:9EC5) options_screen_setup
 void options_screen_setup(void) {
   objects_clear_all();
-  wr16(0x0008, 0xFC5F);
+  wr16(0x0008, tg3000_rom16(0x80FC5F));
   video_hdma_enable(0x82);
   platform_set_interrupts(0x81);
   wr16(DP + 0x3A, 0);
@@ -3192,7 +3204,7 @@ void options_screen_setup(void) {
   wr16(0x0D68, 0x007C);
   wr16(0x0D78, 0x0040);
   wr16(DP + 0x4C, 0x0008);
-  menus_flags_init(0x8ACAB0);
+  menus_flags_init(tg3000_rom(0x8ACAB0));
   wr16(DP + 0x6C, 0);
   variant_flags_apply();
   wr16(0x0D7E, 0x0A8C);
@@ -3217,7 +3229,7 @@ void options_screen(void) {
   options_screen_setup();
   do {
     wait_frames(1);
-    menu_run(0xCBA7);
+    menu_run(tg3000_rom16(0x8ACBA7));
   } while(!options_screen_tick());
   while(rd16(0x019A) != 0) platform_wait_vblank();
   wr16(0x0008, handler);
@@ -3237,22 +3249,22 @@ void qualify_failed_screen(void) {
   wr16(0x019A, 0);
   clear_dp_scratch();
   wr16(DP + 0x8E, 0);
-  video_load_screen_long(0x8AC4B0);
+  video_load_screen_long(tg3000_rom(0x8AC4B0));
   clear_vram();
   menu_gfx_load(DP);
   (void)menu_bg_gfx_load(DP);
   objects_clear_all();
   clear_tilemap_7f();
-  wr16(0x0008, 0xFC5F);
+  wr16(0x0008, tg3000_rom16(0x80FC5F));
   wr16(DP + 0x8E, (uint16_t)(rd16(DP + 0x8E) + 1));
   wr16(DP + 0x3E, 0x0000);
   wr16(DP + 0x40, 0x001F);
   wr16(DP + 0x3C, 0x000E);
   wr16(DP + 0x68, 0);
   wr16(DP + 0x86, 0x0001);
-  text_print_centered(0x8AC421);
+  text_print_centered(tg3000_rom(0x8AC421));
   wr16(DP + 0x3C, (uint16_t)(rd16(DP + 0x3C) + 3));
-  text_print_centered(0x8AC433);
+  text_print_centered(tg3000_rom(0x8AC433));
   (void)wait_frames(8);
   wr16(0x0198, 0x0F00);
   wr16(0x0196, 0x0080);

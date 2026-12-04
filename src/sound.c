@@ -102,7 +102,7 @@ void sound_load_set(uint16_t dp, uint16_t set) {
   wr16(0x0471, set);
   wr16(SOUND_ENABLE, 0);
   wr8(SOUND_FLAGS, 1);
-  uint16_t y = rom16(0x86EFAB + (uint16_t)(set << 1));
+  uint16_t y = rom16(tg3000_rom(0x86EFAB) + (uint16_t)(set << 1));
   wr16(0x0473, y);
   wr16(0x0461, 0x4000);
   while(rom16(0x860000 | y) != 0) {
@@ -197,7 +197,8 @@ void sound_boot(uint16_t dp) {
   wr16(SOUND_ENABLE, 0);
   for(unsigned i = 0; i < sizeof cleared / sizeof cleared[0]; i++) wr8(cleared[i], 0);
   uint16_t end;
-  decompress(dp, 0x86, 0xE478, 0x7F, 0x0000, &end);
+  const uint32_t driver = tg3000_rom(0x86E478);
+  decompress(dp, (uint8_t)(driver >> 16), (uint16_t)driver, 0x7F, 0x0000, &end);
   wr16(dp + 0xE0, 0x0000);
   wr16(dp + 0xE2, 0x007F);
   sound_boot_upload(0x7F0000);

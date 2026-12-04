@@ -26,7 +26,7 @@ void ending_column_draw(void) {
   wr16(DP + 0x70, 0x298C);
   uint16_t y = 0;
   for(int i = 0; i < 17; i++) {  // X from $10 down to -1 (BPL)
-    video_write_vram_word(rd16(DP + 0x70), (uint16_t)(rom16(0x8AF5E6 + (uint32_t)y) | 0x0A00));
+    video_write_vram_word(rd16(DP + 0x70), (uint16_t)(rom16(tg3000_rom(0x8AF5E6) + (uint32_t)y) | 0x0A00));
     y = (uint16_t)(y + 2);
     wr16(DP + 0x70, (uint16_t)(rd16(DP + 0x70) + 0x0020));
   }
@@ -37,7 +37,7 @@ void ending_column_draw(void) {
 void ending_sprites_place(void) {
   for(uint32_t x = 0; x < 2 * 0x18; x += 2) {
     wr16(0x0502 + x, 0x0001);
-    wr16(0x0802 + x, (uint16_t)(rom16(0x8AF6FA + x) | 0x0F00));
+    wr16(0x0802 + x, (uint16_t)(rom16(tg3000_rom(0x8AF6FA) + x) | 0x0F00));
   }
 }
 
@@ -173,9 +173,9 @@ uint16_t ending_text_char(uint16_t a, uint16_t x) {
   const uint16_t c = (uint16_t)(a & 0x00FF);
   if(c != 0x0020) {
     x = (uint16_t)((uint16_t)(c - 0x0041) << 2);
-    video_write_vram_word(rd16(DP + 0x76), (uint16_t)(bus_rd16(0x81CCD9 + (uint32_t)x) | rd16(DP + 0x86) | 0x2000));
+    video_write_vram_word(rd16(DP + 0x76), (uint16_t)(bus_rd16(tg3000_rom(0x81CCD9) + (uint32_t)x) | rd16(DP + 0x86) | 0x2000));
     video_write_vram_word((uint16_t)(rd16(DP + 0x76) + 0x0020),
-                          (uint16_t)(bus_rd16(0x81CCDB + (uint32_t)x) | rd16(DP + 0x86) | 0x2000));
+                          (uint16_t)(bus_rd16(tg3000_rom(0x81CCDB) + (uint32_t)x) | rd16(DP + 0x86) | 0x2000));
   }
   wr16(DP + 0x76, (uint16_t)(rd16(DP + 0x76) + 1));
   return x;
@@ -230,10 +230,10 @@ uint16_t ending_ship_setup(void) {
   wr16(0x071E, (uint16_t)(y - 0x0018));
   const uint16_t t = (uint16_t)((uint16_t)(rd16(DP + 0x60) - 0x0100) >> 5);
   wr16(DP + 0x64, (uint16_t)(t + 0x200A));
-  wr16(DP + 0x66, (uint16_t)((uint16_t)(t << 1) + 0xF74A));
+  wr16(DP + 0x66, (uint16_t)((uint16_t)(t << 1) + tg3000_rom16(0x8AF74A)));
   const uint16_t u = (uint16_t)((uint16_t)(rd16(DP + 0x62) - 0x0210) >> 5);
   wr16(DP + 0x68, (uint16_t)(u + 0x2011));
-  wr16(DP + 0x6A, (uint16_t)((uint16_t)(u << 1) + 0xF758));
+  wr16(DP + 0x6A, (uint16_t)((uint16_t)(u << 1) + tg3000_rom16(0x8AF758)));
   return rd16(DP + 0x6A);
 }
 
@@ -245,7 +245,7 @@ void ending_block_draw(uint16_t at) {
   uint32_t x = 0;
   for(uint16_t row = 0; row < 4; row++)
     for(uint16_t i = 0; i < 8; i++, x += 2)
-      video_write_vram_word((uint16_t)(at + 0x20 * row + i), (uint16_t)(rom16(0x8AF5E6 + x) | 0x0A00));
+      video_write_vram_word((uint16_t)(at + 0x20 * row + i), (uint16_t)(rom16(tg3000_rom(0x8AF5E6) + x) | 0x0A00));
 }
 
 // TG3000_ROUTINE($8A:D63A) ending_state_step
@@ -263,7 +263,7 @@ void ending_state_step(void) {
     wr16(DP + 0x40, (uint16_t)(rd16(DP + 0x40) - 1));
     return;
   }
-  switch(rd16(DP + 0x44)) {
+  switch((uint16_t)tg3000_rom_us(0x8A0000 | rd16(DP + 0x44))) {  // (the word is the release's)
   case 0xD644:
     wr16(DP + 0x3E, (uint16_t)(rd16(DP + 0x3E) + rd16(DP + 0x48)));
     if((uint16_t)(rd16(DP + 0x3E) - 0x1B00) & 0x8000) return;  // (CMP, BMI)
@@ -271,7 +271,7 @@ void ending_state_step(void) {
     if(rd16(DP + 0x4A) & 0x0007) return;
     wr16(DP + 0x48, (uint16_t)(rd16(DP + 0x48) - 1));
     if(rd16(DP + 0x48) != 0) return;
-    wr16(DP + 0x44, 0xD67D);
+    wr16(DP + 0x44, tg3000_rom16(0x8AD67D));
     wr16(0x0610, 0x0128);
     wr16(0x0710, 0x00F0);
     wr16(0x0510, 0xFFFF);
@@ -292,7 +292,7 @@ void ending_state_step(void) {
     wr16(DP + 0x62, (uint16_t)(rd16(DP + 0x62) + 2));
     wr16(DP + 0x88, (uint16_t)(rd16(DP + 0x88) - 1));
     wr16(DP + 0x46, (uint16_t)(rd16(DP + 0x46) - 1));
-    if(rd16(DP + 0x46) == 0) wr16(DP + 0x44, 0xD44A);
+    if(rd16(DP + 0x46) == 0) wr16(DP + 0x44, tg3000_rom16(0x8AD44A));
     return;
   case 0xD44A:
     if(rd16(DP + 0x88) & 0x00FF) wr16(DP + 0x88, (uint16_t)(rd16(DP + 0x88) - 1));
@@ -322,7 +322,7 @@ void ending_scene2_setup(void) {
   for(uint16_t i = 0; i < 0x0200; i++) video_write_vram_word((uint16_t)(0x2000 + i), 0x0026);
   uint32_t x = 0;
   for(uint16_t row = 0; row < 3; row++)
-    for(uint16_t i = 0; i < 16; i++, x += 2) video_write_vram_word((uint16_t)(0x2000 + 0x20 * row + i), rom16(0x8AF4E6 + x));
+    for(uint16_t i = 0; i < 16; i++, x += 2) video_write_vram_word((uint16_t)(0x2000 + 0x20 * row + i), rom16(tg3000_rom(0x8AF4E6) + x));
   ending_block_draw(0x2865);
   ending_block_draw(0x28E5);
   ending_block_draw(0x2965);
@@ -360,7 +360,7 @@ void ending_text_put(uint16_t a) {
   wr16(DP + 0x3C, rd16(DP + 0x38));
   const uint16_t x = ending_text_at();
   const uint16_t y = (uint16_t)((uint16_t)(c - 0x0020) << 1);
-  wr16(0x10000 + (uint32_t)x, (uint16_t)(rom16(0x8ACB31 + (uint32_t)y) | 0x3100));
+  wr16(0x10000 + (uint32_t)x, (uint16_t)(rom16(tg3000_rom(0x8ACB31) + (uint32_t)y) | 0x3100));
   wr16(DP + 0x36, (uint16_t)(rd16(DP + 0x36) + 1));
   wr16(DP + 0x50, 0);
   wr16(0x0500, 0);
@@ -469,7 +469,7 @@ void sound_load_waiting(uint16_t set) {
 void ending_script_choose(void) {
   static const uint16_t scripts[3] = {0xFC75, 0xFD69, 0xFEC7};
   const uint16_t d = ending_difficulty();
-  if(d < 3) wr16(DP + 0x52, scripts[d]);
+  if(d < 3) wr16(DP + 0x52, tg3000_rom16(0x8A0000 | scripts[d]));
 }
 
 // TG3000_ROUTINE($8A:D186) ending_scene1
@@ -484,24 +484,25 @@ void ending_scene1(void) {
   video_set_main_screen(0x15);
   video_set_color_math_control(0x02);
   video_set_color_math(0x30);
-  for(uint32_t x = 0; x < 0x20; x += 2) wr16(0x0D00 + x, rom16(0x8AF5C6 + x));
+  for(uint32_t x = 0; x < 0x20; x += 2) wr16(0x0D00 + x, rom16(tg3000_rom(0x8AF5C6) + x));
   wr16(DP + 0x40, 0x00C8);
-  wr16(DP + 0x44, 0xD260);
+  wr16(DP + 0x44, tg3000_rom16(0x8AD260));
   wr16(DP + 0x5A, 0x0052);
   wr16(DP + 0x5C, 0x0AA0);
-  wr16(0x0008, 0x8934);
+  wr16(0x0008, tg3000_rom16(0x808934));
   (void)wait_frames(2);
   wr16(DP + 0x36, 0x0002);
   wr16(DP + 0x38, 0x0014);
-  (void)decompress_to_vram(DP, 0x8A, 0xF1E8, 0x4000);
-  (void)decompress_to_vram(DP, 0x89, 0xFAA9, 0x1000);
-  upload_cgram_now(0x00, 0x8A, 0xF5A6, 0x0020);
+  const uint32_t gfx0 = tg3000_rom(0x8AF1E8), gfx1 = tg3000_rom(0x89FAA9), pal0 = tg3000_rom(0x8AF5A6), pal1 = tg3000_rom(0x8AF626);
+  (void)decompress_to_vram(DP, (uint8_t)(gfx0 >> 16), (uint16_t)gfx0, 0x4000);
+  (void)decompress_to_vram(DP, (uint8_t)(gfx1 >> 16), (uint16_t)gfx1, 0x1000);
+  upload_cgram_now(0x00, (uint8_t)(pal0 >> 16), (uint16_t)pal0, 0x0020);
   (void)decompress_to_vram(DP, 0x9F, 0xF422, 0x6000);
-  upload_cgram_now(0xF0, 0x8A, 0xF626, 0x0020);
+  upload_cgram_now(0xF0, (uint8_t)(pal1 >> 16), (uint16_t)pal1, 0x0020);
   ending_scene2_setup();
   ending_sprites_place();
   clear_tilemap_7f();
-  wr16(0x0008, 0xFCCB);
+  wr16(0x0008, tg3000_rom16(0x80FCCB));
   (void)wait_frames(1);
   fade_in_start();
 }
@@ -516,14 +517,15 @@ void ending_scene1(void) {
 // frames; a fade-in.
 void ending_scene2(void) {
   fade_out_wait();
-  wr16(0x0008, 0x8934);
+  wr16(0x0008, tg3000_rom16(0x808934));
   (void)wait_frames(2);
   objects_clear_all();
-  (void)decompress_to_vram(DP, 0x8A, 0xE7F0, 0x4000);
-  upload_cgram_now(0x00, 0x8A, 0xF72A, 0x0020);
-  upload_cgram_now(0x80, 0x8A, 0xF72A, 0x0020);
-  (void)decompress_to_vram(DP, 0x8A, 0xE7F0, 0x4000);
-  (void)decompress_to_vram(DP, 0x8A, 0xF3F0, 0x0040);
+  const uint32_t ship = tg3000_rom(0x8AE7F0), pal = tg3000_rom(0x8AF72A), gfx = tg3000_rom(0x8AF3F0);
+  (void)decompress_to_vram(DP, (uint8_t)(ship >> 16), (uint16_t)ship, 0x4000);
+  upload_cgram_now(0x00, (uint8_t)(pal >> 16), (uint16_t)pal, 0x0020);
+  upload_cgram_now(0x80, (uint8_t)(pal >> 16), (uint16_t)pal, 0x0020);
+  (void)decompress_to_vram(DP, (uint8_t)(ship >> 16), (uint16_t)ship, 0x4000);
+  (void)decompress_to_vram(DP, (uint8_t)(gfx >> 16), (uint16_t)gfx, 0x0040);
   video_set_main_screen(0x15);
   video_set_sub_screen(0x00);
   video_set_bg_mode(0x09);
@@ -534,11 +536,11 @@ void ending_scene2(void) {
   wr16(DP + 0x60, 0x01D8);
   wr16(DP + 0x62, 0x0210);
   (void)ending_ship_setup();
-  wr16(DP + 0x44, 0xD436);
+  wr16(DP + 0x44, tg3000_rom16(0x8AD436));
   wr16(DP + 0x46, 0x006C);
   wr16(DP + 0x40, 0x0020);
   wr16(DP + 0x88, 0x007C);
-  wr16(0x0008, 0xFCE9);
+  wr16(0x0008, tg3000_rom16(0x80FCE9));
   clear_tilemap_7f();
   (void)wait_frames(2);
   fade_in_start();
@@ -552,7 +554,8 @@ void ending_scene2(void) {
 // $8A:DB47.
 void ending_graphics_load(void) {
   uint16_t end;
-  const uint16_t len = decompress(DP, 0x88, 0xFEC3, 0x7F, 0x0000, &end);
+  const uint32_t packed = tg3000_rom(0x88FEC3);
+  const uint16_t len = decompress(DP, (uint8_t)(packed >> 16), (uint16_t)packed, 0x7F, 0x0000, &end);
   uint16_t groups = ending_shift_right(len, 5);
   uint16_t vram = 0x0800;
   uint32_t x = 0;
@@ -562,14 +565,16 @@ void ending_graphics_load(void) {
     groups = (uint16_t)(groups - 1);
   } while(groups != 0);
   wr16(DP + 0x72, 0);
-  (void)decompress_to_vram(DP, 0x8A, 0xDBFF, 0x4000);
-  (void)decompress_to_vram(DP, 0x8A, 0xF662, 0x2000);
+  const uint32_t gfx0 = tg3000_rom(0x8ADBFF), gfx1 = tg3000_rom(0x8AF662);
+  (void)decompress_to_vram(DP, (uint8_t)(gfx0 >> 16), (uint16_t)gfx0, 0x4000);
+  (void)decompress_to_vram(DP, (uint8_t)(gfx1 >> 16), (uint16_t)gfx1, 0x2000);
   (void)decompress_to_vram(DP, 0x9F, 0xF422, 0x6000);
-  for(uint32_t i = 0; i < 0x20; i += 2) wr16(0x0D00 + i, rom16(0x8AF5C6 + i));
-  upload_cgram_now(0x00, 0x8A, 0xF586, 0x0020);
-  upload_cgram_now(0x80, 0x8A, 0xF546, 0x0080);
-  upload_cgram_now(0x10, 0x8A, 0xF646, 0x0020);
-  for(uint32_t y = 0; y <= 2 * 0x50; y += 2) video_write_vram_word((uint16_t)(y >> 1), rom16(0x8ADB47 + y));
+  for(uint32_t i = 0; i < 0x20; i += 2) wr16(0x0D00 + i, rom16(tg3000_rom(0x8AF5C6) + i));
+  const uint32_t pal0 = tg3000_rom(0x8AF586), pal1 = tg3000_rom(0x8AF546), pal2 = tg3000_rom(0x8AF646);
+  upload_cgram_now(0x00, (uint8_t)(pal0 >> 16), (uint16_t)pal0, 0x0020);
+  upload_cgram_now(0x80, (uint8_t)(pal1 >> 16), (uint16_t)pal1, 0x0080);
+  upload_cgram_now(0x10, (uint8_t)(pal2 >> 16), (uint16_t)pal2, 0x0020);
+  for(uint32_t y = 0; y <= 2 * 0x50; y += 2) video_write_vram_word((uint16_t)(y >> 1), rom16(tg3000_rom(0x8ADB47) + y));
 }
 
 // TG3000_ROUTINE($8A:D8C5) ending_credits
@@ -583,25 +588,26 @@ void ending_graphics_load(void) {
 // $FF; D+$84 (the text's "!") pauses the scroll that many frames. Then a fade-out, the NMI back to
 // nmi_tail and HDMA off.
 void ending_credits(void) {
-  wr16(0x0008, 0x8934);
+  wr16(0x0008, tg3000_rom16(0x808934));
   (void)wait_frames(2);
-  video_load_screen_long(0x8ADBA7);
+  video_load_screen_long(tg3000_rom(0x8ADBA7));
   clear_dp_scratch();
   clear_vram();
   objects_clear_all();
   ending_screen_setup();
   ending_hdma_setup();
   (void)decompress_to_vram(DP, 0x94, 0xC36A, 0x2000);
-  (void)decompress_to_vram(DP, 0x87, 0xF367, 0x1000);
-  upload_cgram_now(0x00, 0x8A, 0xF926, 0x0100);
-  (void)decompress_to_vram(DP, 0x88, 0x8601, 0x0000);
+  const uint32_t font = tg3000_rom(0x87F367), pal = tg3000_rom(0x8AF926), gfx = tg3000_rom(0x888601);
+  (void)decompress_to_vram(DP, (uint8_t)(font >> 16), (uint16_t)font, 0x1000);
+  upload_cgram_now(0x00, (uint8_t)(pal >> 16), (uint16_t)pal, 0x0100);
+  (void)decompress_to_vram(DP, (uint8_t)(gfx >> 16), (uint16_t)gfx, 0x0000);
   for(uint16_t i = 0; i < 0x20; i++) video_write_vram_word(i, 0);
   for(uint16_t i = 0; i < 0x0400; i++) video_write_vram_word((uint16_t)(0x1800 + i), 0);
   (void)oam_from_objects();
   video_hdma_enable(0x80);
   wr16(0x0198, 0x0F00);
   wr16(0x0196, 0x0040);
-  wr16(DP + 0x80, 0xFA26);
+  wr16(DP + 0x80, tg3000_rom16(0x8AFA26));
   for(;;) {
     (void)wait_frames(2);
     if(rd16(DP + 0x84) != 0) {  // (the text's "!": never run)
@@ -623,7 +629,7 @@ void ending_credits(void) {
     if(bus_rd8(0x8A0000 + (uint32_t)rd16(DP + 0x80)) == 0xFF) break;
   }
   fade_out_wait();
-  wr16(0x0008, 0x8934);
+  wr16(0x0008, tg3000_rom16(0x808934));
   video_hdma_enable(0x00);
 }
 
@@ -688,7 +694,7 @@ void ending_text_step(void) {
   case 0x24: {  // $
     wr16(DP + 0x58, bus_rd16(0x8A0000 + (uint32_t)rd16(DP + 0x52)));
     wr16(DP + 0x52, (uint16_t)(rd16(DP + 0x52) + 2));
-    switch(rd16(DP + 0x58)) {
+    switch((uint16_t)tg3000_rom_us(0x8A0000 | rd16(DP + 0x58))) {  // (the word is the release's)
     case 0xD186: ending_scene1(); return;
     case 0xD269: ending_scene2(); return;
     case 0xD5EE: ending_wait_button(); ending_credits_end(); return;  // (the easy and medium scripts': a button first)
@@ -723,22 +729,22 @@ void ending_run(uint16_t x) {
     return;
   }
   const uint16_t hook = rd16(0x0008);
-  wr16(0x0008, 0x8934);
+  wr16(0x0008, tg3000_rom16(0x808934));
   wr16(0x0196, 0);
   wr16(0x0198, 0);
   wr16(0x019A, 0);
   clear_dp_scratch();
-  video_load_screen_long(0x8ADBA7);
+  video_load_screen_long(tg3000_rom(0x8ADBA7));
   clear_vram();
   ending_graphics_load();
   objects_clear_all();
   ending_stars_init();
   clear_tilemap_7f();
   for(uint16_t i = 0; i < 0x0400; i++) video_write_vram_word((uint16_t)(0x2800 + i), 0);
-  wr16(0x0008, 0xFCAD);
+  wr16(0x0008, tg3000_rom16(0x80FCAD));
   wr16(0x0198, 0x0F00);
   wr16(0x0196, 0x0080);
-  wr16(DP + 0x44, 0xD644);
+  wr16(DP + 0x44, tg3000_rom16(0x8AD644));
   wr16(DP + 0x48, 0x0010);
   wr16(DP + 0x4A, 0);
   wr16(DP + 0x3E, 0x1390);

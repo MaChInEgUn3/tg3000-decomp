@@ -95,15 +95,17 @@ uint16_t upload_slice(int slice) {
 
 // TG3000_ROUTINE($8A:B994) menu_bg_gfx_load
 uint16_t menu_bg_gfx_load(uint16_t dp) {
-  decompress_to_vram(dp, 0x88, 0xFEC3, 0x0800);
+  const uint32_t gfx = tg3000_rom(0x88FEC3);
+  decompress_to_vram(dp, (uint8_t)(gfx >> 16), (uint16_t)gfx, 0x0800);
   return decompress_to_vram(dp, 0x88, 0xF87F, 0x1000);
 }
 
 // TG3000_ROUTINE($8A:BA55) menu_gfx_load
 void menu_gfx_load(uint16_t dp) {
-  decompress_to_vram(dp, 0x96, 0xEE52, 0x4000);
-  decompress_to_vram(dp, 0x85, 0xFA8B, 0x7000);
-  upload_cgram_now(0x00, 0x8A, 0xC658, 0x0200);
+  const uint32_t gfx = tg3000_rom(0x96EE52), gfx2 = tg3000_rom(0x85FA8B), colours = tg3000_rom(0x8AC658);
+  decompress_to_vram(dp, (uint8_t)(gfx >> 16), (uint16_t)gfx, 0x4000);
+  decompress_to_vram(dp, (uint8_t)(gfx2 >> 16), (uint16_t)gfx2, 0x7000);
+  upload_cgram_now(0x00, (uint8_t)(colours >> 16), (uint16_t)colours, 0x0200);
 }
 
 // TG3000_ROUTINE($80:81CC) video_load_screen

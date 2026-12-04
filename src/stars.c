@@ -102,11 +102,11 @@ static void stars_draw_using(uint16_t step, uint16_t multiplier, uint32_t tiles,
 }
 
 // TG3000_ROUTINE($80:F950) stars_draw
-void stars_draw(uint16_t step, uint16_t multiplier) { stars_draw_using(step, multiplier, 0x81D692, star_spawn); }
+void stars_draw(uint16_t step, uint16_t multiplier) { stars_draw_using(step, multiplier, tg3000_rom(0x81D692), star_spawn); }
 
 // TG3000_ROUTINE($8A:9773) stars_draw_8a
 void stars_draw_8a(uint16_t step, uint16_t multiplier) {
-  stars_draw_using(step, multiplier, 0x86F46B, star_spawn);  // star_spawn_8a is the same C
+  stars_draw_using(step, multiplier, tg3000_rom(0x86F46B), star_spawn);  // star_spawn_8a is the same C
 }
 
 // d times the signed byte `r` on the PPU multiplier: matrix A = d, B = r over the latch

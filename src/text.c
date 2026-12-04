@@ -27,7 +27,7 @@ static uint16_t main_glyph(uint8_t ch) {
   if(ch == 0x20) return 0x33;
   uint16_t i;
   for(i = 0x24; i < 0x33; i++) {
-    if(rom8(PUNCTUATION + i - 0x24) == ch) break;
+    if(rom8(tg3000_rom(PUNCTUATION) + i - 0x24) == ch) break;
   }
   return i;
 }
@@ -40,13 +40,13 @@ uint16_t text_put_char(uint8_t ch) {
   uint16_t top, bottom;
   if(rd16(TEXT_FONT_SEL) == 0) {
     uint16_t i = (uint16_t)((ch - 0x20) << 1);
-    top = rom16(ALT_TOPS + i) | 0x3C00;
-    bottom = rom16(ALT_BOTTOMS + i) | 0x3C00;
+    top = rom16(tg3000_rom(ALT_TOPS) + i) | 0x3C00;
+    bottom = rom16(tg3000_rom(ALT_BOTTOMS) + i) | 0x3C00;
   } else {
     wr16(TEXT_PALETTE, 0x3800);
     uint16_t i = (uint16_t)(main_glyph(ch) << 2);
-    top = (uint16_t)((rom16(MAIN_GLYPHS + i) | rd16(TEXT_PALETTE)) + 0x0100);
-    bottom = (uint16_t)((rom16(MAIN_GLYPHS + 2 + i) | rd16(TEXT_PALETTE)) + 0x0100);
+    top = (uint16_t)((rom16(tg3000_rom(MAIN_GLYPHS) + i) | rd16(TEXT_PALETTE)) + 0x0100);
+    bottom = (uint16_t)((rom16(tg3000_rom(MAIN_GLYPHS + 2) + i) | rd16(TEXT_PALETTE)) + 0x0100);
   }
   wr16(TEXT_MAP_TOP + at, top);
   wr16(TEXT_MAP_BOTTOM + at, bottom);
@@ -309,19 +309,19 @@ uint32_t ticker_sprite_draw(uint16_t dp) {
   uint16_t y = (uint16_t)(((w + 0x24) & 0xFF) + rd16(dp + 0xE8));
   wr16(dp + 0x16, (uint16_t)(y - signed_high_byte(rd16(dp + 0x24))));
   wr16(dp + 0x18, 0xF000);
-  return sprite_group(dp, 0x81CBB8);
+  return sprite_group(dp, tg3000_rom(0x81CBB8));
 }
 
 // TG3000_ROUTINE($8A:C0F2) title_card_text
 uint16_t title_card_text(void) {
   wr16(DP + 0x90, 1);
-  text_print_tiles_at(0x8AC44F, 12, 6);
+  text_print_tiles_at(tg3000_rom(0x8AC44F), 12, 6);
   wr16(DP + 0x90, 0);
-  text_print_tiles_at(0x8AC458, 6, 22);
-  text_print_tiles_at(0x8AC46D, 5, 23);
-  text_print_tiles_at(0x8AC484, 5, 24);
+  text_print_tiles_at(tg3000_rom(0x8AC458), 6, 22);
+  text_print_tiles_at(tg3000_rom(0x8AC46D), 5, 23);
+  text_print_tiles_at(tg3000_rom(0x8AC484), 5, 24);
   wr16(DP + 0x90, 1);
-  return text_print_tiles_at(0x8AC49B, 6, 26);
+  return text_print_tiles_at(tg3000_rom(0x8AC49B), 6, 26);
 }
 
 // TG3000_ROUTINE($80:9DD0) shop_money_draw
@@ -333,7 +333,7 @@ uint16_t shop_money_draw_at(uint16_t dp) {  // (on its caller's direct page: two
   bool alt = (flags & 0x0002) && !(flags & 0x0004);
   uint16_t base = alt ? 0x3E00 : 0x3C00;
   wr16((uint16_t)(dp + 0x14), base);
-  sprite_text_at(dp, alt ? 0x809E42 : 0x809E3A, (uint16_t)(0x5C5C + rd16(dp + 0xE7)));
+  sprite_text_at(dp, tg3000_rom(alt ? 0x809E42 : 0x809E3A), (uint16_t)(0x5C5C + rd16(dp + 0xE7)));
   uint16_t i = rd16(dp + 0x94);
   wr16((uint16_t)(dp + 0x14), base);
   uint32_t value = (uint32_t)rd16((uint16_t)(0x0390 + i)) << 16 | rd16((uint16_t)(0x038E + i));
@@ -443,7 +443,7 @@ static void type_text(uint16_t dp) {
       uint16_t tile = 0;
       bool mark = false;
       for(uint16_t i = 0x3F; i < 0x4C; i++)
-        if(rom8(0x80B79A + i) == c) {
+        if(rom8(tg3000_rom(0x80B79A + 0x3F) + i - 0x3F) == c) {
           tile = i;
           mark = true;
           break;
@@ -508,7 +508,7 @@ void text_centred_line_at(uint16_t palette, uint16_t string) {
 }
 
 static void centred_line(const CentredFont* f) {
-  uint16_t x = rd16(DP + 0x18), blank = rom16(f->blank);
+  uint16_t x = rd16(DP + 0x18), blank = rom16(tg3000_rom(f->blank));
   for(int i = 0; i < 13; i++, x = (uint16_t)(x + 2)) {
     wr16(x, blank);
     wr16((uint16_t)(x + 0x1A), blank);
@@ -529,8 +529,8 @@ static void centred_line(const CentredFont* f) {
       continue;
     }
     const uint32_t t = (uint32_t)(uint16_t)(centred_tile(f, c) << 1);
-    wr16(y, (uint16_t)(rom16(f->top + t) | rd16(DP + 0x3A)));
-    wr16((uint16_t)(y + 0x1A), (uint16_t)(rom16(f->bottom + t) | rd16(DP + 0x3A)));
+    wr16(y, (uint16_t)(rom16(tg3000_rom(f->top) + t) | rd16(DP + 0x3A)));
+    wr16((uint16_t)(y + 0x1A), (uint16_t)(rom16(tg3000_rom(f->bottom) + t) | rd16(DP + 0x3A)));
     y = (uint16_t)(y + 2);
   }
 }
@@ -561,7 +561,7 @@ static void message_update(const CentredFont* f) {
     wr16(DP + 0x1A, (uint16_t)(time - step));
     return;
   }
-  uint16_t x = rd16(DP + 0x18), blank = rom16(f->blank);  // its time is up: blank the line
+  uint16_t x = rd16(DP + 0x18), blank = rom16(tg3000_rom(f->blank));  // its time is up: blank the line
   for(int i = 0; i < 13; i++, x = (uint16_t)(x + 2)) {
     wr16(x, blank);
     wr16((uint16_t)(x + 0x1A), blank);

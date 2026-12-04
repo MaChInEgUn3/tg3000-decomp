@@ -31,15 +31,15 @@ uint16_t draw_meter(uint16_t dp) {
 
 // a light's sprite at slot y: lit (the light's own sprite) or a plain tile at its place
 static void race_light_lit(uint16_t y, uint16_t n) {
-  const uint32_t s = y, x = rom16(0x81CB2C + (uint32_t)(uint16_t)(n << 1));
-  wr16(0x0900 + s, rom16(0x81CB44 + x));
-  wr16(0x0902 + s, rom16(0x81CB46 + x));
+  const uint32_t s = y, x = rom16(tg3000_rom(0x81CB2C) + (uint32_t)(uint16_t)(n << 1));
+  wr16(0x0900 + s, rom16(tg3000_rom(0x81CB44) + x));
+  wr16(0x0902 + s, rom16(tg3000_rom(0x81CB46) + x));
   wr16(0x0B01 + s, n ? 0x0100 : 0x0000);
 }
 
 static void race_light_tile(uint16_t y, uint16_t n, uint16_t tile) {
   const uint32_t s = y;
-  wr16(0x0900 + s, (uint16_t)(rom16(0x81CB14 + (uint32_t)(uint16_t)(n << 1)) + 0x3068));
+  wr16(0x0900 + s, (uint16_t)(rom16(tg3000_rom(0x81CB14) + (uint32_t)(uint16_t)(n << 1)) + 0x3068));
   wr16(0x0902 + s, tile);
   wr16(0x0B01 + s, 0);
 }
@@ -63,7 +63,7 @@ void race_lights_draw(uint16_t dp) {
       wr16(dp + 0x3C, (uint16_t)(count - 1));
       if(rd16(dp + 0x3C) == 0) {
         uint16_t keep = rd16(dp + 0x14);
-        velocity_toward_target(rom16(0x81CB14 + (uint32_t)(uint16_t)(n << 1)));
+        velocity_toward_target(rom16(tg3000_rom(0x81CB14) + (uint32_t)(uint16_t)(n << 1)));
         wr16(dp + 0x14, keep);
         count = 0;
       }
@@ -110,7 +110,7 @@ void race_hud_sprites(uint16_t dp) {
   if(hud_on_screen(dp, 0, 0xFFF0)) {
     wr16(dp + 0x16, 0x0098);
     wr16(dp + 0x18, 0);
-    sprite_group(dp, 0x81C272);
+    sprite_group(dp, tg3000_rom(0x81C272));
   }
   wr16(dp + 0x14, 0x2200);
   sprite_number_point_right(dp, (uint16_t)binary_to_bcd(dp, rd16(dp + 0x28)), 0x4846);
@@ -129,11 +129,11 @@ void race_hud_sprites(uint16_t dp) {
   a = hud_product((uint16_t)(rd8(dp + 0x37) << 8), 0x41, &low);
   sprite_number_right(dp, binary_to_bcd(dp, (uint16_t)(a << 1 | (low >> 7))), 0x7662);
   wr16(dp + 0x14, 0x2200);
-  sprite_text_centered_at(dp, 0x860000 | bus_rd16(0x86CEA7 + (uint32_t)(uint16_t)(rd16(0x0368) << 1)), 0xBDA8);
+  sprite_text_centered_at(dp, 0x860000 | bus_rd16(tg3000_rom(0x86CEA7) + (uint32_t)(uint16_t)(rd16(0x0368) << 1)), 0xBDA8);
   wr16(dp + 0x14, 0x2200);
-  sprite_text_centered_at(dp, 0x860000 | bus_rd16(0x86CEBF + (uint32_t)(uint16_t)(rd16(0x0444) << 1)), 0xCDA8);
+  sprite_text_centered_at(dp, 0x860000 | bus_rd16(tg3000_rom(0x86CEBF) + (uint32_t)(uint16_t)(rd16(0x0444) << 1)), 0xCDA8);
   wr16(dp + 0x14, 0x2200);
-  sprite_text_centered_at(dp, 0x860000 | bus_rd16(0x86D0A7 + (uint32_t)(uint16_t)(rd16(0x0444) << 1)), 0x6832);
+  sprite_text_centered_at(dp, 0x860000 | bus_rd16(tg3000_rom(0x86D0A7) + (uint32_t)(uint16_t)(rd16(0x0444) << 1)), 0x6832);
   race_lights_draw(dp);
   uint16_t d = (uint16_t)(rd16(dp + 0x32) - rd16(dp + 0x28));
   if(!((uint16_t)(d - 0x0010) & 0x8000)) d = 0x0010;
@@ -155,7 +155,7 @@ void race_hud_sprites(uint16_t dp) {
   if(rd16(0x0700) != 0 && hud_on_screen(dp, rd16(0x0706), 0xFFD0)) {  // never run
     wr16(dp + 0x16, 0x0098);
     wr16(dp + 0x18, 0x0800);
-    sprite_group(dp, 0x81C2F2);
+    sprite_group(dp, tg3000_rom(0x81C2F2));
   }
   uint16_t y = rd16(0x0174), x = 0;
   for(; x != 0x0010 && y < 0x01FC; x = (uint16_t)(x + 8), y = (uint16_t)(y + 8)) {

@@ -25,6 +25,7 @@ void dsp4_bridge_direct(const uint8_t* bytes, int nWrite, int nRead);  // (dsp4-
 #include "dma.h"
 #include "ppu.h"
 #include "routines.h"
+#include "variant.h"
 #include "tg3000.h"
 
 uint8_t g_ram[TG3000_WRAM_SIZE];
@@ -257,6 +258,7 @@ static const struct { uint32_t lo, hi; } waitSites[] = {
   {0x808F5F, 0x808F62},
 };
 static bool atWaitSite(uint32_t pc) {
+  pc = variant_us(pc);  // (jp-2: the sites are the USA's)
   for(size_t i = 0; i < sizeof waitSites / sizeof waitSites[0]; i++)
     if(pc >= waitSites[i].lo && pc <= waitSites[i].hi) return true;
   return false;
@@ -471,16 +473,19 @@ uint8_t difftest_input(uint16_t reg) {
 // the accessing instruction. A bitmap over the LoROM halves of banks $00-$7F.
 static uint8_t nativeSite[0x80][0x8000 / 8];
 static uint32_t insnPc;  // the instruction running (set by difftest_on_insn)
+static uint32_t insnPcUs;  // jp-2: its USA place (= insnPc on the USA ROM): the PC literals below are the USA's
 static void markNative(uint32_t from, uint32_t to) {
   for(uint32_t a = from; a < to; a++) {
     const uint32_t bank = (a >> 16) & 0x7F, adr = a & 0xFFFF;
     if(adr >= 0x8000) nativeSite[bank][(adr - 0x8000) >> 3] |= (uint8_t)(1u << (adr & 7));
   }
 }
+// jp-2: the whole registry, translated to the loaded release's addresses when one is mapped
+static const Routine* registry = routines;
 static void buildNativeSites(void) {
   memset(nativeSite, 0, sizeof nativeSite);
   for(int i = 0; i < routineCount; i++) {
-    const Routine* r = &routines[i];
+    const Routine* r = &registry[i];
     if(!r->dsp4Tape) {
       markNative(r->entry, r->end);
       for(int t = 0; t < 2; t++) if(r->alsoIn[t][1]) markNative(r->alsoIn[t][0], r->alsoIn[t][1]);
@@ -491,9 +496,9 @@ static void buildNativeSites(void) {
 // harness-9: the PCs of the registry's declared dead VMDATA reads (vramReadAt)
 static bool vramReadSite(uint32_t pc) {
   for(int i = 0; i < routineCount; i++) {
-    if(routines[i].vramReadAt && routines[i].vramReadAt == pc) return true;
+    if(registry[i].vramReadAt && registry[i].vramReadAt == pc) return true;
     for(int k = 0; k < 4; k++)
-      if((routines[i].vramDeadAt[k] && routines[i].vramDeadAt[k] == pc) || (routines[i].vramLiveAt[k] && routines[i].vramLiveAt[k] == pc))
+      if((registry[i].vramDeadAt[k] && registry[i].vramDeadAt[k] == pc) || (registry[i].vramLiveAt[k] && registry[i].vramLiveAt[k] == pc))
         return true;
   }
   return false;
@@ -518,11 +523,11 @@ static bool listSite(uint32_t pc) {
   if(!built) {  // the extents of the rows marked spriteList (dsp4-09q)
     built = true;
     for(int i = 0; i < routineCount; i++) {
-      if(!routines[i].spriteList) continue;
-      for(uint32_t a = routines[i].entry; a < routines[i].end; a++)
+      if(!registry[i].spriteList) continue;
+      for(uint32_t a = registry[i].entry; a < registry[i].end; a++)
         if((a & 0xFFFF) >= 0x8000) site[(a >> 16) & 0x7F][((a & 0xFFFF) - 0x8000) >> 3] |= (uint8_t)(1u << (a & 7));
       for(int t = 0; t < 2; t++)
-        for(uint32_t a = routines[i].alsoIn[t][0]; a < routines[i].alsoIn[t][1]; a++)
+        for(uint32_t a = registry[i].alsoIn[t][0]; a < registry[i].alsoIn[t][1]; a++)
           if((a & 0xFFFF) >= 0x8000) site[(a >> 16) & 0x7F][((a & 0xFFFF) - 0x8000) >> 3] |= (uint8_t)(1u << (a & 7));
     }
   }
@@ -1206,7 +1211,7 @@ static void trackDsp4(uint32_t adr, uint8_t val, bool write) {
   if((adr & 0xFFFF) >= 0xC000) return;  // status
   if(trackLost) {
     bool site = false;
-    for(unsigned i = 0; i < sizeof dsp4EdgeSites / sizeof dsp4EdgeSites[0]; i++) site |= insnPc == dsp4EdgeSites[i];
+    for(unsigned i = 0; i < sizeof dsp4EdgeSites / sizeof dsp4EdgeSites[0]; i++) site |= insnPcUs == dsp4EdgeSites[i];
     if(!write || val != 0x0A || !site) return;
     trackLost = false;
     trackSmp.dsp4Phase = 0;
@@ -1295,6 +1300,7 @@ static void shExpect(Shadow* sh, const uint16_t* w, int n, int after, int mode) 
 // ($82:CBD4-$82:CC8F), and mode 1's two views (map-fw-7: object_sprites_stream's $82:CCD4 and
 // the second view's $82:D2DD)
 static bool listOpenSite(uint32_t pc) {
+  pc = variant_us(pc);  // (jp-2: the USA's sites)
   return (pc >= 0x82CBD4 && pc < 0x82CC8F) || pc == 0x82CCD4 || pc == 0x82D2DD;
 }
 static void shWord(Shadow* sh, uint16_t w, bool read) {
@@ -1311,7 +1317,7 @@ static void shWord(Shadow* sh, uint16_t w, bool read) {
     // (after an answer, or after a command the tracker saw end: a frame's first $000E follows the
     // last road's $8000, a write)
     if(!read && w == 0x0E && (afterRead || (trackSmp.dsp4Phase == 0 && !trackLost)) && sh->own &&
-       insnPc >= 0x82BE18 && insnPc < 0x82CAE5) {
+       insnPcUs >= 0x82BE18 && insnPcUs < 0x82CAE5) {
       sh->foreign = false;
       sh->pendingOpen = false;
       sh->live = true;
@@ -1536,7 +1542,7 @@ static bool listFollowed(void) {
           (shOrig.pendingOpen ||
            (shOrig.half && !shOrig.halfRead && shOrig.byte == 0x03 && listOpenSite(insnPc)) ||
            // (dsp4-0e-2: a VS $000E's first byte, written in the views' code: the shadow opens on its second)
-           (shOrig.half && !shOrig.halfRead && shOrig.byte == 0x0E && insnPc >= 0x82BE18 && insnPc < 0x82CAE5)));
+           (shOrig.half && !shOrig.halfRead && shOrig.byte == 0x0E && insnPcUs >= 0x82BE18 && insnPcUs < 0x82CAE5)));
 }
 static void trackSprites(uint32_t adr, uint8_t val, bool write) {
   shOrigConsumed = false;
@@ -1589,7 +1595,7 @@ void difftest_on_access(uint32_t adr, uint8_t val, bool write) {
   // a handler recorded for a waiting sample: its hardware is its own, and only the samples
   // that began inside it see it
   accessBase = (irqOwner >= 0 && irqActive) ? irqBaseDepth : 0;
-  if(isDsp4(adr) && !(!write && insnPc >= 0x808085 && insnPc < 0x80809A)) {
+  if(isDsp4(adr) && !(!write && insnPcUs >= 0x808085 && insnPcUs < 0x80809A)) {
     trackSprites(adr, val, write);  // (dsp4-09n)
     // dsp4-01u: the sprite list's bytes leave the road's rounding as it is, but its $0003, which
     // sets it to $2121, and its stream's end (dsp4-01v: lines 127/128's budget, from shOrig's list);
@@ -1603,7 +1609,7 @@ void difftest_on_access(uint32_t adr, uint8_t val, bool write) {
   }
   if(depth <= accessBase) return;
   // harness-39: the start-up's wait for the DSP-4 ($80:8085-$80:8099) is the platform's
-  if(isDsp4(adr) && !write && insnPc >= 0x808085 && insnPc < 0x80809A) return;
+  if(isDsp4(adr) && !write && insnPcUs >= 0x808085 && insnPcUs < 0x80809A) return;
   if(isDsp4(adr)) {  // before the ROM test: $30:8000 reads look like ROM reads to it
     for(int k = accessBase; k < depth; k++) {
       Sample* smp = &samples[k];
@@ -1654,7 +1660,7 @@ void difftest_on_access(uint32_t adr, uint8_t val, bool write) {
       // dsp4-0e-2: a VS $000E's first byte, pending in the shadow (which opens on its second): the
       // list's, not a command for the sample's parser (which has no $0E)
       if((adr & 0xFFFF) < 0xC000 && !shOrig.live && shOrig.half && !shOrig.halfRead && shOrig.byte == 0x0E &&
-         insnPc >= 0x82BE18 && insnPc < 0x82CAE5)
+         insnPcUs >= 0x82BE18 && insnPcUs < 0x82CAE5)
         continue;
       if(smp->hwAccess || dsp4Step(smp, adr, val, write)) continue;
       if(getenv("DIFFTEST_SHADOW_DEBUG"))
@@ -1684,9 +1690,9 @@ void difftest_on_access(uint32_t adr, uint8_t val, bool write) {
   bool apuPort = lo >= 0x2140 && lo <= 0x217F && ((adr >> 16) & 0x7F) < 0x40;
   // harness-38: the sound senders' handshakes are the platform's (their polls are not inputs):
   // the frame's message, the start-up loader and a set's uploads ($86:DFFB-$86:E3A9)
-  if(!write && apuPort && insnPc >= 0x86DFFB && insnPc < 0x86E3AA) return;
+  if(!write && apuPort && insnPcUs >= 0x86DFFB && insnPcUs < 0x86E3AA) return;
   // harness-39: the start-up's waits for the vertical blank ($80:8010-$80:802D, $4212)
-  if(!write && lo == 0x4212 && insnPc >= 0x808010 && insnPc < 0x80802E) return;
+  if(!write && lo == 0x4212 && insnPcUs >= 0x808010 && insnPcUs < 0x80802E) return;
   if((write && apuPort) || (!write && isInputReg(adr))) {
     // APU port writes are effects (port, value) in order; input reads are recorded
     for(int k = accessBase; k < depth; k++) {
@@ -2490,6 +2496,7 @@ void difftest_reset(void) {
 void difftest_on_insn(Cpu* cpu) {
   uint32_t pc = norm(((uint32_t)cpu->k << 16) | cpu->pc);
   insnPc = pc;
+  insnPcUs = variant_us(pc);
   const uint32_t stoppedPc = prevInsnPc;
   prevInsnPc = pc;
   // fuzz and replay cases run with interrupts off, even after the routine itself writes
@@ -2637,11 +2644,43 @@ static bool named(const char* list, const char* name) {
 static bool useComposed;
 void difftest_composed(void) { useComposed = true; }
 
+// jp-2: a copy of `rows` with every ROM address field moved to the loaded release
+static Routine* translated(const Routine* rows, int n) {
+  Routine* t = malloc((size_t)(n > 0 ? n : 1) * sizeof *t);
+  for(int i = 0; i < n; i++) {
+    Routine r = rows[i];
+#define V(f) do { if(f) f = variant_addr(f, NULL); } while(0)
+    V(r.entry);
+    if(r.end) r.end = variant_addr(r.end - 1, NULL) + 1;
+    for(int k = 0; k < 2; k++) { V(r.alsoIn[k][0]); if(r.alsoIn[k][1]) r.alsoIn[k][1] = variant_addr(r.alsoIn[k][1] - 1, NULL) + 1; }
+    V(r.vramReadAt);
+    for(int k = 0; k < 4; k++) { V(r.vramDeadAt[k]); V(r.vramLiveAt[k]); V(r.dmaReadAt[k]); }
+    V(r.endAt);
+    V(r.endAt2);
+    for(int k = 0; k < 16; k++) { V(r.holes[k][0]); if(r.holes[k][1]) r.holes[k][1] = variant_addr(r.holes[k][1] - 1, NULL) + 1; }
+    for(int k = 0; k < 2; k++) V(r.m8At[k]);
+    for(int k = 0; k < 2; k++) { V(r.dsp4Native[k][0]); if(r.dsp4Native[k][1]) r.dsp4Native[k][1] = variant_addr(r.dsp4Native[k][1] - 1, NULL) + 1; }
+#undef V
+    const uint32_t span = rows[i].end - rows[i].entry;
+    if(r.end <= r.entry || r.end - r.entry > span + 0x100 || (r.entry >> 16) != (r.end - 1) >> 16) {
+      fprintf(stderr, "variant: %s's extent $%06X-$%06X has no single place in this release ($%06X-$%06X); left out\n",
+              r.name, rows[i].entry, rows[i].end, r.entry, r.end);
+      r.entry = r.end = 0;  // (never entered)
+    }
+    t[i] = r;
+  }
+  return t;
+}
+
 void difftest_init(Snes* s, const uint8_t* rom, bool negative) {
   snes = s;
   g_rom = rom;
   table = negative ? negativeRoutines : useComposed ? composedRoutines : routines;
   tableCount = negative ? negativeRoutineCount : useComposed ? composedRoutineCount : routineCount;
+  if(variant_on()) {
+    registry = translated(routines, routineCount);
+    table = translated(table, tableCount);
+  }
   if(onlyNames != NULL) {  // the named rows only
     Routine* kept = calloc((size_t)tableCount, sizeof *kept);
     int n = 0;

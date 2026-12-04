@@ -310,10 +310,10 @@ void title_sprites_place(void) {
 // TG3000_ROUTINE($8A:867C) rotation_from_angle
 void rotation_from_angle(void) {
   const uint32_t x = (uint16_t)((rd16(DP + 0x34) >> 3) & 0x03FE);
-  wr16(DP + 0x14, rom16(0x81CEA9 + x));
-  wr16(DP + 0x1A, rom16(0x81CEA9 + x));
-  wr16(DP + 0x16, rom16(0x81CDA9 + x));
-  wr16(DP + 0x18, (uint16_t)(0 - rom16(0x81CDA9 + x)));
+  wr16(DP + 0x14, rom16(tg3000_rom(0x81CEA9) + x));
+  wr16(DP + 0x1A, rom16(tg3000_rom(0x81CEA9) + x));
+  wr16(DP + 0x16, rom16(tg3000_rom(0x81CDA9) + x));
+  wr16(DP + 0x18, (uint16_t)(0 - rom16(tg3000_rom(0x81CDA9) + x)));
 }
 
 // TG3000_ROUTINE($8A:81BA) palettes_load_8a
@@ -488,12 +488,12 @@ static uint16_t swap_bytes(uint16_t v) { return (uint16_t)(v << 8 | v >> 8); }
 
 // TG3000_ROUTINE($80:FAEE) palette_fade_60
 void palette_fade_60(uint16_t level) {
-  const uint16_t s = (uint16_t)(bus_rd16(0x81D9AC + (uint16_t)(level << 1)) & 0x001F);
+  const uint16_t s = (uint16_t)(bus_rd16(tg3000_rom(0x81D9AC) + (uint16_t)(level << 1)) & 0x001F);
   wr16(DP + 0x14, s);
   for(uint32_t x = 0; x < 0x20; x += 2) {
-    wr16(DP + 0x16, fade_part(0x81DB4C + x, s));
-    wr16(DP + 0x16, (uint16_t)((swap_bytes(fade_part(0x81DB6C + x, s)) >> 3) | rd16(DP + 0x16)));
-    wr16(0x0500 + x, (uint16_t)((uint16_t)(swap_bytes(fade_part(0x81DB8C + x, s)) << 2) | rd16(DP + 0x16)));
+    wr16(DP + 0x16, fade_part(tg3000_rom(0x81DB4C) + x, s));
+    wr16(DP + 0x16, (uint16_t)((swap_bytes(fade_part(tg3000_rom(0x81DB6C) + x, s)) >> 3) | rd16(DP + 0x16)));
+    wr16(0x0500 + x, (uint16_t)((uint16_t)(swap_bytes(fade_part(tg3000_rom(0x81DB8C) + x, s)) << 2) | rd16(DP + 0x16)));
   }
   video_upload_cgram(0x60, 0x810500, 0x0020);
 }
@@ -619,15 +619,16 @@ uint16_t title_card_show(void) {
   wr16(0x019A, 0);
   clear_dp_scratch();
   wr16(DP + 0x8E, 0);
-  video_load_screen_long(0x8AC4B0);
+  video_load_screen_long(tg3000_rom(0x8AC4B0));
   clear_vram();
   menu_gfx_load(DP);
-  decompress_to_vram(DP, 0x87, 0xF861, 0x0800);
+  const uint32_t font = tg3000_rom(0x87F861), card = tg3000_rom(0x87F5BC);
+  decompress_to_vram(DP, (uint8_t)(font >> 16), (uint16_t)font, 0x0800);
   text_palettes_load();
-  decompress_to_vram(DP, 0x87, 0xF5BC, 0x0000);
+  decompress_to_vram(DP, (uint8_t)(card >> 16), (uint16_t)card, 0x0000);
   objects_clear_all();
   clear_tilemap_7f();
-  wr16(0x0008, 0xFC5F);
+  wr16(0x0008, tg3000_rom16(0x80FC5F));
   wr16(DP + 0x8E, (uint16_t)(rd16(DP + 0x8E) + 1));
   video_set_bg1_vofs(0xFFBF);
   wr16(DP + 0x42, 0x0058);
@@ -960,7 +961,7 @@ void title_screen_load(void) {
   wr16(0x019A, 0);
   video_hdma_enable(0x00);  // (and $420B = 0: no DMA started)
   video_load_screen_long(0x8A9307);
-  wr16(0x0008, 0xFBD1);  // the NMI hook
+  wr16(0x0008, tg3000_rom16(0x80FBD1));  // the NMI hook
   clear_dp_scratch();
   clear_vram();
   wr16(DP + 0x8C, 0);
@@ -1059,8 +1060,9 @@ void intro_screen_load(void) {
   wr16(0x0196, 0);
   wr16(0x0198, 0);
   wr16(0x019A, 0);
-  video_load_screen(0x80FB5C);
-  decompress_to_vram(DP, 0x8D, 0x8000, 0x5010);
+  video_load_screen(tg3000_rom(0x80FB5C));
+  const uint32_t gfx = tg3000_rom(0x8D8000);
+  decompress_to_vram(DP, (uint8_t)(gfx >> 16), (uint16_t)gfx, 0x5010);
   decompress_to_vram(DP, 0x91, 0xAADF, 0x7400);
   decompress_near(DP, 0x91, 0xAB17, 0x7E, 0x2000, &end);
   // the mode 7 graphics: a map's high bytes (the characters) to VRAM from word 0
@@ -1095,10 +1097,11 @@ void intro_screen_load(void) {
     {0x8F84CE, 0x0580, 0x20}, {0x8F84EE, 0x05A0, 0x20}, {0x8F850E, 0x05C0, 0x20},
   };
   for(int m = 0; m < 7; m++)
-    for(uint16_t i = 0; i < moves[m].n; i++) wr8((uint16_t)(moves[m].dst + i), bus_rd8(moves[m].src + i));
+    for(uint16_t i = 0; i < moves[m].n; i++) wr8((uint16_t)(moves[m].dst + i), bus_rd8(tg3000_rom(moves[m].src) + i));
   wr16(0x0500, 0x17E5);
   stars_scatter_8a();  // (the bank $80 copy, stars_scatter)
-  type_text_start(0x81, 0xD750, 0x05C4);
+  const uint32_t text = tg3000_rom(0x81D750);
+  type_text_start((uint8_t)(text >> 16), (uint16_t)text, 0x05C4);
   wr16(DP + 0xE5, 0x0080);
   wr16(DP + 0xF9, 0x001C);
   video_set_bg_mode(0x07);
@@ -1112,10 +1115,10 @@ void intro_screen_load(void) {
   wr16(0x0026, (uint16_t)(rd16(0x0026) | 0x0003));
   // six HDMA channels from bank $81: 1-4 by tables, 4 indirect (bank $81), 6 and 7 from the
   // WRAM lists at $0D40 and $0D00 (each first count cleared)
-  dma_hdma_setup(1, 0x00, 0x05, 0x81D712);
-  dma_hdma_setup(2, 0x01, 0x2C, 0x81D72E);
-  dma_hdma_setup(3, 0x00, 0x0B, 0x81D720);
-  dma_hdma_setup(4, 0x42, 0x10, 0x81D738);
+  dma_hdma_setup(1, 0x00, 0x05, tg3000_rom(0x81D712));
+  dma_hdma_setup(2, 0x01, 0x2C, tg3000_rom(0x81D72E));
+  dma_hdma_setup(3, 0x00, 0x0B, tg3000_rom(0x81D720));
+  dma_hdma_setup(4, 0x42, 0x10, tg3000_rom(0x81D738));
   dma_hdma_set_indirect_bank(4, 0x81);
   dma_hdma_setup(7, 0x01, 0x26, 0x810D00);
   wr16(0x0D00, 0);
@@ -1186,7 +1189,7 @@ bool intro_screen_show(void) {
   for(;;) {
     wait_frames(1);
     video_upload_vram(0x4000, 0x7F0000, 0x0800);
-    video_set_color(0x00, bus_rd16(0x81D9AC + (uint32_t)(uint16_t)(rd16(DP + 0x30) * 2)));
+    video_set_color(0x00, bus_rd16(tg3000_rom(0x81D9AC) + (uint32_t)(uint16_t)(rd16(DP + 0x30) * 2)));
     video_set_bg2_vofs(rd16(DP + 0x82));
     const uint16_t lists = (uint16_t)(rd16(DP + 0x36) + 0x0D00);
     dma_hdma_set_table(7, lists);

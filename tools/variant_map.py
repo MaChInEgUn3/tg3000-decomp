@@ -22,6 +22,7 @@ difftest runs there.
 """
 import argparse
 import bisect
+import hashlib
 import importlib.util
 import os
 import re
@@ -37,6 +38,7 @@ ROM_SIZE = 0x100000
 STORES = {"sta", "stz", "stx", "sty", "inc", "dec", "asl", "lsr", "rol", "ror", "tsb", "trb"}
 ANCHOR = 8          # instructions in a resync pattern
 DATA_ANCHOR = 24    # bytes in a data resync pattern
+MIN_DATA_RUN = 8    # the shortest equal run kept as a data piece (a range's whole length aside)
 
 
 def snes_to_off(addr):
@@ -219,7 +221,10 @@ def map_data(us, jp, ranges, code_table):
                 s = o
                 while o < b and 0 <= o + delta < ROM_SIZE and us[o] == jp[o + delta]:
                     o += 1
-                pieces.append((s, o, delta))
+                if o - s >= MIN_DATA_RUN or (s, o) == (a, b):
+                    pieces.append((s, o, delta))  # (a shorter run in changed data is chance)
+                else:
+                    delta = None
                 continue
             chunk = us[o:min(b, o + DATA_ANCHOR)]
             if len(chunk) < 8 or len(set(chunk)) < 3:
@@ -241,6 +246,131 @@ def map_data(us, jp, ranges, code_table):
     return pieces
 
 
+def operand_anchors(us, jp, insns, level, deltas, code):
+    """(USA offset -> other offset) for the data places the matched code names.
+    - A long operand gives its place exactly.
+    - A bank and an address given as two immediates for one call (LDX #adr / LDA #bank / JSR, or
+      a block move's banks with LDX #adr): the pair, taken within one call group (the
+      instructions up to the next JSR/JSL/MVN/MVP) holding exactly one of each.
+    - Else a 16-bit address alone (a data-bank read, a pointer's immediate): in the bank where
+      the two places agree on the most bytes (8 at least), when one bank wins."""
+    votes = defaultdict(Counter)
+    bank_like = lambda v: 0x80 <= v < 0xA0 or 0x00 < v < 0x20
+    paired = set()
+    # call groups
+    group = []
+    groups = []
+    for idx, i in enumerate(insns):
+        if group and i.off != insns[group[-1]].off + insns[group[-1]].n:
+            groups.append(group)
+            group = []
+        group.append(idx)
+        if L.TABLE[i.op][0] in ("jsr", "jsl", "mvn", "mvp", "rts", "rtl", "jmp", "jml", "bra", "brl"):
+            groups.append(group)
+            group = []
+    groups.append(group)
+    for g in groups:
+        banks, adrs = [], []
+        for idx in g:
+            i, d = insns[idx], deltas[idx]
+            if level[idx] is None:
+                continue
+            jo = i.off + d
+            if i.mode == "blk":
+                for at in (2, 1):  # (the source bank first)
+                    ub, ob = us[i.off + at], jp[jo + at]
+                    if bank_like(ub) and bank_like(ob):
+                        banks.append((ub, ob))
+                        break
+            elif len(i.imm) == 2 and L.TABLE[i.op][0] in ("lda", "ldx"):  # (LDY is the destination)
+                lo_u, hi_u = us[i.off + 1], us[i.off + 2]
+                lo_o, hi_o = jp[jo + 1], jp[jo + 2]
+                u16, o16 = lo_u | hi_u << 8, lo_o | hi_o << 8
+                if u16 >= 0x8000 and o16 >= 0x8000 and L.TABLE[i.op][0] in ("ldx", "lda"):
+                    adrs.append((idx, u16, o16))
+                elif hi_u == 0 and hi_o == 0 and bank_like(lo_u) and bank_like(lo_o):
+                    banks.append((lo_u, lo_o))
+                elif hi_u == hi_o == 0x7F and bank_like(lo_u) and bank_like(lo_o):
+                    banks.append((lo_u, lo_o))  # a bank pair: $7F the destination
+        if not banks and len(adrs) == 2:  # LDA #$8D00 (a bank in the high byte) and LDX #adr
+            hb = [a for a in adrs if us[insns[a[0]].off + 1] == 0 and jp[insns[a[0]].off + deltas[a[0]] + 1] == 0
+                  and L.TABLE[insns[a[0]].op][0] == "lda"]
+            if len(hb) == 1:
+                banks = [(hb[0][1] >> 8, hb[0][2] >> 8)]
+                adrs = [a for a in adrs if a is not hb[0]]
+        if len(adrs) > 1:  # the address of a call is its LDX
+            adrs = [a for a in adrs if L.TABLE[insns[a[0]].op][0] == "ldx"] or adrs
+        if len(banks) == 1 and len(adrs) == 1:
+            (ub, ob), (idx, ua, oa) = banks[0], adrs[0]
+            if (ub, ua) != (ob, oa):
+                votes[((ub & 0x7F) << 15) | (ua & 0x7FFF)][((ob & 0x7F) << 15) | (oa & 0x7FFF)] += 2
+            paired.add(idx)
+    for idx, (i, lv, d) in enumerate(zip(insns, level, deltas)):
+        if lv is None or idx in paired:
+            continue
+        mn = L.TABLE[i.op][0]
+        jo = i.off + d
+        if i.mode == "iabsx":  # JMP/JSR ($table,X): a jump table in the code's bank
+            ua = us[i.off + 1] | us[i.off + 2] << 8
+            oa = jp[jo + 1] | jp[jo + 2] << 8
+            if ua < 0x8000:  # a table based below its first entry ($7FFE, X from 2): its first entry
+                step = (0x8000 - ua + 1) & ~1
+                ua, oa = ua + step, oa + step
+            if ua >= 0x8000 and oa >= 0x8000:
+                votes[(i.off & ~0x7FFF) | ua & 0x7FFF][((i.off + d) & ~0x7FFF) | oa & 0x7FFF] += 2
+            continue
+        if mn in ("jsr", "jmp", "jsl", "jml") or i.mode in ("pea", "per", "blk"):
+            continue
+        if i.rom and i.mode in ("long", "longx"):
+            u = snes_to_off(us[i.off + 1] | us[i.off + 2] << 8 | us[i.off + 3] << 16)
+            o = snes_to_off(jp[jo + 1] | jp[jo + 2] << 8 | jp[jo + 3] << 16)
+            if u is not None and o is not None and not code[u]:
+                votes[u][o] += 2
+            continue
+        pos = i.rom if i.rom else (i.imm if len(i.imm) == 2 else [])
+        if not pos:
+            continue
+        ua = us[i.off + pos[0]] | us[i.off + pos[0] + 1] << 8
+        oa = jp[jo + pos[0]] | jp[jo + pos[0] + 1] << 8
+        if ua == oa or ua < 0x8000 or oa < 0x8000:
+            continue
+        best, second = (0, None), 0
+        for bank in range(0x20):
+            u, o = (bank << 15) | (ua & 0x7FFF), (bank << 15) | (oa & 0x7FFF)
+            if code[u]:
+                continue
+            n = 0
+            while n < 64 and u + n < ROM_SIZE and o + n < ROM_SIZE and us[u + n] == jp[o + n]:
+                n += 1
+            if n > best[0]:
+                best, second = (n, (u, o)), best[0]
+            elif n > second:
+                second = n
+        if best[0] >= 8 and best[0] > second:
+            votes[best[1][0]][best[1][1]] += 1
+    return {u: c.most_common(1)[0][0] for u, c in votes.items()
+            if 0 <= u < ROM_SIZE and 0 <= c.most_common(1)[0][0] < ROM_SIZE}
+
+
+def anchor_pieces(us, jp, anchors, code):
+    """Each anchor grown over the equal bytes around it (not into USA code, not across a bank):
+    (start, end, delta, same). An anchor whose bytes differ is kept as one byte, not same."""
+    out = []
+    for u, o in sorted(anchors.items()):
+        d = o - u
+        s = u
+        while s > (u & ~0x7FFF) and not code[s - 1] and 0 <= s - 1 + d and us[s - 1] == jp[s - 1 + d]:
+            s -= 1
+        e = u
+        while e < (u | 0x7FFF) + 1 and not code[e] and e + d < ROM_SIZE and us[e] == jp[e + d]:
+            e += 1
+        if e > u:
+            out.append((s, e, d, True))
+        else:
+            out.append((u, u + 1, d, False))
+    return out
+
+
 def merge(pieces):
     out = []
     for s, e, d in sorted(pieces):
@@ -257,6 +387,8 @@ def main():
     ap.add_argument("other")
     ap.add_argument("--out", default=os.path.join(ROOT, "map", "jp_map.txt"))
     ap.add_argument("--report", default=None)
+    ap.add_argument("--constants", default=None,
+                    help="write every matched instruction's operand that differs: site, kind, USA value, other value")
     args = ap.parse_args()
     us, jp = open(args.us, "rb").read(), open(args.other, "rb").read()
     if len(us) != ROM_SIZE or len(jp) != ROM_SIZE:
@@ -283,8 +415,50 @@ def main():
         a, b, kind = line.split()[:3]
         if kind == "data":
             data_ranges.append((int(a, 16), int(b, 16)))
-    data_table = [tuple(p) for p in merge(map_data(us, jp, data_ranges, code_table))]
-    table = sorted(code_table + data_table)
+    code_bytes = bytearray(ROM_SIZE)
+    for a, b, _ in code_table:
+        code_bytes[a:b] = b"\x01" * (b - a)
+    for i in insns:
+        code_bytes[i.off:i.off + i.n] = b"\x01" * i.n
+    anchors = operand_anchors(us, jp, insns, level, deltas, code_bytes)
+    apieces = anchor_pieces(us, jp, anchors, code_bytes)
+    claimed = bytearray(ROM_SIZE)
+    for a, b, _, _ in apieces:
+        claimed[a:b] = b"\x01" * (b - a)
+    free_ranges = []
+    for a, b in data_ranges:  # the data ranges' bytes no anchor claimed
+        o = a
+        while o < b:
+            while o < b and claimed[o]:
+                o += 1
+            s = o
+            while o < b and not claimed[o]:
+                o += 1
+            if o > s:
+                free_ranges.append((s, o))
+    found = merge(map_data(us, jp, free_ranges, code_table))
+    data_table = [tuple(p) for p in merge([p[:3] for p in apieces if p[3]] + [tuple(p) for p in found])]
+    odd_table = [(a, b, d) for a, b, d, same in apieces if not same]
+    # one owner per byte: code over anchors over the rest
+    owner = {}
+    for rank, rows_ in ((0, data_table), (1, odd_table), (2, [p[:3] for p in apieces if p[3]]), (3, code_table)):
+        for a, b, d in rows_:
+            for o in range(a, b):
+                owner[o] = (d, rank)
+    kinds = {0: "data", 1: "anchor", 2: "data", 3: "code"}
+    table, cur = [], None
+    for o in sorted(owner):
+        d, rank = owner[o]
+        if cur and cur[1] == o and cur[2] == d and cur[3] == kinds[rank]:
+            cur[1] = o + 1
+        else:
+            cur = [o, o + 1, d, kinds[rank]]
+            table.append(cur)
+    kind_of = {(a, b, d): k for a, b, d, k in table}
+    table = [(a, b, d) for a, b, d, k in table]
+    code_table = [t for t in table if kind_of[t] == "code"]
+    odd_table = [t for t in table if kind_of[t] == "anchor"]
+    data_table = [t for t in table if kind_of[t] == "data"]
     starts = [t[0] for t in table]
 
     def to_other(off):
@@ -381,10 +555,52 @@ def main():
         if not covered[o]:
             unc[o >> 15] += 1
 
+    if args.constants:
+        # jp-2: the constants the code itself names (code operands), USA value -> other value.
+        # Only these are translated for the C: anything read out of ROM data is the release's own.
+        by_value = defaultdict(set)
+        rows = []
+        for i, lv, d in zip(insns, level, deltas):
+            if lv is None:
+                continue
+            jo = i.off + d
+            mn = L.TABLE[i.op][0]
+            for what, pos in (("rom", i.rom), ("imm", i.imm)):
+                if not pos or i.mode in ("pea", "per") and what == "rom" and False:
+                    continue
+                n = len(pos)
+                u = int.from_bytes(us[i.off + pos[0]:i.off + pos[0] + n], "little")
+                o = int.from_bytes(jp[jo + pos[0]:jo + pos[0] + n], "little")
+                if u == o:
+                    continue
+                if what == "rom" and mn in ("jsr", "jmp", "jsl", "jml"):
+                    kind = "flow"
+                elif what == "rom":
+                    kind = "data%d" % (8 * n)
+                else:
+                    kind = "imm%d" % (8 * n)
+                rows.append((L.snes(i.off), mn, kind, n, u, o))
+                by_value[(kind, u)].add(o)
+        with open(args.constants, "w") as f:
+            f.write("# USA site, mnemonic, kind, USA value -> other value (tools/variant_map.py --constants; jp-2)\n")
+            for site, mn, kind, n, u, o in rows:
+                f.write(f"{site:06X} {mn} {kind} {u:0{2 * n}X} {o:0{2 * n}X}\n")
+        many = {k: v for k, v in by_value.items() if len(v) > 1 and not k[0] == "flow"}
+        print(f"constants: {len(rows)} differing operands, {len(by_value)} distinct USA values; "
+              f"{len(many)} USA values that become more than one value")
+        for (kind, u), v in sorted(many.items()):
+            print(f"  {kind} {u:X} -> " + ", ".join(f"{x:X}" for x in sorted(v)))
+
     with open(args.out, "w") as f:
-        f.write("# US offset range -> other ROM offset (tools/variant_map.py; jp-1). kind: code or data\n")
+        f.write("# US offset range -> other ROM offset (tools/variant_map.py; jp-1). kind: code, data (equal bytes), anchor (a place the code names, its bytes changed)\n")
+        f.write(f"# sha1 {hashlib.sha1(us).hexdigest()} {hashlib.sha1(jp).hexdigest()}\n")
+        h = 2166136261
+        for byte in jp:
+            h = ((h ^ byte) * 16777619) & 0xFFFFFFFF
+        f.write(f"# fnv1a {h:08x}  (the other ROM's, checked by the bench: tools/bench/variant.c)\n")
+        code_set, odd_set = set(code_table), set(odd_table)
         for s, e, d in table:
-            kind = "code" if (s, e, d) in set(code_table) else "data"
+            kind = "code" if (s, e, d) in code_set else "anchor" if (s, e, d) in odd_set else "data"
             f.write(f"{s:06X} {e:06X} {s + d:06X} {kind}\n")
 
     lines = []

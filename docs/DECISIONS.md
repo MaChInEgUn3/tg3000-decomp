@@ -6409,6 +6409,85 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases on the bench and in the C (jp-2, 2026-12-04)
+
+**Why.** The owner chose to support the Japanese release first and then the European one, as
+variants of the same C (jp-1). This unit lets the C read either release's ROM, and lets the
+difftest judge it there. The USA game is unchanged.
+
+**The C (`src/tg3000.h`, `src/release.c`):**
+- The function `tg3000_rom(us)` takes a USA ROM address and gives the loaded release's;
+  `tg3000_rom16` gives its low word.
+  - It works from `g_rom_pieces`, the map's ranges, which the platform sets.
+  - With no pieces set (NULL, the USA ROM), it returns its argument unchanged.
+- **The rule:** every ROM place the original's code names itself goes through `tg3000_rom`. That
+  covers tables, graphics, jump tables, and code addresses written to work RAM (handlers,
+  interrupt trampolines, state steps). A pointer read out of ROM data is the release's own and
+  is used as it is.
+- A code address read back from work RAM or a jump table goes through `tg3000_rom_us`, or
+  `code_us(bank, word)`, before the C compares or switches on it, so the cases stay the USA's.
+- `g_release` says which release is loaded (the header's region byte), for code that differs by
+  release.
+- `tg3000_rom_range_same(us, size)` (port request) tells whether a USA range sits unchanged in
+  the release.
+- **The port chose a run-time table:** one binary for all three ROMs, rather than compile-time
+  constants for each release.
+- **The edits:**
+  - **The worklist:** every code operand that differs in the JP or the EU ROM, about 820 lines
+    (`variant_map.py --constants`).
+  - **Done by four delegated agents**, one group of files each, given `src/` and `asm/` only (no
+    ROM, no `ext/`). The adapters in `tools/bench/routines.c` were done the same way. I checked
+    their output on the bench.
+  - **Added after the agents:** the jump tables (`JMP ($table,X)`: their bases, and the handler
+    words read from them). These are code-flow operands, so they were not on the worklist.
+
+**The map (`tools/variant_map.py`):**
+- **Anchors on the places the code names**, so the C's bases are exact:
+  - long operands;
+  - a bank and an address given as two immediates for one call (`LDX #adr / LDA #bank / JSR`,
+    a bank pair `#$7F87`, `LDA #$8D00` + `LDX`, a block move);
+  - jump tables;
+  - else a 16-bit address in the bank where the two places agree on most bytes.
+- **Each byte has one owner:** code, then anchors, then the equal-run data search. That search
+  now drops runs shorter than 8 bytes, which were chance matches in changed data.
+- **The checksum line:** each map carries `# fnv1a` of the other ROM, and the bench refuses a
+  map made for another ROM.
+- **Anchor results:** every long data operand now agrees through the map (JP 401, EU 402). The 6
+  flow disagreements on JP (4 on EU) are calls that changed in the text code.
+- **Where a place map cannot answer:** a USA place used at two sites that the release splits in
+  two. JP's shop has its own graphics at `$9E:8000`, while the intro keeps `$8E:8000`, the USA's
+  `$8D:8000` moved whole. `$88:FEC3` and `$8A:CC45` are the same kind of case. They need code per
+  release (next).
+
+**The bench:**
+- `--variant-map FILE` loads the map, and the difftest moves every registry address to the
+  release.
+- The PC literals in `difftest.c` (wait sites, the DSP-4 sites) are compared against the
+  current PC's USA place (`variant_us`).
+- A row whose extent has no single place in the release is left out, with a message.
+- The core accepts the JP title (the patch).
+
+**Measured (race1, no fuzz; a measurement, not verification):**
+
+| Release | Routines reached | Every live sample equal |
+|---|---|---|
+| USA | 332 | 332 |
+| JP | 356 | 345 |
+| EU | 332 | 331 |
+
+- **JP's 11** are the menu text (`menu_draw`, `text_put_char`, `text_print_centered`,
+  `text_type_step`) and the changed screens (`champ_menu_ready`, `shop_screen_list_setup`,
+  `options_screen_setup`, `shop_screen_frame_end`), plus one sample each of
+  `mode1_road_rows_build_call` and `mode1_road_rows_view2` at the run's end (to look at).
+- **EU's 1** is `title_card_text`, which EU changed.
+- **Nothing counts as verified on JP or EU yet.** Their movies, the fuzz, and the per-release
+  code come next.
+
+**Check:**
+- **USA:** the full gate (`verify_all`, the selftest) on this code proves the USA game is
+  unchanged.
+- **JP and EU:** the numbers above.
+
 ## The Japanese release: a variant, surveyed first (jp-1, 2026-12-04)
 
 **Owner's choice (2026-12-04):** support *The Planet's Champ TG 3000* (Japan) as a **variant** of the

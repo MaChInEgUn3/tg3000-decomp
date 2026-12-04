@@ -18,7 +18,7 @@ typedef struct {
   uint16_t out;       // $1538 / $1558
 } Half;
 
-// one 3-byte entry at y: the count word, then the pointer word over its high byte
+// one 3-byte entry at y: the count word, then the pointer word over its high byte (tables in bank $83)
 static uint16_t entry(uint16_t y, uint16_t count, uint16_t pointer) {
   wr16(y, count);
   wr16((uint16_t)(y + 1), pointer);
@@ -39,11 +39,11 @@ static uint16_t build_half(const Half* h) {
     if(a >= 0x80) {
       a = (uint16_t)(a - 0x7F);
       wr16(SCROLL_BAND, (uint16_t)(rd16(SCROLL_BAND) - a));
-      y = entry(y, a, 0xA5D8);
+      y = entry(y, a, tg3000_rom16(0x83A5D8));
       a = 0x007F;
     }
     wr16(SCROLL_BAND, (uint16_t)(rd16(SCROLL_BAND) - a));
-    y = entry(y, a, 0xA5D8);
+    y = entry(y, a, tg3000_rom16(0x83A5D8));
   }
   wr16(SCROLL_MARK, rd16(SCROLL_BAND));
   a = bus_rd8(h->heights + rd16(h->index));
@@ -64,7 +64,7 @@ static uint16_t build_half(const Half* h) {
   if(negative((uint16_t)(a - rd16(SCROLL_BAND)))) {
     uint16_t lines = (uint16_t)-(uint16_t)(a - rd16(SCROLL_BAND));
     wr16(SCROLL_BAND, a);
-    y = entry(y, (uint16_t)(lines | 0x80), (uint16_t)((uint16_t)(a << 2) + 0xA968));
+    y = entry(y, (uint16_t)(lines | 0x80), (uint16_t)((uint16_t)(a << 2) + tg3000_rom16(0x83A968)));
   }
   a = (uint16_t)(rd16(0x0237) + 0x70);
   if(negative(a)) a = 0;  // never in a recorded run
@@ -77,10 +77,10 @@ static uint16_t build_half(const Half* h) {
   a = rd16(SCROLL_BAND);
   if(a != 0) {
     if(a >= 0x80) {
-      y = entry(y, (uint16_t)((uint16_t)(a - 0x7F) | 0x80), 0xA7D8);
+      y = entry(y, (uint16_t)((uint16_t)(a - 0x7F) | 0x80), tg3000_rom16(0x83A7D8));
       a = 0x007F;
     }
-    y = entry(y, (uint16_t)(a | 0x80), 0xA5DC);
+    y = entry(y, (uint16_t)(a | 0x80), tg3000_rom16(0x83A5DC));
   }
   wr16(y, 4);
   wr16(h->head, y);

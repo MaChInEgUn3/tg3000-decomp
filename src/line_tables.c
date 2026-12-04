@@ -116,7 +116,7 @@ void window_curve_build(void) {
   uint16_t y = 0x00B8;
   for(;;) {
     const uint16_t x = rd16(DP + 0x15);
-    const uint8_t lo = bus_rd8(0x81DA4C + x), hi = bus_rd8(0x81DACC + x);
+    const uint8_t lo = bus_rd8(tg3000_rom(0x81DA4C) + x), hi = bus_rd8(tg3000_rom(0x81DACC) + x);
     const int16_t m7a = (int16_t)(lo | hi << 8);
     video_set_m7a(m7a);
     video_set_m7b((int16_t)(r << 8 | hi));  // the latch holds the high byte just written

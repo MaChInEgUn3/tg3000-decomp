@@ -168,7 +168,7 @@ bool password_press_a(void) {
   if(not_below(rd16(CURSOR_AT_X), 0x003D)) return false;
   static const uint16_t rows[4] = {0x0064, 0x007C, 0x0094, 0x00AC};
   for(uint32_t row = 0; row < 4; row++)
-    if(rd16(CURSOR_Y) == rows[row]) password_type_char(rom8(0x8AC572 + 12 * row + (uint32_t)(at >> 4)));
+    if(rd16(CURSOR_Y) == rows[row]) password_type_char(rom8(tg3000_rom(0x8AC572) + 12 * row + (uint32_t)(at >> 4)));
   return false;
 }
 
@@ -176,7 +176,7 @@ bool password_press_a(void) {
 // until a byte matches, through whatever follows the table, and so does this.
 static uint16_t alphabet_index(uint8_t ch) {
   uint16_t y = 0;
-  while(bus_rd8(0x8ABC5F + (uint32_t)y) != ch) y++;
+  while(bus_rd8(tg3000_rom(0x8ABC5F) + (uint32_t)y) != ch) y++;
   return y;
 }
 
@@ -209,7 +209,7 @@ bool password_checksum_ok(void) {
   return rd16(DP + 0x42) == rd16(DP + 0x92);
 }
 
-#define PASSWORD_FIELDS 0x8ACF61  // 6 bytes a field: a 24-bit address, a shift, a width
+#define PASSWORD_FIELDS tg3000_rom(0x8ACF61)  // 6 bytes a field: a 24-bit address, a shift, a width
 
 // TG3000_ROUTINE($8A:BAFF) password_unpack
 void password_unpack(bool carry) {
@@ -223,7 +223,7 @@ void password_unpack(bool carry) {
     const uint16_t width = (uint16_t)(shape >> 8), shift = (uint16_t)(shape & 0x00FF);
     wr16(DP + 0x46, 0);
     const uint16_t bits = password_bits_pull(width, &carry);  // D+$46 is now the width's mask
-    wr16(DP + 0x48, (uint16_t)((bits ^ rom16(0x8ABC3D + (uint32_t)width)) & rd16(DP + 0x46)));
+    wr16(DP + 0x48, (uint16_t)((bits ^ rom16(tg3000_rom(0x8ABC3D) + (uint32_t)width)) & rd16(DP + 0x46)));
     wr16(DP + 0x48, asl_n(rd16(DP + 0x48), shift, &carry));
     wr16(DP + 0x46, (uint16_t)~asl_n(rd16(DP + 0x46), shift, &carry));
     const uint32_t field = (uint32_t)rd8(DP + 0x44) << 16 | rd16(DP + 0x42);
@@ -252,9 +252,10 @@ void password_screen_open(void) {
   wipe_columns();
   wr16(DP + 0x8E, 0);
   wait_one_frame();
-  decompress_to_vram(DP, 0x88, 0x8601, 0x1000);
+  const uint32_t gfx = tg3000_rom(0x888601), colours = tg3000_rom(0x85FA37);
+  decompress_to_vram(DP, (uint8_t)(gfx >> 16), (uint16_t)gfx, 0x1000);
   menu_gfx_load(DP);
-  upload_cgram_now(0x60, 0x85, 0xFA37, 0x0040);
+  upload_cgram_now(0x60, (uint8_t)(colours >> 16), (uint16_t)colours, 0x0040);
   wipe_columns();
   password_hdma_on();
   fade_in_start();
@@ -269,7 +270,8 @@ void password_screen_close(void) {
   password_hdma_off();
   wipe_columns();
   wr16(DP + 0x8E, 0);
-  decompress_to_vram(DP, 0x96, 0xEE52, 0x4000);
+  const uint32_t gfx = tg3000_rom(0x96EE52);
+  decompress_to_vram(DP, (uint8_t)(gfx >> 16), (uint16_t)gfx, 0x4000);
   menu_gfx_load(DP);
   menu_bg_gfx_load(DP);
   wipe_columns();
@@ -280,7 +282,7 @@ void password_screen_close(void) {
   wr16(TEXT_FONT_SEL, 0);
 }
 
-#define PASSWORD_CODES 0x8ACDAB
+#define PASSWORD_CODES tg3000_rom(0x8ACDAB)
 
 // $8A:B37B: whether the code string at `x` in the table equals the typed text.
 static bool password_code_matches(uint16_t x) {
@@ -331,7 +333,7 @@ void password_lines_print(void) {
   wr16(DP + 0x3C, 0x000D);
   for(int i = 0; i < 4; i++) {
     if(i) wr16(DP + 0x3C, (uint16_t)(rd16(DP + 0x3C) + 3));
-    text_print_centered(0x8A0000 | lines[i]);
+    text_print_centered(tg3000_rom(0x8A0000 | lines[i]));
   }
 }
 
@@ -457,7 +459,8 @@ void password_code_relax(void) {
 
 // The codes' handlers (password_code_find's result, which the original jumps to through
 // D+$82): the star names choose a track; RELAX is password_code_relax.
-void password_code_run(uint16_t handler) {
+void password_code_run(uint16_t handler_release) {
+  const uint16_t handler = (uint16_t)tg3000_rom_us(0x8A0000 | handler_release);  // (the table's: the release's)
   static const uint16_t stars[12] = {0xBDEC, 0xBDF1, 0xBDF6, 0xBDFB, 0xBE00, 0xBE05,
                                      0xBE0A, 0xBE0F, 0xBE14, 0xBE19, 0xBE1E, 0xBE23};
   static const uint16_t tracks[12] = {0x00, 0x03, 0x07, 0x0B, 0x0F, 0x14, 0x18, 0x1C, 0x20, 0x23, 0x27, 0x2A};
@@ -519,7 +522,7 @@ bool password_entry(bool* carry) {
   if(!password_entry_found()) return false;
   // (never run)
   password_screen_close();
-  menu_submenu(0xCC45);
+  menu_submenu(tg3000_rom16(0x8ACC45));
   return false;
 }
 
@@ -532,7 +535,7 @@ uint16_t password_show_open(void) {
   wr16(0x0008, 0x8934);
   clear_dp_scratch();
   wr16(DP + 0x8E, 0);
-  video_load_screen_long(0x8AC4B0);
+  video_load_screen_long(tg3000_rom(0x8AC4B0));
   clear_vram();
   return handler;
 }
@@ -540,9 +543,10 @@ uint16_t password_show_open(void) {
 // TG3000_ROUTINE($8A:BE5E) password_show_graphics
 void password_show_graphics(void) {
   wr16(DP + 0x8E, 0);
-  decompress_to_vram(DP, 0x88, 0x8601, 0x1000);
+  const uint32_t gfx = tg3000_rom(0x888601), colours = tg3000_rom(0x85FA37);
+  decompress_to_vram(DP, (uint8_t)(gfx >> 16), (uint16_t)gfx, 0x1000);
   menu_gfx_load(DP);
-  upload_cgram_now(0x60, 0x85, 0xFA37, 0x0040);
+  upload_cgram_now(0x60, (uint8_t)(colours >> 16), (uint16_t)colours, 0x0040);
 }
 
 // TG3000_ROUTINE($8A:BE86) password_show_text
@@ -552,7 +556,7 @@ void password_show_text(void) {
   objects_clear_all();
   clear_tilemap_7f();
   money_from_bcd();
-  wr16(0x0008, 0xFC5F);
+  wr16(0x0008, tg3000_rom16(0x80FC5F));
   wr16(DP + 0x8E, (uint16_t)(rd16(DP + 0x8E) + 1));
   uint16_t x, y;
   password_encode(password_pack(), &x, &y);

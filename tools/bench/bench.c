@@ -49,6 +49,7 @@
 #include "census.h"
 #include "hdma.h"
 #include "apu.h"
+#include "variant.h"
 
 static Snes* snes;
 static FILE* dsp4Log;
@@ -522,6 +523,7 @@ int main(int argc, char** argv) {
   int exploreSegments = 0, exploreCands = 8, exploreLen = 600;
   const char* exploreKnownPath = NULL;
   const char* difftestResults = NULL;
+  const char* variantMap = NULL;  // jp-2: another release's map (map/jp_map.txt)
   const char* censusPath = NULL;
   const char* hdmaPath = NULL;
   const char* apuPath = NULL;
@@ -561,6 +563,8 @@ int main(int argc, char** argv) {
       if(hashes == NULL) { perror(argv[i]); return 1; }
     } else if(strcmp(argv[i], "--difftest") == 0 && i + 1 < argc) {
       difftestResults = argv[++i];
+    } else if(strcmp(argv[i], "--variant-map") == 0 && i + 1 < argc) {
+      variantMap = argv[++i];
     } else if(strcmp(argv[i], "--census") == 0 && i + 1 < argc) {
       censusPath = argv[++i];
     } else if(strcmp(argv[i], "--hdma-report") == 0 && i + 1 < argc) {
@@ -665,6 +669,7 @@ int main(int argc, char** argv) {
   if(snes->cart->type != 5) { fprintf(stderr, "ROM was not detected as DSP-4 (type %d)\n", snes->cart->type); return 1; }
   if(snes->cart->romSize != 0x100000) { fprintf(stderr, "expected a 1 MB ROM\n"); return 1; }
   if(coveragePath != NULL) { coverage_start(snes->cpu, snes->cart->rom); coverageOn = true; }
+  if(variantMap != NULL && !variant_load(variantMap, snes->cart->rom)) return 1;
   if(difftestResults != NULL || difftestNegative) { difftest_init(snes, snes->cart->rom, difftestNegative); difftestOn = true; }
   if(censusPath != NULL) { census_start(snes, snes->cart->rom); censusOn = true; }
   if(hdmaPath != NULL) { hdma_start(snes); hdmaOn = true; }

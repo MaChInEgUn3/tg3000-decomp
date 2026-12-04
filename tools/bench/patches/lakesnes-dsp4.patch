@@ -276,7 +276,7 @@ index ee981a8..245d537 100644
  // debugging
  void snes_runCpuCycle(Snes* snes);
 diff --git a/snes/snes_other.c b/snes/snes_other.c
-index e69700d..ee05dfc 100644
+index e69700d..460d855 100644
 --- a/snes/snes_other.c
 +++ b/snes/snes_other.c
 @@ -81,7 +81,7 @@ bool snes_loadRom(Snes* snes, const uint8_t* data, int length) {
@@ -288,12 +288,13 @@ index e69700d..ee05dfc 100644
      printf("Failed to load rom: unsupported type (%d)\n", headers[used].cartType);
      return false;
    }
-@@ -106,9 +106,12 @@ bool snes_loadRom(Snes* snes, const uint8_t* data, int length) {
+@@ -106,9 +106,13 @@ bool snes_loadRom(Snes* snes, const uint8_t* data, int length) {
    // coprocessor check
    if (headers[used].exCoprocessor == 0x10) {
      headers[used].cartType = 4; // cx4
 +  } else if (headers[used].cartType == 1 && headers[used].coprocessor == 0 && headers[used].chips >= 3 && headers[used].chips <= 5
-+    && memcmp(headers[used].name, "TOP GEAR 3000", 13) == 0) {
++    && (memcmp(headers[used].name, "TOP GEAR 3000", 13) == 0
++        || memcmp(headers[used].name, "PLANETS CHAMP TG3000", 20) == 0)) { // the Japanese release (jp-1)
 +    headers[used].cartType = 5; // dsp-4 (tg3000 bench)
    }
    // load it
