@@ -63,4 +63,8 @@ bool top_after_ticker(void);
 enum { TOP_NEXT, TOP_PASSWORD, TOP_OVER };
 int top_after_title(void);
 
+void europe_boot_screen(void);  // eu-1: the European release only
+void europe_boot_screen_load(void);
+void europe_boot_screen_show(void);
+
 #endif

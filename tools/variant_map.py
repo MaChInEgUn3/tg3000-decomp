@@ -282,16 +282,21 @@ def operand_anchors(us, jp, insns, level, deltas, code):
                     if bank_like(ub) and bank_like(ob):
                         banks.append((ub, ob))
                         break
-            elif len(i.imm) == 2 and L.TABLE[i.op][0] in ("lda", "ldx"):  # (LDY is the destination)
+            elif len(i.imm) == 2 and L.TABLE[i.op][0] in ("lda", "ldx", "adc"):  # (LDY is the destination)
                 lo_u, hi_u = us[i.off + 1], us[i.off + 2]
                 lo_o, hi_o = jp[jo + 1], jp[jo + 2]
                 u16, o16 = lo_u | hi_u << 8, lo_o | hi_o << 8
-                if u16 >= 0x8000 and o16 >= 0x8000 and L.TABLE[i.op][0] in ("ldx", "lda"):
+                if u16 >= 0x8000 and o16 >= 0x8000 and L.TABLE[i.op][0] in ("ldx", "lda", "adc"):
                     adrs.append((idx, u16, o16))
                 elif hi_u == 0 and hi_o == 0 and bank_like(lo_u) and bank_like(lo_o):
                     banks.append((lo_u, lo_o))
                 elif hi_u == hi_o == 0x7F and bank_like(lo_u) and bank_like(lo_o):
                     banks.append((lo_u, lo_o))  # a bank pair: $7F the destination
+        blk = [idx for idx in g if level[idx] is not None and insns[idx].mode == "blk"]
+        if blk:  # a block move: its source bank is the bank (its LDA # is the count)
+            i, d = insns[blk[0]], deltas[blk[0]]
+            ub, ob = us[i.off + 2], jp[i.off + d + 2]
+            banks = [(ub, ob)] if bank_like(ub) and bank_like(ob) else []
         if not banks and len(adrs) == 2:  # LDA #$8D00 (a bank in the high byte) and LDX #adr
             hb = [a for a in adrs if us[insns[a[0]].off + 1] == 0 and jp[insns[a[0]].off + deltas[a[0]] + 1] == 0
                   and L.TABLE[insns[a[0]].op][0] == "lda"]

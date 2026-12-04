@@ -625,15 +625,18 @@ uint16_t title_card_show(void) {
   const uint32_t font = tg3000_rom(0x87F861), card = tg3000_rom(0x87F5BC);
   decompress_to_vram(DP, (uint8_t)(font >> 16), (uint16_t)font, 0x0800);
   text_palettes_load();
-  decompress_to_vram(DP, (uint8_t)(card >> 16), (uint16_t)card, 0x0000);
+  const bool europe = g_release == TG3000_EUROPE;  // eu-1: no Kemco card (its graphic, its sprites)
+  if(!europe) decompress_to_vram(DP, (uint8_t)(card >> 16), (uint16_t)card, 0x0000);
   objects_clear_all();
   clear_tilemap_7f();
   wr16(0x0008, tg3000_rom16(0x80FC5F));
   wr16(DP + 0x8E, (uint16_t)(rd16(DP + 0x8E) + 1));
   video_set_bg1_vofs(0xFFBF);
-  wr16(DP + 0x42, 0x0058);
-  wr16(DP + 0x44, 0x0014);
-  sprite_slots_six();
+  if(!europe) {
+    wr16(DP + 0x42, 0x0058);
+    wr16(DP + 0x44, 0x0014);
+    sprite_slots_six();
+  }
   title_card_text();
   wr16(0x0198, 0x0F00);
   wr16(0x0196, 0x0080);

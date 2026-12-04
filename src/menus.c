@@ -1129,7 +1129,8 @@ void ticker_draw(uint16_t dp, uint8_t bank, uint16_t x, uint16_t text) {
     else if(c == 0x20) goto space;
     else {  // never run: a mark from the table at $80:EDE7 ($24-$32), or $33
       t = 0x24;
-      while(t != 0x33 && bus_rd8(tg3000_rom(0x80EDC3) + (uint32_t)t) != c) t++;
+      const uint16_t last = g_release == TG3000_JAPAN ? 0x35 : 0x33;  // (jp-3: two more marks)
+      while(t != last && bus_rd8(tg3000_rom(0x80EDC3) + (uint32_t)t) != c) t++;
     }
     wr16(dp + 0x14, (uint16_t)(t << 2));
     ticker_sprite(dp, bus_rd16(tg3000_rom(0x81CCD9) + (uint32_t)(uint16_t)(t << 2)), bus_rd16(tg3000_rom(0x81CCDB) + (uint32_t)(uint16_t)(t << 2)));
@@ -1558,14 +1559,14 @@ bool ticker_screen_show(uint16_t dp, bool carry) {
       car_block_7f2000(dp, &x, &y);
     } else if(kind < 0x0A) {
       name_copy_7f2000(dp, &x, &y);
-      y = 0x018D;
+      y = g_release == TG3000_JAPAN ? 0x014E : 0x018D;  // (jp-3: the release's own text block)
       block_copy_7f2000(dp, &x, &y);
       car_blocks_7f2000(dp, &x, &y);
       car_block_7f2000(dp, &x, &y);
     } else {  // never run
       name_copy_7f2000(dp, &x, &y);
       car_blocks_7f2000(dp, &x, &y);
-      y = 0x019F;
+      y = g_release == TG3000_JAPAN ? 0x0160 : 0x019F;
       block_copy_7f2000(dp, &x, &y);
       car_block_7f2000(dp, &x, &y);
     }
@@ -1967,10 +1968,11 @@ void menu_controls_sprites(uint16_t dp) {
   const uint16_t t = (uint16_t)(0x735B - rd16(dp + 0x4C));
   sprite_text_menu(dp, tg3000_rom(0x80CE91), (uint16_t)((uint16_t)(t << 8 | t >> 8) + rd16(dp + 0xE7)));
   static const uint16_t rows[5] = {0x1DAE, 0x27AE, 0x31AE, 0x3BAE, 0x45AE};
+  const uint16_t right = g_release == TG3000_JAPAN ? 0x0010 : 0;  // (jp-3: its names 16 pixels to the right)
   for(int i = 0; i < 5; i++) {
     const uint16_t name = menu_bit_word(rd16((uint16_t)(0x039D + 2 * i + rd16(dp + 0x94))));
     wr16(dp + 0x14, 0x2154);
-    sprite_text_menu(dp, 0x800000 | name, (uint16_t)(rows[i] + rd16(dp + 0xE7)));
+    sprite_text_menu(dp, 0x800000 | name, (uint16_t)(rows[i] + right + rd16(dp + 0xE7)));
   }
   const uint16_t c4 = rd16(dp + 0xC4), k = (uint16_t)((rd16(dp + 0x4C) >> 1) & 0xFFFE);
   wr16((uint16_t)(c4 + 0x0122), rom16(tg3000_rom(0x81C1A1) + (uint32_t)k));
@@ -3009,12 +3011,18 @@ bool menu_password_back(void) { return rd16(0x0D7C) != 0; }
 
 // PASSWORD ($8A:B21C).
 static void menu_action_password(void) {
+  // jp-3: the Japanese release (JP $8A:B219) types the password on the menu's own screen: no
+  // password screen opened, nor closed after
+  const bool japan = g_release == TG3000_JAPAN;
   wipe_columns();
-  password_screen_open();
+  if(!japan) password_screen_open();
   bool carry;
   password_entry(&carry);
-  if(menu_password_back()) password_screen_close();
-  else wipe_columns();
+  if(menu_password_back()) {
+    if(!japan) password_screen_close();
+  } else {
+    wipe_columns();
+  }
 }
 
 // $8A:B30C (never run): CANCEL PASSWORD: the track chosen by a star name dropped.

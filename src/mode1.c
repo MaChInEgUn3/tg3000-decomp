@@ -848,7 +848,7 @@ void mode1_road_rows_view2(void) {
         wr16(0x442C + y, bus_rd16(0x850000 + at));
         // $E7B4: JMP ($E7B7,x), the shape's handler: $E7CF (the curve's sign) or (two-race-43, from its
         // bytes) $E7BB, a flat shape: $41EC/$422C = $FF00 and $44EC/$452C = $0100, then the join
-        const uint16_t shape = bus_rd16(tg3000_rom(0x82E7B7) + (uint32_t)bus_rd16(0x84000A + seg));
+        const uint16_t shape = code_us(0x82, bus_rd16(tg3000_rom(0x82E7B7) + (uint32_t)bus_rd16(0x84000A + seg)));
         if(shape != 0xE7CF && shape != 0xE7BB)
           tg3000_unported("$82:E7B4: mode 1's road rows (view 2): a shape past its table");
         if(shape == 0xE7BB) {

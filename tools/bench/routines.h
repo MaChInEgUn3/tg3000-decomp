@@ -13,4 +13,8 @@ extern const int negativeRoutineCount;
 extern const Routine composedRoutines[];
 extern const int composedRoutineCount;
 
+// jp-3: rows of code only one release has (its own addresses), added when it is loaded
+extern const Routine releaseRoutines[];
+extern const int releaseRoutineCount;
+
 #endif

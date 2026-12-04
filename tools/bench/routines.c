@@ -17130,3 +17130,28 @@ const Routine composedRoutines[] = {
    .holes = {{0x8AA692, 0x8AA698}, {0x8AA69D, 0x8AA6A3}, {0x8AA6A8, 0x8AA6AE}}},  // (the other players' pads)
 };
 const int composedRoutineCount = sizeof composedRoutines / sizeof composedRoutines[0];
+
+// jp-3: rows of code one release has alone, in that release's own addresses (never translated),
+// run only when that release is loaded (bench --variant-map); `release` = TgRelease + 1.
+static void call_europe_boot_screen_load(const Regs* in, Regs* out) {  // (cut at $85:CE3D)
+  (void)in;
+  (void)out;
+  europe_boot_screen_load();
+}
+static void call_europe_boot_screen_show(const Regs* in, Regs* out) {
+  (void)in;
+  europe_boot_screen_show();
+  out->a = 0;  // its LDA $0196 until 0
+  setNZ16(out, 0);
+  out->c = false;  // its frame poll's CMP $0024 (the old count below the new)
+}
+
+const Routine releaseRoutines[] = {
+  // EU $85:CDF7, called on power-on before the title card (EU $80:89E0)
+  {.name = "europe_boot_screen", .release = TG3000_EUROPE + 1, .entry = 0x85CDF7, .end = 0x85CE3D, .endAt = 0x85CE3D,
+   .rtl = true, .source = "src/boot.c", .needM16 = true, .needX16 = true, .call = call_europe_boot_screen_load},
+  {.name = "europe_boot_screen_show", .release = TG3000_EUROPE + 1, .entry = 0x85CE3D, .end = 0x85CE7C, .rtl = true,
+   .source = "src/boot.c", .needM16 = true, .needX16 = true, .compareA = true, .waitsForInterrupts = true,
+   .maxInsns = 40000000, .call = call_europe_boot_screen_show},
+};
+const int releaseRoutineCount = sizeof releaseRoutines / sizeof releaseRoutines[0];

@@ -108,6 +108,9 @@ typedef struct {
   // src/dsp4.c (its native ones: a prologue before its stream). They stay off every tape,
   // as do the bytes of any untaped row's extent, and are judged as an untaped row's.
   uint32_t dsp4Native[2][2];
+  // jp-3: a row of code only one release has (releaseRoutines): TgRelease + 1; its addresses
+  // are that release's own
+  uint8_t release;
 } Routine;
 
 // Hardware effects, in canonical form: what the original did through DMA and what the C

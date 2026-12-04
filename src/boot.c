@@ -226,6 +226,49 @@ static void two_player_game(void) {
   }
 }
 
+// eu-1: the European release's own screen on power-on, before the title card (EU $85:CDF7; no
+// USA counterpart, its places are the European ROM's): the screen image $81:CB81, two graphics
+// ($85:CE7E to VRAM $1000, $85:D436 to 0) and 16 colours ($85:D4E1); faded in, shown 180 frames
+// or until a button on any pad, faded out.
+void europe_boot_screen(void) {
+  europe_boot_screen_load();
+  europe_boot_screen_show();
+}
+
+// (europe_boot_screen up to its fade in, EU $85:CE3D)
+void europe_boot_screen_load(void) {
+  video_load_screen_long(0x81CB81);
+  wr16(0x019A, 0);
+  video_set_main_screen(0x01);  // (16-bit stores: $212C/$212D, $212E/$212F, $2107/$2108, $210B/$210C)
+  video_set_sub_screen(0x00);
+  video_set_main_window_mask(0x00);
+  video_set_sub_window_mask(0x00);
+  video_set_bg_map(1, 0x00);
+  video_set_bg_map(2, 0x00);
+  video_set_bg_tiles(0, 0x01);
+  video_set_bg_tiles(1, 0x00);
+  decompress_to_vram(DP, 0x85, 0xCE7E, 0x1000);
+  decompress_to_vram(DP, 0x85, 0xD436, 0x0000);
+  upload_cgram_now(0x00, 0x85, 0xD4E1, 0x0020);
+}
+
+// eu-1: europe_boot_screen from its fade in (EU $85:CE3D; its own row: the load's decompressions
+// make lag frames, harness-15, as title_screen's do)
+void europe_boot_screen_show(void) {
+  wr16(0x0198, 0x0F00);
+  wr16(0x0196, 0x0080);
+  wr16(0x0114, 0x00B4);
+  do {
+    const uint16_t was = rd16(0x0024);
+    while(rd16(0x0024) == was) platform_wait_vblank();
+    if((rd16(0x000C) | rd16(0x0010) | rd16(0x0014) | rd16(0x0018)) & 0xFFF0) break;
+    wr16(0x0114, (uint16_t)(rd16(0x0114) - 1));
+  } while(rd16(0x0114) != 0);
+  wr16(0x0198, 0);
+  wr16(0x0196, 0xFF80);
+  while(rd16(0x0196) != 0) platform_wait_vblank();
+}
+
 void game_main(void) {
   game_boot();
   // $80:89DB: $045A's top bit (the word at $0459) set by save_data_check when the saved data in
@@ -233,6 +276,7 @@ void game_main(void) {
   // and the intro. Clear after a reset (WRAM kept, two-race-71): $80:8A04, the sound set and the
   // volumes alone, straight to the options' main menu.
   const bool powerOn = (rd16(0x0459) & 0x8000) != 0;
+  if(powerOn && g_release == TG3000_EUROPE) europe_boot_screen();  // eu-1 (EU $80:89E0)
   if(powerOn) options_entry(2);
   sound_load_set(DP, 0);
   top_volumes();

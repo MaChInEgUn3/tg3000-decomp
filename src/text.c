@@ -314,6 +314,13 @@ uint32_t ticker_sprite_draw(uint16_t dp) {
 
 // TG3000_ROUTINE($8A:C0F2) title_card_text
 uint16_t title_card_text(void) {
+  if(g_release == TG3000_EUROPE) {  // eu-1: Gremlin's lines alone (EU $8A:C0D8; its strings, EU places)
+    wr16(DP + 0x90, 1);
+    text_print_tiles_at(0x8AC41B, 5, 23);
+    text_print_tiles_at(0x8AC432, 5, 24);
+    wr16(DP + 0x90, 2);
+    return text_print_tiles_at(0x8AC446, 6, 26);
+  }
   wr16(DP + 0x90, 1);
   text_print_tiles_at(tg3000_rom(0x8AC44F), 12, 6);
   wr16(DP + 0x90, 0);

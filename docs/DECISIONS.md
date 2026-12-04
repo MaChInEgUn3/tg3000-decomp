@@ -6409,6 +6409,61 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 2: the European screens, the jump tables' handlers (jp-4, eu-1, 2026-12-04)
+
+**The European release's own code** (behind `g_release == TG3000_EUROPE`):
+- **`europe_boot_screen`** (EU `$85:CDF7`, no USA counterpart). On power-on, before the title
+  card, EU `$80:89E0` calls it:
+  - the screen image `$81:CB81`;
+  - two graphics: `$85:CE7E` to VRAM `$1000` and `$85:D436` to 0;
+  - 16 colours from `$85:D4E1`;
+  - then a fade in, 180 frames or a button on any pad, and a fade out.
+  - Its places are the European ROM's own. It is cut at its fade in (`$85:CE3D`), as
+    `title_screen` was: the load's decompressions make lag frames (harness-15), and the show's
+    frame count follows them.
+- **The title card** shows only Gremlin's lines:
+  - "COPYRIGHT 1994 GREMLIN", "INTERACTIVE LTD." and "LICENSED BY NINTENDO" (EU `$8A:C0D8`, its
+    strings in its own places);
+  - not Kemco's "PRESENTS" nor its card graphic and sprites (`title_card_show`).
+
+**The bench: rows of code one release has alone.**
+- They live in `releaseRoutines[]` (`tools/bench/routines.c`), with `.release` = `TgRelease + 1`
+  and the release's own addresses.
+- They are added to the table, untranslated, only when that release is loaded. The USA run never
+  sees them.
+- `europe_boot_screen` and `europe_boot_screen_show` pass on race1 with every path: the load by
+  its replay, the show live.
+
+**Jump-table handlers.** Two more dispatches compared a handler word read from a jump table with
+USA addresses: the track events (`$82:819E`) and mode 1's road shapes (`$82:E7B7`). They now go
+through `code_us`. The road rows (`road_rows_build`, both mode 1 views) then match on JP.
+
+**The Japanese release** (behind `g_release == TG3000_JAPAN`):
+- **The password** is typed on the menu's own screen (JP `$8A:B219`): no password screen is opened,
+  nor closed after.
+- **The placard's text blocks** start at `$14E`/`$160`, not `$18D`/`$19F`.
+- **The controls screen's names** sit 16 pixels to the right.
+- **The ticker's marks** go to `$35`, not `$33`.
+
+**The map:** a block move gives its group's bank (its `LDA #` is a count), and an `ADC #` can be
+the pointer (the car records' base `ADC #$8380` with `MVN $81,$89`). The placard's three copies
+now map exactly: `$9C:9073`->`$9A:8000`, `$89:8380`->`$8F:874C`, `$9F:8BFB`->`$9D:9F0A`.
+
+**Measured (no fuzz; a measurement, not verification):** every live sample equal, in every row
+reached:
+
+| Release | Movie | Rows reached |
+|---|---|---|
+| JP | race1 | 356 |
+| JP | explore_pw | 398 |
+| JP | explore_shop | 409 |
+| JP | vs_race | 330 |
+| EU | race1 | 334 |
+
+**Check:**
+- **USA:** the full gate.
+- **JP and EU:** the numbers above.
+
 ## The Japanese release's own code, batch 1 (jp-3, 2026-12-04)
 
 The C now behaves like the Japanese release behind `g_release == TG3000_JAPAN`. The USA path is

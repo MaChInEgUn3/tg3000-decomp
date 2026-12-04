@@ -1365,7 +1365,7 @@ void track_setup_load(void) {
 // first road's track_event_set/_clear/_20c7/_place_only, the second road's track_event2_* (map-fw-19:
 // $82:EA93, $82:EAFE and the second road's run in mode 1).
 void track_event_run(uint16_t kind, uint16_t y) {
-  const uint16_t handler = bus_rd16(tg3000_rom(0x82819E) + 2u * kind);
+  const uint16_t handler = code_us(0x82, bus_rd16(tg3000_rom(0x82819E) + 2u * kind));
   switch(handler) {
     case 0xEA81: track_event_set(0x2007, y); break;
     case 0xEA87: track_event_set(0x2047, y); break;
@@ -1770,7 +1770,7 @@ of A/X/Y is compared by the race row (no ALL_OUTPUTS). Row:
    .fuzz = <a view-2 copy of fuzz_road_rows_build on $02D9/$02F1/$02EF/$02D7, D+$A4/$A6,
             $1E68, $1EE2/$1EE8 and the $406C.. tables>, .fuzzStack = 0x1FF1 (check: the caller
             at $82:DF9F-ish JSRs road_rows_build then $E503, so the entry SP is the race's),
-   .holes = {{0x82E6DB, 0x82E6F0}, {tg3000_rom(0x82E7B7), 0x82E7CF}, {0x82E7D4, 0x82E7E7},
+   .holes = {{0x82E6DB, 0x82E6F0}, {0x82E7B7, 0x82E7CF}, {0x82E7D4, 0x82E7E7},
              {0x82E8FA, 0x82E8FD}, {0x82E963, 0x82E96F}}}
   static void call_mode1_road_rows_view2(const Regs* in, Regs* out) {
     (void)in;

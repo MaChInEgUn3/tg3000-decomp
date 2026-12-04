@@ -2680,6 +2680,15 @@ void difftest_init(Snes* s, const uint8_t* rom, bool negative) {
   if(variant_on()) {
     registry = translated(routines, routineCount);
     table = translated(table, tableCount);
+    if(!negative && !useComposed) {  // jp-3: the loaded release's own rows, as they are
+      int n = 0;
+      for(int i = 0; i < releaseRoutineCount; i++) n += releaseRoutines[i].release == g_release + 1;
+      Routine* all = malloc((size_t)(tableCount + n) * sizeof *all);
+      memcpy(all, table, (size_t)tableCount * sizeof *all);
+      for(int i = 0; i < releaseRoutineCount; i++)
+        if(releaseRoutines[i].release == g_release + 1) all[tableCount++] = releaseRoutines[i];
+      table = all;
+    }
   }
   if(onlyNames != NULL) {  // the named rows only
     Routine* kept = calloc((size_t)tableCount, sizeof *kept);
