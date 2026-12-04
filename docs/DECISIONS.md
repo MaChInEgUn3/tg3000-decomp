@@ -6409,6 +6409,57 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The Japanese release: a variant, surveyed first (jp-1, 2026-12-04)
+
+**Owner's choice (2026-12-04):** support *The Planet's Champ TG 3000* (Japan) as a **variant** of the
+USA work, not a second project. First a survey of what differs; then the same C, with code of its
+own only where the release differs. Like the USA ROM, the file is never committed (`TG3000_JP.sfc`,
+ignored by `*.sfc`).
+
+- **ROM:** 1,048,576 bytes, title `PLANETS CHAMP TG3000`, map `$30`, type `$03`, region `$00`,
+  version 0, checksum `$B19C`; SHA-1 `3e7f10e13065424a28c93871b4a1e458817d754c`.
+- **The survey tool:** `python3 -I tools/variant_map.py TG3000.sfc TG3000_JP.sfc --report R`. It walks
+  every executed USA instruction (`map/code_starts.txt`) and finds it in the other ROM, with the
+  operands that name the ROM masked. It writes `map/jp_map.txt` (USA range -> JP offset, code or
+  data) and the report; only offsets and counts, nothing from either ROM.
+
+**What it found:**
+- **Instructions:** 52,316 executed USA instructions. 51,948 are the same apart from moved ROM
+  operands, and 309 differ only in an immediate (nearly all pointers to moved data). 59 are not
+  found, in 23 short places (about 180 bytes).
+- **Work RAM: the same layout.** No matched instruction differs in a direct-page or work-RAM
+  operand. All 1,547 stores to WRAM above `$8000` agree.
+- **The self-check:** every JSR/JMP/JSL/JML target, mapped through the table, equals the JP
+  operand in 2,526 cases. 6 disagree and 64 point at places the table does not cover. Long data
+  operands: 315 agree, 16 disagree.
+- **Routines** (`map/symbols.txt`, 899):
+  - 790 are the same apart from relocation, and 93 only in an immediate.
+  - 15 changed: the text typer and centred lines, the text screen, the password entry, the
+    championship and shop menus, the intro, the results, the VS graphics and car title, the race
+    wrapper, and `wait_one_frame`.
+  - JP adds a small scan loop after `$80:8D76`. Inside some routines, branches grew by a few bytes.
+- **Data:** 802,581 of the USA's 826,023 data bytes are found. About 128 KB of the JP ROM maps to
+  nothing (text, font, and the parts the USA map never classified).
+- **On the bench:** it boots once the core accepts the JP title (a local edit to
+  `ext/lakesnes-dinkc64`, held for the next full gate because it modifies the patch). The same
+  movie gives the same per-frame hashes twice, and `race1.txt` reaches the race unchanged.
+
+**What ties the work to the USA release (for the variant):**
+- About 294 ROM reads in `src/` (`rom8`/`rom16`), most at fixed USA addresses. They need the
+  table, but a pointer read *from* the JP ROM is already a JP address, so the two cases must be
+  told apart.
+- The SHA-1 checks (`tools/build_asm.sh`, docs) and `TG3000.sfc` in 14 tools.
+- About 1,760 addresses in `tools/bench/routines.c`.
+- The password and star-name tables.
+
+**Static evidence only:** no JP routine counts as verified until its difftest runs on JP. The
+README numbers stay the USA's.
+
+**Next (jp-2):** the bench's JP detection under a full gate, then the difftest on JP with the
+entries mapped through `map/jp_map.txt`.
+
+**Check:** the tool's self-check (above). It changes no game code.
+
 ## Rare cases, batch 4: three sprite holes located, none reachable by a movie (two-race-96, 2026-12-03)
 
 - **`mode1_view1_sprites`, `$82:CE5F` and `$82:D00B`.** Not run by split_subrat, split_infra or two_race
