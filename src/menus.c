@@ -2813,8 +2813,13 @@ void champ_noise_panels(uint16_t dp) {
 // sprites, the big panel.
 void champ_menu_ready(uint16_t dp) {
   champ_clear_rows(dp);
-  wr16((uint16_t)(dp + 0x48), 0);
-  wr16((uint16_t)(dp + 0x4A), 0);
+  if(g_release == TG3000_JAPAN) {  // jp-3: the cursor on the fourth line, the bar at its key
+    wr16((uint16_t)(dp + 0x48), 0x0003);
+    wr16((uint16_t)(dp + 0x4A), rom16(tg3000_rom(0x81BE10)));
+  } else {
+    wr16((uint16_t)(dp + 0x48), 0);
+    wr16((uint16_t)(dp + 0x4A), 0);
+  }
   menu_bar_draw(dp);
   oam_finish_near(dp);
   champ_big_panel(dp);

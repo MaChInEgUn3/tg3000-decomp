@@ -377,9 +377,107 @@ static void type_blink(uint16_t dp) {
   }
 }
 
+// jp-3: the Japanese release's step ($80:B636 there). Its codes are $00 and then the code's
+// number (the same seven, in the same order); a code that keeps the step moves the pointer back
+// onto the $00 first, so its counts and steps are one more. Its letters: $20 and $7F are blanks,
+// $80 and up are the kana (tile = code - $32), two more marks ('_' and ':'), palette $2C00.
+static void type_text_japan(uint16_t dp) {
+  for(;;) {
+    uint8_t c = type_byte(dp, 0);
+    if(c == 0) {
+      wr16(dp + 0xCC, (uint16_t)(rd16(dp + 0xCC) + 1));  // (INC: no carry into the bank)
+      switch((uint8_t)(type_byte(dp, 0) << 1)) {
+      case 0x00:  // next line
+        wr16(dp + 0xCA, (uint16_t)((rd16(dp + 0xCA) & 0xFFC0) + 0x0040));
+        wr16(dp + 0xF6, (uint16_t)(rd16(dp + 0xF6) + 1));
+        type_advance(dp, 1);
+        continue;
+      case 0x02:  // column 0
+        wr16(dp + 0xCA, 0);
+        type_advance(dp, 1);
+        continue;
+      case 0x04:  // jump to the address that follows
+        wr16(dp + 0xCC, (uint16_t)(type_byte(dp, 1) | type_byte(dp, 2) << 8));
+        type_advance(dp, 0);
+        continue;
+      case 0x06:  // blink until the player goes on
+        wr16(dp + 0xCC, (uint16_t)(rd16(dp + 0xCC) - 1));
+        type_blink(dp);
+        return;
+      case 0x08:  // wait the count that follows, blinking (after a SEI/CLI pair, $80:89CD)
+        wr16(dp + 0xCC, (uint16_t)(rd16(dp + 0xCC) - 1));
+        if(rd16(dp + 0xE3) == 0) wr16(dp + 0xE3, (uint16_t)(type_byte(dp, 2) | type_byte(dp, 3) << 8));
+        wr16(dp + 0xE3, (uint16_t)(rd16(dp + 0xE3) - 1));
+        if(rd16(dp + 0xE3) == 0) {
+          type_advance(dp, 4);
+          continue;
+        }
+        type_blink(dp);
+        return;
+      case 0x0A: {  // clear the line, then back up a line until the first
+        wr16(dp + 0xCC, (uint16_t)(rd16(dp + 0xCC) - 1));
+        for(uint32_t a = 0xCF; a <= 0xDD; a += 2) wr16(dp + a, 0xFFFF);
+        uint16_t at = (uint16_t)((rd16(dp + 0xCA) & 0xFFC0) + rd16(dp + 0xC8));
+        uint16_t n = rd16(dp + 0xF9);
+        do {
+          wr16(TYPE_MAP + at, 0);
+          at = (uint16_t)(at + 2);
+        } while(--n);
+        uint16_t line = (uint16_t)(rd16(dp + 0xCA) & 0xFFC0);
+        wr16(dp + 0xCA, line);
+        if(line == 0) {
+          type_advance(dp, 2);
+          continue;
+        }
+        wr16(dp + 0xCA, (uint16_t)(line - 0x0040));
+        wr16(dp + 0xF6, (uint16_t)(rd16(dp + 0xF6) - 1));
+        return;
+      }
+      case 0x0C:  // flag
+        wr16(dp + 0xF8, (uint16_t)(rd16(dp + 0xF8) | 0x0001));
+        type_advance(dp, 1);
+        continue;
+      default:
+        return;  // no other code appears in the texts
+      }
+    }
+    uint16_t at = (uint16_t)(rd16(dp + 0xC8) + rd16(dp + 0xCA));
+    if(c == 0x20 || c == 0x7F) {
+      wr16(dp + 0xDF, 0);
+      wr16(TYPE_MAP + at, 0x084C);
+    } else {
+      uint16_t tile = 0;
+      if(c >= 0x80) {
+        tile = (uint8_t)(c - 0x32);
+      } else {
+        bool mark = false;
+        for(uint16_t i = 0x3F; i < 0x4E; i++)
+          if(rom8(tg3000_rom(0x80B79A + 0x3F) + i - 0x3F) == c) {
+            tile = i;
+            mark = true;
+            break;
+          }
+        if(!mark) tile = c < 0x41 ? (uint8_t)(c + 5) : c < 0x61 ? (uint8_t)(c - 0x26) : (uint8_t)(c - 0x60);
+      }
+      wr16(dp + 0xDF, (uint16_t)(tile | 0x2C00));
+      wr16(TYPE_MAP + at, 0x284C);
+    }
+    wr16(dp + 0xDD, at);
+    type_advance(dp, 1);
+    wr16(dp + 0xCA, (uint16_t)(rd16(dp + 0xCA) + 2));
+    type_cells_unmark_cursor_at(dp);
+    wr16(dp + 0xE1, 9);
+    return;
+  }
+}
+
 // one step's text: the control codes that take no time loop here; returns after a
 // letter or a code that takes the step
 static void type_text(uint16_t dp) {
+  if(g_release == TG3000_JAPAN) {
+    type_text_japan(dp);
+    return;
+  }
   for(;;) {
     uint8_t c = type_byte(dp, 0);
     if(c & 0x80) {
@@ -466,11 +564,12 @@ void text_type_step(uint16_t dp) {
   wr16(dp + 0xC6, (uint16_t)(rd16(dp + 0xC6) + rd16(dp + 0xE5)));
   while(rd16(dp + 0xC6) >= 0x0100) {
     wr16(dp + 0xC6, (uint16_t)(rd16(dp + 0xC6) - 0x0100));
-    type_map_add(rd16(dp + 0xCF), 0x004C);
+    const bool fade = g_release != TG3000_JAPAN;  // (the Japanese release adds 0: its letters keep their look)
+    type_map_add(rd16(dp + 0xCF), fade ? 0x004C : 0);
     for(uint32_t a = 0xCF; a < 0xDB; a += 2) {
       uint16_t at = rd16(dp + a + 2);
       wr16(dp + a, at);
-      type_map_add(at, a == 0xD3 ? 0x031C : 0x004C);
+      type_map_add(at, !fade ? 0 : a == 0xD3 ? 0x031C : 0x004C);
     }
     uint16_t at = rd16(dp + 0xDD);
     wr16(dp + 0xDB, at);
@@ -486,10 +585,13 @@ void text_type_step(uint16_t dp) {
 // ($83:9F6A/$83:9FB8), each with its blank and its marks' tiles (the VS font has no '.').
 typedef struct {
   uint32_t blank, top, bottom;
-  uint8_t marks[4], tiles[4];
+  uint8_t marks[5], tiles[5];
   int nMarks;
 } CentredFont;
 static const CentredFont centredRace = {0x83A5A4, 0x83A504, 0x83A554, {0x20, 0x21, 0x2E, 0x2B}, {0x27, 0x24, 0x25, 0x26}, 4};
+// jp-3: the Japanese release's race font has a '$' (tile $27) and its blank at $28
+static const CentredFont centredRaceJapan = {0x83A5A4, 0x83A504, 0x83A554, {0x20, 0x21, 0x2E, 0x2B, 0x24},
+                                             {0x28, 0x24, 0x25, 0x26, 0x27}, 5};
 static const CentredFont centredVs = {0x839F52, 0x839F6A, 0x839FB8, {0x20, 0x21, 0x2B}, {0x26, 0x24, 0x25}, 3};
 
 // a character code's tile index ('.' in the race's font never ran, nor '+' in the VS's)
@@ -536,7 +638,7 @@ static void centred_line(const CentredFont* f) {
 }
 
 // TG3000_ROUTINE($82:B18B) text_centred_line
-void text_centred_line(void) { centred_line(&centredRace); }
+void text_centred_line(void) { centred_line(g_release == TG3000_JAPAN ? &centredRaceJapan : &centredRace); }
 
 // TG3000_ROUTINE($82:A134) vs_centred_line
 void vs_centred_line(void) { centred_line(&centredVs); }
@@ -572,7 +674,7 @@ static void message_update(const CentredFont* f) {
 }
 
 // TG3000_ROUTINE($82:B11F) race_message_update
-void race_message_update(void) { message_update(&centredRace); }
+void race_message_update(void) { message_update(g_release == TG3000_JAPAN ? &centredRaceJapan : &centredRace); }
 
 // TG3000_ROUTINE($82:A0C6) vs_message_update
 void vs_message_update(void) { message_update(&centredVs); }

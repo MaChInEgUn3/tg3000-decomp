@@ -348,6 +348,15 @@ def operand_anchors(us, jp, insns, level, deltas, code):
                 second = n
         if best[0] >= 8 and best[0] > second:
             votes[best[1][0]][best[1][1]] += 1
+        else:
+            # a table whose bytes changed (a font, a table of pointers): taken in the code's own
+            # bank (the usual data bank), when neither place is code there; a pointer immediate
+            # only when most of the two places' first 32 bytes agree
+            u = (i.off & ~0x7FFF) | (ua & 0x7FFF)
+            o = ((i.off + d) & ~0x7FFF) | (oa & 0x7FFF)
+            same32 = sum(us[u + k] == jp[o + k] for k in range(32) if u + k < ROM_SIZE and o + k < ROM_SIZE)
+            if not code[u] and u not in votes and (i.rom or same32 >= 16):
+                votes[u][o] += 1
     return {u: c.most_common(1)[0][0] for u, c in votes.items()
             if 0 <= u < ROM_SIZE and 0 <= c.most_common(1)[0][0] < ROM_SIZE}
 

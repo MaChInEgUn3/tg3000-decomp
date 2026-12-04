@@ -1771,7 +1771,10 @@ void shop_screen_list_setup(uint16_t dp) {
   }
   if(got & 0x00FF) wr16(dp + 0x50, rom16(0x85D58E + (uint32_t)(uint16_t)(base + rd16(0x036C))));
   type_text_start_at(dp, 0x85, rd16(dp + 0x50), (uint16_t)(rd16(dp + 0x5E) + 0x0118));
-  wr16(dp + 0x48, 0);
+  uint16_t line = 0;
+  if(g_release == TG3000_JAPAN)  // jp-3: the cursor on the first list byte $036E+ that is 0
+    while(rd8((uint16_t)(0x036E + line)) != 0) line++;
+  wr16(dp + 0x48, line);
   wr16(dp + 0x4A, 0);
   wr16(dp + 0x4C, 0);
   wr16(dp + 0x4E, 0);

@@ -3053,7 +3053,8 @@ void player_car_frame(uint16_t dp) {
   else switch(rd8(P(0x53))) {
     case 1:  // F555
       car_message_request(dp, 0x003A);
-      mul32(0x2000, rd16(0x1E9E), &lo, &hi);
+      // the boost pad: the Japanese release's is half as strong again (jp-3)
+      mul32(g_release == TG3000_JAPAN ? 0x3000 : 0x2000, rd16(0x1E9E), &lo, &hi);
       add32(P(0x56), P(0x58), lo, hi);
       if(rd16(P(0x58)) >= 0x0028) {
         wr16(P(0x58), 0x0028);

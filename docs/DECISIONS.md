@@ -6409,6 +6409,57 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The Japanese release's own code, batch 1 (jp-3, 2026-12-04)
+
+The C now behaves like the Japanese release behind `g_release == TG3000_JAPAN`. The USA path is
+unchanged.
+
+**The text typer (`type_text_japan`, `$80:B636` in JP):**
+- **Codes:** a code is `$00` followed by the code's number; the seven codes are the same, in the
+  same order. A code that keeps the step moves the pointer back onto the `$00` first, so its
+  counts and steps are one more. `$84` (wait) also runs a `SEI/CLI` pair (`$80:89CD`), which
+  has no C.
+- **Letters:**
+  - `$20` and `$7F` are blanks;
+  - `$80` and up are the kana (tile = code - `$32`);
+  - the marks table has two more entries (`_` and `:`);
+  - the palette is `$2C00`.
+- **The letters behind the cursor** get `+0` instead of `+$4C`/`+$31C`, so they keep their look.
+
+**Menus:**
+- `champ_menu_ready` puts the cursor on the fourth line and the bar at that line's key
+  (`$81:BE10`).
+- `shop_screen_list_setup` puts the cursor on the first `$036E+` byte that is 0.
+
+**The race:**
+- **The message font:** a `$` mark (tile `$27`); its blank is tile `$28`
+  (`text_centred_line`, `race_message_update`).
+- **The boost pad:** `$83:F562` multiplies by `$3000`, not `$2000`, so it is half as strong again.
+
+**The map:**
+- A 16-bit operand whose table changed (the menu font, a table of pointers) is now anchored in
+  the code's own bank:
+  - for a data read: always, when neither place is code;
+  - for a pointer immediate: when at least 16 of the two places' first 32 bytes agree.
+- Two places stay wrong: `$8A:CC45`, in a routine JP changed, and `$88:F87F`, unmapped. Both are
+  only read by code the releases changed.
+
+**Measured (race1, no fuzz):**
+- JP: 354 of the 356 rows reached are equal in every live sample (was 345).
+- The two left are one sample each, at the run's end: `mode1_road_rows_build_call` and
+  `mode1_road_rows_view2`. Their code is the same in both releases, so the data they read is to
+  be looked at next.
+- EU: 331 of 332 rows. The one left is `title_card_text`; EU's title card prints different
+  lines.
+
+**The European release, found on the way:** `$80:89DB` (the boot) calls a screen of its own at
+`$85:CDF7`. It loads graphics and palettes, then shows them. No USA code matches it; it needs its
+own C.
+
+**Check:**
+- **USA:** the full gate.
+- **JP and EU:** the numbers above, which are a measurement and do not verify anything.
+
 ## The other releases on the bench and in the C (jp-2, 2026-12-04)
 
 **Why.** The owner chose to support the Japanese release first and then the European one, as
