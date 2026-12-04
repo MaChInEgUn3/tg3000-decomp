@@ -6455,6 +6455,26 @@ ignored by `*.sfc`).
 **Static evidence only:** no JP routine counts as verified until its difftest runs on JP. The
 README numbers stay the USA's.
 
+**Secret bonus B (bit 1, 50,000; port question):** never set in the USA, JP or European release.
+- **What all three releases share:**
+  - the prize table, at `$84:A2DB`;
+  - the start value `$001C`;
+  - the four writers (`$83:F9EF`, `$83:F0A0`, `$83:FE19`, `$81:F3AD`), with the same bytes;
+  - the results line "SECRET BONUS B".
+- **The JP line** reads `$50000` instead of "50000 CREDITS".
+- **The scan:** every write to the bonus word is in identical USA code or in data. No text in any
+  release describes how a bonus is earned.
+- **What the others suggest:** A (the nitro lit at the finish) and B start off, while C, D and E
+  start on and are lost by a fault. So B would have been earned, like A.
+
+**The European release** (owner, 2026-12-04: after the JP): `Top_Gear_3000_E.smc` with a 512-byte copier
+header, stripped to `TG3000_EU.sfc` (ignored). Title `TOP GEAR 3000`, region `$02`, checksum `$AA90`;
+SHA-1 (headerless) `777d8732023a300a2c566f2d48bc354e0aa1da7e`.
+- `variant_map.py`: 52,103 of 52,316 instructions are the same apart from relocation, and 26 are
+  not found.
+- Routines: 821 the same, 72 differ only in an immediate, 3 changed.
+- Work RAM: no operand differs.
+
 **Next (jp-2):** the bench's JP detection under a full gate, then the difftest on JP with the
 entries mapped through `map/jp_map.txt`.
 
