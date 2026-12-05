@@ -22,12 +22,18 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 make -s -C tools/bench >/dev/null
 rom="${TG3000_ROM:-TG3000.sfc}"
+# jp-6: another release (TG3000_ROM=TG3000_JP.sfc TG3000_VARIANT_MAP=map/jp_map.txt
+# TG3000_VERIFIED=map/verified_jp.txt): every bench run takes the map, the results go to their own
+# file, and the full-run mark and the README numbers (the USA's) are left alone
+variant="${TG3000_VARIANT_MAP:-}"
+verified="${TG3000_VERIFIED:-map/verified.txt}"
 shards="${TG3000_SHARDS:-5}"
 shopshards=2
 buyshards=2
 pwshards=2
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+# jp-6: TG3000_KEEP=DIR keeps every slice's log and results there (a crash's reason included)
+trap 'if [ -n "${TG3000_KEEP:-}" ]; then mkdir -p "$TG3000_KEEP" && cp "$tmp"/*.log "$tmp"/*.txt "$TG3000_KEEP"/ 2>/dev/null; fi; rm -rf "$tmp"' EXIT
 status=0
 shopframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_shop.txt)
 buyframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_buy.txt)
@@ -88,6 +94,7 @@ job() {  # name, then the bench's arguments (its output to $tmp/name.log, its st
     echo "t0=\$(date +%s)"
     printf 'build/bench/bench'
     for a in "$@"; do printf " '%s'" "$a"; done
+    [ -z "$variant" ] || printf " --variant-map '%s'" "$variant"
     echo " > '$tmp/$jn.log' 2>&1"
     echo "s=\$?; echo \$s > '$tmp/$jn.st'; echo \$((\$(date +%s) - t0)) > '$tmp/$jn.time'"
     echo "if [ \$s -ne 0 ] && [ \$s -ne 4 ] && [ '$jn' != neg ]; then : > '$tmp/crashed'; fi"
@@ -260,7 +267,7 @@ for name in $names info menu opt vs demo mode1 $compnames; do
     status=$s
   fi
 done
-cp "$tmp/neg.log" "$tmp/neg"
+cp "$tmp/neg.log" "$tmp/neg" 2>/dev/null || :  # (not run when a slice crashed)
 if [ $status -ne 0 ]; then echo "verify_all: FAILED (a slice crashed; the merge is skipped)" >&2; exit $status; fi
 # the 60k slices in order, then the shop slices: one row each per movie
 mains=""
@@ -277,13 +284,13 @@ while [ $k -lt $buyshards ]; do tail -n +2 "$tmp/buy$k.txt" >> "$tmp/buy.txt"; k
 head -n 1 "$tmp/pw0.txt" > "$tmp/pw.txt"
 k=0
 while [ $k -lt $pwshards ]; do tail -n +2 "$tmp/pw$k.txt" >> "$tmp/pw.txt"; k=$((k + 1)); done
-python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" "$tmp/endh.txt" "$tmp/rsub.txt" "$tmp/msub.txt" "$tmp/t17.txt" "$tmp/iskip.txt" "$tmp/t17o.txt" $compfiles
+python3 -I tools/merge_verified.py "$verified" "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" "$tmp/endh.txt" "$tmp/rsub.txt" "$tmp/msub.txt" "$tmp/t17.txt" "$tmp/iskip.txt" "$tmp/t17o.txt" $compfiles
 # harness-24: a row a slice's waiting row hid entries from (and with no hard failure) runs
 # again alone over that movie, its line replacing the slice's; then the movies merge again
-python3 -I tools/rerun_hidden.py "$tmp" "$rom"
-python3 -I tools/merge_verified.py map/verified.txt "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" "$tmp/endh.txt" "$tmp/rsub.txt" "$tmp/msub.txt" "$tmp/t17.txt" "$tmp/iskip.txt" "$tmp/t17o.txt" $compfiles
+TG3000_VARIANT_MAP="$variant" python3 -I tools/rerun_hidden.py "$tmp" "$rom"
+python3 -I tools/merge_verified.py "$verified" "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" "$tmp/endh.txt" "$tmp/rsub.txt" "$tmp/msub.txt" "$tmp/t17.txt" "$tmp/iskip.txt" "$tmp/t17o.txt" $compfiles
 # the verdict: a routine the merge failed (its per-movie lines show why)
-failed=$(awk '!/^#/ && $8 == "failed" {print $2}' map/verified.txt)
+failed=$(awk '!/^#/ && $8 == "failed" {print $2}' "$verified")
 if [ -n "$failed" ]; then
   for name in $failed; do grep -h -A6 "^difftest $name .*: FAIL" "$tmp"/main*.log "$tmp"/shop*.log "$tmp"/buy*.log "$tmp"/pw*.log "$tmp"/info.log "$tmp"/menu.log "$tmp"/opt.log "$tmp"/vs.log "$tmp"/demo.log "$tmp"/mode1.log "$tmp"/comp_*.log >&2 || true; done
   echo "verify_all: failed after pooling the movies: $(echo $failed | tr ' ' ',')" >&2
@@ -291,7 +298,11 @@ if [ -n "$failed" ]; then
 fi
 k=0
 while [ $k -lt "$shards" ]; do grep -A6 "^difftest" "$tmp/main$k.log" || true; k=$((k + 1)); done
-if grep -q "^difftest.*: \(PASS\|UNREACHED\)" "$tmp/neg" || ! grep -q "^difftest.*: FAIL" "$tmp/neg"; then
+# (jp-6: another release's movies go elsewhere, the European at 50 Hz: a negative row they do
+# not reach is no proof either way; one that passes still fails the run)
+negbad="PASS\\|UNREACHED"
+[ -z "$variant" ] || negbad="PASS"
+if grep -q "^difftest.*: \($negbad\)" "$tmp/neg" || ! grep -q "^difftest.*: FAIL" "$tmp/neg"; then
   echo "verify_all: a deliberately wrong C passed or was not reached:" >&2
   grep "^difftest.*: \(PASS\|UNREACHED\)" "$tmp/neg" >&2 || true
   status=5
@@ -299,9 +310,9 @@ else
   echo "negative rows: every deliberately wrong C fails over the full movie ($(grep -c ': FAIL' "$tmp/neg"))"
 fi
 # the mark of a full run (progress.py finds its commit with git blame), only when it passed
-if [ $status -eq 0 ]; then
+if [ $status -eq 0 ] && [ -z "$variant" ]; then
   sed -i "1a # full run: $(date -u +%Y-%m-%dT%H:%M:%SZ) (tools/verify_all.sh)" map/verified.txt
 fi
-python3 -I tools/progress.py
+[ -n "$variant" ] || python3 -I tools/progress.py
 if [ $status -ne 0 ]; then echo "verify_all: FAILED (bench status $status)" >&2; fi
 exit $status

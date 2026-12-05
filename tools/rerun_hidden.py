@@ -101,6 +101,8 @@ def main():
         log = open(os.path.join(tmp, "rerun-%s-%s.log" % (stem, name)), "w")
         cmd = (["build/bench/bench", rom, str(frames), "--movie", "tools/bench/movies/%s.txt" % movie]
                + EXTRA.get(movie, []) + ["--difftest", out, "--difftest-only", name, "--fuzz", FUZZ.get(movie, "500")])
+        if os.environ.get("TG3000_VARIANT_MAP"):  # (jp-6: another release)
+            cmd += ["--variant-map", os.environ["TG3000_VARIANT_MAP"]]
         procs.append((name, stem, out, subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)))
     for name, stem, out, p in procs:
         status = p.wait()

@@ -6409,6 +6409,49 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 4: the full runs on JP and EU, two harness faults (jp-6, 2026-12-05)
+
+**`tools/verify_all.sh` on another release:**
+- **How to run it:** `TG3000_ROM=TG3000_JP.sfc TG3000_VARIANT_MAP=map/jp_map.txt
+  TG3000_VERIFIED=map/verified_jp.txt tools/verify_all.sh`, and the same for EU.
+- **What changes with a variant:**
+  - every bench run takes the map, and so do `tools/rerun_hidden.py`'s solo reruns;
+  - the results go to their own file;
+  - the USA's full-run mark, `progress.py` and the README numbers are left alone;
+  - a negative row that the release's movies never reach does not fail the run (the European
+    release runs at 50 Hz, so its movies go elsewhere), but one that passes still does.
+- **`TG3000_KEEP=DIR`** keeps every slice's log and results. The first JP run lost the reason
+  for its crash with the temporary directory.
+
+**First full runs (2026-12-04/05).** Neither produced a usable result:
+- **JP:** three slices stopped on a trap during the fuzz phase, so the other slices were
+  skipped.
+- **EU:** 459 rows failed, and the run took 14 hours. Every fuzz case after a row's first was
+  lost (4,000,000 instructions, then abandoned).
+
+**Fault 1, a stopped CPU (difftest.c).**
+- After a fuzz case's cut, the code at the sentinel return `$8000` of the entry bank runs until
+  the row's flags resolve (two-race-52).
+- The European `$81:8000` is `$DB`, which is STP. The CPU stayed stopped for every later case.
+- In the USA it is `$CE` (DEC abs), so the fault never showed there.
+- Fix: each fuzz case and each replay now clears `stopped` and `waiting`.
+- Proof: `cars_order_nop` followed by `clear_dp_scratch` lost 4 and 5 cases on EU before the
+  fix; after it, both pass 5 of 5.
+
+**Fault 2, a handler the map has no range for (release.c).**
+- The USA's traces never ran mode 1's second-road handler `$82:F4C5`, so the JP map has no
+  range for it.
+- `tg3000_rom_us` returned the JP address unchanged, and `mode1_road_shift_frame2` trapped
+  ("a first handler past its table") on a fuzz case with `$0314` = 2.
+- Fix: like `tg3000_rom`, a place outside every piece now takes the offset of the piece that
+  starts nearest below it in the same bank.
+- Proof: INFODATA on JP, that row, 500 of 500 fuzz cases.
+- The three crashed slices (`main4`, `buy1`, `info`) now end with status 4 on JP, so no slice
+  crashed.
+
+**Check:** the USA full gate (difftest.c changed). Then the full runs on JP and EU, recorded in
+the next entry.
+
 ## The other releases, batch 3: every gate movie measured; the Japanese VS panel and loaders (jp-5, 2026-12-04)
 
 **The Japanese release's own code:**

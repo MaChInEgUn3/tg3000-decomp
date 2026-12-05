@@ -2807,6 +2807,7 @@ void difftest_fuzz(int iterations) {
       cpu->nmiWanted = cpu->irqWanted = cpu->intWanted = false;
       cpu->i = true;
       cpu->d = p->decimal;
+      cpu->stopped = cpu->waiting = false;  // (jp-6: as a fuzz case)
       cpu->e = p->regs.e;
       cpu->mf = p->regs.m8; cpu->xf = p->regs.x8;
       cpu->a = p->regs.a; cpu->x = p->regs.x; cpu->y = p->regs.y; cpu->dp = p->regs.d; cpu->db = p->regs.db;
@@ -2858,6 +2859,9 @@ void difftest_fuzz(int iterations) {
       primeDsp4();  // (dsp4-01t: after the row's script, which resets the chip)
       Cpu* cpu = snes->cpu;
       cpu->nmiWanted = cpu->irqWanted = cpu->intWanted = false;
+      // jp-6: awake; the code after an earlier case's cut (two-race-52) may have run a STP or a
+      // WAI (the European $81:8000 is $DB: STP), which would stop every later case
+      cpu->stopped = cpu->waiting = false;
       cpu->i = true;
       cpu->d = false;  // binary mode (an earlier case's RTI may have restored a P with D set)
       cpu->e = false;

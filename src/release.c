@@ -30,15 +30,20 @@ uint32_t tg3000_rom(uint32_t us) {
 uint32_t tg3000_rom_us(uint32_t adr) {
   if(g_rom_pieces == 0 || !romPlace(adr)) return adr;
   const uint32_t off = (((adr >> 16) & 0x7F) << 15) | (adr & 0x7FFF);
-  for(int i = 0; i < g_rom_piece_count; i++) {  // (rare: a code address read back from work RAM)
+  // (rare: a code address read back from work RAM). jp-6: a place in no piece takes the offset
+  // of the piece that starts nearest below it in the same bank, as tg3000_rom does (a jump
+  // table's handler the USA's traces never ran, e.g. mode 1's $82:F4C5, has no range)
+  int32_t near = -1, nearFrom = -1;
+  for(int i = 0; i < g_rom_piece_count; i++) {
     const TgRomPiece* p = &g_rom_pieces[i];
     const int32_t from = (int32_t)p->from + p->delta, to = (int32_t)p->to + p->delta;
-    if((int32_t)off >= from && (int32_t)off < to) {
-      const uint32_t u = (uint32_t)((int32_t)off - p->delta);
-      return (adr & 0x800000) | ((u >> 15) << 16) | 0x8000 | (u & 0x7FFF);
-    }
+    if((int32_t)off >= from && (int32_t)off < to) { near = i; break; }
+    if(from <= (int32_t)off && from >> 15 == (int32_t)off >> 15 && from > nearFrom) { near = i; nearFrom = from; }
   }
-  return adr;
+  if(near < 0) return adr;
+  const uint32_t u = (uint32_t)((int32_t)off - g_rom_pieces[near].delta);
+  if(u >> 15 != (uint32_t)g_rom_pieces[near].from >> 15) return adr;  // (not across a bank)
+  return (adr & 0x800000) | ((u >> 15) << 16) | 0x8000 | (u & 0x7FFF);
 }
 
 bool tg3000_rom_range_same(uint32_t us, uint32_t size) {
