@@ -328,7 +328,8 @@ uint16_t title_card_text(void) {
   text_print_tiles_at(tg3000_rom(0x8AC46D), 5, 23);
   text_print_tiles_at(tg3000_rom(0x8AC484), 5, 24);
   wr16(DP + 0x90, 1);
-  return text_print_tiles_at(tg3000_rom(0x8AC49B), 6, 26);
+  // jp-7: the Japanese last line is shorter than the map's run: its own place, JP $8A:C4A0
+  return text_print_tiles_at(g_release == TG3000_JAPAN ? 0x8AC4A0 : tg3000_rom(0x8AC49B), 6, 26);
 }
 
 // TG3000_ROUTINE($80:9DD0) shop_money_draw

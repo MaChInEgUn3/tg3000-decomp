@@ -812,8 +812,13 @@ void results_screen_load_rest(void) {
   wr16(0x0198, 0);
   wr16(0x019A, 0);
   video_load_screen_long(tg3000_rom(0x8A9D31));
-  wr16(0x0008, 0x8934);  // the NMI hook: nmi_tail
-  decompress_to_vram(DP, 0x88, 0x8601, 0x1000);
+  wr16(0x0008, tg3000_rom16(0x808934));  // the NMI hook: nmi_tail
+  if(g_release == TG3000_JAPAN) {  // jp-7: the Japanese background ($88:F9D0, menu_bg_gfx_load's)
+    decompress_to_vram(DP, 0x88, 0xF9D0, 0x1000);
+  } else {
+    const uint32_t bg = tg3000_rom(0x888601);
+    decompress_to_vram(DP, (uint8_t)(bg >> 16), (uint16_t)bg, 0x1000);
+  }
   const uint32_t pal0 = tg3000_rom(0x86F40B);
   upload_cgram_now(0x60, (uint8_t)(pal0 >> 16), (uint16_t)pal0, 0x0040);
   upload_cgram_now(0x10, 0x8A, 0x9D2D, 0x0020);

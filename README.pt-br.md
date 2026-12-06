@@ -46,7 +46,7 @@ por isso um port não precisa do `dsp4.rom`. Os limites conhecidos estão em `sr
 | Bytes de código | 118,896 (`0x1D070`) |
 | Bytes de dados | 826,023 (`0xC9AA7`) |
 | Pontos de entrada de rotinas em C, aprovados no teste diferencial | **927** |
-| Última reverificação completa de todas as rotinas | 2026-12-05T12:38:56Z |
+| Última reverificação completa de todas as rotinas | 2026-12-06T19:37:21Z |
 | Destes, aprovados num commit anterior, com o código só acrescido desde então | 0 (todos contra este código) |
 | Bytes de código dentro de rotinas em C aprovadas | **114,736 / 118,896 (96.50%)** |
 

@@ -2664,7 +2664,8 @@ static Routine* translated(const Routine* rows, int n) {
     for(int k = 0; k < releaseExtentCount; k++)  // jp-4: the release's own end
       if(releaseExtents[k].release == g_release + 1 && strcmp(releaseExtents[k].name, r.name) == 0) {
         if(releaseExtents[k].entry) r.entry = releaseExtents[k].entry;
-        r.end = releaseExtents[k].end;
+        if(releaseExtents[k].end) r.end = releaseExtents[k].end;
+        if(releaseExtents[k].m8At[0]) memcpy(r.m8At, releaseExtents[k].m8At, sizeof r.m8At);  // (jp-7)
       }
     const uint32_t span = rows[i].end - rows[i].entry;
     if(r.end <= r.entry || r.end - r.entry > span + 0x100 || (r.entry >> 16) != (r.end - 1) >> 16) {
@@ -2849,6 +2850,12 @@ void difftest_fuzz(int iterations) {
       // the screen blanked, as when the game writes VRAM itself: the console takes VRAM data
       // at any line then (the live samples check the game's own timing)
       snes->ppu->forcedBlank = true;
+      // jp-6: and VMAIN at the game's standing $80 (increment by one word after the high byte,
+      // no remap), which the routines that write VRAM take as given; the movies' last screens
+      // differ on the other releases (a row that wants another VMAIN sets it itself)
+      snes->ppu->vramIncrementOnHigh = true;
+      snes->ppu->vramIncrement = 1;
+      snes->ppu->vramRemapMode = 0;
       snes->dma->hdmaInitRequested = snes->dma->hdmaRunRequested = false;
       s->fuzzRequested++;
       Contract c = s->contracts[k % s->contractCount];

@@ -17,7 +17,7 @@ extern const int composedRoutineCount;
 extern const Routine releaseRoutines[];
 extern const int releaseRoutineCount;
 
-typedef struct { const char* name; uint8_t release; uint32_t entry, end; } ReleaseExtent;
+typedef struct { const char* name; uint8_t release; uint32_t entry, end, m8At[2]; } ReleaseExtent;  // (m8At: the release's own, if given)
 extern const ReleaseExtent releaseExtents[];
 extern const int releaseExtentCount;
 

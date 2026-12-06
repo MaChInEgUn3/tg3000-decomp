@@ -454,7 +454,48 @@ static void fuzz_text_type_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   static const uint8_t marks[] = {0x26, 0x23, 0x5B, 0x2E, 0x2B, 0x3D, 0x7B, 0x7D, 0x3F, 0x21, 0x2D, 0x7E, 0x5D};
   static const uint8_t codes[] = {0x80, 0x83, 0x84, 0x85, 0x86};
-  for(uint32_t i = 0; i < 0x40; i++) {
+  // jp-7: the Japanese release's texts: kana ($80-$FF) besides the letters, and each code as
+  // $00 then its number (0 next line, 3 blink, 4 wait: $00 $04, a byte, the count's two, 5
+  // clear, 6 flag; rarely 1, column 0, or 2, a jump forward: $00 $02 address). No other number
+  // follows a $00 in its texts (one would jump through the table's end), so the start and the
+  // jumps land on a letter's or a code's first byte, and the wait's bytes are not zero
+  uint8_t starts[0x40];
+  uint32_t nStarts = 0;
+  for(uint32_t i = 0; g_release == TG3000_JAPAN && i < 0x40; i++) {
+    starts[nStarts++] = (uint8_t)i;
+    uint32_t k = rnd() % 16;
+    uint8_t c = k < 5 ? (uint8_t)(0x30 + rnd() % 0x4B) : k < 8 ? (uint8_t)(0x80 + rnd() % 0x80) : k < 9 ? 0x20 :
+                k < 10 ? ((rnd() & 1) ? 0x7F : 0x20) : k < 11 ? marks[rnd() % 13] : 0x00;  // ($7F: a blank too)
+    if(i >= 0x3E) {  // the end: a blink, which takes the step (zeros past it would loop)
+      ram[0x1C00 + i] = 0x00;
+      ram[0x1C01 + i] = 3;
+      break;
+    }
+    if(c == 0x00 && (i + 6 >= 0x3E || i == 0x1F)) c = 0x20;  // ($FFFF when it crosses: its INC wraps)
+    ram[0x1C00 + i] = c;
+    if(c != 0x00) continue;
+    static const uint8_t jcodes[] = {0, 3, 4, 5, 6};
+    uint8_t n = jcodes[rnd() % 5];
+    if((rnd() & 15) == 0) n = (rnd() & 1) ? 1 : 2;
+    ram[0x1C00 + ++i] = n;
+    if(n == 2) {  // (its target is set below, once the starts are known)
+      ram[0x1C00 + ++i] = 0xFF;
+      ram[0x1C00 + ++i] = 0xFF;
+    } else if(n == 4) {
+      ram[0x1C00 + ++i] = (uint8_t)(1 + rnd() % 0xFF);
+      ram[0x1C00 + ++i] = (uint8_t)(1 + rnd() % 0xFF);
+      ram[0x1C00 + ++i] = (uint8_t)(1 + rnd() % 3);
+    }
+  }
+  for(uint32_t j = 0; j + 1 < nStarts; j++) {  // the jumps forward: to a later start
+    const uint32_t i = starts[j];
+    if(ram[0x1C00 + i] != 0x00 || ram[0x1C01 + i] != 2) continue;
+    uint32_t t = j + 1;
+    while(t < nStarts && starts[t] < i + 4) t++;
+    if(t < nStarts) t += rnd() % (nStarts - t > 4 ? 4 : nStarts - t);
+    wr16ram(ram, (uint16_t)(0x1C02 + i), (uint16_t)(0x1C00 + (t < nStarts ? starts[t] : 0x3F)));
+  }
+  for(uint32_t i = 0; g_release != TG3000_JAPAN && i < 0x40; i++) {
     uint32_t k = rnd() % 16;
     uint8_t c = k < 8 ? (uint8_t)(0x30 + rnd() % 0x4B) : k < 10 ? 0x20 : k < 11 ? marks[rnd() % 13] : codes[rnd() % 5];
     if(k >= 11 && (rnd() & 15) == 0) c = 0x81;
@@ -464,17 +505,34 @@ static void fuzz_text_type_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
       ram[0x1C00 + ++i] = 0;
     }
   }
-  if((rnd() & 15) == 0) {  // a jump forward
+  if(g_release != TG3000_JAPAN && (rnd() & 15) == 0) {  // a jump forward
     uint32_t i = rnd() % 0x20;
     ram[0x1C00 + i] = 0x82;
     wr16ram(ram, 0x1C01 + i, (uint16_t)(0x1C00 + i + 3 + rnd() % 0x10));
   }
   wr16ram(ram, DP + 0xCC, (uint16_t)(0x1C00 + rnd() % 0x20));
+  if(g_release == TG3000_JAPAN) {  // (a start in the first half)
+    uint32_t h = 0;
+    while(h < nStarts && starts[h] < 0x20) h++;
+    wr16ram(ram, DP + 0xCC, (uint16_t)(0x1C00 + starts[rnd() % (h ? h : 1)]));
+  }
   ram[DP + 0xCE] = 0x7E;
   bool cross = (rnd() & 3) == 0;  // the text at the end of bank $7E, running on into $7F:0000
   if(cross) {
     for(uint32_t i = 0; i < 0x40; i++) ram[0xFFE0 + i] = ram[0x1C00 + i];
     wr16ram(ram, DP + 0xCC, (uint16_t)(0xFFFC + rnd() % 4));
+    if(g_release == TG3000_JAPAN) {  // the first start at or past $1C, and no jump (its $1Cxx would
+      for(uint32_t j = 0; j < nStarts; j++) {  // be in bank $7F once it crossed)
+        const uint32_t i = starts[j];
+        if(ram[0xFFE0 + i] == 0x00 && ram[0xFFE1 + i] == 2) {
+          ram[0xFFE1 + i] = 0;
+          ram[0xFFE2 + i] = ram[0xFFE3 + i] = 0x20;
+        }
+      }
+      uint32_t h = 0;
+      while(h < nStarts && starts[h] < 0x1C) h++;
+      wr16ram(ram, DP + 0xCC, (uint16_t)(0xFFE0 + (h < nStarts ? starts[h] : 0x1C)));
+    }
   }
   wr16ram(ram, DP + 0xE5, (uint16_t)(rnd() % 0x400));
   wr16ram(ram, DP + 0xC6, (uint16_t)(rnd() % 0x400));
@@ -4525,7 +4583,15 @@ static void call_title_card_text(const Regs* in, Regs* out) {
   out->a = 0;
   out->x = 6;
   setNZ16(out, 0);
-  if(out->y > 0) out->c = rom8(tg3000_rom(0x8AC49B) + out->y - 1) >= 0x80;
+  // (jp-7: the release's own last line: JP $8A:C4A0, EU $8A:C446. The Japanese one is empty, so
+  // C is the line before's, $8A:C48C: the CMP #$80 of a line's last letter is the last to set it)
+  const uint32_t last = g_release == TG3000_JAPAN ? 0x8AC4A0 : g_release == TG3000_EUROPE ? 0x8AC446 : 0x8AC49B;
+  if(out->y > 0) out->c = rom8(last + out->y - 1) >= 0x80;
+  if(out->y == 0 && g_release == TG3000_JAPAN) {
+    uint32_t n = 0;
+    while(rom8(0x8AC48C + n)) n++;
+    if(n > 0) out->c = rom8(0x8AC48C + n - 1) >= 0x80;
+  }
   (void)in;
 }
 
@@ -6807,10 +6873,13 @@ static void fuzz_options_screen_tick(Regs* r, uint8_t* ram, uint32_t (*rnd)(void
   wr16ram(ram, 0x0D7E, (rnd() % 8) ? (uint16_t)(2 + rnd() % 0x800) : 1);
 }
 static void call_options_screen_tick(const Regs* in, Regs* out) {
-  (void)in;
   out->atEnd2 = options_screen_tick();  // the menus left: the fade out ($8A:9F5A)
   out->a = out->atEnd2 ? 0xFFC0 : 0x0001;
   setNZ16(out, out->a);
+  // jp-7: C as the timer left it: when it ran out ($0D7E now 0), the CMP #2 of the demo's pick
+  // ($03DC & 7, $8A:9F99); otherwise the entry's (the other movies time out on this menu)
+  out->c = rd16(0x0D7E) == 0 ? (rd16(0x03DC) & 7) >= 2 : in->c;
+  out->v = in->v;
 }
 // the password shown: its opening ends at the fade out (the pushed handler above the cut);
 // the graphics at the wipe; the text at the 8-frame wait (A = 8); the waiting part before its
@@ -14342,8 +14411,9 @@ static void call_ending_ship_setup(const Regs* in, Regs* out) {
   out->a = ending_ship_setup();
   out->x = 0;
   setNZ16(out, out->a);
-  out->c = (uint32_t)add + 0xF758 > 0xFFFF;
-  out->v = (~(add ^ 0xF758) & (add ^ out->a) & 0x8000) != 0;
+  const uint16_t table = tg3000_rom16(0x8AF758);  // (jp-7: the release's own place)
+  out->c = (uint32_t)add + table > 0xFFFF;
+  out->v = (~(add ^ table) & (add ^ out->a) & 0x8000) != 0;
 }
 static void fuzz_ending_ship_setup(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
@@ -14496,8 +14566,9 @@ static void call_ending_frame_c(const Regs* in, Regs* out) {
   out->a = rd16(DP + 0x6A);
   out->x = 0;
   setNZ16(out, out->a);
-  out->c = (uint32_t)add + 0xF758 > 0xFFFF;
-  out->v = (~(add ^ 0xF758) & (add ^ out->a) & 0x8000) != 0;
+  const uint16_t table = tg3000_rom16(0x8AF758);  // (jp-7: the release's own place)
+  out->c = (uint32_t)add + table > 0xFFFF;
+  out->v = (~(add ^ table) & (add ^ out->a) & 0x8000) != 0;
 }
 // the third scene's per-frame work (not run at the medium level): its text columns' ROM pointers, a
 // state the machine has, the fade and the ship's places
@@ -17159,10 +17230,12 @@ const int releaseRoutineCount = sizeof releaseRoutines / sizeof releaseRoutines[
 
 // jp-4: a row's extent in a release whose routine is longer or shorter than the USA's (the map
 // gives its entry unless one is given here; its end is the release's own): name, release
-// (TgRelease + 1), entry (0: the map's), end
+// (TgRelease + 1), entry (0: the map's), end (0: the map's), and the release's own m8At (jp-7)
 const ReleaseExtent releaseExtents[] = {
   {"vs_car_title", TG3000_JAPAN + 1, 0, 0x8AAA7F},  // (four tiles from its own font: JP $8A:AA56-$AA7E)
   {"menu_bg_gfx_load", TG3000_JAPAN + 1, 0x8AB988, 0x8AB996},  // (one graphic)
   {"vs_graphics_load", TG3000_JAPAN + 1, 0x8AB996, 0x8ABA59},  // (two graphics more, first)
+  // jp-7: its letter test has a CMP #$7F first (a second blank), so its 8-bit points move
+  {"text_type_step", TG3000_JAPAN + 1, 0, 0, {0x80B655, 0x80B672}},
 };
 const int releaseExtentCount = sizeof releaseExtents / sizeof releaseExtents[0];

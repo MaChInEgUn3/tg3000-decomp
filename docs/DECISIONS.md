@@ -6409,6 +6409,59 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 5: the fuzz cases' VMAIN, the Japanese typer, results and title card (jp-7, 2026-12-06)
+
+**Harness (difftest.c):**
+- **VMAIN in each fuzz case.** A fuzz case now sets VMAIN to the game's standing $80, so the
+  movies' last screens no longer decide it.
+  - The JP and EU movies end elsewhere. About 45 JP rows failed with "other DMA" or "VMAIN mode"
+    VRAM effects because of it.
+  - Proof: `draw_meter`, `upload_tiles_3300`, `menu_vblank`, `clear_vram` and `nmi_menu_frame`
+    pass 500 of 500 over the 60k movie on JP and on USA.
+- **A release extent can give its own `m8At`.** `ReleaseExtent` gained `m8At[2]`, and an `end`
+  of 0 keeps the map's.
+
+**Adapters and fuzz (routines.c):**
+- **`text_type_step` on JP.** Its fuzz writes Japanese texts:
+  - kana, and each code written as `$00` then its number;
+  - the start and the jumps land on a letter's or a code's first byte;
+  - the wait's bytes are not zero;
+  - a blink at the end;
+  - no code at `$FFFF` and no jump when the text crosses into `$7F` (its 16-bit INC wraps).
+  - Its letter test has a `CMP #$7F` first, so its 8-bit points are JP `$80:B655` and `$80:B672`.
+  - Before: wild jumps through the code table's end ("outside its extent"), and lost cases.
+  - After: on two_players, 500 of 500 fuzz cases and 266 of 266 paths. USA's random sequence
+    is unchanged.
+- **`title_card_text`.** C comes from the release's own last line (JP `$8A:C4A0`, EU
+  `$8A:C446`). The Japanese last line is empty, so its C comes from the line before
+  (`$8A:C48C`).
+- **`ending_ship_setup`, `ending_frame_c`.** The carry of the text table's add uses
+  `tg3000_rom16(0x8AF758)`.
+- **`options_screen_tick`.**
+  - When the timer runs out (`$0D7E` reaches 0), C is the `CMP #2` of the demo's pick.
+  - The JP and EU movies time out on that menu; the USA's never do.
+  - It passes on JP, EU and USA.
+
+**The C:**
+- **`results_screen_load_rest` on JP** decompresses its own background (`$88:F9D0`, as
+  `menu_bg_gfx_load`). The map's `$88:8601` is the USA graphic, still present in the JP ROM but
+  unused. The NMI hook goes through `tg3000_rom16`.
+  - `two_player_last_screen` now passes 500 of 500 on JP.
+- **`title_card_text` on JP:** its last line at its own place.
+- **Left as they are:** the other bank/address pairs that were never wrapped
+  (`decompress_to_vram(DP, 0x9D, 0x9F2A, ...)` and the like). The JP and EU code uses the same
+  places. The JP map's run at `$9D:9F0A` is a short coincidental match, so wrapping those would
+  break JP.
+
+**Still open:**
+- the movies for each release (the bigger lever: the coverage and the fuzz bases);
+- `password_entry` (one live sample on the wrong-password movie, JP and EU);
+- `race_cars_frame` (fuzz);
+- `mode1_road_project2_view2` (EU, 1 byte);
+- `oam_high_table` (EU, 1 sample).
+
+**Check:** the USA full gate, then the JP and EU full runs.
+
 ## The other releases, batch 4: the full runs on JP and EU, two harness faults (jp-6, 2026-12-05)
 
 **`tools/verify_all.sh` on another release:**
