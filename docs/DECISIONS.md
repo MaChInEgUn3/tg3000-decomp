@@ -6462,6 +6462,25 @@ words.
 
 **Check:** the USA full gate, then the JP and EU full runs.
 
+**Results (the full runs at 07ee988, in `map/verified_jp.txt` and `map/verified_eu.txt`):**
+
+| release | verified | failed | unreached |
+|---|---|---|---|
+| JP | 571 (was 514) | 67 (was 124) | 291 |
+| EU | 748 (was 746) | 40 (was 42) | 143 |
+
+- **JP failures, sorted by the pooled evidence:**
+  - 31 on paths alone, mostly race and mode-1 rows: the JP movies desync before the race, so
+    those rows get only fuzz.
+  - 24 with hard failures, nearly all on the race slices (`main`, `main3`, `main4`, `buy`):
+    their fuzz base is a screen the USA movie never ends on.
+  - 8 on flags; `password_entry` is the wrong-password message, still unwrapped.
+- **EU failures:**
+  - 26 hard, again on the race slices, plus `password_entry`;
+  - 12 on paths;
+  - 2 never compared.
+- **The unreached counts did not move**, as expected: they wait for each release's own movies.
+
 ## The other releases, batch 4: the full runs on JP and EU, two harness faults (jp-6, 2026-12-05)
 
 **`tools/verify_all.sh` on another release:**
