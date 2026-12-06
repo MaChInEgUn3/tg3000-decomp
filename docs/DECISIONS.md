@@ -6452,6 +6452,35 @@ words.
 **Check:** the USA full gate (difftest.c changed). Then the full runs on JP and EU, recorded in
 the next entry.
 
+**The second full runs, after the fixes (2026-12-05/06; commit 53b1ec4):**
+
+| | verified | failed | unreached |
+|---|---|---|---|
+| JP (`map/verified_jp.txt`) | 514 | 124 | 291 |
+| EU (`map/verified_eu.txt`) | 746 | 42 | 143 |
+
+- **What "verified" means here:** a row is verified on the release, under the same pooled rules
+  as the USA. The files are a baseline: the port treats JP and EU as experimental beyond them.
+- **Most failures come from the movies, not the C.** They were recorded on the USA release.
+  - The European release runs at 50 Hz and the Japanese menus differ, so the movies end
+    elsewhere. The fuzz cases start from those end states.
+  - JP's 60k movie does not end in a race, so its track pointer (D+$9C) is not in ROM. The
+    road and section rows then read I/O (hardware accesses at `$84:20xx`).
+  - On race1, `race_section_seek_1/_2`, `player_segment_step` and
+    `mode1_road_rows_build_call` pass 500 of 500 fuzz cases on JP.
+  - Fix: movies for each release (to do), not guards in the adapters.
+- **VMAIN (difftest.c, jp-7).** A fuzz case now sets VMAIN to the game's standing $80, so the
+  movies' last screens no longer decide it. About 45 JP failures were VRAM effects classed as
+  "other DMA" or "VMAIN mode".
+- **Real work left:**
+  - `title_card_text` (JP replay);
+  - `password_entry`;
+  - `oam_high_table` (EU, 1 sample);
+  - `mode1_road_project2_view2`;
+  - `text_type_step` (JP, outside its extent at `$80:CD22`);
+  - `two_player_last_screen` (JP, x2656 against x448);
+  - the flags of `options_screen_tick` and `ending_ship_setup`.
+
 ## The other releases, batch 3: every gate movie measured; the Japanese VS panel and loaders (jp-5, 2026-12-04)
 
 **The Japanese release's own code:**
