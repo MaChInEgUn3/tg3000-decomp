@@ -6480,6 +6480,38 @@ recorded through a race desyncs after it.
   `$8A:CCC4`). On password_wrong.txt its live sample passes on JP and EU; it failed before.
 - `$8A:0D60` (`password_show`) is RAM and stays unwrapped.
 
+**The full runs at 9e6e2d5 (jp-8 results).** The USA gate passed and the commit's CI is green. Both
+variant runs exit 4, as before, because rows fail.
+
+| Release | Verified | Failed | Unreached | At jp-7 (verified) |
+|---|---|---|---|---|
+| JP | 836 | 67 | 26 | 571 |
+| EU | 903 | 14 | 14 | 748 |
+
+- **JP:**
+  - Rows that became verified: 243 were unreached and 24 were failing.
+  - 22 unreached rows now fail.
+  - Two rows verified at jp-7 now fail, both from the movies, not the C:
+    - `mode1_frame_rest`, on paths (8 of 20). Its demo branch (`$047C` bit 15, `$828C58`–`$828C6C`) was
+      reached only by `race1_demos`' fuzz cases from step 32600, in the title's demos. The JP copy moved
+      that base to 12000, in a race that is not a demo. That slice verifies no row alone.
+    - `mode1_frame_head`, on a hard failure in the menu slice. The JP `explore_menu` reaches the title's
+      mode 1 demo at step 7046, without the firmware. One replay there ran a road on an unknown rounding,
+      which counts as lost (dsp4-01t).
+  - The failures by reason:
+    - paths only: 26;
+    - a hard failure: 16. Most are in the USA `explore_buy` (no JP copy, desynced) and the ending's text
+      rows;
+    - hard and paths: 11;
+    - flags: 6 (the password typer's rows and three shop item rows);
+    - nothing compared: 6;
+    - lag: 2 (`title_card_show`, `mode1_first_frame`).
+- **EU:**
+  - Rows that became verified: 129 were unreached and 26 were failing.
+  - None was lost.
+  - The 14 failures: 9 on paths only. The other 5 are hard: `race_cars_frame`, `sprite_bar_put`,
+    `mode1_road_project2_view2`, `nmi_mode1_full` and `oam_high_table`, the open items from jp-6.
+
 ## The other releases, batch 5: the fuzz cases' VMAIN, the Japanese typer, results and title card (jp-7, 2026-12-06)
 
 **Harness (difftest.c):**
