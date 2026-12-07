@@ -26,6 +26,12 @@ rom="${TG3000_ROM:-TG3000.sfc}"
 # TG3000_VERIFIED=map/verified_jp.txt): every bench run takes the map, the results go to their own
 # file, and the full-run mark and the README numbers (the USA's) are left alone
 variant="${TG3000_VARIANT_MAP:-}"
+release=""  # jp-8: map/jp_map.txt -> jp (its movies' folder)
+[ -z "$variant" ] || release=$(basename "$variant" _map.txt)
+movie_file() {  # NAME -> its file: the release's own (tools/bench/movies/jp/NAME.txt) when there is one
+  if [ -n "$release" ] && [ -e "tools/bench/movies/$release/$1.txt" ]; then echo "tools/bench/movies/$release/$1.txt"
+  else echo "tools/bench/movies/$1.txt"; fi
+}
 verified="${TG3000_VERIFIED:-map/verified.txt}"
 shards="${TG3000_SHARDS:-5}"
 shopshards=2
@@ -35,28 +41,28 @@ tmp=$(mktemp -d)
 # jp-6: TG3000_KEEP=DIR keeps every slice's log and results there (a crash's reason included)
 trap 'if [ -n "${TG3000_KEEP:-}" ]; then mkdir -p "$TG3000_KEEP" && cp "$tmp"/*.log "$tmp"/*.txt "$TG3000_KEEP"/ 2>/dev/null; fi; rm -rf "$tmp"' EXIT
 status=0
-shopframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_shop.txt)
-buyframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_buy.txt)
-pwframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_pw.txt)
-infoframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/code_infodata.txt)
-irframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/shop_infrared.txt)  # (port-req-R)
-twoframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/two_players.txt)  # (port-req-S)
-irraceframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/infra_race.txt)  # (port-req-U)
-tworaceframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/two_race.txt)  # (two-race-1)
-twoshopframes=$(sed -n 's/.*shop part (two-race-2): the first \([0-9]*\) steps.*/\1/p' tools/bench/movies/two_race.txt)
-splitframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/split_infra.txt)  # (two-race-13)
-demoframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/demo_race.txt)
-mode1frames=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/demo_mode1.txt)
-mode1base=$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' tools/bench/movies/demo_mode1.txt)  # (map-fw-31)
-r1dframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/race1_demos.txt)  # (two-race-16)
-endframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/ending.txt)  # (two-race-61)
+shopframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file explore_shop)")
+buyframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file explore_buy)")
+pwframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file explore_pw)")
+infoframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file code_infodata)")
+irframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file shop_infrared)")  # (port-req-R)
+twoframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file two_players)")  # (port-req-S)
+irraceframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file infra_race)")  # (port-req-U)
+tworaceframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file two_race)")  # (two-race-1)
+twoshopframes=$(sed -n 's/.*shop part (two-race-2): the first \([0-9]*\) steps.*/\1/p' "$(movie_file two_race)")
+splitframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file split_infra)")  # (two-race-13)
+demoframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file demo_race)")
+mode1frames=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file demo_mode1)")
+mode1base=$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' "$(movie_file demo_mode1)")  # (map-fw-31)
+r1dframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file race1_demos)")  # (two-race-16)
+endframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file ending)")  # (two-race-61)
 # two-race-61: the rows only ending.txt reaches (the game's ending, src/ending.c)
 endrows=ending_column_draw,ending_sprites_place,ending_bg1_scroll,ending_bg1_scroll_2,ending_bg1_scroll_clear,ending_shift_right,rng_next_8a_3,ending_text_at,ending_text_box,ending_blink,wait_frames_long_2,ending_rows_shift,ending_text_column_a,ending_text_column_b,ending_sprites_xy,ending_stars_move,ending_screen_setup,ending_text_char,ending_rows_init,ending_rows_rotate,ending_ship_setup,ending_block_draw,ending_state_step,ending_difficulty,ending_palette_upload,ending_scene2_setup,ending_stars_init,ending_text_put,ending_text_line,ending_hdma_setup,ending_frame_a,ending_frame_b,ending_frame_c,nmi_target_80FCAD,nmi_target_80FCCB,nmi_target_80FCE9,ending_script_choose,ending_scene1,ending_scene2,ending_graphics_load,ending_credits,ending_text_step,sound_load_waiting
-r1dbase=$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' tools/bench/movies/race1_demos.txt)
-tqframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/two_quit.txt)  # (two-race-32)
-menuframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_menu.txt)
-optframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/explore_options.txt)
-vsframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/vs_race.txt)
+r1dbase=$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' "$(movie_file race1_demos)")
+tqframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file two_quit)")  # (two-race-32)
+menuframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file explore_menu)")
+optframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file explore_options)")
+vsframes=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file vs_race)")
 # the VS race runs only with the DSP-4 run from its firmware (harness-27, the owner's file)
 firmware="${TG3000_DSP4_FIRMWARE:-ext/firmware/dsp4.rom}"
 # dsp4-check-1: since dsp4-route-1 the bench answers the road commands ($01, $07, $08) with
@@ -93,7 +99,12 @@ job() {  # name, then the bench's arguments (its output to $tmp/name.log, its st
     echo "if [ -e '$tmp/crashed' ]; then echo 99 > '$tmp/$jn.st'; exit 0; fi"
     echo "t0=\$(date +%s)"
     printf 'build/bench/bench'
-    for a in "$@"; do printf " '%s'" "$a"; done
+    for a in "$@"; do
+      # jp-8: a release's own movie (tools/bench/movies/jp/NAME.txt) replaces NAME.txt (its step
+      # counts read from it above, through movie_file)
+      case "$a" in tools/bench/movies/*.txt) a=$(movie_file "$(basename "$a" .txt)");; esac
+      printf " '%s'" "$a"
+    done
     [ -z "$variant" ] || printf " --variant-map '%s'" "$variant"
     echo " > '$tmp/$jn.log' 2>&1"
     echo "s=\$?; echo \$s > '$tmp/$jn.st'; echo \$((\$(date +%s) - t0)) > '$tmp/$jn.time'"
@@ -133,46 +144,46 @@ job r1d "$rom" "$r1dframes" --movie tools/bench/movies/race1_demos.txt --dsp4-fi
 job tquit "$rom" "$tqframes" --movie tools/bench/movies/two_quit.txt --dsp4-firmware "$firmware" \
   --difftest-only mode1_pause,mode1_frame_rest,mode1_frame_rest2,mode1_end --difftest "$tmp/tquit.txt" --fuzz 0
 # port request AG: the VS race paused, resumed, paused and quit with L and R ($82:9657); its rows only
-job vsp "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/vs_pause.txt)" \
+job vsp "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file vs_pause)")" \
   --movie tools/bench/movies/vs_pause.txt --dsp4-firmware "$firmware" --difftest-only vs_race_frame_tail,vs_race_end \
   --difftest "$tmp/vsp.txt" --fuzz 0
 # two-race-33: race1 to the first race, then Start and L and R: race_pause's quit ($82:88D8); its rows only
 job end "$rom" "$endframes" --movie tools/bench/movies/ending.txt --dsp4-firmware "$firmware" \
   --difftest-only "$endrows" --difftest "$tmp/end.txt" --fuzz 500  # (two-race-61: the ending, on the firmware)
-job endh "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/ending_hard.txt)" \
+job endh "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file ending_hard)")" \
   --movie tools/bench/movies/ending_hard.txt --dsp4-firmware "$firmware" --difftest-only ending_scene2,nmi_target_80FCE9 \
   --difftest "$tmp/endh.txt" --fuzz 0  # (two-race-76: the hard level's ending)
-job lost "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/race_lost.txt)" \
+job lost "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file race_lost)")" \
   --movie tools/bench/movies/race_lost.txt --difftest-only qualify_failed_screen --difftest "$tmp/lost.txt" --fuzz 0  # (two-race-69)
-job cred "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/credits.txt)" \
+job cred "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file credits)")" \
   --movie tools/bench/movies/credits.txt --difftest-only game_credits,sound_load_waiting,password_code_credits --difftest "$tmp/cred.txt" --fuzz 0  # (two-race-70)
-job rst "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/reset.txt)" \
+job rst "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file reset)")" \
   --movie tools/bench/movies/reset.txt --difftest-only top_volumes_reset,save_data_check --difftest "$tmp/rst.txt" --fuzz 0  # (two-race-71)
 # two-race-72: mode 1 on a 50 Hz console (--pal): its NMI's $2600 budget ($85:8B54), the sound flag
 job pal "$rom" "$mode1frames" --movie tools/bench/movies/demo_mode1.txt --dsp4-firmware "$firmware" --pal \
   --difftest-only nmi_mode1_full,sound_send_message --difftest "$tmp/pal.txt" --fuzz 0
-job ring "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/shop_ring.txt)" \
+job ring "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file shop_ring)")" \
   --movie tools/bench/movies/shop_ring.txt --difftest-only shop_item_view_f2,shop_ring4,shop_item_view_f,shop_ring,shop_ring_piece_front,shop_ring_piece_back,shop_item_dispatch_view --difftest "$tmp/ring.txt" --fuzz 500  # (two-race-73)
-job boost "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/shop_boost.txt)" \
+job boost "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file shop_boost)")" \
   --movie tools/bench/movies/shop_boost.txt --difftest-only shop_buy_list5 --difftest "$tmp/boost.txt" --fuzz 0  # (two-race-74)
-job l7 "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/shop_list7.txt)" \
+job l7 "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file shop_list7)")" \
   --movie tools/bench/movies/shop_list7.txt --difftest-only shop_buy_list7 --difftest "$tmp/l7.txt" --fuzz 0  # (two-race-75)
-job pdel "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/password_del.txt)" \
+job pdel "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file password_del)")" \
   --movie tools/bench/movies/password_del.txt --difftest-only password_delete --difftest "$tmp/pdel.txt" --fuzz 0  # (two-race-75)
-job rsub "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/race_subrat.txt)" \
+job rsub "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file race_subrat)")" \
   --movie tools/bench/movies/race_subrat.txt --difftest-only race_load --difftest "$tmp/rsub.txt" --fuzz 10  # (two-race-78)
-job msub "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/split_subrat.txt)" \
+job msub "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file split_subrat)")" \
   --movie tools/bench/movies/split_subrat.txt --dsp4-firmware "$firmware" --difftest-only mode1_load \
   --difftest "$tmp/msub.txt" --fuzz 10  # (two-race-78)
-job t17 "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/race_track17.txt)" \
+job t17 "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file race_track17)")" \
   --movie tools/bench/movies/race_track17.txt --dsp4-firmware "$firmware" --difftest-only minimap_car,road_rows_stream \
   --difftest "$tmp/t17.txt" --fuzz 0  # (two-race-80)
 job iskip "$rom" 1200 --movie tools/bench/movies/intro_skip.txt --difftest-only intro_screen_show \
   --difftest "$tmp/iskip.txt" --fuzz 0  # (two-race-85)
-job t17o "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/race_track17.txt)" \
+job t17o "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file race_track17)")" \
   --movie tools/bench/movies/race_track17.txt --dsp4-firmware "$firmware" --difftest-only object_sprites_stream \
   --difftest "$tmp/t17o.txt" --fuzz 10  # (two-race-95: its replays)
-job rquit "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' tools/bench/movies/race_quit.txt)" \
+job rquit "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file race_quit)")" \
   --movie tools/bench/movies/race_quit.txt --difftest-only race_pause,race_frame_rest,race_end --difftest "$tmp/rquit.txt" --fuzz 0
 # the VS race's movie (verify-vs): the firmware DSP-4; its last state is a race, which is no
 # base for the VS screen's frame's fuzz (harness-28: skipped there)
@@ -228,7 +239,7 @@ compnames=""
 for row in $composed; do
   name=${row%%:*}
   for movie in $(echo "${row#*:}" | tr ',' ' '); do
-    frames=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "tools/bench/movies/$movie.txt")
+    frames=$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file "$movie")")
     [ -n "$frames" ] || frames=60000  # (the 60k movie has no such line)
     if [ "$movie" = vs_race ]; then
       job "comp_${name}_$movie" "$rom" "$frames" --movie "tools/bench/movies/$movie.txt" --dsp4-firmware "$firmware" \

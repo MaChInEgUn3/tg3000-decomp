@@ -73,6 +73,8 @@ code names through `tg3000_rom()` (identity on the USA ROM), and a code address 
 or a jump table through `tg3000_rom_us()` / `code_us()`.
 The full run on a release (jp-6): `TG3000_ROM=TG3000_JP.sfc TG3000_VARIANT_MAP=map/jp_map.txt
 TG3000_VERIFIED=map/verified_jp.txt tools/verify_all.sh` (`TG3000_KEEP=DIR` keeps the slices' logs).
+A release's own movies live in `tools/bench/movies/jp/` (and `eu/`): there `verify_all.sh` and
+`rerun_hidden.py` take `jp/NAME.txt` in place of `NAME.txt` (jp-8: the Japanese menus differ).
 `--pal` runs the bench as a 50 Hz console (two-race-72; gate job `pal`: `demo_mode1.txt` with the firmware).
 `build/bench/bench TG3000.sfc 16000 --movie tools/bench/movies/two_race.txt --dsp4-firmware ext/firmware/dsp4.rom --coverage traces/coverage.bin` adds the two-player race to the map.
 `tools/bench/movies/race1_demos.txt` (two-race-16) is race1 left alone into the title's demos, to mode 1 on its second track (gate job `r1d`, on the firmware).

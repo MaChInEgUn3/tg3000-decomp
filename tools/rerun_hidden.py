@@ -40,8 +40,19 @@ FUZZ = {}
 HIDDEN = "inside interrupt handlers a waiting sample recorded"
 
 
+def movie_path(movie):
+    """The movie's file: on another release, its own (tools/bench/movies/jp/NAME.txt) when there
+    is one, as verify_all.sh picks it (jp-8)."""
+    variant = os.environ.get("TG3000_VARIANT_MAP", "")
+    if variant:
+        own = "tools/bench/movies/%s/%s.txt" % (os.path.basename(variant)[:-len("_map.txt")], movie)
+        if os.path.exists(own):
+            return own
+    return "tools/bench/movies/%s.txt" % movie
+
+
 def frames_of(movie):
-    text = open(os.path.join("tools/bench/movies", movie + ".txt")).read()
+    text = open(movie_path(movie)).read()
     m = re.search(r"Run it for (\d+) steps", text)
     return int(m.group(1))
 
@@ -99,7 +110,7 @@ def main():
     for name, stem, movie, frames in jobs:
         out = os.path.join(tmp, "rerun-%s-%s.txt" % (stem, name))
         log = open(os.path.join(tmp, "rerun-%s-%s.log" % (stem, name)), "w")
-        cmd = (["build/bench/bench", rom, str(frames), "--movie", "tools/bench/movies/%s.txt" % movie]
+        cmd = (["build/bench/bench", rom, str(frames), "--movie", movie_path(movie)]
                + EXTRA.get(movie, []) + ["--difftest", out, "--difftest-only", name, "--fuzz", FUZZ.get(movie, "500")])
         if os.environ.get("TG3000_VARIANT_MAP"):  # (jp-6: another release)
             cmd += ["--variant-map", os.environ["TG3000_VARIANT_MAP"]]

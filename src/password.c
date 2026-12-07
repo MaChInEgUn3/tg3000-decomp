@@ -508,10 +508,10 @@ bool password_entry(bool* carry) {
       wr16(DP + 0x3C, 0x0019);
       for(int i = 8; i != 0; i--) {
         wr16(DP + 0x68, (uint16_t)(rd16(DP + 0x68) + 1));
-        text_print_centered(0x8ACD19);
+        text_print_centered(tg3000_rom(0x8ACD19));
         wait_frames(5);
         wr16(DP + 0x68, 0);
-        text_print_centered(0x8ACD19);
+        text_print_centered(tg3000_rom(0x8ACD19));
         wait_frames(8);
       }
     }

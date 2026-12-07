@@ -6409,6 +6409,77 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 6: each release's own movies, the wrong-password line (jp-8, 2026-12-07)
+
+**Why the JP movies desync.** The Japanese menus differ:
+- **The championship menu** lists 1 PLAYER FULL, 1 PLAYER SPLIT, 2 PLAYERS, OPTIONS, PASSWORD, EXIT; the
+  USA's has OPTIONS first. The cursor starts on the first entry in both. So race1.txt's Down at 3210
+  picks SPLIT on JP: its "race1" was a mode 1 race, and race_load (`$82:8428`) never ran.
+- **The shop's list** has no paint shop on the first visit (six entries, START last) and does not wrap:
+  Up and Down stop at the ends, so race1.txt's Down x6 still ends on START. On a later visit the cursor
+  starts on START (on the USA's, on its first entry).
+- **The NAME/CONTROL/SPEED/START screen** opens on START (the USA's on NAME).
+- **The same on JP:** the password grid, the options submenu, the VS screens.
+
+**The harness:**
+- **`tools/verify_all.sh` takes a release's own movie.** With `TG3000_VARIANT_MAP=map/jp_map.txt`, every
+  `tools/bench/movies/NAME.txt` becomes `tools/bench/movies/jp/NAME.txt` when that file exists. That
+  applies to the bench arguments and to the step counts read from the headers (`movie_file`).
+  `tools/rerun_hidden.py` picks the same file. The USA run is unchanged.
+- **The autopilot is unchanged.** Its Down x6 ends on the Japanese shop's START too. A Down x5 branch was
+  tried and dropped: the movies recorded either way differ only in menu Downs and reach the same steps.
+
+**The Japanese movies (`tools/bench/movies/jp/`)**, each checked by the step where its target routine
+runs, or by its rows with live samples against the USA movie's (`--fuzz 0`):
+- **`race1`**, `race_quit`: no Down at 3210. race_load runs at step 7903, as on USA.
+- **`race1_demos`**: the USA inputs. On JP its race is mode 1 (1 PLAYER SPLIT, from step 7903 to about
+  17,000), and the title's demos have no mode 1. Its fuzz base moves from 32600 (a four-way VS demo on JP)
+  to 12000, inside that race.
+- **`autopilot_60k`**: the autopilot over JP race1, recorded. It reaches 458 of the 464 rows the USA
+  movie reaches live. The six it misses are the intro, the title card and two clicks.
+- **`shop_ring`, `shop_boost`, `shop_list7`**: one Up more to 1 PLAYER FULL; in the shop, Up from START
+  (x9, x5, x3). Each buying routine runs at the USA step.
+- **`shop_infrared`**: OPTIONS is Down x3 (the rest 90 steps later), PASSWORD one Down from it, and
+  Infra-Red one Up from START. `shop_buy_list9` runs at step 9392 (USA 9302).
+- **`infra_race`, `split_infra`**: that movie, then the autopilot, recorded. They reach 402 and 394 rows
+  (USA 411 and 440; before, 333).
+- **`explore_options`, `vs_race`, `vs_pause`**: Down x3 to OPTIONS, the rest 90 steps later.
+- **`explore_menu`**: Up x3 to NAME, then the USA explorer's inputs. It reaches 355 rows (before, 329).
+- **`code_infodata`, `two_players`**: one Up more to 1 PLAYER FULL; one Down fewer to 2 PLAYERS.
+- **`ending`, `ending_hard`, `race_track17`**: the password, then the autopilot, recorded with the firmware.
+  - The ending (JP `$8A:CE47`) runs at step 26469 and returns at 32563. Its inputs are kept to 32627,
+    as the USA movie's are to 33300.
+  - Scene 2 runs at step 28784; track 17's minimap flag at step 17425.
+- **`explore_pw`, a fixed shop tour** instead of the explorer's inputs. The password and the way to the
+  shop are kept; then each list 1-9 in turn: Up x12, Down x k, A, Right, A (a buy), B x3. It ends in a race.
+  - It reaches 78 rows no JP run had reached (the item screens, the panels, the levels, the buying).
+  - The explorer itself, run on JP from the shop after the first race, entered no item list in 30
+    segments.
+- **Not made:**
+  - `race_lost`: the autopilot at a throttle of 7, 6 and 5 never failed to qualify on JP.
+  - `explore_shop`, `explore_buy`: the explorer on JP added nothing the movies above do not reach.
+  - The two-player race movies.
+- **Together:** the new movies reach 197 of the 291 rows JP left unreached at jp-7, before counting the
+  ending's.
+
+**The European movies (`tools/bench/movies/eu/`, eu-2).** The EU menus are the USA's, but its races go
+differently from the first one: the autopilot's steering already differs at step 8070. So every movie
+recorded through a race desyncs after it.
+- **`autopilot_60k`**: the autopilot over race1, recorded on EU. It reaches 465 rows live (USA 464; the
+  USA movie on EU, 378), 72 of them unreached at jp-7.
+- **`explore_buy`**: that movie to 88 steps after the A before its second shop (EU step 16,521), then the
+  USA explorer's inputs 199 steps earlier. It reaches 492 of the USA movie's 494 rows (before, 453).
+- **`ending`, `ending_hard`**: the password, then the autopilot, recorded with the firmware.
+  - The ending returns (EU `$8A:D072`) at step 32152; inputs are kept to 32203.
+  - Scene 2 (EU `$8A:D214`) runs at step 27880.
+- **Not made:** `explore_pw`. Its shop reaches EU at the USA step (8,069 against 8,072). Shifting the
+  explorer's inputs 3 steps earlier loses more than it gains; the race at its end desyncs either way.
+
+**The C:**
+- **`password_entry`'s wrong-password line** is read through `tg3000_rom(0x8ACD19)` (JP `$8A:CB88`, EU
+  `$8A:CCC4`). On password_wrong.txt its live sample passes on JP and EU; it failed before.
+- `$8A:0D60` (`password_show`) is RAM and stays unwrapped.
+
 ## The other releases, batch 5: the fuzz cases' VMAIN, the Japanese typer, results and title card (jp-7, 2026-12-06)
 
 **Harness (difftest.c):**
