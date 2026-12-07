@@ -6443,6 +6443,14 @@ in place of the Down), `shop_ring` runs at step 12586, as on the USA ROM.
 **Not made.** A JP `split_subrat` (`mode1_load`'s other cars' graphics on track 28): the USA movie
 desyncs on JP before the password, and three menu offsets did not reach `$82:8A19`.
 
+**The full runs at 7d67fdd (jp-9 results).** The USA gate passed and CI is green. Both variant runs exit 4,
+because rows fail.
+- **JP:** 843 verified (from 836), 62 failed, 24 unreached. None was lost. The rows gained:
+  - `mode1_frame_head`, `mode1_frame_rest`, `object_sprite_shadowed`;
+  - from the ring movie: `shop_ring`, `shop_ring4`, `shop_item_view_f` and `shop_item_view_f2`. Its
+    samples bring the watched returns past 100, so the tour's flag mismatches no longer count.
+- **EU:** unchanged, 903 verified, 14 failed, 14 unreached.
+
 ## The other releases, batch 6: each release's own movies, the wrong-password line (jp-8, 2026-12-07)
 
 **Why the JP movies desync.** The Japanese menus differ:
