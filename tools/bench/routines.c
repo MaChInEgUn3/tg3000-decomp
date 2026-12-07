@@ -12177,7 +12177,9 @@ static void call_track_event_none(const Regs* in, Regs* out) { (void)in; (void)o
 // against the place + 2 (N set, Z clear, C and V of the SBC; see player2_segment_step)
 static void segmentStepFlags(Regs* out, uint16_t place, uint16_t cursor2) {
   const uint32_t a = (uint32_t)rd16(place) + 2;
-  const uint16_t start = rom16(0x840000 + (uint32_t)(uint16_t)(rd16(0x019C) + rd16(cursor2)));
+  // (bus_rd16: a table base and cursor that sum below $8000, as on the JP title demo's $FFC7 +
+  // $0104, read work RAM there, not the ROM; jp-9)
+  const uint16_t start = bus_rd16(0x840000 + (uint32_t)(uint16_t)(rd16(0x019C) + rd16(cursor2)));
   const uint32_t sum = (a & 0xFFFF) + (uint16_t)~start + (a >> 16);
   out->n = true;
   out->z = false;

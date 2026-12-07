@@ -1,6 +1,8 @@
 # jp-8: shop_ring.txt for the Japanese ROM. Its championship menu lists 1 PLAYER FULL first (one Up more from
 # PASSWORD, at 6238); its shop's cursor starts on START, the last entry, and does not wrap, so: Up x9 to Engine.
 # The same routine runs at the same step as on the USA ROM.
+# jp-9: the Up x9 (11084 to 11324, every 30 steps, in place of the Down at 11084) was missing from jp-8's file, so
+# the run went on to the race; shop_ring now runs at step 12586.
 # two-race-73: the shop's Engine list, rows 4 and 5 (views $80:A333 and $80:A39B, the spinning rings). race1.txt's way to
 # the password screen, Z8223D6R2R89B16RB4Q (tools/password_encode.py track=40 parts=3 mode=0x300 money=0x1000: a late track,
 # where the list has six engines, and credits), EXIT; 1 PLAYER FULL, the name screen's end, RACE, the track description;
@@ -359,8 +361,24 @@
 8374 .
 9768 A
 9774 .
-11084 D
+11084 U
 11090 .
+11114 U
+11120 .
+11144 U
+11150 .
+11174 U
+11180 .
+11204 U
+11210 .
+11234 U
+11240 .
+11264 U
+11270 .
+11294 U
+11300 .
+11324 U
+11330 .
 11368 A
 11374 .
 11668 R

@@ -6409,6 +6409,40 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 7: the two JP rows jp-8 lost, a flag model's read, the JP ring movie (jp-9, 2026-12-07)
+
+**Why.** jp-8's JP run lost two rows that jp-7 verified, `mode1_frame_rest` and `mode1_frame_head`. Both
+came from its movies (batch 6's results). Two JP slices were rerun alone and merged with the other
+slices of that run (`tools/merge_verified.py`, the same files `verify_all.sh` joins).
+
+**`race1_demos`: the JP copy is dropped.**
+- The USA movie's fuzz base (step 32600, in the title's demos) is the only one that reaches
+  `mode1_frame_rest`'s demo branch (`$047C` bit 15, `$828C58`–`$828C6C`).
+- The JP copy's base (12000) verified no row alone.
+- From 32600, `player_segment_step_long` and `player2_segment_step_long` failed on V and C in 172 of 500
+  fuzz cases. At that base `$019C` is `$FFC7`; with the second cursor at `$0104` the segment's address is
+  `$84:00CB`, which is work RAM, not the ROM.
+  - The C reads it through `bus_rd16` and its state matched.
+  - The adapter's flag model (`segmentStepFlags`) read it with `rom16`. It now uses `bus_rd16`, and both
+    rows pass there (500 of 500).
+
+**`explore_menu` (JP) runs to step 7040, not 9300.**
+- From step 7046 the title runs its mode 1 demo. Without the firmware, one replay there ran a road on an
+  unknown rounding, which counts as lost (dsp4-01t) and failed `mode1_frame_head`.
+- Cut there, the slice loses no row that it alone verified.
+
+**`shop_ring` (JP).** jp-8's file did not have the Up x9 to Engine that its header describes: the run
+went on to the race, and the `ring` slice reached none of its seven rows. With the Ups (11084 to 11324,
+in place of the Down), `shop_ring` runs at step 12586, as on the USA ROM.
+
+**The two slices, merged (before the `shop_ring` fix and the adapter's):**
+- menu alone: 838 verified (from 836): `mode1_frame_head` and `object_sprite_shadowed` gained, none lost;
+- menu and the USA `race1_demos`: `mode1_frame_rest` also gained, but the two `_long` rows were lost (the
+  flag model's read above).
+
+**Not made.** A JP `split_subrat` (`mode1_load`'s other cars' graphics on track 28): the USA movie
+desyncs on JP before the password, and three menu offsets did not reach `$82:8A19`.
+
 ## The other releases, batch 6: each release's own movies, the wrong-password line (jp-8, 2026-12-07)
 
 **Why the JP movies desync.** The Japanese menus differ:

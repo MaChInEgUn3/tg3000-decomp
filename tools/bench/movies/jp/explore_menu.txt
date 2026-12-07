@@ -1,10 +1,12 @@
 # jp-8: explore_menu.txt for the Japanese ROM: its NAME/CONTROL/SPEED/START screen opens on START, so Up x3
 # (4360, 4390, 4420) before the A on NAME at 4460; then the USA explorer's inputs as they are.
+# jp-9: run to 7040 only: from step 7046 the title runs its mode 1 demo, and without the firmware a replay
+# there ran a road on an unknown rounding (dsp4-01t), which failed mode1_frame_head. The USA run is 9300.
 # The menus' first three choices (explore-5): the 60k movie to its main menu (frame 4300), A
 # on its first choice at 4460 (the sub-screen at $80:C6D4), then the coverage explorer from
 # frame 4500: 16 segments of 300 steps, each the best of 6, against the five other movies'
 # coverage. It reaches the menus' other sub-screens too ($80:CB4A, $80:CEE2).
-# Run it for 9300 steps.
+# Run it for 7040 steps.
 0 .
 200 S
 206 .
