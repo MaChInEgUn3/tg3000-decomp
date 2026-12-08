@@ -163,7 +163,19 @@ job rst "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file 
 job pal "$rom" "$mode1frames" --movie tools/bench/movies/demo_mode1.txt --dsp4-firmware "$firmware" --pal \
   --difftest-only nmi_mode1_full,sound_send_message --difftest "$tmp/pal.txt" --fuzz 0
 job ring "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file shop_ring)")" \
-  --movie tools/bench/movies/shop_ring.txt --difftest-only shop_item_view_f2,shop_ring4,shop_item_view_f,shop_ring,shop_ring_piece_front,shop_ring_piece_back,shop_item_dispatch_view,shop_item_text,shop_item_picture,shop_item_slide_list --difftest "$tmp/ring.txt" --fuzz 500  # (two-race-73; jp-11: the item text, picture and list, from jp/shop_ring.txt's item changes)
+  --movie tools/bench/movies/shop_ring.txt --difftest-only shop_item_view_f2,shop_ring4,shop_item_view_f,shop_ring,shop_ring_piece_front,shop_ring_piece_back,shop_item_dispatch_view,shop_item_text,shop_item_picture,shop_item_slide_list,shop_item_up,shop_item_down,shop_item_slide_row,shop_item_icon_0,shop_item_view_g,shop_item_panel_0,shop_item_affordable,shop_item_show_icon,shop_item_icon_settle --difftest "$tmp/ring.txt" --fuzz 500  # (two-race-73; jp-11, jp-12: the item rows, from jp/shop_ring.txt's item changes, its Paintshop and its buying)
+# jp-12: the buying rows over the same movie, apart: a waiting row inside another's sample is not sampled
+# (one interrupt recorder at a time), so with them shop_item_affordable and shop_item_show_icon get none
+job ringb "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file shop_ring)")" \
+  --movie tools/bench/movies/shop_ring.txt --difftest-only shop_buy_list1,shop_buy_list2,shop_buy_list3,shop_buy_list4,shop_buy_list5 --difftest "$tmp/ringb.txt" --fuzz 0
+# jp-12: shop_item_screen over the same movie, alone (its sample, the whole visit, would hold the recorder
+# from the rows above): on JP its other paths come from the shop-buy movie (merged)
+job rings "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file shop_ring)")" \
+  --movie tools/bench/movies/shop_ring.txt --difftest-only shop_item_screen --difftest "$tmp/rings.txt" --fuzz 0
+# jp-12: shop_item_affordable over the shop-buy movie, alone: its "too dear" way (the money of the shop after the
+# first race), where a buying row's or shop_item_screen's sample would hold the interrupt recorder
+job buya "$rom" "$buyframes" --movie tools/bench/movies/explore_buy.txt --difftest-only shop_item_affordable \
+  --difftest "$tmp/buya.txt" --fuzz 500
 job boost "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file shop_boost)")" \
   --movie tools/bench/movies/shop_boost.txt --difftest-only shop_buy_list5 --difftest "$tmp/boost.txt" --fuzz 0  # (two-race-74)
 job l7 "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file shop_list7)")" \
@@ -295,11 +307,11 @@ while [ $k -lt $buyshards ]; do tail -n +2 "$tmp/buy$k.txt" >> "$tmp/buy.txt"; k
 head -n 1 "$tmp/pw0.txt" > "$tmp/pw.txt"
 k=0
 while [ $k -lt $pwshards ]; do tail -n +2 "$tmp/pw$k.txt" >> "$tmp/pw.txt"; k=$((k + 1)); done
-python3 -I tools/merge_verified.py "$verified" "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" "$tmp/endh.txt" "$tmp/rsub.txt" "$tmp/msub.txt" "$tmp/t17.txt" "$tmp/iskip.txt" "$tmp/t17o.txt" $compfiles
+python3 -I tools/merge_verified.py "$verified" "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/ringb.txt" "$tmp/rings.txt" "$tmp/buya.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" "$tmp/endh.txt" "$tmp/rsub.txt" "$tmp/msub.txt" "$tmp/t17.txt" "$tmp/iskip.txt" "$tmp/t17o.txt" $compfiles
 # harness-24: a row a slice's waiting row hid entries from (and with no hard failure) runs
 # again alone over that movie, its line replacing the slice's; then the movies merge again
 TG3000_VARIANT_MAP="$variant" TG3000_VERIFIED="$verified" TG3000_JOBS="$jobs" python3 -I tools/rerun_hidden.py "$tmp" "$rom"
-python3 -I tools/merge_verified.py "$verified" "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" "$tmp/endh.txt" "$tmp/rsub.txt" "$tmp/msub.txt" "$tmp/t17.txt" "$tmp/iskip.txt" "$tmp/t17o.txt" $compfiles
+python3 -I tools/merge_verified.py "$verified" "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/ringb.txt" "$tmp/rings.txt" "$tmp/buya.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" "$tmp/endh.txt" "$tmp/rsub.txt" "$tmp/msub.txt" "$tmp/t17.txt" "$tmp/iskip.txt" "$tmp/t17o.txt" $compfiles
 # the verdict: a routine the merge failed (its per-movie lines show why)
 failed=$(awk '!/^#/ && $8 == "failed" {print $2}' "$verified")
 if [ -n "$failed" ]; then

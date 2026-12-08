@@ -6409,6 +6409,58 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 10: the JP shop's buying, by hand (jp-12, 2026-12-08)
+
+**Why.** After jp-11 the JP shop still had `shop_item_up` (8 of 18 paths), `shop_item_affordable` and
+`shop_item_redraw` (flags), `shop_buy_list1` to `5` (a few paths each) and four unreached item rows open.
+On JP, `explore_buy` (the USA movie shifted) wandered into the VS race and mode 1 and bought nothing.
+No C or adapter change: two release movies and four gate jobs.
+
+**The movies (`tools/bench/movies/jp/`):**
+- **`jp/explore_buy`, written by hand.** In the shop after the first race (90,000 of money: Paintshop,
+  Engine, Tires, Gearbox, Armor and Turbo), it buys in every list and tries the items the money does not
+  cover. It then leaves the shop and drives into the next race (the autopilot's recording, cut at step
+  40000), and pauses it there. That paused race is the fuzz base of every row it enters. It runs for 40040 steps.
+  Against the old movie it passes 516 rows (449) and loses 108. None was verified on JP by it alone.
+- **`jp/shop_ring`, extended to 51700 steps.** After jp-11's item changes it goes Up to the Paintshop
+  (list 0) and moves through it. Then, in each list from Engine to Turbo, it buys, buys the next item (the
+  first is sold back), comes back to the first and leaves the list with Left. That last part is
+  `shop_buy_part`'s sold-back way (the refund paths).
+
+**The jobs (`verify_all.sh`).** A waiting row's sample keeps the interrupt recorder, and a waiting row
+entered inside it is not sampled (one recorder at a time). The shop's rows nest: `shop_item_screen` (the
+whole visit) holds `shop_buy_list1` to `5`, which hold `shop_item_affordable` and `shop_item_show_icon`.
+Run together, the inner ones get no sample. So each level has its own job over the same movie:
+- `ring` (`shop_ring`): the item rows, now with `shop_item_up`, `shop_item_slide_row`, `shop_item_icon_0`,
+  `shop_item_view_g`, `shop_item_panel_0`, `shop_item_affordable`, `shop_item_show_icon` and
+  `shop_item_icon_settle`;
+- `ringb` (`shop_ring`): `shop_buy_list1` to `5` alone;
+- `rings` (`shop_ring`): `shop_item_screen` alone. Over it, 54 of 59 paths. The other 5, its first
+  branches, come from `explore_buy`'s slices, which also give it its clean samples. Its lagged samples
+  differ in `$014E` only, set apart as harness-15 says;
+- `buya` (`explore_buy`): `shop_item_affordable` alone, for its "too dear" way.
+
+**The JP run.** 879 verified, 33 failed, 17 unreached (jp-11: 852). It gains:
+- in the shop: `shop_buy_list1`, `2`, `3` and `5`, `shop_item_affordable`, `shop_item_show_icon`,
+  `shop_item_up`, `shop_item_slide_row`, `shop_item_icon_0`, `shop_item_view_g`, `shop_item_panel_0`,
+  `shop_money_after_refund` and `shop_item_screen`;
+- elsewhere: `sfx_error`, plus 13 rows the old `explore_buy` failed (the VS road rows,
+  `vs_screen_frame`, `vs_panel_name_draw`, `vs_road_project`, `race_grid_setup`, `track_setup_load`,
+  `race_section_seek_2`, `ticker_sprite_draw`, `mode1_road_rows_build_call`). Those were not C
+  differences. All their live samples passed. The failures were its fuzz cases, from where it stopped
+  (the original reading hardware the routine's C does not support), abandoned entries, and flags the
+  callers do not read.
+
+It loses no row. The `rings` result comes from that job run alone after the full run, with the same
+command, merged into the kept slices. EU was not run again: no code changed, and these jobs only add
+evidence there. Still open in the JP shop:
+- `shop_buy_list4`: `$80:92A9`/`$80:92AD`, a first purchase the money does not cover. Every Armor fits
+  the 90,000 of the shop after the first race, and only the game's first shop has 0 money. Buying there
+  would move the whole race after it.
+- `shop_item_redraw`: 3 to 4 entries abandoned on `explore_buy` and `explore_pw` (fuzz cases lost),
+  all live samples passing.
+- `shop_item_icon_10`: unreached, as on the USA.
+
 ## The other releases, batch 9: the JP shop's item text from its own bank (jp-11, 2026-12-08)
 
 **Why.** On JP, `shop_item_text` failed on its values: its first live sample (the `infra` slice,
