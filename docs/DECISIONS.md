@@ -6409,6 +6409,57 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 12: JP debug-select and track-28 movies (jp-14, 2026-12-08)
+
+**Why.** Four JP rows had no JP movie for their way in. Three needed new movies:
+- `race_debug_select` and `mode1_debug_select`: unreached. Their USA movies are composed rows'
+  (`race_debug.txt`, `race_debug_m1.txt`), with no JP copy.
+- `race_load` and `mode1_load`: failed on paths, the other cars' graphics on track 28 (`$01E4 = 0`,
+  `$82:84AA`/`$82:8A19`). jp-9 had not made a JP `split_subrat`.
+
+The ways in were found by reading the code with SubQ (`mcp__cxc__ask_subq`, a read-only copy of
+`src/`, `asm/`, the movies and the docs), then checked on the bench.
+
+**The movies (`tools/bench/movies/jp/`), no C or adapter change:**
+- **`race_debug`**: `jp/code_infodata.txt` (INFODATA on, 1 PLAYER FULL four Ups from PASSWORD) with
+  `race_debug.txt`'s debug track select in the race. `race_debug_select` passes alone (72 of 72 paths).
+- **`race_debug_m1`**: on JP, 1 PLAYER SPLIT is three Ups from PASSWORD (as 1 PLAYER FULL on the USA
+  ROM), so this is `race_debug_m1.txt` with one Up more at 5070. `mode1_debug_select` passes alone (70 of 70).
+- **`split_subrat`**: `jp/race_debug_m1.txt`'s way to the password screen, with the star name SUBRAT typed
+  (`tools/password_movie.py`'s taps from step 3700) in place of INFODATA, then EXIT. The menu then shows
+  CANCEL PASSWORD; 1 PLAYER SPLIT, the track description (system SUBRAT, RHEA), and A on the shop's
+  START (its cursor starts there on JP). `mode1_load` runs at step 9134 with one interrupted entry,
+  replayed in the fuzz phase as the USA job's `--fuzz 10`. It reaches 87 of 96 paths with `$82:8A19`, the
+  USA job's count.
+- **`race_subrat`**: the same with 1 PLAYER FULL (one Up more, at 5160). `race_load` reaches 90 of 99
+  paths with the track-28 side.
+
+**The JP run.** 888 verified, 26 failed, 15 unreached (jp-13: 884). It gains `race_debug_select`,
+`mode1_debug_select`, `race_load` and `mode1_load`, and loses none.
+
+**Found on the way, for the next batches:**
+- **A JP `race1_demos`.** After `jp/race1.txt` left alone, the JP title's demos are VS (19337, 31900), then
+  normal races (43145, 60793), with no mode 1 by step 70000. The USA inputs' fuzz base on JP (32600) is
+  in that four-way VS demo. From it, `nmi_mode1_full` and `race_cars_frame` fail fuzz cases, and those
+  rows do not run in the VS race at all. A JP copy needs another way into the title's mode 1 demo.
+- **`password_entry_check` (JP).** The password movie's slice passes all 20 paths. What fails it is
+  the INFODATA slice's replay, on V. The adapter leaves V at its entry value on the code-search side,
+  where the original leaves the last checksum add's (`password_checksum_add`, `ADC $0DCA`). It matched on
+  the USA movie by chance. To fix in the adapter (jp-15).
+- **`title_card_show` (JP).** It runs once, at power-on (step 50), on every movie. On JP that sample is
+  always lagged: the Japanese card takes longer to unpack. A reset (`reset.txt`) does not run it again,
+  so no movie gives it a clean sample.
+- **`oam_high_table` (EU).** One of 3945 live samples fails in the two-player slice at step 4625 (D =
+  `$0200`; D+`$6C`/`$6E` come out swapped, as `oam_finish` leaves them after the call). Alone over the
+  same movie, all 4000 pass. The harness is under study. SubQ's first diagnosis, a finished sample
+  closed twice, is wrong: `finishSample` pops it (`depth = k`).
+- **EU:** its own movies are missing for track 17 (`minimap_car`), a won race (`ticker_screen_show`'s
+  zoom-in, `spark_step`), shop list 7 (`shop_buy_list8` and the list-7/8 views) and the name entry's
+  Up/Left/Right. `sprite_slots_six` is the Kemco card's, which EU does not have.
+- **Port request AN** (answered): in the VS race, VRAM words `$1FF0-$1FFF` and `$2FF0-$2FFF` (the crest
+  mask's quarter, tile `$1FF`, at both sprite bases) hold the last `clear_vram`'s zeros. On `vs_race.txt`,
+  `--vram-dma` shows no write there after step 2956.
+
 ## The other releases, batch 11: the JP ending's own places, a bank pair in the map (jp-13, 2026-12-08)
 
 **Why.** On JP, four ending rows failed on their values, with every path reached:

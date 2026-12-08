@@ -223,7 +223,7 @@
 83E867 vs_car_parts src/vs.c 0ffd9e66f081130b 1115 500 19/19 verified live-flags:- replayed:0
 828342 race_wrapper_head src/race.c 9e68d0594bcd25ac 1 0 50/50 verified live-flags:NVZC replayed:0
 8283BB race_wrapper_tail src/race.c 9e68d0594bcd25ac 4 0 32/32 verified live-flags:VC replayed:0
-828428 race_load src/race.c 9e68d0594bcd25ac 0 0 94/99 failed live-flags:VC replayed:2
+828428 race_load src/race.c 9e68d0594bcd25ac 0 0 99/99 verified live-flags:VC replayed:2
 82856D race_track_build src/race.c 9e68d0594bcd25ac 0 0 38/38 verified live-flags:- replayed:1
 8285D6 race_track_start src/race.c 9e68d0594bcd25ac 5 0 18/18 verified live-flags:VC replayed:0
 82860C race_track_start_tail src/race.c 9e68d0594bcd25ac 5 0 19/19 verified live-flags:VC replayed:0
@@ -794,7 +794,7 @@
 83FD57 car_object_stop src/race.c 9e68d0594bcd25ac 0 0 0/14 unreached live-flags:NVZC replayed:0
 828961 hud_markers_write src/race.c 9e68d0594bcd25ac 5 500 26/26 verified live-flags:VC replayed:0
 8289B5 mode1_load_head src/mode1.c d036a5d5347ed0cf 1 0 5/5 verified live-flags:V replayed:0
-8289C5 mode1_load src/mode1.c d036a5d5347ed0cf 0 0 91/96 failed live-flags:VC replayed:1
+8289C5 mode1_load src/mode1.c d036a5d5347ed0cf 0 0 96/96 verified live-flags:VC replayed:1
 828ADE mode1_sound src/mode1.c d036a5d5347ed0cf 1 0 12/12 verified live-flags:VC replayed:0
 828AFB mode1_track_build src/mode1.c d036a5d5347ed0cf 0 0 39/39 verified live-flags:- replayed:1
 859DAD mode1_track_map_load2 src/mode1.c d036a5d5347ed0cf 0 500 19/19 verified live-flags:NVZC replayed:1
@@ -925,6 +925,6 @@
 80F592 upload_slice_15 src/video_dma.c 9dc0809d114abb46 1 500 20/20 verified live-flags:NVZC replayed:0
 8ABE32 password_show src/password.c 757fac756ff5a135 1 0 79/79 verified live-flags:NVZC replayed:0
 8AB229 password_entry src/password.c 757fac756ff5a135 1 0 88/88 failed live-flags:NVZC replayed:0
-82878A race_debug_select src/menus.c 94d0b0bd6786b1e1 0 0 0/72 unreached live-flags:NVZC replayed:0
-828D78 mode1_debug_select src/mode1.c d036a5d5347ed0cf 0 0 0/70 unreached live-flags:NVZC replayed:0
+82878A race_debug_select src/menus.c 94d0b0bd6786b1e1 1 0 72/72 verified live-flags:VC replayed:0
+828D78 mode1_debug_select src/mode1.c d036a5d5347ed0cf 1 0 70/70 verified live-flags:VC replayed:0
 8AA637 vs_screen_loop src/vs.c 0ffd9e66f081130b 1 0 37/37 verified live-flags:NVZC replayed:0
