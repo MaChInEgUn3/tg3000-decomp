@@ -303,6 +303,10 @@ def operand_anchors(us, jp, insns, level, deltas, code):
             if len(hb) == 1:
                 banks = [(hb[0][1] >> 8, hb[0][2] >> 8)]
                 adrs = [a for a in adrs if a is not hb[0]]
+        if len(banks) > 1:  # (jp-13) a small value (LDA #$0001 into a flag) looks like a bank: the one pair that differs
+            moved = [b for b in banks if b[0] != b[1]]
+            if len(moved) == 1:
+                banks = moved
         if len(adrs) > 1:  # the address of a call is its LDX
             adrs = [a for a in adrs if L.TABLE[insns[a[0]].op][0] == "ldx"] or adrs
         if len(banks) == 1 and len(adrs) == 1:

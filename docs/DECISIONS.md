@@ -6409,6 +6409,55 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 11: the JP ending's own places, a bank pair in the map (jp-13, 2026-12-08)
+
+**Why.** On JP, four ending rows failed on their values, with every path reached:
+- `ending_script_choose` wrote another script pointer (`$0152`: original `$7C`, C `$99`);
+- `ending_text_put` and `ending_text_step` wrote other tiles into the text map;
+- `ending_graphics_load` wrote other words to VRAM.
+
+`menu_controls_open` also failed, on 2240 bytes of the controls window.
+
+**Places one USA address can't map.** The USA ROM names `$8A:CB31` (a tile table) from two routines,
+`vs_put_char` and `ending_text_put`. On JP these are two tables: `$8A:C992` and the ending's own font at
+`$8A:C7D2`. Likewise, `$88:FEC3` (packed graphics) is named by `menu_bg_gfx_load` and
+`ending_graphics_load`: JP `$88:F9D0` and `$9E:8000`. A release map sends one place to one place, so
+the C takes the JP place itself for these two (`src/ending.c`, `g_release`, as `shop_item_text`).
+
+The ending's three scripts ($FC75, $FD69, $FEC7) are other text of other lengths on JP: `$FAA5`, `$FB7C`,
+`$FC80`. The code naming the first two was never decoded (only the easy and normal endings run it), so
+the map had no anchor for them, and the second came out wrong. `ending_script_choose` takes the JP
+three as they are.
+
+To look for others, every decoded operand naming a ROM place was listed against the other release's
+operand, keeping the USA places named with more than one target. JP has four:
+- the two above;
+- `$82:8000` (plain constants);
+- `$8A:8A00` (palette loads with the bank in the high byte; their routines are already verified on JP).
+
+EU has none.
+
+**The map (`tools/variant_map.py`).** `menu_controls_open` loads `$8C:8A95` with `LDA #$7F8C` / `LDX
+#$8A95` (JP `#$7F89` / `#$8000`). The bank pair rule wants one bank and one address in the call
+group. That group also holds `LDA #$0001` (into D+$4E), which looks like bank 1, so the pair was dropped,
+and the map kept `$8C:8A95` in place (the next byte at `$89:8001`, one off). Now, when a group holds
+several bank operands and exactly one differs between the ROMs, that one is the bank.
+
+Regenerated maps:
+- JP changes in two rows: `$8C:8A95` to `$89:8000`, and a range in bank `$9E` whose start moves one
+  byte with the same delta;
+- EU does not change.
+
+**The JP run.** 884 verified, 28 failed, 17 unreached (jp-12: 879). It gains `ending_graphics_load`,
+`ending_script_choose`, `ending_text_put`, `ending_text_step` and `menu_controls_open`, and loses none.
+EU was not run again: its map is the same and the C change is the JP branch only.
+
+Still open on JP, rows the movies reach badly (coverage, not values):
+- `title_card_show` and `intro_screen_show`: their only samples are lagged;
+- `password_entry_check` (10 of 20 paths), `menu_password_back`, `vs_name_key`, `object_sprite_kind0`
+  (a path each);
+- mode 1 and VS sprite rows (a few paths each).
+
 ## The other releases, batch 10: the JP shop's buying, by hand (jp-12, 2026-12-08)
 
 **Why.** After jp-11 the JP shop still had `shop_item_up` (8 of 18 paths), `shop_item_affordable` and

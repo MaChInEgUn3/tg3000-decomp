@@ -360,7 +360,10 @@ void ending_text_put(uint16_t a) {
   wr16(DP + 0x3C, rd16(DP + 0x38));
   const uint16_t x = ending_text_at();
   const uint16_t y = (uint16_t)((uint16_t)(c - 0x0020) << 1);
-  wr16(0x10000 + (uint32_t)x, (uint16_t)(rom16(tg3000_rom(0x8ACB31) + (uint32_t)y) | 0x3100));
+  // jp-13: the USA's $8A:CB31 is also vs_put_char's table; the Japanese release has two, the ending's
+  // (its own font's tiles) at $8A:C7D2 (JP $8A:D688) and vs_put_char's at $8A:C992, so no map gives this one
+  const uint32_t tiles = g_release == TG3000_JAPAN ? 0x8AC7D2 : tg3000_rom(0x8ACB31);
+  wr16(0x10000 + (uint32_t)x, (uint16_t)(rom16(tiles + (uint32_t)y) | 0x3100));
   wr16(DP + 0x36, (uint16_t)(rd16(DP + 0x36) + 1));
   wr16(DP + 0x50, 0);
   wr16(0x0500, 0);
@@ -466,10 +469,13 @@ void sound_load_waiting(uint16_t set) {
 // TG3000_ROUTINE($8A:D161) ending_script_choose
 // The text script by the difficulty (ending_difficulty): 0 $FC75, 1 $FD69, 2 $FEC7 (bank $8A) into
 // D+$52; 3 leaves it. (0 and 1 were incbin: the TAS plays the hard level.)
+// jp-13: the Japanese scripts are other text, of other lengths: their places ($FAA5, $FB7C, $FC80, JP
+// $8A:CFA4-$8A:CFB2) are taken as they are, since no decoded code names the first two to map them.
 void ending_script_choose(void) {
   static const uint16_t scripts[3] = {0xFC75, 0xFD69, 0xFEC7};
+  static const uint16_t scripts_jp[3] = {0xFAA5, 0xFB7C, 0xFC80};
   const uint16_t d = ending_difficulty();
-  if(d < 3) wr16(DP + 0x52, tg3000_rom16(0x8A0000 | scripts[d]));
+  if(d < 3) wr16(DP + 0x52, g_release == TG3000_JAPAN ? scripts_jp[d] : tg3000_rom16(0x8A0000 | scripts[d]));
 }
 
 // TG3000_ROUTINE($8A:D186) ending_scene1
@@ -554,7 +560,9 @@ void ending_scene2(void) {
 // $8A:DB47.
 void ending_graphics_load(void) {
   uint16_t end;
-  const uint32_t packed = tg3000_rom(0x88FEC3);
+  // jp-13: the USA's $88:FEC3 is also menu_bg_gfx_load's; the Japanese ending's graphics are at $9E:8000
+  // (JP $8A:D51C), menu_bg_gfx_load's at $88:F9D0, so no map gives this one
+  const uint32_t packed = g_release == TG3000_JAPAN ? 0x9E8000 : tg3000_rom(0x88FEC3);
   const uint16_t len = decompress(DP, (uint8_t)(packed >> 16), (uint16_t)packed, 0x7F, 0x0000, &end);
   uint16_t groups = ending_shift_right(len, 5);
   uint16_t vram = 0x0800;
