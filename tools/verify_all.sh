@@ -163,7 +163,7 @@ job rst "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file 
 job pal "$rom" "$mode1frames" --movie tools/bench/movies/demo_mode1.txt --dsp4-firmware "$firmware" --pal \
   --difftest-only nmi_mode1_full,sound_send_message --difftest "$tmp/pal.txt" --fuzz 0
 job ring "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file shop_ring)")" \
-  --movie tools/bench/movies/shop_ring.txt --difftest-only shop_item_view_f2,shop_ring4,shop_item_view_f,shop_ring,shop_ring_piece_front,shop_ring_piece_back,shop_item_dispatch_view --difftest "$tmp/ring.txt" --fuzz 500  # (two-race-73)
+  --movie tools/bench/movies/shop_ring.txt --difftest-only shop_item_view_f2,shop_ring4,shop_item_view_f,shop_ring,shop_ring_piece_front,shop_ring_piece_back,shop_item_dispatch_view,shop_item_text,shop_item_picture,shop_item_slide_list --difftest "$tmp/ring.txt" --fuzz 500  # (two-race-73; jp-11: the item text, picture and list, from jp/shop_ring.txt's item changes)
 job boost "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file shop_boost)")" \
   --movie tools/bench/movies/shop_boost.txt --difftest-only shop_buy_list5 --difftest "$tmp/boost.txt" --fuzz 0  # (two-race-74)
 job l7 "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$(movie_file shop_list7)")" \

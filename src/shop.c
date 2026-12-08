@@ -443,8 +443,10 @@ void shop_item_text(uint16_t dp) {
   uint16_t text = rom16(0x81A895 + (uint32_t)shop_item_entry(dp, rd16(dp + 0x4A)));
   uint16_t size = rom16(0x81A894 + (uint32_t)text), src = rom16(0x81A892 + (uint32_t)text);
   uint16_t dest = (uint16_t)(rd16(dp + 0xC4) + 0x0100);
+  // jp-11: the Japanese release keeps these texts in bank $8F (its MVN $8F -> $81, JP $80:B0C4)
+  const uint32_t bank = g_release == TG3000_JAPAN ? 0x8F0000 : 0x890000;
   for(uint32_t i = 0; i < (size ? size : 0x10000u); i++)  // MVN $89 -> $81: size bytes (0: 64 KB)
-    bus_wr8(0x810000 | (uint16_t)(dest + i), bus_rd8(0x890000 | (uint16_t)(src + i)));
+    bus_wr8(0x810000 | (uint16_t)(dest + i), bus_rd8(bank | (uint16_t)(src + i)));
 }
 
 // TG3000_ROUTINE($80:A7E4) shop_sprite_block

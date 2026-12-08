@@ -6409,6 +6409,38 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 9: the JP shop's item text from its own bank (jp-11, 2026-12-08)
+
+**Why.** On JP, `shop_item_text` failed on its values: its first live sample (the `infra` slice,
+step 8931) wrote another text into the 64-byte buffer at `$81:0600`. Then `shop_item_slide_list_in` and
+`shop_item_down`, which call it, failed with the same buffer. The JP code is the USA's with one operand
+changed, the block move's source bank: `MVN $8F -> $81` (JP `$80:B0C4`) where the USA has `$89`. Its
+texts live in bank `$8F`, at the same offsets, which the shop's tables in bank `$81` give. jp-10 had put
+these rows on the post-race shop. They are in fact the item view of any shop visit.
+
+**The C (`src/shop.c`).** `shop_item_text` takes the source bank from the release: `$8F` on JP, `$89`
+otherwise. `tools/variant_map.py --constants` lists 14 other block moves whose banks differ on JP:
+`block_c4_build`, `menu_controls_setup`, `menu_gears_setup`, `race_start_setup`, `ticker_screen_show` and
+`intro_screen`. All were already verified on JP. EU has none.
+
+**The movie (`jp/shop_ring.txt`).** With the text right, `shop_item_text` and `shop_item_picture` still
+failed the 100-return flag rule. The JP movies open an item about 34 times: `explore_shop` does not reach
+the item view on JP (its random segments go elsewhere, also without the USA's Down at 3210). The USA's
+`explore_shop` opens 309. From step 13400, past its two rows (12586, 13086), `jp/shop_ring` now
+presses Left x5, Right x5 over the Engine list 26 times, one press each 40 steps. It runs for 24100
+steps. The `ring` job (`verify_all.sh`) also compares `shop_item_text`, `shop_item_picture` and
+`shop_item_slide_list` (alone: 266 entries, 110 returns). On EU these rows are run by the USA
+`shop_ring`, which opens an item 6 times. They pass there, and the merge pools them with
+`explore_shop`'s returns.
+
+**The JP run.** 852 verified, 54 failed, 23 unreached (jp-10: 847). It gains `shop_item_text`,
+`shop_item_picture`, `shop_item_slide_list`, `shop_item_slide_list_in` and `shop_item_down`, and
+loses none. EU was not run again: its code path did not change, and its `ring` job passes the added
+rows. Still open in the JP shop:
+- `shop_item_up` (8 of 18 paths), `shop_item_affordable` and `shop_item_redraw` (flags);
+- `shop_buy_list1` to `5` (a few paths each);
+- `shop_item_view_g`, `shop_item_icon_0`, `shop_item_icon_10` and `shop_item_panel_0` (unreached).
+
 ## The other releases, batch 8: the JP mode 1, two-player and lost-championship movies, two EU ones (jp-10, 2026-12-07)
 
 **Why.** After jp-9 the JP and EU slices were set against the USA ones (`TG3000_KEEP`). Several JP slices
