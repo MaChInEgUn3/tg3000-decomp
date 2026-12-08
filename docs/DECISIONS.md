@@ -6409,6 +6409,72 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 8: the JP mode 1, two-player and lost-championship movies, two EU ones (jp-10, 2026-12-07)
+
+**Why.** After jp-9 the JP and EU slices were set against the USA ones (`TG3000_KEEP`). Several JP slices
+reached none of their USA rows: `trace`, `tquit` and `mode1` (the JP menus desync the USA movies), and
+`lost` on both releases. These rows were still open on JP: `mode1_pause` (88 of 100 paths),
+`qualify_failed_screen` (unreached) and the post-race shop's item rows. On EU, `mode1_pause` (79 of 100)
+and `qualify_failed_screen` (unreached) were open. No C or adapter change: the release movies, one
+changed, and a harness fix to the rerun step (below).
+
+**The movies (`tools/bench/movies/jp/`, `eu/`):**
+- **`jp/demo_mode1`.** Left alone, the JP title does not reach mode 1 within 40,000 steps. After
+  `explore_menu`'s inputs (to step 6999), mode 1 runs from step 7046, and a Start at 9411 pauses it
+  (`mode1_pause`). Run for 9471 steps with the firmware, fuzz base at step 9401. It reaches 353 live rows
+  (the USA movie on JP, 221), and loses none that no other JP slice reaches.
+- **`jp/two_race`, `jp/two_quit`.** The USA movies without the Down at 3270 (2 PLAYERS is third in the
+  JP championship menu, as in `jp/two_players`). Pad 2 pauses at 16501; `two_quit` quits at 16600.
+  - Alone they pass `mode1_pause` live (88 and 79 of 100 paths, as the USA two).
+  - The shop's item view after the race (JP `$80:8F58`) is not reached. Both players end DID NOT FINISH,
+    also with pad 1 re-recorded by the autopilot from 11000. So the post-race shop rows stay open on JP.
+- **`eu/two_race`.** With the USA pad-1 lines both players end DID NOT FINISH on EU. Pad 1 was
+  re-recorded by the autopilot from 11000 with the firmware.
+  - `--record` writes pad 1 only, so pad 2's lines were put back by hand. The first replay, without them,
+    stayed on pad 2's NAME/CONTROL/SPEED/START screen.
+  - Pad 2 pauses at 16503 and resumes. The race is left at 19249, and the item view runs from 20676. It
+    runs for 21200 steps.
+- **`jp/race_lost`, `eu/race_lost`: the lost championship.** The USA movie reaches
+  `qualify_failed_screen` by finishing out of the first five on system 1's last track. Its password is
+  typed the same on both releases (the JP typed line only draws 6 like a G).
+  - On JP, at duty 7 the player qualifies.
+  - At lower duties (with the firmware), 5 and 6 still qualify. At 2 to 4 the time runs out ("RACE
+    OVER", DID NOT FINISH) and the game goes back to the title without that screen.
+  - What works: no input from the race's start to step 7400 (JP) or 7350 (EU), the car standing, then the
+    autopilot at duty 7. Recorded without the firmware, as the `lost` job runs; a recording made with the
+    firmware did not reach the screen without it.
+  - On EU, without the firmware, standing to 7450, 7550, 7700 or 7850 missed it. With it, 7400
+    qualified and 7900 ran out of time.
+  - The screen runs from step 19845 (JP) and 20786 (EU). Alone, each passes `qualify_failed_screen` (62
+    of 62 paths).
+
+**What the first runs with these movies lost, one row each:**
+- **JP `menu_submenu_chosen` (2 of 4 paths).** Its exit way (`$8A:B66C`, an item that leaves the
+  submenu) came only from the USA `two_race` on JP. That run strayed into OPTIONS and left it by EXIT at
+  steps 4551, 6700 and 10801.
+  - `jp/explore_options` leaves the same way (steps 3601 and 3841), but on entries the difftest does not
+    compare. It compares the first 32 entries, then one in 3 (`SAMPLE_STRIDE`).
+  - Its EXIT is now 2 steps later (A at 3602), and the slice passes 4 of 4. A change to a movie that
+    already existed, so this batch takes the full gate.
+- **EU `mode1_view2_sprites` (572 of 573 paths).** `$82:D4AE`, the way out when an object's handler
+  returns carry set (`jmp $D7D3`), ran only in the USA `two_race` on EU, a race that strayed (both players
+  DID NOT FINISH). That race's objects are not reproduced on purpose. The EU movie keeps the four rows it
+  gains and records this one path as open.
+
+**`tools/rerun_hidden.py` read the USA table on every release.** The rows it reruns are those the merge
+failed, and it took them from `map/verified.txt` even on a JP or EU run. So a row failed only on that
+release was never rerun. It now reads `TG3000_VERIFIED`; `verify_all.sh` passes it, and its queue size,
+`TG3000_JOBS`. The reruns now run at most that many at once (they all started together before).
+
+**The release runs.** Both exit 4, because rows fail. The `opt` slice was then rerun alone with the moved
+EXIT, and the kept slices were merged again with the fixed rerun step (as `verify_all.sh`'s last steps).
+- **JP:** 847 verified (from 843), 59 failed, 23 unreached. None was lost. Gained: `qualify_failed_screen`,
+  `mode1_pause`, `nmi_prologue`, and `shop_panel_frame` (from the fixed rerun step).
+- **EU:** 907 verified (from 903), 11 failed, 13 unreached. Gained: `qualify_failed_screen`, `mode1_pause`,
+  `mode1_hud_draw`, `nmi_mode1_full` and `mode1_road_project2_view2`. Lost: `mode1_view2_sprites` (above).
+- **Still open on JP:** the post-race shop's item rows (`shop_item_text`, `shop_item_picture` and the
+  rest that only `trace` reaches on the USA ROM).
+
 ## The other releases, batch 7: the two JP rows jp-8 lost, a flag model's read, the JP ring movie (jp-9, 2026-12-07)
 
 **Why.** jp-8's JP run lost two rows that jp-7 verified, `mode1_frame_rest` and `mode1_frame_head`. Both

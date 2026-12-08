@@ -58,7 +58,7 @@
 8081C8 video_load_screen_long src/video_dma.c 9dc0809d114abb46 16 500 2/2 verified live-flags:NVZC replayed:0
 8ABAF6 fade_in_start src/title.c 4028829a7592c174 1 500 5/5 verified live-flags:NVZC replayed:0
 8AA05B hdma_window_tables_init src/title.c 4028829a7592c174 1 500 33/33 verified live-flags:NVZC replayed:0
-8595C7 mode1_hud_draw src/race_frame.c 98dae65ef1836110 605 500 486/489 failed live-flags:- replayed:0
+8595C7 mode1_hud_draw src/race_frame.c 98dae65ef1836110 613 500 488/489 failed live-flags:- replayed:0
 858814 race_hud_draw src/race_frame.c 98dae65ef1836110 4000 500 274/274 verified live-flags:- replayed:0
 8587BA irq_race_band src/race_frame.c 98dae65ef1836110 4000 0 42/42 verified live-flags:NVZC replayed:0
 838A26 irq_vs_band src/race_frame.c 98dae65ef1836110 4000 0 44/44 verified live-flags:NVZC replayed:0
@@ -97,11 +97,11 @@
 80FC02 nmi_target_80FBD1 src/frame.c 7a53228e6b1cc664 343 500 2/2 verified live-flags:VZC replayed:0
 80FC45 nmi_target_80FC14 src/frame.c 7a53228e6b1cc664 248 500 2/2 verified live-flags:ZC replayed:0
 80FC90 nmi_target_80FC5F src/frame.c 7a53228e6b1cc664 477 500 14/14 verified live-flags:VZC replayed:0
-80E2BB nmi_target_80E28C src/frame.c 7a53228e6b1cc664 685 0 130/130 verified live-flags:Z replayed:0
+80E2BB nmi_target_80E28C src/frame.c 7a53228e6b1cc664 685 0 130/130 verified live-flags:VZ replayed:0
 80D7B3 nmi_target_80D784 src/frame.c 7a53228e6b1cc664 5 500 61/61 verified live-flags:NVZC replayed:0
 8583CE nmi_race_full src/race_frame.c 98dae65ef1836110 4000 500 382/382 verified live-flags:NVZC replayed:0
 839777 nmi_vs_full src/race_frame.c 98dae65ef1836110 1128 500 377/377 verified live-flags:NVZC replayed:0
-858B49 nmi_mode1_full src/race_frame.c 98dae65ef1836110 1 253 497/557 failed live-flags:NVZC replayed:0
+858B49 nmi_mode1_full src/race_frame.c 98dae65ef1836110 2771 253 556/557 failed live-flags:NVZC replayed:0
 858B05 nmi_mode1_tail src/frame.c 7a53228e6b1cc664 4000 500 31/31 verified live-flags:NVZC replayed:0
 85838A nmi_race_tail src/frame.c 7a53228e6b1cc664 4000 500 31/31 verified live-flags:NVZC replayed:0
 80E1A4 nmi_target_80E175 src/frame.c 7a53228e6b1cc664 68 500 134/134 verified live-flags:NVZC replayed:0
@@ -237,7 +237,7 @@
 8292BA vs_race_load src/vs.c 0ffd9e66f081130b 0 0 36/36 verified live-flags:VC replayed:1
 8AA6B2 vs_names_absent src/vs.c 0ffd9e66f081130b 1 500 21/21 verified live-flags:NVZC replayed:0
 8AB189 password_hdma_off src/password.c 757fac756ff5a135 1 0 4/4 verified live-flags:NVZC replayed:0
-829642 vs_race_end src/vs.c 0ffd9e66f081130b 2 500 9/9 verified live-flags:NVZC replayed:0
+829642 vs_race_end src/vs.c 0ffd9e66f081130b 1 500 9/9 verified live-flags:NVZC replayed:0
 8294B2 vs_race_frame_body src/vs.c 0ffd9e66f081130b 0 0 96/96 verified live-flags:- replayed:24
 8295E8 vs_race_frame_tail src/vs.c 0ffd9e66f081130b 838 0 20/20 verified live-flags:- replayed:0
 829456 vs_race_start src/vs.c 0ffd9e66f081130b 1 0 33/33 verified live-flags:VC replayed:0
@@ -263,7 +263,7 @@
 80C084 champ_slide_step src/menus.c 94d0b0bd6786b1e1 8 0 27/27 verified live-flags:- replayed:0
 80C0BE champ_clear_panels src/menus.c 94d0b0bd6786b1e1 1 0 69/69 verified live-flags:V replayed:0
 80C16C champ_noise src/menus.c 94d0b0bd6786b1e1 7 0 89/89 verified live-flags:V replayed:0
-80C255 champ_noise_panels src/menus.c 94d0b0bd6786b1e1 8 0 21/21 verified live-flags:VC replayed:0
+80C255 champ_noise_panels src/menus.c 94d0b0bd6786b1e1 8 0 21/21 verified live-flags:- replayed:0
 80C289 champ_menu_ready src/menus.c 94d0b0bd6786b1e1 1 0 33/33 verified live-flags:- replayed:0
 80D697 race_start_end src/race.c 9e68d0594bcd25ac 1 0 23/23 verified live-flags:NVZC replayed:0
 80D4A4 race_start_frame_draw src/race.c 9e68d0594bcd25ac 481 0 207/207 verified live-flags:- replayed:0
@@ -277,7 +277,7 @@
 80CF65 menu_gears_lines src/menus.c 94d0b0bd6786b1e1 6 0 11/11 verified live-flags:- replayed:0
 80CF7B menu_gears_panel src/menus.c 94d0b0bd6786b1e1 6 0 11/11 verified live-flags:- replayed:0
 80CF92 menu_gears_setup src/menus.c 94d0b0bd6786b1e1 5 0 47/47 verified live-flags:V replayed:0
-80D00E menu_gears_frame src/menus.c 94d0b0bd6786b1e1 96 0 24/24 verified live-flags:NVZC replayed:0
+80D00E menu_gears_frame src/menus.c 94d0b0bd6786b1e1 96 0 24/24 verified live-flags:- replayed:0
 80C703 name_entry_open src/menus.c 94d0b0bd6786b1e1 0 0 29/29 verified live-flags:VC replayed:2
 80C746 name_entry_lines src/menus.c 94d0b0bd6786b1e1 2 0 10/10 verified live-flags:- replayed:0
 80C75A name_entry_setup src/menus.c 94d0b0bd6786b1e1 2 0 54/54 verified live-flags:V replayed:0
@@ -324,13 +324,13 @@
 8A80C8 title_screen_show src/title.c 4028829a7592c174 4 0 41/41 verified live-flags:NVZC replayed:0
 8A95EB results_screen_show src/menus.c 94d0b0bd6786b1e1 3 0 49/49 verified live-flags:NVZC replayed:0
 80BCC3 irq_menu_frame src/frame.c 7a53228e6b1cc664 2249 0 135/135 verified live-flags:- replayed:0
-808807 nmi_prologue src/frame.c 7a53228e6b1cc664 4000 500 131/131 failed live-flags:V replayed:0
+808807 nmi_prologue src/frame.c 7a53228e6b1cc664 4000 500 131/131 verified live-flags:- replayed:0
 839721 nmi_vs_prologue src/frame.c 7a53228e6b1cc664 1128 500 11/11 verified live-flags:- replayed:0
 858AF2 nmi_mode1_prologue src/frame.c 7a53228e6b1cc664 4000 500 11/11 verified live-flags:- replayed:0
 858377 nmi_race_prologue src/frame.c 7a53228e6b1cc664 4000 500 11/11 verified live-flags:- replayed:0
 808934 nmi_tail src/frame.c 7a53228e6b1cc664 4000 500 13/13 verified live-flags:NVZC replayed:0
 838623 nmi_race_wrapper src/frame.c 7a53228e6b1cc664 1 500 21/21 verified live-flags:NVZC replayed:0
-80E426 irq_split_top src/frame.c 7a53228e6b1cc664 686 0 62/62 verified live-flags:ZC replayed:0
+80E426 irq_split_top src/frame.c 7a53228e6b1cc664 686 0 62/62 verified live-flags:VZC replayed:0
 80E4B9 irq_split_bottom src/frame.c 7a53228e6b1cc664 678 0 29/29 verified live-flags:VZ replayed:0
 8595BD irq_ack_only src/frame.c 7a53228e6b1cc664 12 500 7/7 verified live-flags:NVZC replayed:0
 85BC20 scroll_tables_build src/scroll_tables.c cf645498a88213b5 4000 500 313/313 verified live-flags:V replayed:0
@@ -430,7 +430,7 @@
 808373 wait_frames src/frame.c 7a53228e6b1cc664 3159 0 5/5 verified live-flags:VC replayed:0
 80FCAE game_credits src/boot.c 69fd78eca73a5971 1 0 2/2 verified live-flags:NVZC replayed:0
 84A4D4 sound_load_waiting src/ending.c 8902987605fbc8e4 2 0 9/9 verified live-flags:NVZC replayed:0
-8AC381 qualify_failed_screen src/menus.c 94d0b0bd6786b1e1 0 0 0/62 unreached live-flags:NVZC replayed:0
+8AC381 qualify_failed_screen src/menus.c 94d0b0bd6786b1e1 1 0 62/62 verified live-flags:NVZC replayed:0
 8AD6F5 ending_credits src/ending.c 8902987605fbc8e4 1 0 119/119 verified live-flags:NVZC replayed:0
 8AD3C5 ending_text_step src/ending.c 8902987605fbc8e4 340 0 34/34 failed live-flags:- replayed:0
 8ACF91 ending_script_choose src/ending.c 8902987605fbc8e4 0 367 17/17 failed live-flags:NVZC replayed:0
@@ -564,7 +564,7 @@
 80B115 shop_panel_clear src/shop.c 09f127447835f662 11 500 22/22 verified live-flags:NVZC replayed:0
 80B362 shop_list_locked src/shop.c 09f127447835f662 30 500 17/17 verified live-flags:C replayed:0
 80B33C shop_list_prev src/shop.c 09f127447835f662 44 500 8/8 verified live-flags:NVZC replayed:0
-80B34E shop_list_next src/shop.c 09f127447835f662 30 500 9/9 verified live-flags:NVZC replayed:0
+80B34E shop_list_next src/shop.c 09f127447835f662 30 500 9/9 verified live-flags:- replayed:0
 80DAFE star_layers_move src/stars.c 0c8a3d59c336c61f 59 500 14/14 verified live-flags:- replayed:0
 8ABAE7 fade_out_wait src/title.c 4028829a7592c174 1 0 6/6 verified live-flags:NVZC replayed:0
 8A9675 fade_out_on_confirm src/title.c 4028829a7592c174 231 500 11/11 verified live-flags:- replayed:0
@@ -623,7 +623,7 @@
 8A9F32 timer_0d7e_tick src/menus.c 94d0b0bd6786b1e1 303 500 17/17 verified live-flags:VC replayed:0
 8A9B85 text_line_put src/menus.c 94d0b0bd6786b1e1 4 500 20/20 verified live-flags:NVZC replayed:0
 82884B race_pause src/race.c 9e68d0594bcd25ac 25 0 76/76 verified live-flags:NVZC replayed:0
-80B152 shop_panel_frame src/shop.c 09f127447835f662 125 0 131/159 failed live-flags:- replayed:0
+80B152 shop_panel_frame src/shop.c 09f127447835f662 158 0 159/159 verified live-flags:- replayed:0
 828911 text_centred_line_at src/text.c 74ba70c2a4c26829 119 500 9/9 verified live-flags:- replayed:0
 8AC35D money_skip_bonus src/menus.c 94d0b0bd6786b1e1 25 500 15/15 verified live-flags:V replayed:0
 82B18B text_centred_line src/text.c 74ba70c2a4c26829 95 500 81/81 verified live-flags:- replayed:0
@@ -669,7 +669,7 @@
 82EBE8 track_event2_tail src/road.c 6a313ff686265205 4 500 17/17 verified live-flags:NVZC replayed:0
 8A824B title_sprites_place src/title.c 4028829a7592c174 284 500 31/31 verified live-flags:- replayed:0
 8A867C rotation_from_angle src/title.c 4028829a7592c174 284 500 15/15 verified live-flags:- replayed:0
-829BC9 race_message_request_0233 src/race.c 9e68d0594bcd25ac 55 500 16/16 verified live-flags:- replayed:0
+829BC9 race_message_request_0233 src/race.c 9e68d0594bcd25ac 55 500 16/16 verified live-flags:NVZC replayed:0
 829BE5 race_message_request_02e6 src/race.c 9e68d0594bcd25ac 48 500 16/16 verified live-flags:- replayed:0
 829C01 race_message_request_0295 src/race.c 9e68d0594bcd25ac 2 500 16/16 verified live-flags:NVZC replayed:0
 829C1D race_message_request_0348 src/race.c 9e68d0594bcd25ac 2 500 16/16 verified live-flags:NVZC replayed:0
@@ -808,7 +808,7 @@
 828C50 mode1_frame_rest src/mode1.c d036a5d5347ed0cf 576 500 20/20 verified live-flags:- replayed:0
 828C92 mode1_frame_rest2 src/mode1.c d036a5d5347ed0cf 1632 500 75/75 verified live-flags:- replayed:10
 828D64 mode1_end src/mode1.c d036a5d5347ed0cf 1 0 8/8 verified live-flags:NVZC replayed:0
-828E33 mode1_pause src/mode1.c d036a5d5347ed0cf 15 0 88/100 failed live-flags:NVZC replayed:0
+828E33 mode1_pause src/mode1.c d036a5d5347ed0cf 15 0 100/100 verified live-flags:NVZC replayed:0
 82DFAC mode1_road_rows_build_call src/mode1.c d036a5d5347ed0cf 775 0 3/3 failed live-flags:- replayed:4
 82EC35 mode1_road_shift_frame_call src/mode1.c d036a5d5347ed0cf 466 500 3/3 verified live-flags:- replayed:0
 82B2E0 mode1_hud_digits src/mode1.c d036a5d5347ed0cf 294 500 224/224 verified live-flags:- replayed:2
@@ -843,7 +843,7 @@
 82C7C4 vs_sprites_view3 src/vs.c 0ffd9e66f081130b 14 0 322/322 verified live-flags:- replayed:24
 82CBDE object_sprites_stream src/race.c 9e68d0594bcd25ac 4000 0 566/566 verified live-flags:- replayed:22
 82CCD1 mode1_view1_sprites src/misc.c 58432f07d67804ec 0 0 90/94 failed live-flags:- replayed:1
-82D2D6 mode1_view2_sprites src/mode1.c d036a5d5347ed0cf 0 0 487/573 failed live-flags:- replayed:3
+82D2D6 mode1_view2_sprites src/mode1.c d036a5d5347ed0cf 0 0 512/573 failed live-flags:- replayed:3
 82D271 car_sprite_head src/race.c 9e68d0594bcd25ac 4000 0 41/41 verified live-flags:- replayed:0
 82D86D car_sprite_head2 src/race.c 9e68d0594bcd25ac 1025 0 39/39 verified live-flags:- replayed:0
 82DB07 object_sprite_raised src/misc.c 58432f07d67804ec 1157 0 35/35 verified live-flags:C replayed:0
@@ -923,8 +923,8 @@
 80F57A upload_slice_13 src/video_dma.c 9dc0809d114abb46 1 500 20/20 verified live-flags:NVZC replayed:0
 80F586 upload_slice_14 src/video_dma.c 9dc0809d114abb46 1 500 20/20 verified live-flags:NVZC replayed:0
 80F592 upload_slice_15 src/video_dma.c 9dc0809d114abb46 1 500 20/20 verified live-flags:NVZC replayed:0
-8ABE32 password_show src/password.c 757fac756ff5a135 1 0 79/79 verified live-flags:NVZC replayed:0
-8AB229 password_entry src/password.c 757fac756ff5a135 1 0 88/88 failed live-flags:NVZC replayed:0
-82878A race_debug_select src/menus.c 94d0b0bd6786b1e1 0 0 0/72 unreached live-flags:NVZC replayed:0
 828D78 mode1_debug_select src/mode1.c d036a5d5347ed0cf 0 0 0/70 unreached live-flags:NVZC replayed:0
+8AB229 password_entry src/password.c 757fac756ff5a135 1 0 88/88 failed live-flags:NVZC replayed:0
+8ABE32 password_show src/password.c 757fac756ff5a135 1 0 79/79 verified live-flags:NVZC replayed:0
+82878A race_debug_select src/menus.c 94d0b0bd6786b1e1 0 0 0/72 unreached live-flags:NVZC replayed:0
 8AA637 vs_screen_loop src/vs.c 0ffd9e66f081130b 1 0 37/37 verified live-flags:NVZC replayed:0

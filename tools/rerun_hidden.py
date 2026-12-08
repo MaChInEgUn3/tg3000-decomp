@@ -9,17 +9,19 @@ interrupt handlers is not sampled there ("N entries inside interrupt handlers a 
 sample recorded (not sampled)" in the slice's log). Which rows share a slice moves whenever
 a row is added, so such a row can lose the only entries that reach some of its paths.
 
-For every row the merge failed (map/verified.txt) with no hard failure on any movie (hard:0
-in every movie's results), and for every movie whose log reports hidden entries for it, the
-row runs again alone over that movie (one process each: rows run together can hide each
-other) and its line replaces the one in that movie's results file (replaced, not added: the
-same returns must not count twice toward the 100-watched flag rule). verify_all.sh then
-merges again. Prints the rows rerun; exits 0 whether or not any was.
+For every row the merge failed (map/verified.txt; another release's TG3000_VERIFIED, jp-10)
+with no hard failure on any movie (hard:0 in every movie's results), and for every movie whose
+log reports hidden entries for it, the row runs again alone over that movie (one process each:
+rows run together can hide each other; at most TG3000_JOBS at once) and its line replaces the
+one in that movie's results file (replaced, not added: the same returns must not count twice
+toward the 100-watched flag rule). verify_all.sh then merges again. Prints the rows rerun;
+exits 0 whether or not any was.
 """
 import os
 import re
 import subprocess
 import sys
+import time
 
 # result file stem, log glob prefix, movie, frames (None: from the movie's header)
 MOVIES = [
@@ -91,7 +93,8 @@ def hidden_rows(tmp, prefix):
 def main():
     tmp, rom = sys.argv[1], sys.argv[2]
     failed = []
-    for line in open("map/verified.txt"):
+    # (jp-10: on another release, its own table: TG3000_VERIFIED, as verify_all.sh writes it)
+    for line in open(os.environ.get("TG3000_VERIFIED") or "map/verified.txt"):
         parts = line.split()
         if not line.startswith("#") and len(parts) > 7 and parts[7] == "failed":
             failed.append(parts[1])
@@ -107,7 +110,11 @@ def main():
             if name in results[stem] and name in hidden_rows(tmp, prefix):
                 jobs.append((name, stem, movie, frames or frames_of(movie)))
     procs = []
+    # (jp-10: at most TG3000_JOBS at once, as verify_all.sh's queue; unset, all at once)
+    cap = int(os.environ.get("TG3000_JOBS") or 0)
     for name, stem, movie, frames in jobs:
+        while cap > 0 and sum(p.poll() is None for _, _, _, p in procs) >= cap:
+            time.sleep(1)
         out = os.path.join(tmp, "rerun-%s-%s.txt" % (stem, name))
         log = open(os.path.join(tmp, "rerun-%s-%s.log" % (stem, name)), "w")
         cmd = (["build/bench/bench", rom, str(frames), "--movie", movie_path(movie)]

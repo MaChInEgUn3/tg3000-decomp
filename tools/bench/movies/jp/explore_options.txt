@@ -1,5 +1,7 @@
 # jp-8: explore_options.txt for the Japanese ROM: its championship menu lists OPTIONS fourth, so Down x3 before
 # the A at 3300 and every later input 90 steps later (the menus wait for input).
+# jp-10: the options' EXIT 2 steps later (A at 3602): menu_submenu_chosen's exit way ($8A:B66C) then falls on a
+# compared entry (one in 3 after the first 32, difftest.c's SAMPLE_STRIDE); at 3600 it fell between them.
 # The options submenu (explore-7): code_infodata.txt's way to the main menu and CHAMPIONSHIP
 # (A at 3160), then OPTIONS (A at 3210): DIFFICULTY three times (back where it was), MUSIC
 # twice (off and on again), EXIT; back in the championship's menu, EXIT (Down x5, A); at the
@@ -123,8 +125,8 @@
 3546 .
 3570 D
 3576 .
-3600 A
-3606 .
+3602 A
+3608 .
 3690 D
 3696 .
 3720 D
