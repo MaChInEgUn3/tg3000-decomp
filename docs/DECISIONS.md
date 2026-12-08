@@ -6409,6 +6409,45 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 13: a stale interrupt owner, the password check's V (jp-15, harness-42, 2026-12-08)
+
+**Why.** Two rows failed for reasons in the bench, not in the C (batch 12's notes).
+
+**harness-42 (`tools/bench/difftest.c`).** When a sample ends, the samples still open inside it are
+abandoned (they left without returning). The interrupt recorder's owner was not dropped with them, unlike
+every other abandon path. Two things went wrong:
+- the next sample opened at that depth took the dead sample's recording as its own;
+- while the dead owner held the recorder, no waiting row could start a sample.
+
+On EU's `two_players` slice at step 4625, `oam_high_table`'s sample sat at the slot of an abandoned waiting
+sample (owner 2). It compared against the other routine's interrupts and failed (13 WRAM bytes,
+D+`$6C`/`$6E` swapped). Now `if(irqOwner > k) irqOwner = -1` runs with the abandon, and the slice's live
+samples pass, 2063 of 2063.
+
+**`password_entry_check`'s adapter (`tools/bench/routines.c`).** On the code-search side, V is the
+last checksum add's (`password_checksum_add`: `ADC $0DCA` into D+`$92`; nothing after it sets V). By the
+time the adapter looks, D+`$92` is masked. So the adapter:
+1. runs the decode again (it rebuilds the same bits and sum from the typed text);
+2. computes V from the sum and the last word added;
+3. runs the check again (its mask and D+`$42`, as the first time).
+
+The JP INFODATA slice's V mismatch is gone. The USA result is unchanged; its V had matched by chance.
+
+**Runs.** JP: 889 verified, 25 failed, 15 unreached (jp-14: 888); it gains `password_entry_check`. EU: 908
+verified, 10 failed, 13 unreached (907); it gains `oam_high_table`. Neither loses a row. USA: the gate's
+full run.
+
+**Found on the way (SubQ, read from the listing; to try on the bench):**
+- **The title's demo kind** is not a table or a counter. When the menu's idle timer `$0D7E` runs out
+  (`$8A:9F76`), the code does `$03DC = $2000 | (rng_next_8a_2 & 3)`, with 3 taken as 2. Pick 1 is mode 1.
+  The JP title never drew 1 on `jp/race1.txt`'s timing. A button press that resets the timer (any menu
+  move) shifts the draw, which is the way to try for a JP mode 1 demo (`race1_demos`, `demo_mode1`).
+- **The JP-unreached track events** (`track_event_*`, `track_event2_*`, `car_object_stop`) and
+  `mode1_road_shift_settle2` are mode 1's (map-fw-19). The USA reaches them only in the title's mode 1
+  demos (`mode1`, `r1d` jobs).
+
+**Check:** the JP and EU full runs, and the USA gate.
+
 ## The other releases, batch 12: JP debug-select and track-28 movies (jp-14, 2026-12-08)
 
 **Why.** Four JP rows had no JP movie for their way in. Three needed new movies:

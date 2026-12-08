@@ -2573,6 +2573,9 @@ void difftest_on_insn(Cpu* cpu) {
     if(left) smp->leftCaller = true;
     if(ended || left || (cpu->pc == smp->retPc && cpu->k == smp->retBank && cpu->sp == smp->retSp)) {
       for(int j = depth - 1; j > k; j--) stats[samples[j].idx].abandoned++;  // left without returning
+      // harness-42: an abandoned owner's recording is dropped with it (as the other abandons do); left, the
+      // next sample in its slot took it as its own (and no waiting row could start a sample meanwhile)
+      if(irqOwner > k) irqOwner = -1;
       depth = k + 1;
       finishSample(k, cpu);
       if(k == 0 || (table[samples[k - 1].idx].endAt != pc && table[samples[k - 1].idx].endAt2 != pc)) break;

@@ -9769,6 +9769,13 @@ static void call_password_entry_check(const Regs* in, Regs* out) {
     out->v = false;
   } else {
     out->c = true;
+    // jp-15: V is the last checksum add's (password_checksum_add: ADC $0DCA into D+$92; nothing after it
+    // sets V). D+$92 is masked by then, so the decode runs again for the sum (it rebuilds the same
+    // bits and sum from the typed text), then the check again (its mask and D+$42, as the first time).
+    password_decode();
+    const uint16_t sum = rd16(DP + 0x92), last = rd16(0x0DCA), prev = (uint16_t)(sum - last);
+    out->v = (~(prev ^ last) & (prev ^ sum) & 0x8000) != 0;
+    (void)password_checksum_ok();
   }
 }
 // the typed text (the password alphabet, a vowel now and then), its count (full or empty one
