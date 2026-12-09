@@ -6409,6 +6409,50 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 15: two C fixes from the JP title's fuzz cases (jp-17, 2026-12-09)
+
+**Why.** Three JP rows still failed after batch 14 on fuzz cases, not on live samples:
+- `nmi_mode1_full`: fuzz 253 of 500 on `r1d`, `menu` and `trace`;
+- `race_cars_frame`: fuzz 0 of 500 on `r1d`.
+
+On the JP ROM, those jobs take their fuzz base where neither routine runs (`r1d`'s step 32600 is in the
+title's VS demo there, not in mode 1 as on the USA ROM). The cases are still states the routines can be
+given, and the C must match the original on them. The USA ROM shows the same failure from a VS-demo base
+(`race1_demos.txt`, base 20197: `race_cars_frame` fuzz 0 of 100), so both are C bugs, not JP ones.
+
+**The views' scroll words (`src/race_frame.c`).** `race_view_scrolls`, `vs_view_scrolls` and
+`mode1_view_scrolls` store through the data bank (`sta $1536,x` and the like; DB is $83 or $85, a bank of
+$80-$BF). An index (`$00E2`) that takes the address to $2000 or past it leaves work RAM: the write reaches
+registers or nothing. The C wrote work RAM: with `$00E2` near $2F00, it wrote $4436, $4446, $4456 and
+$4466, which the original leaves alone. Now the stores go through `view_wr16`, which drops them there,
+and past $FFFF carries into the next bank as the CPU's indexing does.
+
+**The cars' order links (`src/race.c`, `cars_order_link`).** The original writes each car's "behind"
+(+$1A) and "ahead" (+$18) links from the 20th car of the order down to the 1st ($81:E816, and again at
+$81:F1C6). The C wrote them from the 1st up. The order does not matter while the 20 entries are distinct.
+The VS race's list holds its four cars, then the end record 16 times, and there the last write to the end
+record stays: the original leaves the 5th entry's links, the C left the 20th's (car 4's record: $FBA1
+and $FBA3, and its place across the road, $FB8F, downstream). Found by SubQ from the listing; checked
+against the bytes and on the bench.
+
+**`tm1`'s list** gains `race_cars_frame`, `sprite_bar_put` and `nmi_mode1_full`. They pass there:
+- `race_cars_frame`: 924 of 924 paths;
+- `sprite_bar_put`: 65 of 65 paths;
+- `nmi_mode1_full`: the mode 1 paths the other JP jobs do not reach.
+
+**Runs.** JP: 901 verified, 21 failed, 7 unreached (was 900/22/7): `nmi_mode1_full` is verified
+(557 of 557 paths, fuzz 500 of 500 on every job). EU: unchanged, 908 verified, 10 failed, 13 unreached.
+No row lost on either.
+
+**Still open (JP).**
+- `race_cars_frame`: the `mode1` job (`demo_mode1.txt`, the title left alone) loses 31 fuzz cases (the other 469 pass). The
+  original does not return from them within the cap of 4,000,000 instructions (they count as abandoned).
+  EU's `main4` slice (the 60k movie) shows the same on its base: 49. Not yet looked into.
+- `sprite_bar_put`: `shop1` loses one replay (not a road on an unknown rounding: to be looked into).
+- `mode1_first_frame`: lagged failures only (batch 14).
+
+**Check:** the JP and EU full runs, and the USA gate.
+
 ## The other releases, batch 14: the JP title's mode 1 demo (jp-16, 2026-12-09)
 
 **Why.** The JP rows that only mode 1 reaches (`track_event_*`, `track_event2_*`, `car_object_stop`,

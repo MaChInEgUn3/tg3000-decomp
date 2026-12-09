@@ -2278,7 +2278,10 @@ static void cars_order_set(int i, uint16_t car) { wr16(ORDER_LIST + 2 * (uint32_
 
 // +$1A the car behind, +$18 the car ahead (round)
 static void cars_order_link(void) {
-  for(int i = 0; i < 20; i++) {
+  // jp-17: in the original's order, the 20th first, then the 19th down to the 2nd, the 1st last
+  // ($81:E816). When a car is in the order twice (the VS race's list: its four cars, then the
+  // end record 16 times), its last write is the one that stays.
+  for(int i = 19; i >= 0; i--) {
     const uint32_t x = cars_order(i);
     wr16(0xFACF + x, cars_order((i + 19) % 20));
     wr16(0xFACD + x, cars_order((i + 1) % 20));

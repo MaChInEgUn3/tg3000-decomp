@@ -58,6 +58,15 @@ bool race_upload_queue_drain(void) {
 // TG3000_ROUTINE($83:96D1) race_upload_queue_drain_long (long)
 bool race_upload_queue_drain_long(void) { return race_upload_queue_drain(); }
 
+// The views' words are stored through the data bank (`sta $1536,x`; DB is $83 or $85 here, a bank
+// of $80-$BF): an index that takes the address to $2000 or past it leaves work RAM, and the write
+// reaches registers or nothing, which the C drops (jp-17: the fuzz cases' $00E2 near $2F00 on the
+// JP title, $4436 and on). Past $FFFF it carries into the next bank, as the CPU's indexing does.
+static void view_wr16(uint32_t adr, uint16_t val) {
+  bus_wr8(0x830000 + adr, (uint8_t)val);
+  bus_wr8(0x830000 + adr + 1, (uint8_t)(val >> 8));
+}
+
 // TG3000_ROUTINE($83:8989) race_view_scrolls
 //
 // Unless the game is paused ($0026 bit 4), adds the signed word $01CC to the 24-bit value
@@ -72,9 +81,9 @@ void race_view_scrolls(void) {
     wr8(0x00D6, (uint8_t)(rd8(0x00D6) + ((step & 0x8000) ? 0xFF : 0x00) + (sum >> 16)));
   }
   uint16_t pos = rd16(0x00D5);
-  wr16((uint16_t)(0x1536 + x), (uint16_t)(pos + 0x3C));
-  wr16((uint16_t)(0x1556 + x), (uint16_t)(pos + 0x3C));
-  if(rd16(0x1F32) & 0x8000) wr16((uint16_t)(0x1536 + x), (uint16_t)(pos - (pos >> 3)));
+  view_wr16(0x1536 + (uint32_t)x, (uint16_t)(pos + 0x3C));
+  view_wr16(0x1556 + (uint32_t)x, (uint16_t)(pos + 0x3C));
+  if(rd16(0x1F32) & 0x8000) view_wr16(0x1536 + (uint32_t)x, (uint16_t)(pos - (pos >> 3)));
 }
 
 // TG3000_ROUTINE($83:96D5) race_view_scrolls_long (long)
@@ -102,10 +111,10 @@ void vs_view_scrolls(void) {
     add24_signed(0x00DA, rd16(0x01D0));
     add24_signed(0x00DD, rd16(0x01D8));
   }
-  wr16((uint16_t)(0x1536 + x), (uint16_t)(rd16(0x00D5) + 0x3C));
-  wr16((uint16_t)(0x1546 + x), (uint16_t)(rd16(0x00D8) + 0x3C));
-  wr16((uint16_t)(0x1556 + x), (uint16_t)(rd16(0x00DB) - 0x4C));
-  wr16((uint16_t)(0x1566 + x), (uint16_t)(rd16(0x00DE) - 0x4C));
+  view_wr16(0x1536 + (uint32_t)x, (uint16_t)(rd16(0x00D5) + 0x3C));
+  view_wr16(0x1546 + (uint32_t)x, (uint16_t)(rd16(0x00D8) + 0x3C));
+  view_wr16(0x1556 + (uint32_t)x, (uint16_t)(rd16(0x00DB) - 0x4C));
+  view_wr16(0x1566 + (uint32_t)x, (uint16_t)(rd16(0x00DE) - 0x4C));
 }
 
 // TG3000_ROUTINE($83:8909) mode1_view_scrolls
@@ -122,14 +131,14 @@ void mode1_view_scrolls(void) {
     add24_signed(0x00D7, rd16(0x01D0));
   }
   const uint16_t first = (uint16_t)(rd16(0x00D5) + 0x3C), second = (uint16_t)(rd16(0x00D8) + 0x3C);
-  wr16((uint16_t)(0x1536 + x), first);
-  wr16((uint16_t)(0x1556 + x), first);
-  wr16((uint16_t)(0x1546 + x), second);
-  wr16((uint16_t)(0x1566 + x), second);
+  view_wr16(0x1536 + (uint32_t)x, first);
+  view_wr16(0x1556 + (uint32_t)x, first);
+  view_wr16(0x1546 + (uint32_t)x, second);
+  view_wr16(0x1566 + (uint32_t)x, second);
   if(rd16(0x1F32) & 0x8000) {  // (two-race-50, from its bytes; never run) as race_view_scrolls's, for both
     const uint16_t a = rd16(0x00D5), b = rd16(0x00D8);
-    wr16((uint16_t)(0x1536 + x), (uint16_t)(a - (a >> 3)));
-    wr16((uint16_t)(0x1546 + x), (uint16_t)(b - (b >> 3)));
+    view_wr16(0x1536 + (uint32_t)x, (uint16_t)(a - (a >> 3)));
+    view_wr16(0x1546 + (uint32_t)x, (uint16_t)(b - (b >> 3)));
   }
 }
 

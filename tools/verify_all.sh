@@ -148,7 +148,7 @@ if [ -n "$release" ] && [ -e "tools/bench/movies/$release/title_mode1.txt" ]; th
   tm1="tools/bench/movies/$release/title_mode1.txt"
   job tm1 "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$tm1")" --movie "$tm1" --dsp4-firmware "$firmware" \
     --fuzz-skip "$vsfuzzskip,vs_sprites_view1" \
-    --difftest-only track_event_20c7,track_event_2107,track_event_place_only,track_event2_20c7,track_event2_2107,track_event2_place_only,car_object_stop,mode1_road_shift_settle2,mode1_view1_sprites,mode1_road_project_view1,mode1_road_project_view2,mode1_first_frame,mode1_view_scrolls \
+    --difftest-only track_event_20c7,track_event_2107,track_event_place_only,track_event2_20c7,track_event2_2107,track_event2_place_only,car_object_stop,mode1_road_shift_settle2,mode1_view1_sprites,mode1_road_project_view1,mode1_road_project_view2,mode1_first_frame,mode1_view_scrolls,race_cars_frame,sprite_bar_put,nmi_mode1_full \
     --difftest "$tmp/tm1.txt" --fuzz 500 --fuzz-base-at "$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' "$tm1")"
   relfiles="$tmp/tm1.txt"
 fi
