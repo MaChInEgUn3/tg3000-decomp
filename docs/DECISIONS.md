@@ -6409,6 +6409,74 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 18: three European movies and shop_item_redraw's fuzz (jp-20, 2026-12-09)
+
+**Why.**
+- **EU's coverage.** Several EU rows failed or were unreached only on coverage. The USA movies that reach
+  them desync on the European ROM: `race_track17`, `explore_menu` and `explore_pw`.
+- **`shop_item_redraw`.** It failed on JP on lost fuzz cases: 3 on `pw`, 4 on `buy`.
+
+**`tools/bench/movies/eu/minimap_track17.txt` and the `t17r` job.**
+- **What it is.** `race_track17.txt`'s password part (steps before 6100), then the bench's autopilot
+  from 6100 (`--autopilot 6100 --record`) on the European ROM with the firmware.
+- **What it reaches.** Track 17's negative minimap flag runs: `minimap_car` 44 of 44 paths (the USA
+  movie on EU: 37).
+- **Tried first: as `eu/race_track17.txt`.** `object_sprites_stream` then fell to 557 of 566 paths. The
+  USA movie on EU still drives a long race in `t17o` (565 of 566), and this one reaches 532.
+- **So it is its own job.** `verify_all.sh` runs `t17r` (`minimap_car` only, no fuzz) when the release
+  has a `minimap_track17.txt`. `t17` and `t17o` keep `race_track17.txt`.
+
+**`tools/bench/movies/eu/explore_menu.txt`.**
+- **What it is.** The USA movie with D-pad presses on the NAME screen (steps 4467-4524, in place of idle
+  steps): Down x2, Right x4, Left, Right, Up, Down, Left.
+- **Why.** The USA explorer's presses miss the cursor moves on EU, among them Left on the bottom row's
+  wide cells ($80:C8B6-$80:C8C3).
+- **Result.** `name_entry_frame` 148 of 148 paths (was 131). The whole menu job's other rows are
+  unchanged.
+
+**`tools/bench/movies/eu/shop_tour.txt` and the `tour` job (`tools/verify_all.sh`).**
+- **What it is.** A copy of `jp/explore_pw.txt`: the USA password and way into the shop, then a fixed
+  tour of lists 1-9 (jp-8).
+- **What it reaches.** On EU the USA movie's `pw` job reaches 377 rows (USA: 515). The tour reaches the
+  shop's lists 7 and 8, part levels 9 and A, icons 7 and 8, the gauges, and the race after the shop.
+- **Tried first: the tour as `eu/explore_pw.txt`.** EU then lost four rows: `object_sprites_stream`
+  (566 to 557 paths) and `shop_buy_list1` to `3` (4 paths each). The USA movie's explorer inputs desync
+  on EU but still reach those paths.
+- **So the tour is its own job.** `verify_all.sh` runs `tour` (every row, 500 fuzz cases, the password
+  movie's fuzz skip) when the release has a `shop_tour.txt`, as it runs `tm1` for `title_mode1.txt`. Its
+  results pool with the others (`relfiles`). JP and USA have no `shop_tour.txt` and are unchanged.
+
+**`shop_item_redraw`'s fuzz (`fuzz_shop_item_redraw`, `tools/bench/routines.c`).**
+- **The lost cases** (traced on the scratch bench):
+  - `fuzz_shop_item_dispatch_view` draws D+$C4 as $0100 + $40 × (0-15);
+  - at $0180, `shop_item_icon_draw`'s `sta $01EE,y` ($80:A20E) writes over the lists' counts at
+    $036E/$036F;
+  - list 1's count becomes 0, and `shop_level_marks`'s row loop ($80:9EBE-$80:9EE5, `dec $24`/`bne`) runs
+    65,536 times;
+  - its stores at $0B01,x reach the stack ($1EFD at X = $13FC), and the return goes to garbage
+    ($80:0079, $49:408D, the I/O page).
+- **The game's value.** D+$C4 is $0500 at every live `shop_item_icon_draw`, on JP's `explore_pw` and
+  USA's `explore_pw` and `explore_shop`.
+- **The fix.** `fuzz_shop_item_redraw` replaces $0180 with $0500 after the dispatch view's draws. The
+  number of draws is unchanged, so the other fields keep their values.
+- **Not the cause.** SubQ's first reading named the car index (the lost cases drew D+$94 = $16-$1A,
+  while the game has 0 or $2F) and `oam_high_table`'s clear loop. With the car at 0 the same three cases
+  were still lost. The stack watcher found the writer above.
+- **Scratch-bench result.** Fuzz 500 of 500, 16 of 16 paths, 0 lost on JP's `pw` and `buy`, EU with
+  `jp/explore_pw`, and USA's `pw` and `buy`.
+
+**Runs.**
+- **JP:** 908 verified, 14 failed, 7 unreached (was 907/15/7). `shop_item_redraw` is verified: fuzz 500
+  of 500 on every job.
+- **EU:** 922 verified, 5 failed, 4 unreached (was 911/7/13), with the `tour` and `t17r` jobs.
+  - Verified: `minimap_car` (44 of 44), `name_entry_frame` (148 of 148), `shop_buy_list8`,
+    `shop_gauge_line`, `shop_gauge_lines`, `shop_item_icon_7`, `shop_item_icon_8`, `shop_item_view_i`,
+    `shop_item_view_j`, `shop_part_level_9` and `shop_part_level_a`.
+  - Of these, all but `minimap_car` and `name_entry_frame` were unreached before.
+- **No row lost on either.**
+
+**Check:** the JP and EU full runs, and the USA gate.
+
 ## The other releases, batch 17: two fuzz generators, the VS race's order and its name keys (jp-19, 2026-12-09)
 
 **Why.** After batch 16, two VS rows still failed on JP or EU because of their fuzz, not on a

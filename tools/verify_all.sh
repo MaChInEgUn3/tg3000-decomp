@@ -152,6 +152,22 @@ if [ -n "$release" ] && [ -e "tools/bench/movies/$release/title_mode1.txt" ]; th
     --difftest "$tmp/tm1.txt" --fuzz 500 --fuzz-base-at "$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' "$tm1")"
   relfiles="$tmp/tm1.txt"
 fi
+# jp-20: a release's own tour of the shop (tools/bench/movies/eu/shop_tour.txt), when it has one: every row, beside
+# explore_pw.txt, whose explorer inputs desync there but still reach paths the tour does not
+if [ -n "$release" ] && [ -e "tools/bench/movies/$release/shop_tour.txt" ]; then
+  tour="tools/bench/movies/$release/shop_tour.txt"
+  job tour "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$tour")" --movie "$tour" \
+    --fuzz-skip "$pwfuzzskip" --difftest "$tmp/tour.txt" --fuzz 500
+  relfiles="$relfiles $tmp/tour.txt"
+fi
+# jp-20: a release's own way to track 17's negative minimap flag (tools/bench/movies/eu/minimap_track17.txt), when it
+# has one: minimap_car only (race_track17.txt stays for t17 and t17o: on EU it still reaches more of object_sprites_stream)
+if [ -n "$release" ] && [ -e "tools/bench/movies/$release/minimap_track17.txt" ]; then
+  t17r="tools/bench/movies/$release/minimap_track17.txt"
+  job t17r "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$t17r")" --movie "$t17r" --dsp4-firmware "$firmware" \
+    --difftest-only minimap_car --difftest "$tmp/t17r.txt" --fuzz 0
+  relfiles="$relfiles $tmp/t17r.txt"
+fi
 # two-race-32: two_race to the pause, then pad 2's L and R: mode 1's pause quits ($82:8EFC); its rows only
 job tquit "$rom" "$tqframes" --movie tools/bench/movies/two_quit.txt --dsp4-firmware "$firmware" \
   --difftest-only mode1_pause,mode1_frame_rest,mode1_frame_rest2,mode1_end --difftest "$tmp/tquit.txt" --fuzz 0
@@ -278,7 +294,7 @@ for row in $composed; do
 done
 # the queue longest first, by the slices' wall times measured at 8 at once (verify-speed-1); a
 # slice not named here (a new composed row) runs after them
-longest="end buy1 main4 pw1 info main3 vs main2 main0 main1 neg shop1 comp_password_show_autopilot_60k pw0 buy0 shop0 menu opt demo mode1"
+longest="end tour buy1 main4 pw1 info main3 vs main2 main0 main1 neg shop1 comp_password_show_autopilot_60k pw0 buy0 shop0 menu opt demo mode1"
 : > "$tmp/queue2"
 for n in $longest; do grep "/$n\.sh\$" "$tmp/queue" >> "$tmp/queue2" || true; done
 grep -v -x -F -f "$tmp/queue2" "$tmp/queue" >> "$tmp/queue2" || true

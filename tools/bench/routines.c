@@ -10793,6 +10793,10 @@ static void fuzz_text_type_step(Regs* r, uint8_t* ram, uint32_t (*rnd)(void));
 // group being a list walked to its end
 static void fuzz_shop_item_redraw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   fuzz_shop_item_dispatch_view(r, ram, rnd);
+  // jp-20: D+$C4 is $0500 at every live shop_item_icon_draw (JP and USA shop movies). At $0180 its
+  // `sta $01EE,y` ($80:A20E) lands on the lists' counts ($036E/$036F): list 1's count becomes 0, and
+  // shop_level_marks's row loop ($80:9EBE) then runs 65,536 times over the stack (JP's lost cases)
+  if((ram[DP + 0xC4] | ram[DP + 0xC5] << 8) == 0x0180) wr16ram(ram, DP + 0xC4, 0x0500);
   fuzz_text_type_step(r, ram, rnd);
   uint16_t car = (uint16_t)(rnd() & 0x1F);
   wr16ram(ram, DP + 0x94, car);
