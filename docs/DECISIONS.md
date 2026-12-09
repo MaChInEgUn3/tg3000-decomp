@@ -6409,6 +6409,55 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 17: two fuzz generators, the VS race's order and its name keys (jp-19, 2026-12-09)
+
+**Why.** After batch 16, two VS rows still failed on JP or EU because of their fuzz, not on a
+difference: `vs_cars_order` (JP: a lost case; EU: 173 of 180 paths on every job) and `vs_name_key`
+(JP: 53 of 54 paths).
+
+**`vs_cars_order`'s fuzz (`fuzz_vs_cars_order`, `tools/bench/routines.c`).**
+- **The lost case.** On JP's `demo` job, one case (mode 1, all four cars under a lap of $014F) did
+  not return. With the cap raised to 60,000,000 instructions it still had not, and its cars were where
+  they were at 4,000,000: a cycle.
+- **Why it cycles** (SubQ's reading of the listing):
+  - `fuzz_vs_cars_pair` draws the four cars' sides in one $80 window;
+  - two cars under $40 apart sideways and close in distance take the push in the shared tail
+    ($81:F773: one car's side becomes the other's ± $40);
+  - the saved sides ($FAD5) are not updated, so the next compare pushes again, while the lap pass
+    ($81:F5CC) and the rotation ($81:F60B) bring the same pair back.
+- **The fix.** In modes 0 to 3 the four cars are $100 apart sideways (one random side + $100 per car),
+  as mode 4 already keeps them $400 apart. That makes three branches unreachable from this row's fuzz,
+  the `bcs` after `vs_cars_apart` ($81:F566, $81:F591, $81:F5BC). Live VS races still reach them, and
+  the `vs_cars_tie`/`vs_cars_apart` rows' own fuzz keeps the narrow sides.
+- **The 7 paths EU missed** ($81:F5F9-$81:F608: the third wrap test falls through). They need three
+  cars at or past the lap: the sort puts the cars in ascending order, so the wrap tests start from the
+  leader at $1E70. Mode 2 put only one car past the lap, because side by side two past it could collide
+  and lose laps for ages. With the sides apart, mode 2 now puts one to three cars past it.
+- **Tried and dropped.** SubQ's other proposal, three cars just below 0 in mode 3 with distinct high
+  words, did not reach the path: after the sort those cars are at the front of the list, not the back.
+- **Scratch-bench results** (`--difftest-only vs_cars_order`): fuzz 500 of 500 and 180 of 180 paths on
+  JP's `demo`, USA's `demo`, `vs` and `mode1`, and EU's `demo` and `vs`.
+
+**`vs_name_key`'s fuzz (`fuzz_vs_entry`).**
+- **The missing path.** JP misses $8A:AC39: END pressed while the panel's cursor still moves.
+- **Why.** The letter table at $8A:AFF1 is the same on JP. The fuzz draws the letter cell over the 35
+  cells, a press about half the time and a moving cursor a quarter of it: about one case in 280. USA's
+  500 reach it; JP's did not.
+- **The fix.** A quarter of the cases now take SPACE, DEL or END (cells 28, 30, 32). The number of
+  draws is unchanged, so the other fields keep their values.
+- **Scratch-bench results.** `vs_name_key` 54/54, `vs_name_entry_frame` 67/67 and `vs_car_confirm`
+  35/35, fuzz 500 of 500, on JP's `vs` and `opt`, USA's `vs` and `opt`, and EU's `vs`.
+
+**Runs.** JP: 907 verified, 15 failed, 7 unreached (was 905/17/7): `vs_cars_order` (fuzz 500 of 500
+on every job) and `vs_name_key` (54 of 54 paths) are verified. EU: 911 verified, 7 failed, 13 unreached
+(was 910/8/13): `vs_cars_order` is verified (180 of 180 paths). No row lost on either.
+
+**Still open.** `object_sprite_kind0` misses one path on JP and EU: its RTS when
+`sprite_put_rows_c` finds the sprite table full ($82:DD3A). Only USA's `demo_mode1` reaches it. The row
+has no fuzz (its list comes from the chip), so it needs a movie, not a generator change.
+
+**Check:** the JP and EU full runs, and the USA gate.
+
 ## The other releases, batch 16: two harness fixes for runs the original never returns from (jp-18, 2026-12-09)
 
 **Why.** After batch 15, two JP rows (and one EU row) failed only on cases the harness lost, not on a

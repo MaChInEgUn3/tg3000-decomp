@@ -6796,7 +6796,11 @@ static void fuzz_vs_entry(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   fuzz_vs_step(r, ram, rnd);
   const uint16_t x = r->x;
   wr16ram(ram, (uint16_t)(0x0DCC + x), (uint16_t)(rnd() & ((rnd() & 1) ? 0xC0C0 : 0x0F00) & ((rnd() % 4) ? 0xFFFF : 0x00FF)));
-  wr16ram(ram, DP + 0x4E, (uint16_t)(rnd() % 35));
+  {  // jp-19: a quarter of the cases on SPACE, DEL or END (cells 28, 30, 32): END while the cursor
+     // still moves ($8A:AC39) is otherwise about one case in 280, and JP's 500 missed it
+    const uint32_t k = rnd();
+    wr16ram(ram, DP + 0x4E, (uint16_t)((k % 4) ? (k >> 2) % 35 : 28 + 2 * ((k >> 2) % 3)));
+  }
   wr16ram(ram, (uint16_t)(0x0DD4 + x), (uint16_t)(rnd() % 13));
   wr16ram(ram, (uint16_t)(0x0DEC + x), (uint16_t)(rnd() & 1));
   wr16ram(ram, (uint16_t)(0x0DE4 + x), (rnd() % 4) ? 0 : (uint16_t)(rnd() % 40));
@@ -7030,19 +7034,27 @@ static void fuzz_vs_cars_order(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   const int mode = (int)(rnd() % 5);  // 0, 1: all under; 2: some past; 3: some below 0; 4: all below 0
   // (all four below 0 needs a lap length of $8000 or more: the leader is tested against it
   // unsigned first, so a negative leader is otherwise "past the lap")
+  // jp-19: the four cars $100 apart sideways in modes 0-3 too (mode 4 keeps $400). Side by side
+  // (under $40) and near in distance, two cars push each other back and forth while the lap pass
+  // keeps adding laps: JP's demo base, mode 1 with a lap of $014F, never returns (past 60,000,000
+  // instructions). The collision branches stay covered by live races and the tie/apart rows' fuzz
+  const uint16_t side = (uint16_t)rnd();
+  const int npast = 1 + (int)(rnd() % 3);  // jp-19: mode 2 puts one to three cars past the lap
   const uint16_t lap = mode == 4 ? (uint16_t)(0xC000 + rnd() % 0x3000) : (uint16_t)(0x100 + rnd() % 0x300);
   wr16ram(ram, 0x019A, lap);
   for(int i = 0; i < 4; i++) {
     const uint16_t c = order[i];
     uint16_t u = (uint16_t)(8 + rnd() % (uint16_t)(lap - 8));
-    if(mode == 2 && i == 0) u = (uint16_t)(lap + rnd() % (lap / 2));  // one past the lap, as in a race
-    // (two or more past it, with cars side by side, can collide and lose laps for ages)
+    if(mode == 2 && i < npast) u = (uint16_t)(lap + rnd() % (lap / 2));  // past the lap
+    // (three past it reach the third wrap test's fall-through, $81:F5F9; the cars are apart sideways
+    // now, so they do not collide and lose laps for ages, as they could side by side)
     if(mode == 3 && i > 0 && (rnd() & 1)) u = (uint16_t)(0x10000 - 1 - rnd() % 0x80);  // (one stays ahead: four
     // just below 0 with a short lap would count as past it, lap after lap, for ages)
     if(mode == 4) u = (uint16_t)(0x8000 + 0x0400 * i + rnd() % 0x100);  // apart; a lap added makes it positive
     wr16ram(ram, (uint16_t)(0xFAB5 + c), (uint16_t)((uint8_t)rnd() | ((u & 0xFF) << 8)));
     wr16ram(ram, (uint16_t)(0xFAB7 + c), (uint16_t)((u & 0x8000) ? 0xFF00 | (u >> 8) : (u >> 8)));
     if(!(rnd() % 4)) wr16ram(ram, (uint16_t)(0xFAC5 + c), 0x0006);  // the RTS kind ($F886)
+    if(mode != 4) wr16ram(ram, (uint16_t)(0xFABB + c), (uint16_t)(side + 0x0100 * (uint16_t)i));
     // (all four below 0: the cars kept apart sideways, their handlers the RTS so that their
     // players' sides do not bring them back together, or the sort and their collisions can
     // cycle for ever on this made-up state)
