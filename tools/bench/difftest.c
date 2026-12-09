@@ -2827,6 +2827,10 @@ void difftest_fuzz(int iterations) {
       startSample(i, cpu);
       s->visited[0] = true;
       for(int n = 0; n < MAX_INSNS && depth > 0; n++) cpu_runOpcode(cpu);
+      // jp-18: a replay already set apart for its sprite list (the bench's chip reset under the list's
+      // bytes) that then never returns (sprite_bar_put on JP's shop: the chip's answers send it into
+      // the budget's drain loop, which waits for a zero) is set apart as it would be at its return
+      if(depth > 0 && samples[0].listApart && samples[0].roadUnknown) s->replayListApart++;
       if(depth > 0) { depth = 0; irqOwner = -1; }  // lost: counted against it below
       replaying = false;
     }

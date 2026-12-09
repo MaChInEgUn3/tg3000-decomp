@@ -13146,14 +13146,22 @@ static void fuzz_race_cars_frame(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
         wr16ram(ram, 0xFAC5 + x, 6);  // the empty handler: the road step would walk its segment table a long way
       }
       break;
-    case 3:  // up to 19: with the leader behind the line too it wraps forward (unsigned) a hundred times
-      for(int n = rnd() % 3 == 0 ? 19 : 1 + (int)(rnd() % 19), i = 0; n > 0; n--, i++) {
+    case 3:  // up to 19: with the leader behind the line too it wraps forward (unsigned) a hundred times;
+             // jp-18: with every car but the leader behind it and the leader's own step taking it over
+             // the line, the original never returns (JP's mode 1, lap $0280, the leader at $027F: 31
+             // cases past 200,000,000 instructions; EU's 60k): no state the race reaches. Then the
+             // leader gets the empty handler too
+    {
+      int n = rnd() % 3 == 0 ? 19 : 1 + (int)(rnd() % 19);
+      if(n == 19) wr16ram(ram, 0xFAC5 + order[19], 6);
+      for(int i = 0; n > 0; n--, i++) {
         const uint32_t x = order[i];
         wr16ram(ram, 0xFAB6 + x, (uint16_t)(0xFFF0 - rnd() % 0x40));
         ram[0xFAB8 + x] = 0xFF;
         wr16ram(ram, 0xFAC5 + x, 6);
       }
       break;
+    }
     default: {
       const uint16_t last = (uint16_t)(rnd() % 4);
       wr16ram(ram, 0x1F06, last);

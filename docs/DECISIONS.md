@@ -6409,6 +6409,72 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 16: two harness fixes for runs the original never returns from (jp-18, 2026-12-09)
+
+**Why.** After batch 15, two JP rows (and one EU row) failed only on cases the harness lost, not on a
+difference. Both turned out to be cases where the original never returns, from states the game does
+not reach.
+
+**`race_cars_frame`'s fuzz (`tools/bench/routines.c`).**
+- **The failures.** JP's `mode1` job lost 31 of 500 fuzz cases, and EU's `main4` slice lost 49. All
+  31 JP cases were scenario 3 (cars put just behind the line, the backward wrap) with 19 cars moved:
+  every car but the leader.
+- **Not a long run.** With the instruction cap raised from 4,000,000 to 200,000,000, 27 of them still
+  had not returned when the run was stopped.
+- **The base.** JP's mode 1 base has a lap of $0280, and its leader stands at $027F with its own
+  handler, so it crosses the line this frame.
+- **Why it hangs** (SubQ's reading of the listing, checked against the tests' addresses; not traced
+  instruction by instruction):
+  - the forward wrap tests a car's place unsigned ($81:EDE4–$81:EDEA: `sbc $019A`, `bcc`);
+  - the backward wrap tests bit 15 (`bpl`);
+  - a place between $8000 and $FFFF passes both, so once the leader's crossing starts the forward wrap,
+    the two keep taking a lap off and giving it back.
+- **The fix.** When the scenario moves 19 cars, the leader gets the empty handler too (6, as the moved
+  cars), so it does not move this frame. The random draws are unchanged otherwise.
+- **Tried and dropped.** Moving at most 18 cars cost USA 7 paths ($81:F0D9–$81:F0E7: the 19th car's
+  backward wrap), which only the 19-car case reaches.
+- **Results** (`--difftest-only race_cars_frame`): fuzz 500 of 500 on JP `mode1`, EU's 60k, USA's 60k
+  and USA's `mode1`, and USA keeps 924 of 924 paths on both.
+
+**A replay that never returns after its list was set apart (`tools/bench/difftest.c`).**
+- **The failure.** On JP's shop (`shop1`), one `sprite_bar_put` replay was lost.
+- **What happens.** The replay runs on the bench's chip, which a replay resets and primes (dsp4-09p
+  saves only the firmware's state). Its list's bytes then reach a chip that is not in the list. The
+  sample is set apart for its list (`listApart`; the shadow is not live). The chip's answers send it
+  into the budget's drain loop ($81:8508–$81:851E, never run in play), which waits for a zero that does
+  not come.
+- **The fix.** Had the replay returned, it would have been counted apart (`replayListApart`), not lost.
+  A replay that runs past the cap with its sample already set apart for its list now counts the same
+  way. A replay that never returns for any other reason is still lost.
+
+**Runs.** JP: 905 verified, 17 failed, 7 unreached (was 901/21/7). EU: 910 verified, 8 failed, 13
+unreached (was 908/10/13). No row lost on either.
+- `race_cars_frame` is verified on both (924 of 924 paths, fuzz 500 of 500).
+- `sprite_bar_put` is verified on both (65 of 65 paths). On EU three jobs had lost two replays each, the
+  same case.
+- Two more JP rows were failed only by replays of this kind:
+  - `sprite_parts_stream` (`buy1` and `main4`: one lost replay each);
+  - `object_sprite_group` (`shop1`: the lost replay was its one hard failure).
+  Both are now verified, with the same live counts as before.
+
+**Still open (JP): `mode1_first_frame`, a harness limit.**
+- **Every JP sample lags.** Five of them on JP; all lagged (`cleanpass:0` everywhere). Two pass, three
+  fail (`r1d`, `shop1`, and one more), and none is clean.
+- **Where the lag lands.** The NMI comes inside `sprite_parts_stream`'s DSP-4 ready polls
+  (`lda $C000`/`bpl` at $82:DE28 and $82:DE63), not at a frame wait.
+- **What the NMI does there.** It uploads the half-built sprite table and may flip the double buffer
+  ($00B4/$00B6). The view's sprite pointer ($0184/$0186) and staging words ($1633, $1676) then end
+  differently.
+- **Why the C cannot match.** The C gets the recorded interrupts only at its frame waits
+  (`src/mode1.c`'s `platform_wait_vblank`), so it cannot match a lagged run.
+- **Not a C bug.** It is harness-15's case: a lagged sample may pass but may not fail the row, and the
+  row needs one clean pass, which no JP movie gives.
+- **Source.** SubQ's reading of the listing and the C, checked against the logs' lag sites.
+- **Left failed** rather than relaxing harness-15: a movie whose first mode 1 frame does not lag would
+  verify it.
+
+**Check:** the JP and EU full runs, and the USA gate.
+
 ## The other releases, batch 15: two C fixes from the JP title's fuzz cases (jp-17, 2026-12-09)
 
 **Why.** Three JP rows still failed after batch 14 on fuzz cases, not on live samples:
