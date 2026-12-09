@@ -140,6 +140,18 @@ job mode1 "$rom" "$mode1frames" --movie tools/bench/movies/demo_mode1.txt --dsp4
 # track (its negative curve and player 2's road shift by place), every row, fuzzed from inside mode 1
 job r1d "$rom" "$r1dframes" --movie tools/bench/movies/race1_demos.txt --dsp4-firmware "$firmware" \
   --fuzz-skip "$vsfuzzskip,vs_sprites_view1" --difftest "$tmp/r1d.txt" --fuzz 500 --fuzz-base-at "$r1dbase"
+# jp-16: a release's own way into the title's mode 1 demo (tools/bench/movies/jp/title_mode1.txt), when it
+# has one: only the rows nothing else of that release reaches there. Every row would lose fuzz cases: the
+# demo abandons samples (mode1_road_rows_build_call, road_rows_build_call), which the other movies keep.
+relfiles=""
+if [ -n "$release" ] && [ -e "tools/bench/movies/$release/title_mode1.txt" ]; then
+  tm1="tools/bench/movies/$release/title_mode1.txt"
+  job tm1 "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$tm1")" --movie "$tm1" --dsp4-firmware "$firmware" \
+    --fuzz-skip "$vsfuzzskip,vs_sprites_view1" \
+    --difftest-only track_event_20c7,track_event_2107,track_event_place_only,track_event2_20c7,track_event2_2107,track_event2_place_only,car_object_stop,mode1_road_shift_settle2,mode1_view1_sprites,mode1_road_project_view1,mode1_road_project_view2,mode1_first_frame,mode1_view_scrolls \
+    --difftest "$tmp/tm1.txt" --fuzz 500 --fuzz-base-at "$(sed -n 's/.*fuzz base at step \([0-9]*\).*/\1/p' "$tm1")"
+  relfiles="$tmp/tm1.txt"
+fi
 # two-race-32: two_race to the pause, then pad 2's L and R: mode 1's pause quits ($82:8EFC); its rows only
 job tquit "$rom" "$tqframes" --movie tools/bench/movies/two_quit.txt --dsp4-firmware "$firmware" \
   --difftest-only mode1_pause,mode1_frame_rest,mode1_frame_rest2,mode1_end --difftest "$tmp/tquit.txt" --fuzz 0
@@ -307,11 +319,11 @@ while [ $k -lt $buyshards ]; do tail -n +2 "$tmp/buy$k.txt" >> "$tmp/buy.txt"; k
 head -n 1 "$tmp/pw0.txt" > "$tmp/pw.txt"
 k=0
 while [ $k -lt $pwshards ]; do tail -n +2 "$tmp/pw$k.txt" >> "$tmp/pw.txt"; k=$((k + 1)); done
-python3 -I tools/merge_verified.py "$verified" "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/ringb.txt" "$tmp/rings.txt" "$tmp/buya.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" "$tmp/endh.txt" "$tmp/rsub.txt" "$tmp/msub.txt" "$tmp/t17.txt" "$tmp/iskip.txt" "$tmp/t17o.txt" $compfiles
+python3 -I tools/merge_verified.py "$verified" "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/ringb.txt" "$tmp/rings.txt" "$tmp/buya.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" "$tmp/endh.txt" "$tmp/rsub.txt" "$tmp/msub.txt" "$tmp/t17.txt" "$tmp/iskip.txt" "$tmp/t17o.txt" $relfiles $compfiles
 # harness-24: a row a slice's waiting row hid entries from (and with no hard failure) runs
 # again alone over that movie, its line replacing the slice's; then the movies merge again
 TG3000_VARIANT_MAP="$variant" TG3000_VERIFIED="$verified" TG3000_JOBS="$jobs" python3 -I tools/rerun_hidden.py "$tmp" "$rom"
-python3 -I tools/merge_verified.py "$verified" "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/ringb.txt" "$tmp/rings.txt" "$tmp/buya.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" "$tmp/endh.txt" "$tmp/rsub.txt" "$tmp/msub.txt" "$tmp/t17.txt" "$tmp/iskip.txt" "$tmp/t17o.txt" $compfiles
+python3 -I tools/merge_verified.py "$verified" "$tmp/main.txt" "$tmp/shop.txt" "$tmp/buy.txt" "$tmp/pw.txt" "$tmp/info.txt" "$tmp/infra.txt" "$tmp/two.txt" "$tmp/irace.txt" "$tmp/tshop.txt" "$tmp/trace.txt" "$tmp/sinfra.txt" "$tmp/menu.txt" "$tmp/opt.txt" "$tmp/vs.txt" "$tmp/demo.txt" "$tmp/mode1.txt" "$tmp/r1d.txt" "$tmp/tquit.txt" "$tmp/rquit.txt" "$tmp/vsp.txt" "$tmp/end.txt" "$tmp/lost.txt" "$tmp/cred.txt" "$tmp/rst.txt" "$tmp/pal.txt" "$tmp/ring.txt" "$tmp/ringb.txt" "$tmp/rings.txt" "$tmp/buya.txt" "$tmp/boost.txt" "$tmp/l7.txt" "$tmp/pdel.txt" "$tmp/endh.txt" "$tmp/rsub.txt" "$tmp/msub.txt" "$tmp/t17.txt" "$tmp/iskip.txt" "$tmp/t17o.txt" $relfiles $compfiles
 # the verdict: a routine the merge failed (its per-movie lines show why)
 failed=$(awk '!/^#/ && $8 == "failed" {print $2}' "$verified")
 if [ -n "$failed" ]; then

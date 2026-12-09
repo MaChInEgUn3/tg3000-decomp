@@ -5696,7 +5696,29 @@ static void fuzz_vs_hud_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
 // (vs-race-4) its caller, the VS split screen's interrupt handler, reloads A, X and Y next
 static void call_vs_view_scrolls(const Regs* in, Regs* out) { (void)in; (void)out; vs_view_scrolls(); }
 // map-fw-4: mode 1's two views
-static void call_mode1_view_scrolls(const Regs* in, Regs* out) { (void)in; (void)out; mode1_view_scrolls(); }
+// jp-16: the flags too. The JP title's mode 1 demo reads C after it returns. Normally N and Z are
+// `lda $1F32`'s (N clear: its `bpl` taken), C and V the second view's `clc; adc #$003C`; when $1F32 is
+// negative, all four are the last `sec; adc $00D8` of ~($00D8 >> 3).
+static void call_mode1_view_scrolls(const Regs* in, Regs* out) {
+  (void)in;
+  mode1_view_scrolls();
+  const uint16_t d8 = rd16(0x00D8), f = rd16(0x1F32);
+  if(!(f & 0x8000)) {
+    const uint32_t sum = (uint32_t)d8 + 0x003C;
+    out->c = sum > 0xFFFF;
+    out->v = (~(d8 ^ 0x003C) & (d8 ^ (uint16_t)sum) & 0x8000) != 0;
+    out->n = false;
+    out->z = f == 0;
+  } else {
+    const uint16_t a = (uint16_t)~(d8 >> 3);
+    const uint32_t sum = (uint32_t)a + d8 + 1;
+    const uint16_t res = (uint16_t)sum;
+    out->c = sum > 0xFFFF;
+    out->v = (~(a ^ d8) & (a ^ res) & 0x8000) != 0;
+    out->n = (res & 0x8000) != 0;
+    out->z = res == 0;
+  }
+}
 static void fuzz_mode1_view_scrolls(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   wr16ram(ram, 0x0026, (uint16_t)rnd());

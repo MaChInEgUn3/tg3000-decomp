@@ -6409,6 +6409,67 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 14: the JP title's mode 1 demo (jp-16, 2026-12-09)
+
+**Why.** The JP rows that only mode 1 reaches (`track_event_*`, `track_event2_*`, `car_object_stop`,
+`mode1_road_shift_settle2`, `mode1_view1_sprites`, `mode1_first_frame`) went unreached or failed: left alone after
+`jp/race1.txt`, the JP title never picked its mode 1 demo before the run ended (batch 13's notes).
+
+**How the title picks a demo (measured on the bench, JP, with the firmware).** The menu's idle timer
+`$0D7E` is set to `$0A8C` (2700 frames, JP `$8A:9EF0`). When it runs out (`timer_0d7e_tick`, store at JP
+`$8A:9F37`), `$03DC = $2000 | (rng_next_8a_2 & 3)`, 3 taken as 2; 1 is mode 1. The RNG (`$0110`/`$0112`)
+does not move while the menu idles: only the demos' own draws move it.
+- A VS demo draws once at its start (`80:87E9`).
+- A race demo draws 41 times at its start and 19 more between about +1400 and +2061.
+- A mode 1 demo draws 41 times.
+
+So pressing a menu button earlier or later does not change the pick; cutting a demo short (Start) does,
+by skipping its draws. Without the firmware the VS demo runs black and its trajectory differs, so every
+trial ran with `--dsp4-firmware`.
+
+**The movie (`tools/bench/movies/jp/title_mode1.txt`).** `jp/race1.txt`'s inputs, then Start at four
+points: the demos at 19281 (VS), 22400 (VS), 25520 (race) and 30138 (race) are cut at +300, +300, +1800
+and +2400 (the fourth race demo's draws run to +2061; a cut at +300 or +1800 there changes the pick). The
+fifth demo, at step 35357, is mode 1. The run lasts 40194 steps and takes its fuzz base at 37294, inside
+mode 1 (the USA `race1_demos` distances).
+
+**Why a job of its own (`tm1`, `tools/verify_all.sh`), comparing a list of rows.** Put in place of `r1d`
+(which keeps `race1_demos.txt`, the USA inputs), the movie lost three rows:
+- `mode1_road_rows_build_call` and `road_rows_build_call`: the JP mode 1 demo abandons samples (they leave
+  without returning), and every abandoned sample is a lost fuzz case (a hard failure). The count does not
+  depend on the fuzz base (37094, 37494, 37894 tried). The other movies keep these rows.
+- `mode1_view_scrolls`: a live C flag mismatch (below).
+
+So `tm1` runs only when a release has the file, and compares only the rows nothing else of that release
+reaches there: the track events, `car_object_stop`, `mode1_road_shift_settle2`, `mode1_view1_sprites`,
+`mode1_road_project_view1`/`view2`, `mode1_first_frame` and `mode1_view_scrolls`.
+
+**`mode1_view_scrolls`'s adapter (`tools/bench/routines.c`).** The JP demo reads C after the routine
+returns, which no USA movie did. The adapter now gives all four flags:
+- normally N and Z are `lda $1F32`'s (N clear: its `bpl` is taken), and C and V are the second view's
+  `clc; adc #$003C`;
+- when `$1F32` is negative, all four are the last `sec; adc $00D8` of `~($00D8 >> 3)`.
+
+On the JP demo the row passes: live 1583 of 1583, fuzz 500 of 500.
+
+**Runs.** JP: 900 verified, 22 failed, 7 unreached (jp-15: 889). It gains 11 rows: the six track events,
+`car_object_stop`, `mode1_road_shift_settle2`, `mode1_view1_sprites` and `mode1_road_project_view1`/`view2`.
+EU: 908 verified, 10 failed, 13 unreached (unchanged; it has no `title_mode1.txt`). Neither loses a row.
+USA: the gate's full run.
+
+**Still open.**
+- JP `mode1_first_frame`: `tm1`'s one sample passes, but on a lag frame, so it does not outweigh the lagged
+  failures on `r1d`, `shop1` and `sinfra` (harness-15).
+- JP `race_cars_frame` and `sprite_bar_put` passed their mode 1 samples when this movie replaced `r1d`; they
+  are not on `tm1`'s list yet. Next: add them and run `tm1` again.
+- JP `nmi_mode1_full`: fuzz 253 of 500. The failing cases have the C write
+  `$4436`/`$4446`/`$4456`/`$4466` (through `mode1_view_scrolls`, at `$1536+x`, x = `$00E2` from
+  `$01DC`/`$01DE`, about `$2F00`) where the original leaves zero. The routine's bytes are the same on both
+  releases except its last call (`JSL sound_frame`, `$86:DFE1` on the USA, `$86:EA15` on the JP). Next: a
+  trace on a debug bench.
+
+**Check:** the JP and EU full runs, and the USA gate.
+
 ## The other releases, batch 13: a stale interrupt owner, the password check's V (jp-15, harness-42, 2026-12-08)
 
 **Why.** Two rows failed for reasons in the bench, not in the C (batch 12's notes).
