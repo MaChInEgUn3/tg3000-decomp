@@ -12869,6 +12869,27 @@ static void call_road_rows_build_call(const Regs* in, Regs* out) {
 // crossed (past the lap's end now and then), the multipliers' inputs, $1E66's bit 15, the
 // armed jump near the rows; the next rows' objects of every kind the event table handles
 // (both roads', the never-run ones among them)
+// jp-21: whether road_rows_build's rows stay inside the lap when segments passed add their lengths
+// (bit 15 of $1E66 clear): from segment s (bank $84), the first row r16, every one of the call's rows
+// (D+$14 = $0226 - $023E, D+$16 one up each). The lengths are added with no lap wrap, and past the lap
+// the objects' kinds are filler ($FF and others), whose handlers ($82:E307 `jsr ($819E,x)`) are none:
+// JP's lost cases. Each segment visited must also keep its lists in ROM (as before). Scenario 0 only:
+// the others keep a random $1E66 (open: from a mode 1 base, JP's tm1, they too reach past the lap)
+static bool roadRowsStayInLap(uint32_t s, uint16_t r16, uint16_t nrows, uint16_t laps) {
+  uint32_t k = 0;
+  for(uint16_t i = 0; i < (nrows ? nrows : 1); i++, r16++) {
+    for(;; k++) {
+      if(k >= 32) return false;
+      const uint32_t sk = s + 0x14 * k;
+      if(rom16(sk + 4) < 0x8000 || rom16(sk + 6) < 0x8000 || rom16(sk + 0x0A) > 2 || r16 >= laps) return false;
+      const uint16_t d = (uint16_t)(r16 - rom16(sk));
+      if((d & 0x8000) || d < 0x40) break;
+      r16 = (uint16_t)(r16 + rom16(sk + 0x10));
+    }
+    if(r16 >= laps) return false;
+  }
+  return true;
+}
 static void fuzz_road_rows_build(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   const uint16_t laps = (uint16_t)(ram[0x019A] | ram[0x019B] << 8);
@@ -12950,20 +12971,8 @@ static void fuzz_road_rows_build(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
     // past a segment with bit 15 clear: each segment passed adds its length to the row; only
     // when that whole chain (up to 32 segments) visits segments whose lists stay in ROM, ends,
     // and keeps the row inside the track
-    uint16_t r16 = (uint16_t)(at + 0x20);
-    uint32_t k = 0;
-    bool fine = true;
-    for(; k < 32; k++) {
-      const uint32_t sk = s + 0x14 * k;
-      if(rom16(sk + 4) < 0x8000 || rom16(sk + 6) < 0x8000 || rom16(sk + 0x0A) > 2 || r16 >= laps) {
-        fine = false;
-        break;
-      }
-      const uint16_t d = (uint16_t)(r16 - rom16(sk));
-      if((d & 0x8000) || d < 0x40) break;
-      r16 = (uint16_t)(r16 + rom16(sk + 0x10));
-    }
-    if(fine && k < 32 && r16 < laps) wr16ram(ram, 0x1E66, (uint16_t)(rnd() & 0x7FFF));
+    const uint16_t nrows = (uint16_t)((ram[0x0226] | ram[0x0227] << 8) - (ram[0x023E] | ram[0x023F] << 8));
+    if(roadRowsStayInLap(s, (uint16_t)(at + 0x20), nrows, laps)) wr16ram(ram, 0x1E66, (uint16_t)(rnd() & 0x7FFF));
     else wr16ram(ram, 0x1E66, (uint16_t)(rnd() | 0x8000));
   } else if(scenario == 0 && valid) {
     wr16ram(ram, 0x1E66, (uint16_t)(rnd() | 0x8000));  // no lengths added: the row stays near the checked segments

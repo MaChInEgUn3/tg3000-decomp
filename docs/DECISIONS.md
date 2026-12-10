@@ -6409,6 +6409,47 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 19: road_rows_build's fuzz keeps every row of a call inside the lap (jp-21, 2026-12-10)
+
+**Why.** On JP, `road_rows_build` lost one fuzz case on six jobs: `buy`, `buy1`, `info`, `mode1`, `shop`
+and `shop1`. A lost case fails the row.
+
+**What the lost case does** (traced on a scratch bench, JP's `info`):
+- The case is scenario 0: a segment table's rows, with bit 15 of $1E66 clear, so each segment passed
+  adds its length to the row.
+- Here the lap is $0280. The first row, $0100, stays inside the lap, as the generator checks.
+- The call builds two rows ($0226 - $023E). The second passes another segment, and its length ($0180)
+  is added with no lap wrap: the row becomes $0281.
+- Past the lap the objects' kind bytes are filler ($FF). `jsr ($819E,x)` ($82:E307) goes to no handler,
+  and the run never returns.
+
+**The fix (`fuzz_road_rows_build`, `tools/bench/routines.c`).**
+- The chain check (`roadRowsStayInLap`) now follows every row the call builds, one up each, across the
+  segments they pass. Bit 15 stays clear only when all of them stay inside the lap.
+- The draws are unchanged.
+
+**Scratch-bench results.** Fuzz 500 of 500 and 0 lost on JP's `info` and `mode1`. USA's `r1d` keeps
+559 of 559 paths and `pw` 554.
+
+**Still open.**
+- **JP misses paths of a row list's second pair, $82:E185-$82:E198:** 10 on most jobs, 5 pooled (its
+  `pw` jobs reach the others). USA reaches them all only on `r1d`,
+  in fuzz cases of scenarios 1 and 2 from its mode 1 base, whose $1E66 stays random.
+- **Those cases too take rows past the lap.** With the same check applied to scenarios 1 and 2, USA's
+  `r1d` falls to 549 of 559 paths. JP's `tm1` (a mode 1 base) then reaches 559 but loses 6 or 7 cases
+  the same way.
+- **What it points to.** The second pair is reached only from rows outside the track: the hole it
+  was until two-race-19 (DECISIONS: "Both depend only on ROM data that no track scanned here uses").
+- **Why it is not settled here.** Restoring the hole needs a scan of the tracks' lists that this batch
+  did not redo. My quick scan read the tables wrongly (every entry would use the second pair, which
+  play never runs).
+
+**Runs.** JP: 908 verified, 14 failed, 7 unreached; EU: 922, 5, 4 (both unchanged). No row lost.
+`road_rows_build` on JP now fails on paths alone (554 of 559, fuzz 500 of 500 on every job, no hard
+failure); before, it lost a case on six jobs.
+
+**Check:** the JP and EU full runs, and the USA gate.
+
 ## The other releases, batch 18: three European movies and shop_item_redraw's fuzz (jp-20, 2026-12-09)
 
 **Why.**
