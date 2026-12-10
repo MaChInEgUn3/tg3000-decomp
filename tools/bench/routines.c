@@ -13008,6 +13008,23 @@ static bool mode1SegCurvesUp(uint32_t seg) {
   for(uint32_t b = 0; b < 0x80; b += 2) if(rom16(0x850000 + (uint16_t)(list + b)) & 0x8000) return false;
   return true;
 }
+// jp-23: roadRowsStayInLap for mode 1's copy, whose segments must also keep their curves up
+static bool mode1RowsStayInLap(uint32_t s, uint16_t r16, uint16_t nrows, uint16_t laps) {
+  uint32_t k = 0;
+  for(uint16_t i = 0; i < (nrows ? nrows : 1); i++, r16++) {
+    for(;; k++) {
+      if(k >= 32) return false;
+      const uint32_t sk = s + 0x14 * k;
+      if(rom16(sk + 4) < 0x8000 || rom16(sk + 6) < 0x8000 || rom16(sk + 0x0A) > 2 || r16 >= laps || !mode1SegCurvesUp(sk))
+        return false;
+      const uint16_t d = (uint16_t)(r16 - rom16(sk));
+      if((d & 0x8000) || d < 0x40) break;
+      r16 = (uint16_t)(r16 + rom16(sk + 0x10));
+    }
+    if(r16 >= laps) return false;
+  }
+  return true;
+}
 static void fuzz_mode1_road_rows_view2(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   (void)r;
   const uint16_t laps = (uint16_t)(ram[0x019A] | ram[0x019B] << 8);
@@ -13089,28 +13106,30 @@ static void fuzz_mode1_road_rows_view2(Regs* r, uint8_t* ram, uint32_t (*rnd)(vo
   uint16_t row = (uint16_t)(at + 0x20 + d1ee6);
   if(laps != 0 && row >= laps) row = (uint16_t)(row - laps);
   wr16ram(ram, 0x1EE2, (exact || scenario == 0 || (rnd() & 1)) ? 0x7FFF : (uint16_t)(row + rnd() % 4));
+  // jp-23: an armed jump (the game never arms one: $1EE2 stays $7FFF and $1EE4 0) adds $1EE4 to the row;
+  // the base's $1EE4 ($0100 on JP's tm1, lap $1140, rows from $113D) takes it past the lap, into filler
+  // kinds and no handler. Then the jump is 0, the game's unarmed value
+  if((ram[0x1EE2] | ram[0x1EE3] << 8) != 0x7FFF && laps != 0 &&
+     (uint32_t)row + 4 + (uint32_t)(ram[0x1EE4] | ram[0x1EE5] << 8) >= laps)
+    wr16ram(ram, 0x1EE4, 0);
   if(exact) wr16ram(ram, 0x1E68, (uint16_t)(rnd() | 0x8000));
   else if(scenario == 0 && valid && rnd() % 3 != 0) {
     // past a segment with bit 15 clear: each segment passed adds its length to the row; only
     // when that whole chain (up to 32 segments) visits segments whose lists stay in ROM, ends,
     // and keeps the row inside the track
-    uint16_t r16 = (uint16_t)(at + 0x20);
-    uint32_t k = 0;
-    bool fine = true;
-    for(; k < 32; k++) {
-      const uint32_t sk = s + 0x14 * k;
-      if(rom16(sk + 4) < 0x8000 || rom16(sk + 6) < 0x8000 || rom16(sk + 0x0A) > 2 || r16 >= laps || !mode1SegCurvesUp(sk)) {
-        fine = false;
-        break;
-      }
-      const uint16_t d = (uint16_t)(r16 - rom16(sk));
-      if((d & 0x8000) || d < 0x40) break;
-      r16 = (uint16_t)(r16 + rom16(sk + 0x10));
-    }
-    if(fine && k < 32 && r16 < laps) wr16ram(ram, 0x1E68, (uint16_t)(rnd() & 0x7FFF));
+    // jp-23: every row the call builds ($02D9 - $02F1), as road_rows_build's fuzz (jp-21)
+    const uint16_t nrows = (uint16_t)((ram[0x02D9] | ram[0x02DA] << 8) - (ram[0x02F1] | ram[0x02F2] << 8));
+    if(mode1RowsStayInLap(s, (uint16_t)(at + 0x20), nrows, laps)) wr16ram(ram, 0x1E68, (uint16_t)(rnd() & 0x7FFF));
     else wr16ram(ram, 0x1E68, (uint16_t)(rnd() | 0x8000));
   } else if(scenario == 0 && valid) {
     wr16ram(ram, 0x1E68, (uint16_t)(rnd() | 0x8000));  // no lengths added: the row stays near the checked segments
+  }
+  // jp-23: scenarios 1 and 2, as road_rows_build's (jp-22): with bit 15 clear their rows stay inside the
+  // lap over the current segment's chain (D+$9C + D+$A6)
+  if(!(scenario == 0 && valid) && !(ram[0x1E69] & 0x80) && laps != 0) {
+    const uint32_t cur = 0x840000 + (uint32_t)(uint16_t)((ram[DP + 0x9C] | ram[DP + 0x9D] << 8) + (ram[DP + 0xA6] | ram[DP + 0xA7] << 8));
+    const uint16_t nrows = (uint16_t)((ram[0x02D9] | ram[0x02DA] << 8) - (ram[0x02F1] | ram[0x02F2] << 8));
+    if(nrows > 8 || !mode1RowsStayInLap(cur, row, nrows, laps)) ram[0x1E69] |= 0x80;
   }
   // (mode 1's table, $82:826E, has kinds 0-$68: the race's second road's kinds, 184-201, are not in it)
   static const uint8_t kinds[] = {0, 1, 80, 81, 82, 83, 84, 85, 95, 96, 97, 98};
@@ -17025,7 +17044,8 @@ const Routine routines[] = {
    // (incbin), the lane's other case (incbin); a row in a segment and the player in one
    // (two-race-14: ported, real play runs them; the fuzz reaches them now) but for the shapes'
    // jump table ($E7B7, data); a negative curve ($E7D4) runs in the title's mode 1 demo (port request AB)
-   .holes = {{0x82E7B7, 0x82E7CF}}},  // (two-race-35: the lane-only entry, $E8FA/$E963, in C; fuzzed)
+   .holes = {{0x82E7B7, 0x82E7CF}, {0x82E6DB, 0x82E6F0}}},  // (two-race-35: the lane-only entry, $E8FA/$E963, in C;
+   // fuzzed; jp-23: the second pair a hole, tools/road_lists_scan.py)
   {.name = "road_rows_build", .entry = 0x82DFAD, .end = 0x82E503, .source = "src/road.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_road_rows_build, .fuzz = fuzz_road_rows_build,
    .fuzzStack = 0x1FF1,  // the game's stack (entry SP $1FEF, as road_shift_frame): it writes $1EE6-$1EFA

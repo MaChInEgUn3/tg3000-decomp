@@ -6409,6 +6409,39 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 21: mode 1's view 2 rows, as road_rows_build's (jp-23, 2026-12-10)
+
+**Why.** On JP `mode1_road_rows_view2` failed on 18 paths of its 553. They fall in two groups:
+- **a row list's second pair** ($82:E6DB-$82:E6EF, USA addresses), the same as `road_rows_build`'s;
+- **the negative curve** ($82:E7D4-$82:E7E5). It runs only in the title's mode 1 demo. USA reaches it
+  on `r1d`; JP's `r1d` base is in a VS demo (batch 15).
+
+**The second pair: a hole.** `tools/road_lists_scan.py` (batch 20) covers it, since view 2 reads the same
+lists. The row now has the hole {$82:E6DB, $82:E6F0}.
+
+**The negative curve: `tm1`.** JP's own way into the title's mode 1 demo (jp-16) now runs this row too.
+There its fuzz lost 27 cases (fuzz base in the demo).
+
+**The fuzz (`fuzz_mode1_road_rows_view2`).**
+- **Every row of a call.** The chain check follows every row the call builds ($02D9 - $02F1), with mode
+  1's curve rule (`mode1RowsStayInLap`), as batch 19's. Scenarios 1 and 2 are checked over the current
+  segment (D+$9C + D+$A6), as batch 20's. This fixed 19 of the 27.
+- **The armed jump.** The other 8 armed the jump ($1EE2 at the row: the game never arms it). The base's
+  length ($1EE4 = $0100, lap $1140, rows from $113D) took the row past the lap, into filler kinds; the
+  run ended in a clear loop entered with the wrong register widths ($82:A902). When an armed jump would
+  leave the lap, its length is now 0, the game's unarmed value.
+- **The draws are unchanged.**
+
+**Scratch-bench results** (`mode1_road_rows_view2`, fuzz 500 of 500, 0 lost):
+- JP `tm1`: 543 of 543 paths;
+- USA `r1d`: 543 of 543;
+- JP `split_infra` and USA `demo_mode1`: 535 (no negative curve there).
+
+**Runs.** JP: 910 verified, 12 failed, 7 unreached (was 909/13/7): `mode1_road_rows_view2` is verified
+(543 of 543 paths). EU: unchanged, 922/5/4 (`mode1_road_rows_view2` 543 of 543). No row lost on either.
+
+**Check:** the JP and EU full runs, and the USA gate.
+
 ## The other releases, batch 20: road_rows_build's second pair is a hole again (jp-22, 2026-12-10)
 
 **Why.** Batch 19 left `road_rows_build` failed on JP on paths alone: a row list's second pair,
