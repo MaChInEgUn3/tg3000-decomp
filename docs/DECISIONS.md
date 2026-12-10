@@ -6409,6 +6409,41 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 20: road_rows_build's second pair is a hole again (jp-22, 2026-12-10)
+
+**Why.** Batch 19 left `road_rows_build` failed on JP on paths alone: a row list's second pair,
+$82:E185-$82:E199. USA reached it only on `r1d`, in fuzz cases of scenarios 1 and 2 whose rows ran past
+the lap.
+
+**The scan (`tools/road_lists_scan.py`).** It reads the lists the same way the routine does:
+- **The entry.** Each new row d16 takes its entry in bank $84 at D+$18 = (d16 << 2 >> 8) × 10 + D+$98,
+  and from the entry's +4 word a list in bank $85.
+- **Which pair.** The first pair is kept when its limit (the list's +2 word) reaches D+$1A =
+  (d16 << 1) & $3E. Only when it does not does the second pair run.
+- **The tracks.** `track_settings_load` sets D+$98 and the lap ($019A) from the track's two words at
+  $84:A590 + 4 × track. A live check: race1's track 0 has D+$98 = $A6A3 and lap $0280, as the table
+  says.
+- **Over every row inside the lap.** 55 tracks and 125,504 rows on each of the USA, JP and EU ROMs: no row
+  needs the second pair.
+- **Past the lap, from a lap of $0280,** track 0's eleventh entry has a first limit of 0. So the pair
+  runs only from rows the game never builds.
+
+**The changes (`tools/bench/routines.c`).**
+- **The hole.** `road_rows_build` has its hole {$82:E185, $82:E19A} again. two-race-19 removed it when
+  a compared sample ran it, and that sample was such a state.
+- **The fuzz.** Scenarios 1 and 2 keep their random $1E66, but with bit 15 clear their rows must now
+  stay inside the lap over the current segment's chain (`roadRowsStayInLap`, D+$9C + D+$A2); otherwise
+  bit 15 is set. The draws are unchanged.
+
+**Scratch-bench results.** `road_rows_build` passes on JP's `info` and `mode1` and on USA's `r1d` and
+`pw`: fuzz 500 of 500, 0 lost, 549 of 549 paths.
+
+**Runs.** JP: 909 verified, 13 failed, 7 unreached (was 908/14/7): `road_rows_build` is verified (549 of
+549 paths, fuzz 500 of 500). EU: unchanged, 922/5/4 (`road_rows_build` 549 of 549). No row lost on
+either.
+
+**Check:** the JP and EU full runs, and the USA gate.
+
 ## The other releases, batch 19: road_rows_build's fuzz keeps every row of a call inside the lap (jp-21, 2026-12-10)
 
 **Why.** On JP, `road_rows_build` lost one fuzz case on six jobs: `buy`, `buy1`, `info`, `mode1`, `shop`

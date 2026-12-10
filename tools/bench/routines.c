@@ -12873,8 +12873,7 @@ static void call_road_rows_build_call(const Regs* in, Regs* out) {
 // (bit 15 of $1E66 clear): from segment s (bank $84), the first row r16, every one of the call's rows
 // (D+$14 = $0226 - $023E, D+$16 one up each). The lengths are added with no lap wrap, and past the lap
 // the objects' kinds are filler ($FF and others), whose handlers ($82:E307 `jsr ($819E,x)`) are none:
-// JP's lost cases. Each segment visited must also keep its lists in ROM (as before). Scenario 0 only:
-// the others keep a random $1E66 (open: from a mode 1 base, JP's tm1, they too reach past the lap)
+// JP's lost cases. Each segment visited must also keep its lists in ROM (as before)
 static bool roadRowsStayInLap(uint32_t s, uint16_t r16, uint16_t nrows, uint16_t laps) {
   uint32_t k = 0;
   for(uint16_t i = 0; i < (nrows ? nrows : 1); i++, r16++) {
@@ -12976,6 +12975,14 @@ static void fuzz_road_rows_build(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
     else wr16ram(ram, 0x1E66, (uint16_t)(rnd() | 0x8000));
   } else if(scenario == 0 && valid) {
     wr16ram(ram, 0x1E66, (uint16_t)(rnd() | 0x8000));  // no lengths added: the row stays near the checked segments
+  }
+  // jp-22: scenarios 1 and 2 keep a random $1E66; with bit 15 clear their rows too must stay inside the
+  // lap over the current segment's chain (USA's r1d and JP's tm1, mode 1 bases: rows past the lap, which
+  // alone ran a row list's second pair, a hole again; on JP's tm1 they reached filler kinds)
+  if(!(scenario == 0 && valid) && !(ram[0x1E67] & 0x80) && laps != 0) {
+    const uint32_t cur = 0x840000 + (uint32_t)(uint16_t)((ram[DP + 0x9C] | ram[DP + 0x9D] << 8) + (ram[DP + 0xA2] | ram[DP + 0xA3] << 8));
+    const uint16_t nrows = (uint16_t)((ram[0x0226] | ram[0x0227] << 8) - (ram[0x023E] | ram[0x023F] << 8));
+    if(nrows > 8 || !roadRowsStayInLap(cur, row, nrows, laps)) ram[0x1E67] |= 0x80;
   }
   // the road object stream's next entry (at D+$A0) now and then one without a kind (its lane
   // to $45EC), its place reached
@@ -17022,7 +17029,7 @@ const Routine routines[] = {
   {.name = "road_rows_build", .entry = 0x82DFAD, .end = 0x82E503, .source = "src/road.c", .needM16 = true,
    .needX16 = true, .fixedD = true, .db = 0x83, .call = call_road_rows_build, .fuzz = fuzz_road_rows_build,
    .fuzzStack = 0x1FF1,  // the game's stack (entry SP $1FEF, as road_shift_frame): it writes $1EE6-$1EFA
-   .holes = {{0x82E261, 0x82E279}}},  // never reachable with the ROM's data: a row
+   .holes = {{0x82E261, 0x82E279}, {0x82E185, 0x82E19A}}},  // never reachable with the ROM's data: a row
                        // list's second pair; the shape table and its flat shape (no segment uses it)
   {.name = "oam_finish_0b00", .entry = 0x8180D0, .end = 0x8180DA, .rtl = true, .source = "src/sprites.c",
    .needM16 = true, .needX16 = true, .lowWramDb = true, .call = call_oam_finish_0b00, ALL_OUTPUTS,
