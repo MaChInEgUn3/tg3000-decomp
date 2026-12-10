@@ -2660,7 +2660,17 @@ static Routine* translated(const Routine* rows, int n) {
     for(int k = 0; k < 4; k++) { V(r.vramDeadAt[k]); V(r.vramLiveAt[k]); V(r.dmaReadAt[k]); }
     V(r.endAt);
     V(r.endAt2);
-    for(int k = 0; k < 16; k++) { V(r.holes[k][0]); if(r.holes[k][1]) r.holes[k][1] = variant_addr(r.holes[k][1] - 1, NULL) + 1; }
+    // jp-24: a hole's end is the first byte after it; when that byte maps exactly (the code after a data
+    // hole), the release's hole ends there, even if the release's data is longer (JP's ticker marks: two
+    // bytes more, which otherwise counted as paths never reached)
+    for(int k = 0; k < 16; k++) {
+      V(r.holes[k][0]);
+      if(r.holes[k][1]) {
+        bool exact = false;
+        const uint32_t after = variant_addr(r.holes[k][1], &exact);
+        r.holes[k][1] = exact ? after : variant_addr(r.holes[k][1] - 1, NULL) + 1;
+      }
+    }
     for(int k = 0; k < 2; k++) V(r.m8At[k]);
     for(int k = 0; k < 2; k++) { V(r.dsp4Native[k][0]); if(r.dsp4Native[k][1]) r.dsp4Native[k][1] = variant_addr(r.dsp4Native[k][1] - 1, NULL) + 1; }
 #undef V

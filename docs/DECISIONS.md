@@ -6409,6 +6409,40 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 22: a hole's end in a release, and the HUD's last lap (jp-24, 2026-12-10)
+
+**Why.** Two JP rows failed on one path each, neither a difference.
+
+**`ticker_draw`: a hole's end (`tools/bench/difftest.c`).**
+- **The missing path.** JP missed $80:EE25. It has no USA counterpart: it is a data byte.
+- **The hole.** The row's hole on USA, $80:EDDB-$80:EDF5, is the control-code table and the marks.
+  On JP that data is two bytes longer: its mark table ends at $80:EE26, and the code after it starts at
+  $80:EE27.
+- **What went wrong.** The bench took a hole's end in a release from its last byte (end - 1) mapped,
+  plus 1. That byte ($80:EDF5) falls in the gap the variant map leaves around JP's longer table, so the
+  end came out short. JP's last two data bytes then counted as paths, never reached.
+- **The fix.** When the byte just after a hole maps exactly (the code after a data hole), the release's
+  hole now ends there. Otherwise the old rule stays.
+- **Scratch-bench result.** JP's `explore_buy`: `ticker_draw` 269 of 269 paths, fuzz 500 of 500.
+
+**`mode1_hud_draw`: the last lap (`fuzz_mode1_hud_draw`, `tools/bench/routines.c`).**
+- **The missing path.** JP missed $85:96C8, the lap display's clamp: the lap counter $0235 + 1 reaches the
+  race's laps ($1F06), on the last lap. USA's `two_race` reaches the last lap live; JP's does not.
+- **Why the fuzz missed it.** It drew $0235 below $1F06 - 1, never the last lap.
+- **The fix.** The draw now covers laps 0 to $1F06 - 1, with the same number of draws.
+- **Scratch-bench result.** `two_race` on JP and USA: 489 of 489 paths, fuzz 500 of 500.
+
+**Runs.**
+- **JP:** 912 verified, 10 failed, 7 unreached (was 910/12/7). `ticker_draw` (269 of 269) and
+  `mode1_hud_draw` (489 of 489) are verified.
+- **The hole rule on JP's other rows.** `password_entry_check` (now 21 of 21) and `password_entry`
+  (now 89 paths, failed as before) each gained a path. Their holes used to end one byte past JP's code
+  there, and that byte now counts.
+- **EU:** unchanged, 922/5/4.
+- **No row lost on either.**
+
+**Check:** the JP and EU full runs, and the USA gate.
+
 ## The other releases, batch 21: mode 1's view 2 rows, as road_rows_build's (jp-23, 2026-12-10)
 
 **Why.** On JP `mode1_road_rows_view2` failed on 18 paths of its 553. They fall in two groups:

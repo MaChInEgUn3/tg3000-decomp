@@ -5838,7 +5838,9 @@ static void fuzz_mode1_hud_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
     wr16ram(ram, (uint16_t)(g + 1), (uint16_t)(2 * (rnd() % 6)));
   }
   wr16ram(ram, 0x1F06, (uint16_t)(2 + rnd() % 10));
-  const uint16_t cap = (uint16_t)(ram[0x1F06] - 1);
+  // jp-24: the laps 0 to $1F06 - 1, the last one too (its display clamps to $1F06, $85:96C8: JP's movies
+  // never reach a last lap there; the draw was below it)
+  const uint16_t cap = ram[0x1F06];
   wr16ram(ram, 0x0235, (uint16_t)((rnd() & 3) == 0 ? 0x8000 | rnd() : rnd() % cap));
   wr16ram(ram, 0x02E8, (uint16_t)((rnd() & 3) == 0 ? 0x8000 | rnd() : rnd() % cap));
   for(uint32_t a = 0x1E94; a <= 0x1E99; a++) ram[a] = (uint8_t)rnd();
