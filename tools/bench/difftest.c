@@ -2679,6 +2679,8 @@ static Routine* translated(const Routine* rows, int n) {
         if(releaseExtents[k].entry) r.entry = releaseExtents[k].entry;
         if(releaseExtents[k].end) r.end = releaseExtents[k].end;
         if(releaseExtents[k].m8At[0]) memcpy(r.m8At, releaseExtents[k].m8At, sizeof r.m8At);  // (jp-7)
+        if(releaseExtents[k].endAt) r.endAt = releaseExtents[k].endAt;  // (jp-25)
+        if(releaseExtents[k].endAt2) r.endAt2 = releaseExtents[k].endAt2;
       }
     const uint32_t span = rows[i].end - rows[i].entry;
     if(r.end <= r.entry || r.end - r.entry > span + 0x100 || (r.entry >> 16) != (r.end - 1) >> 16) {

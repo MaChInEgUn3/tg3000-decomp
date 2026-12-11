@@ -17233,6 +17233,16 @@ static void call_password_entry(const Regs* in, Regs* out) {
     out->v = false;
   } else {
     out->a = rd16(DP + 0x52);
+    // jp-25: on JP nothing on a code's way out sets V, so it is the last checksum add's (as
+    // password_entry_check's adapter, jp-15: the decode again, for the sum), with the work RAM put back
+    if(g_release == TG3000_JAPAN) {
+      static uint8_t saved[TG3000_WRAM_SIZE];
+      memcpy(saved, g_ram, sizeof saved);
+      password_decode();
+      const uint16_t sum = rd16(DP + 0x92), last = rd16(0x0DCA), prev = (uint16_t)(sum - last);
+      out->v = (~(prev ^ last) & (prev ^ sum) & 0x8000) != 0;
+      memcpy(g_ram, saved, sizeof saved);
+    }
   }
   out->c = carry;
   setNZ16(out, out->a);
@@ -17330,5 +17340,8 @@ const ReleaseExtent releaseExtents[] = {
   {"vs_graphics_load", TG3000_JAPAN + 1, 0x8AB996, 0x8ABA59},  // (two graphics more, first)
   // jp-7: its letter test has a CMP #$7F first (a second blank), so its 8-bit points move
   {"text_type_step", TG3000_JAPAN + 1, 0, 0, {0x80B655, 0x80B672}},
+  // jp-25: JP's code there differs (a nonzero $0D7C returns, with no JSR $B1E2), so its LDA/BEQ is at $8A:B21F, not
+  // where the map puts it (mid-instruction): its two ways out are the RTS ($B224) and the branch's target ($B225)
+  {"menu_password_back", TG3000_JAPAN + 1, 0x8AB21F, 0x8AB224, {0, 0}, 0x8AB224, 0x8AB225},
 };
 const int releaseExtentCount = sizeof releaseExtents / sizeof releaseExtents[0];

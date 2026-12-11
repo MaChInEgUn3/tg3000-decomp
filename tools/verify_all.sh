@@ -168,6 +168,15 @@ if [ -n "$release" ] && [ -e "tools/bench/movies/$release/minimap_track17.txt" ]
     --difftest-only minimap_car --difftest "$tmp/t17r.txt" --fuzz 0
   relfiles="$relfiles $tmp/t17r.txt"
 fi
+# jp-25: a release's shop with too little money (tools/bench/movies/jp/shop_poor.txt), when it has one: the buy
+# lists' refusals (shop_buy_list4's Armor on JP: every part is affordable with the other movies' money)
+if [ -n "$release" ] && [ -e "tools/bench/movies/$release/shop_poor.txt" ]; then
+  poor="tools/bench/movies/$release/shop_poor.txt"
+  job poor "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$poor")" --movie "$poor" \
+    --difftest-only shop_buy_list1,shop_buy_list2,shop_buy_list3,shop_buy_list4,shop_buy_list5,shop_item_affordable \
+    --difftest "$tmp/poor.txt" --fuzz 0
+  relfiles="$relfiles $tmp/poor.txt"
+fi
 # two-race-32: two_race to the pause, then pad 2's L and R: mode 1's pause quits ($82:8EFC); its rows only
 job tquit "$rom" "$tqframes" --movie tools/bench/movies/two_quit.txt --dsp4-firmware "$firmware" \
   --difftest-only mode1_pause,mode1_frame_rest,mode1_frame_rest2,mode1_end --difftest "$tmp/tquit.txt" --fuzz 0

@@ -6409,6 +6409,46 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 23: a poor shop, menu_password_back's place and password_entry's V on JP (jp-25, 2026-12-10)
+
+**Why.** After batch 22, the owner chose movies for what is left. Three JP rows failed on things a movie or
+the harness's view of JP could fix: `shop_buy_list4`, `menu_password_back` and `password_entry`.
+
+**`tools/bench/movies/jp/shop_poor.txt` and the `poor` job.**
+- **The missing path.** JP's `shop_buy_list4` missed $80:929E-$80:92A2 (USA addresses): a part too dear,
+  refused. jp/explore_buy's note says why: with 90,000, every Armor part is affordable.
+- **The movie.** It is `jp/explore_pw.txt` with another password, T721VFR16H8ZB6R13RS
+  (`tools/password_encode.py track=30 money=5` on the USA ROM: 5,000). The password is typed by
+  position, as jp/explore_pw already does with the USA's. Every later input moves 512 steps earlier:
+  the new password types faster, and the menus wait. The same shop tour then has its buys refused.
+- **The job.** `verify_all.sh` runs `poor` (the shop's buy rows: `shop_buy_list1` to `5` and
+  `shop_item_affordable`, no fuzz) when the release has a `shop_poor.txt`, as `tour` and `t17r`.
+- **Result.** `shop_buy_list4` reaches $80:92A9/$80:92AD on JP (JP addresses).
+
+**`menu_password_back` (`releaseExtents`, `tools/bench/routines.c`; `routines.h`, `difftest.c`).**
+- **JP's code differs there.** A nonzero $0D7C returns at once (no JSR $B1E2). Its LDA $0D7C / BEQ is
+  at $8A:B21F.
+- **What went wrong.** USA's entry ($8A:B225) does not map, so the bench took the nearest byte below,
+  $8A:B222: mid-instruction, with 3 paths where USA has 2.
+- **The fix.** A release extent can now give `endAt` and `endAt2` too. JP's row is $8A:B21F-$8A:B224,
+  its ways out $B224 (the RTS) and $B225 (the branch's target).
+- **Result.** JP's `explore_pw`: 2 of 2 paths.
+
+**`password_entry`'s V on JP (`call_password_entry`).**
+- **The failure.** On JP's `code_infodata`, V on return was 1 in the original and 0 in the C. The
+  adapter leaves V alone after a code.
+- **Where V comes from.** A trace found that on JP V comes from the last checksum add,
+  `password_checksum_add`'s ADC $0DCA (JP $8A:BC3A). Nothing on a code's way out sets it after that.
+- **The fix.** On JP, after a code, the adapter takes V as `password_entry_check`'s adapter does (jp-15):
+  the decode again, for the sum. Work RAM is saved before and put back after.
+- **Result.** No flag mismatch on JP's four password movies.
+
+**Runs.** JP: 915 verified, 7 failed, 7 unreached (was 912/10/7). `shop_buy_list4` (67 of 67),
+`menu_password_back` (2 of 2) and `password_entry` (89 of 89) are verified. EU: unchanged, 922/5/4. No row
+lost on either.
+
+**Check:** the JP and EU full runs, and the USA gate.
+
 ## The other releases, batch 22: a hole's end in a release, and the HUD's last lap (jp-24, 2026-12-10)
 
 **Why.** Two JP rows failed on one path each, neither a difference.
