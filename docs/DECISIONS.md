@@ -6409,6 +6409,43 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## The other releases, batch 24: three European movies for the race after the shop and the results ticker (jp-26, 2026-12-11)
+
+**Why.** Two EU rows failed on coverage alone. The USA movies that reach those paths desync on the
+European ROM, and EU's own movies do not reach them:
+- `object_sprite_shadowed`: 36 of 42 paths;
+- `ticker_screen_show`: 206 of 298 paths.
+
+**`object_sprite_shadowed`: `eu/tour_race.txt`, job `tourr`.**
+- **The missing paths.** $82:DA90-$82:DA9C: an object whose +2 byte ($7E:8CB5) has bit 4 set, drawn
+  with `sprite_put_rows_a` then `_b`. USA reaches them in the password movie's race (track 30).
+- **The movie.** `eu/shop_tour.txt` (batch 18) ends at that race's start. This movie is the tour, then
+  the bench's autopilot from step 29900 with the firmware.
+- **Result.** 42 of 42 paths.
+
+**`ticker_screen_show`: `eu/ticker_win.txt` (job `twin`) and `eu/ticker_unplaced.txt` (job `tunpl`).**
+- **What selects the missing block** (SubQ's reading of the listing, checked against the bytes):
+  the player's place, $03A8 + D+$94 (0-9, or $FFFF out of the first ten):
+  - $FFFF builds the line at $80:E70D;
+  - 0 runs the zoom at $80:E73A ($80:E72A `LDA $03A8,x` / `BEQ`).
+  EU's movies only finish in places 1 to 9. Its `race_lost` finishes higher than USA's and fails to
+  qualify.
+- **A place out of the first ten: `eu/ticker_unplaced.txt`.** `eu/race_lost.txt` to step 7350, then the
+  autopilot at a throttle of 6 of 8 (without the firmware, as the `lost` job runs).
+- **A win: `eu/ticker_win.txt`.** The same way to the password screen with C7223C16TH89BR163VR
+  (`password_encode.py track=2 parts=5`), then the autopilot at full throttle from step 7360.
+- **Result.** With the 60k movie, the three together reach all 298 paths.
+
+**The jobs (`tools/verify_all.sh`).** When the release has these movies, a loop runs each one for its
+row, no fuzz, pooled with the rest (`relfiles`). `tourr` runs with the firmware; `twin` and `tunpl`
+run without it, as they were recorded.
+
+**Runs.** EU: 924 verified, 3 failed, 4 unreached (was 922/5/4). `object_sprite_shadowed` (42 of 42) and
+`ticker_screen_show` (298 of 298) are verified, and no row was lost. JP has none of these movies, and its
+rows and jobs are unchanged, so its full run was not repeated (as in jp-12).
+
+**Check:** the EU full run, and the USA gate.
+
 ## The other releases, batch 23: a poor shop, menu_password_back's place and password_entry's V on JP (jp-25, 2026-12-10)
 
 **Why.** After batch 22, the owner chose movies for what is left. Three JP rows failed on things a movie or

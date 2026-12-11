@@ -318,7 +318,7 @@
 80EE5B intro_screen src/title.c de4d1439759fba43 0 0 262/262 verified live-flags:- replayed:1
 80F11A intro_screen_show src/title.c de4d1439759fba43 1 0 87/87 verified live-flags:NVZC replayed:0
 80E4EB ticker_screen src/menus.c 89e1497631d9d1f6 0 0 101/101 verified live-flags:VC replayed:2
-80E5FF ticker_screen_show src/menus.c 89e1497631d9d1f6 4 0 206/298 failed live-flags:NVZC replayed:0
+80E5FF ticker_screen_show src/menus.c 89e1497631d9d1f6 4 0 298/298 verified live-flags:NVZC replayed:0
 8A800B title_screen src/title.c de4d1439759fba43 0 0 20/20 verified live-flags:- replayed:2
 8A8042 title_screen_scene src/title.c de4d1439759fba43 4 0 46/46 verified live-flags:- replayed:0
 8A80C8 title_screen_show src/title.c de4d1439759fba43 4 0 41/41 verified live-flags:NVZC replayed:0
@@ -854,7 +854,7 @@
 82DD69 vs_object_group src/misc.c 4e41044fdd539a8b 4000 0 39/39 verified live-flags:C replayed:1
 82DB4D object_sprite_flat src/misc.c 4e41044fdd539a8b 2604 0 23/23 verified live-flags:C replayed:0
 82DB87 object_sprite_group src/misc.c 4e41044fdd539a8b 4000 0 48/48 verified live-flags:C replayed:0
-82DA48 object_sprite_shadowed src/misc.c 4e41044fdd539a8b 4000 0 36/42 failed live-flags:C replayed:0
+82DA48 object_sprite_shadowed src/misc.c 4e41044fdd539a8b 4000 0 42/42 verified live-flags:C replayed:0
 8095C4 shop_buy_list5 src/shop.c b21ccc74a9f4e458 33 0 60/60 verified live-flags:NVZC replayed:0
 8AC004 password_code_credits src/password.c 7365ab8f65599d32 1 0 6/6 verified live-flags:NVZC replayed:0
 8AA570 vs_players_done src/menus.c 89e1497631d9d1f6 1 0 2/2 verified live-flags:NVZC replayed:0

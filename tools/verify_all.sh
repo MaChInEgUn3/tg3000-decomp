@@ -177,6 +177,22 @@ if [ -n "$release" ] && [ -e "tools/bench/movies/$release/shop_poor.txt" ]; then
     --difftest "$tmp/poor.txt" --fuzz 0
   relfiles="$relfiles $tmp/poor.txt"
 fi
+# jp-26: a release's own short movies for a few rows each (JOB:MOVIE:firmware y/n:ROWS), when it has them: eu/tour_race
+# (the race after the shop tour, driven on: object_sprite_shadowed), eu/ticker_win and eu/ticker_unplaced (the results
+# ticker after a win and after a place out of the first ten: ticker_screen_show), no fuzz
+for extra in tourr:tour_race:y:object_sprite_shadowed twin:ticker_win:n:ticker_screen_show tunpl:ticker_unplaced:n:ticker_screen_show; do
+  xj=$(echo "$extra" | cut -d: -f1); xm=$(echo "$extra" | cut -d: -f2); xf=$(echo "$extra" | cut -d: -f3); xr=$(echo "$extra" | cut -d: -f4)
+  [ -n "$release" ] && [ -e "tools/bench/movies/$release/$xm.txt" ] || continue
+  xmov="tools/bench/movies/$release/$xm.txt"
+  if [ "$xf" = y ]; then
+    job "$xj" "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$xmov")" --movie "$xmov" --dsp4-firmware "$firmware" \
+      --difftest-only "$xr" --difftest "$tmp/$xj.txt" --fuzz 0
+  else
+    job "$xj" "$rom" "$(sed -n 's/.*Run it for \([0-9]*\) steps.*/\1/p' "$xmov")" --movie "$xmov" \
+      --difftest-only "$xr" --difftest "$tmp/$xj.txt" --fuzz 0
+  fi
+  relfiles="$relfiles $tmp/$xj.txt"
+done
 # two-race-32: two_race to the pause, then pad 2's L and R: mode 1's pause quits ($82:8EFC); its rows only
 job tquit "$rom" "$tqframes" --movie tools/bench/movies/two_quit.txt --dsp4-firmware "$firmware" \
   --difftest-only mode1_pause,mode1_frame_rest,mode1_frame_rest2,mode1_end --difftest "$tmp/tquit.txt" --fuzz 0
