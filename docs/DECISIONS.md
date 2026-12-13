@@ -6409,6 +6409,46 @@ words.
 
 **Check:** a measurement, recorded here. It changes no code.
 
+## Port request AP: mode 1's HUD, lights 2-5 and the gauge's first form (2026-12-13)
+
+**Why.** In 1 PLAYER SPLIT and 2 PLAYERS, a player who owns Jump, Attractor or Warp and presses "next
+item" reached `tg3000_unported` in `mode1_hud_player_draw`. The port saw it in a split race at frame
+7772. Two spans per player were still traps, because no movie had run them:
+- lights 2-5 ($014C / $014E = 1-4): $85:9771.. and $85:99EB..;
+- the gauge's first form (bit 7 of the count byte $025C / $030F, e.g. the Attractor's $96):
+  $85:979A and $85:9A14.
+
+**The bytes** (the port's reading, checked again here):
+- The eight light spans are all `A9 5E 29` (`LDA #$295E`), as light 1's at $85:9767.
+- $85:9A14-$85:9A44 equals `race_hud_draw`'s $85:89A8-$85:89D8 in all 49 bytes.
+- $85:979A differs only in the two VRAM words, $7D7B and $7D97, which are player 1's `gaugeAt` and
+  `gaugeAt` + $1C.
+- Both spans end in `BRA +$45`, which lands at that player's strips ($85:9810 and $85:9A8A), as the
+  second form does.
+
+**The C** (`src/race_frame.c`):
+- The lights' loop has no trap.
+- The gauge's first form is `race_hud_draw`'s at `gaugeAt` and `gaugeAt` + $1C:
+  - x = (gauge word & $7E00) >> 8;
+  - $85:8AC1 + x;
+  - four of $85:8ABB;
+  - $85:8AD9 + x.
+- The four trap strings are gone. The cap's and the half segment's were already unused.
+
+**The fuzz** (`fuzz_mode1_hud_draw`):
+- The lit light is now 0, 1-4 or 5 and up, each a third of the time.
+- The count byte has bit 7 set in a quarter of the cases.
+
+**Checks on `demo_mode1`:**
+- The row: live 200/200 and fuzz 500/500.
+- A wrong gauge table ($8ADB): fuzz 300/500.
+- A wrong lights loop (only light 1 lit): fuzz 200/500.
+
+**Runs.** JP: 915 verified, 7 failed, 7 unreached. EU: 924 verified, 3 failed, 4 unreached. Both
+are as before, with no row lost, and `mode1_hud_draw` is verified on each (489 of 489 paths).
+
+**Check:** the JP and EU full runs, and the USA gate.
+
 ## The other releases, batch 24: three European movies for the race after the shop and the results ticker (jp-26, 2026-12-11)
 
 **Why.** Two EU rows failed on coverage alone. The USA movies that reach those paths desync on the

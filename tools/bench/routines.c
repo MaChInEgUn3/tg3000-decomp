@@ -5832,10 +5832,13 @@ static void fuzz_mode1_hud_draw(Regs* r, uint8_t* ram, uint32_t (*rnd)(void)) {
   wr16ram(ram, 0x003E, (uint16_t)(rnd() % 15));
   wr16ram(ram, 0x0040, (uint16_t)(rnd() % 15));
   for(int p = 0; p < 2; p++) {
-    wr16ram(ram, p ? 0x014E : 0x014C, (rnd() & 1) ? 0 : (uint16_t)(5 + rnd() % 0xFFF0));
+    // port request AP: lights 2-5 (1-4) and the gauge's first form (its count byte's bit 7, as the
+    // Attractor's $96) too
+    const uint32_t l = rnd() % 3;
+    wr16ram(ram, p ? 0x014E : 0x014C, l == 0 ? 0 : l == 1 ? (uint16_t)(1 + rnd() % 4) : (uint16_t)(5 + rnd() % 0xFFF0));
     const uint16_t g = p ? 0x030E : 0x025B;
     ram[g] = (uint8_t)rnd();
-    wr16ram(ram, (uint16_t)(g + 1), (uint16_t)(2 * (rnd() % 6)));
+    wr16ram(ram, (uint16_t)(g + 1), (rnd() & 3) == 0 ? (uint16_t)(0x80 | (rnd() & 0x7F)) : (uint16_t)(2 * (rnd() % 6)));
   }
   wr16ram(ram, 0x1F06, (uint16_t)(2 + rnd() % 10));
   // jp-24: the laps 0 to $1F06 - 1, the last one too (its display clamps to $1F06, $85:96C8: JP's movies

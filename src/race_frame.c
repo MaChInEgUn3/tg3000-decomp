@@ -281,21 +281,19 @@ void race_hud_draw(void) {
 // Mode 1's HUD for one player (race_hud_draw's pieces at that player's VRAM words, from that
 // player's variables). `record` is the player's record ($0235, $02E8: the count at +0, the gauge
 // word at +$26, its count byte at +$27). `lead` (0: none) is the word in front of each of the
-// two rows of three words (player 1's $1E96/$1E98). The traps name the original's never-run
-// spans (incbin in the listing).
+// two rows of three words (player 1's $1E96/$1E98).
 struct mode1_hud_player {
   uint16_t barAt, bar;         // the 7-word bar (two units a word, a half word at the end)
   uint16_t rowsAt, lead, rows; // two rows of 3 words: rows, +4, +8 at rowsAt; +2, +6, +$A at rowsAt + $20
   uint16_t clockAt, clock;     // the BCD clock: clock+2 low digit, clock+1 both, clock both
   uint16_t pairAt, pair;       // two words
-  uint16_t countAt, record;    // the record's count + 1 as a digit (capped at $1F06: never run)
+  uint16_t countAt, record;    // the record's count + 1 as a digit (capped at $1F06, the laps)
   uint16_t columnAt, column;   // a tilemap column of 5 words
   uint16_t lineAt, line;       // 8 words
   uint16_t pairsAt, pairs;     // 2 words, 2 more a tilemap row ($20 words) below
   uint16_t lightsAt, lit;      // five lights, the one at `lit` lit
   uint16_t gaugeAt;            // the gauge: one word, then from gaugeAt + $1C
   uint16_t acc, strip, stripAt;  // the strips: accumulator pair, $7E source, VRAM (and + $20)
-  const char *capTrap, *lightTrap, *gaugeTrap, *halfTrap;
 };
 
 static void mode1_hud_player_draw(const struct mode1_hud_player* p) {
@@ -349,30 +347,39 @@ static void mode1_hud_player_draw(const struct mode1_hud_player* p) {
   hud_from((uint16_t)(p->pairsAt + 0x20));
   hud_put(rd16((uint16_t)(p->pairs + 4)));
   hud_put(rd16((uint16_t)(p->pairs + 6)));
-  // five lights (before the gauge here, after it in race_hud_draw): only the first lit ran
+  // five lights (before the gauge here, after it in race_hud_draw), the one at `lit` lit (port
+  // request AP: lights 2-5 have light 1's bytes, $85:9771.. and $85:99EB..)
   hud_from(p->lightsAt);
   uint16_t lit = (uint16_t)(rd16(p->lit) + 1);
   for(int i = 0; i < 5; i++) {
     lit = (uint16_t)(lit - 1);
-    if(lit == 0 && i) tg3000_unported(p->lightTrap);
     hud_put(lit == 0 ? 0x295E : 0x0157);
   }
-  // the gauge: only race_hud_draw's second form ran, and only with an even count of segments
+  // the gauge: race_hud_draw's two forms at gaugeAt and gaugeAt + $1C (port request AP: the first
+  // form, $85:979A and $85:9A14, is race_hud_draw's $85:89A8 bytes but for those two VRAM words)
   const uint16_t gauge = (uint16_t)(p->record + 0x26), segs = (uint16_t)(gauge + 1);
-  if(rd16(gauge) & 0x8000) tg3000_unported(p->gaugeTrap);
-  hud_from(p->gaugeAt);
-  hud_put(rom16(0x858ABB));
-  hud_from((uint16_t)(p->gaugeAt + 0x1C));
-  uint16_t k = (uint16_t)(0x000A - rd16(segs));
-  while(k) {  // k / 2 full segments, then a half one when k is odd (two-race-1: player 2's runs on
-    if(--k == 0) {  // two_race; player 1's, the same bytes, not yet)
-      hud_put(rom16(0x858ABD));
-      break;
-    }
+  if(rd16(gauge) & 0x8000) {
+    uint32_t x = (uint32_t)((rd16(gauge) & 0x7E00) >> 8);
+    hud_from(p->gaugeAt);
+    hud_put(rom16(0x858AC1 + x));
+    hud_from((uint16_t)(p->gaugeAt + 0x1C));
+    for(int i = 0; i < 4; i++) hud_put(rom16(0x858ABB));
+    hud_put(rom16(0x858AD9 + x));
+  } else {
+    hud_from(p->gaugeAt);
     hud_put(rom16(0x858ABB));
-    k--;
+    hud_from((uint16_t)(p->gaugeAt + 0x1C));
+    uint16_t k = (uint16_t)(0x000A - rd16(segs));
+    while(k) {  // k / 2 full segments, then a half one when k is odd (two-race-1: player 2's runs on
+      if(--k == 0) {  // two_race; player 1's, the same bytes, not yet)
+        hud_put(rom16(0x858ABD));
+        break;
+      }
+      hud_put(rom16(0x858ABB));
+      k--;
+    }
+    for(int16_t e = (int16_t)(rd16(segs) - 2); e >= 0; e = (int16_t)(e - 2)) hud_put(rom16(0x858ABF));
   }
-  for(int16_t e = (int16_t)(rd16(segs) - 2); e >= 0; e = (int16_t)(e - 2)) hud_put(rom16(0x858ABF));
   // the two 26-byte strips (DMA channel 7, as race_hud_draw's)
   uint8_t acc = (uint8_t)(rd8(p->acc) + rd8((uint16_t)(p->acc + 1)));
   wr8((uint16_t)(p->acc + 1), acc);
@@ -389,24 +396,16 @@ static void mode1_hud_player_draw(const struct mode1_hud_player* p) {
 // gauge moved up, its strips at $7CA9), the second's in the bottom view from the second set of
 // variables ($40, $4E-$58, the clock $5D-$5F, $68, the record at $02E8, $76-$7E, $90-$9E,
 // $AC-$B2, $014E, the strip at $7E:4E95 with its accumulator $7E:4E4F/$4E50). Tables in bank $83
-// ($A422.., the digits at $A484 and $A498) and bank $85 ($8ABB-$8ABF). Paths that never ran
-// (lights 2-5, the gauge's first form) are traps; the counts' cap ($1F06) runs at a race's end
-// (two-race-7: player 1's on two_race; player 2's has the same bytes). The gauge's half segment is
+// ($A422.., the digits at $A484 and $A498) and bank $85 ($8ABB-$8AD9..). Lights 2-5 and the
+// gauge's first form are race_hud_draw's (port request AP: the same bytes); the counts' cap
+// ($1F06) runs at a race's end (two-race-7: player 1's on two_race; player 2's has the same bytes). The gauge's half segment is
 // race_hud_draw's (two-race-1: player 2's ran on two_race; player 1's has the same bytes).
 void mode1_hud_draw(void) {
   static const struct mode1_hud_player p[2] = {
     {0x7C62, 0x003E, 0x7D61, 0x1E96, 0x0042, 0x7C4D, 0x005A, 0x7C22, 0x0064, 0x7C3A, 0x0235, 0x7D1E, 0x006C,
-     0x5AE0, 0x0080, 0x7D7C, 0x00A4, 0x7C76, 0x014C, 0x7D7B, 0x4E4D, 0x4E61, 0x7CA9,
-     "$85:96C8: mode 1's HUD: player 1's count + 1 reaches $1F06 (the cap)",
-     "$85:9771: mode 1's HUD: player 1's lit light is 2-5 ($014C 1-4)",
-     "$85:979A: mode 1's HUD: player 1's gauge word $025B negative (the other gauge)",
-     "$85:97F7: mode 1's HUD: player 1's gauge with an odd count of segments (the half one)"},
+     0x5AE0, 0x0080, 0x7D7C, 0x00A4, 0x7C76, 0x014C, 0x7D7B, 0x4E4D, 0x4E61, 0x7CA9},
     {0x7E22, 0x0040, 0x7F22, 0x0000, 0x004E, 0x7E0D, 0x005D, 0x7DE2, 0x0068, 0x7DFA, 0x02E8, 0x7EDE, 0x0076,
-     0x5AE8, 0x0090, 0x7F3C, 0x00AC, 0x7E36, 0x014E, 0x7F3B, 0x4E4F, 0x4E95, 0x7E69,
-     "$85:9942: mode 1's HUD: player 2's count + 1 reaches $1F06 (the cap)",
-     "$85:99EB: mode 1's HUD: player 2's lit light is 2-5 ($014E 1-4)",
-     "$85:9A14: mode 1's HUD: player 2's gauge word $030E negative (the other gauge)",
-     "$85:9A71: mode 1's HUD: player 2's gauge with an odd count of segments (the half one)"},
+     0x5AE8, 0x0090, 0x7F3C, 0x00AC, 0x7E36, 0x014E, 0x7F3B, 0x4E4F, 0x4E95, 0x7E69},
   };
   hud_step = 1;
   hud_from(0x7E0F);  // (player 2's clock writes $7E0F again later in the same call)
